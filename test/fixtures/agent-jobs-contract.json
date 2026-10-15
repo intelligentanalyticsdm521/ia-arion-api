@@ -1,6 +1,6 @@
 {
   "about": "The shared contract for ARGUS employee jobs (CONTRACT_ARGUS_EMPLOYEES_PHASE1 §H.2). Written once in platform-api and copied byte-for-byte into arion-api and LUMEN test/fixtures/. Changing a rule means changing this file and all three copies in one commit per repo. Roles since 15 Oct 2026 (migration 060): the agents are ARION, SPARK, OLIVER, STELLA and ARGUS, and each job is one of their roles; the first team's version is agent-jobs-042.json.",
-  "job_state_sql": "SELECT s.tenant_id, s.job_key, s.mode, s.mode_set_by, s.mode_set_at, s.vars_json, s.playbook_id, s.playbook_version,\n       j.state, j.setting_home, j.mode_rule, j.hire_required, j.employee_key, v.definition_json, t.tenant_kind,\n       CASE WHEN EXISTS (SELECT 1 FROM core.team_hire h\n                          WHERE h.tenant_id = s.tenant_id AND h.employee_key = j.employee_key AND h.ended_at IS NULL\n                            AND (h.trial_ends_at IS NULL OR h.trial_ends_at > SYSDATETIMEOFFSET()))\n            THEN 1 ELSE 0 END AS hired\n  FROM core.team_job_setting s\n  JOIN core.team_job j  ON j.job_key = s.job_key\n  JOIN core.tenants  t  ON t.tenant_id = s.tenant_id\n  LEFT JOIN core.team_job_playbook_version v ON v.playbook_id = s.playbook_id AND v.version = s.playbook_version\n WHERE s.enabled = 1 AND s.job_key IN ({keys}){only}",
+  "job_state_sql": "SELECT s.tenant_id, s.job_key, s.mode, s.mode_set_by, s.mode_set_at, s.vars_json, s.playbook_id, s.playbook_version,\n       j.state, j.setting_home, j.mode_rule, j.hire_required, j.employee_key, v.definition_json, t.tenant_kind,\n       CASE WHEN EXISTS (SELECT 1 FROM core.tenant_feature_overrides o\n                           JOIN core.features f ON f.feature_id = o.feature_id\n                          WHERE o.tenant_id = s.tenant_id AND f.feature_key = CONCAT(N'agent_', j.employee_key)\n                            AND f.is_active = 1 AND o.is_enabled = 0)\n            THEN 0\n            WHEN EXISTS (SELECT 1 FROM core.tenant_feature_overrides o\n                           JOIN core.features f ON f.feature_id = o.feature_id\n                          WHERE o.tenant_id = s.tenant_id AND f.feature_key = CONCAT(N'agent_', j.employee_key)\n                            AND f.is_active = 1 AND o.is_enabled = 1)\n            THEN 1\n            WHEN EXISTS (SELECT 1 FROM core.team_hire h\n                          WHERE h.tenant_id = s.tenant_id AND h.employee_key = j.employee_key AND h.ended_at IS NULL\n                            AND (h.trial_ends_at IS NULL OR h.trial_ends_at > SYSDATETIMEOFFSET()))\n            THEN 1 ELSE 0 END AS hired\n  FROM core.team_job_setting s\n  JOIN core.team_job j  ON j.job_key = s.job_key\n  JOIN core.tenants  t  ON t.tenant_id = s.tenant_id\n  LEFT JOIN core.team_job_playbook_version v ON v.playbook_id = s.playbook_id AND v.version = s.playbook_version\n WHERE s.enabled = 1 AND s.job_key IN ({keys}){only}",
   "employees": [
     {
       "employee_key": "arion",
@@ -403,7 +403,21 @@
       "door": {
         "kind": "oliver_agent",
         "section": "qtc",
-        "place": "ARGUS → OLIVER → Customer Outreach"
+        "place": "ARGUS → OLIVER → Customer Outreach",
+        "doors": [
+          {
+            "kind": "oliver_agent",
+            "section": "qtc",
+            "name": "Quote and invoice follow-ups",
+            "place": "ARGUS → OLIVER → Customer Outreach"
+          },
+          {
+            "kind": "oliver_rule",
+            "rule_key": "review_request_after_job",
+            "name": "Review asks after a job",
+            "place": "ARGUS → OLIVER → Customer Outreach"
+          }
+        ]
       },
       "lock_words": "Always asks you before it sends",
       "automatic_needs": [],
