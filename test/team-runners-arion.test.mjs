@@ -914,6 +914,9 @@ const STREAM_FILES = [
   // carrying its agent and role (lib/argus/callWrapper.js).
   'db/migrations/076_platform_agents_role_keys.sql', 'lib/team/roles.js', 'lib/team/jobState.js',
   'lib/argus/callWrapper.js',
+  // Phase A fix round (verdict M5): a role set to Automatic asks the plan
+  // answer before it goes out by itself.
+  'lib/team/agentGate.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
