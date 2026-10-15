@@ -2,13 +2,14 @@
 // asks before it works: "is this job on, and how?" (jobsOn) and "what does
 // the Brief say?" (briefFor), shaped exactly as CONTRACT_ARGUS_EMPLOYEES_
 // PHASE1 §C.2 and §E.4 declare them. The starter playbooks are the §D.1/§D.3
-// shapes that migration 042 seeds.
+// shapes, with the checks and reads platform-api migration 060 seeds (the
+// confidentiality rule, no never-mention list).
 
 const CONTENT_READS = ['brief.services', 'brief.servicesSummary', 'brief.serviceArea', 'brief.brandVoice', 'brief.doNotSay',
   'brief.noGoList', 'brief.idealCustomer', 'brief.differentiators', 'brief.offersAllowed', 'brief.proofAllowed',
-  'brief.namesNeverMention', 'brief.namesYouMayMention', 'brief.competitors', 'brief.customerWords'];
+  'brief.namesYouMayMention', 'brief.competitors', 'brief.customerWords'];
 const CONTENT_CHECKS = ['no_price', 'offers_from_brief_only', 'no_invented_proof',
-  'no_names_from_never_name', 'no_competitor_names', 'no_ranking_promise'];
+  'customers_are_confidential', 'no_competitor_names', 'no_ranking_promise'];
 
 export const STARTERS = Object.freeze({
   'arion.blog': {
@@ -45,11 +46,11 @@ export const STARTERS = Object.freeze({
   'arion.reviews': {
     schema: 'agent-job/1', job: 'arion.reviews', name: 'Google review replies',
     trigger: { type: 'schedule', every: 'day' },
-    reads: ['brief.brandVoice', 'brief.doNotSay', 'brief.offersAllowed', 'brief.namesNeverMention', 'brief.competitors', 'brief.businessName'],
+    reads: ['brief.brandVoice', 'brief.doNotSay', 'brief.offersAllowed', 'brief.competitors', 'brief.businessName'],
     steps: [
       { id: 'read', action: 'arion.read_new_reviews', words: 'Reads your new Google reviews' },
       { id: 'write', action: 'arion.draft_review_reply', words: 'Writes a reply in your voice' },
-      { id: 'check', checks: ['no_price', 'offers_from_brief_only', 'no_names_from_never_name', 'no_competitor_names', 'low_star_review_asks', 'hold_complaint_legal_refund'], words: 'Checks it against what I never do' },
+      { id: 'check', checks: ['no_price', 'offers_from_brief_only', 'customers_are_confidential', 'no_competitor_names', 'low_star_review_asks', 'hold_complaint_legal_refund'], words: 'Checks it against what I never do' },
       { id: 'post', action: 'arion.post_review_reply', hold: 'by_mode', words: 'Posts the reply on Google' },
     ],
     vars: { automatic_min_stars: { label: 'Answer by itself from', type: 'stars', default: 4, min: 4, max: 5 } },

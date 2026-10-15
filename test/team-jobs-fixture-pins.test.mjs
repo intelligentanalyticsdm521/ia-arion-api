@@ -16,7 +16,6 @@ import {
   PROOF_FOLLOW_ON_SUBJECTS, PROOF_FOLLOW_ON_PHRASES, PROOF_FOLLOW_ON_JOINERS, PROOF_FOLLOW_ON_WINDOW, PROOF_FOLLOW_ON_NOT_CLAIMS,
 } from '../lib/jobChecks.js';
 import { REQUIRED_BRIEF } from '../lib/contentAgent/tick.js';
-import { roleKeyOf } from '../lib/team/roles.js';
 
 const C = JSON.parse(fs.readFileSync(new URL('./fixtures/agent-jobs-contract.json', import.meta.url), 'utf8'));
 const re = (r) => ({ source: r.source, flags: r.flags });
@@ -62,12 +61,11 @@ test('"What I never do" is the fixture\'s sentence for every check in the librar
   assert.deepEqual({ ...CHECK_WORDS }, C.checks);
 });
 
-// The fixture's job rows may name the old jobs (platform-api renames them in
-// phase A); each one is the role that absorbed it (lib/team/roles.js).
+// The fixture's job rows are the roles (platform-api migration 060).
 test('runner_ref <-> role, the steps each runner can do, its platform checks and its required answers', () => {
-  assert.deepEqual(Object.fromEntries(MINE.map((j) => [j.runner_ref, roleKeyOf(j.job_key)])), { ...RUNNER_REF });
+  assert.deepEqual(Object.fromEntries(MINE.map((j) => [j.runner_ref, j.job_key])), { ...RUNNER_REF });
   for (const j of MINE) {
-    const role = roleKeyOf(j.job_key);
+    const role = j.job_key;
     assert.deepEqual([...SUPPORTED_ACTIONS[role]], j.allowed_actions, `${role} actions`);
     assert.deepEqual([...PLATFORM_CHECKS[role]], j.platform_checks, `${role} checks`);
     assert.deepEqual([...(REQUIRED_BRIEF[role] || [])], j.required_brief, `${role} required answers`);

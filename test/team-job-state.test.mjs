@@ -17,10 +17,13 @@ import fs from 'node:fs';
 import { jobsOn, jobStateFor, clearJobStateCache, JOB_STATE_SQL } from '../lib/team/jobState.js';
 
 const CONTRACT = JSON.parse(fs.readFileSync(new URL('./fixtures/agent-jobs-contract.json', import.meta.url), 'utf8'));
-// The shared fixture is platform-api's; until its rename lands it may still
-// name the old job, so each role's playbook is read under either key.
-const fixtureDef = (role, old) => ({ ...CONTRACT.definitions.find((d) => d.job_key === role || d.job_key === old).def, job: role });
-const BLOG_DEF = fixtureDef('arion.blog', 'arion.blog_posts');
+// The shared fixture is platform-api's: each role's playbook under its role key.
+const fixtureDef = (role) => {
+  const d = CONTRACT.definitions.find((x) => x.job_key === role);
+  if (!d) throw new Error(`the shared fixture has no definition for ${role}`);
+  return d.def;
+};
+const BLOG_DEF = fixtureDef('arion.blog');
 const T1 = '11111111-2222-4333-8444-555555555555';
 const T2 = '66666666-7777-4888-8999-aaaaaaaaaaaa';
 
@@ -101,12 +104,12 @@ test('a job that needs a hire, with no hire -> not in the map (M2); an agency or
   for (const tenant_kind of ['agency', 'platform_owner']) {
     assert.equal((await jobsOn(['arion.blog'], { pool: pool([row({ hired: 0, tenant_kind })]) })).on.size, 1, tenant_kind);
   }
-  const noHireNeeded = await jobsOn(['arion.reviews'], { pool: pool([row({ job_key: 'arion.reviews', hire_required: false, hired: 0, definition_json: JSON.stringify(fixtureDef('arion.reviews', 'arion.review_replies')) })]) });
+  const noHireNeeded = await jobsOn(['arion.reviews'], { pool: pool([row({ job_key: 'arion.reviews', hire_required: false, hired: 0, definition_json: JSON.stringify(fixtureDef('arion.reviews')) })]) });
   assert.equal(noHireNeeded.on.size, 1);
 });
 
 test('an always-asks job stored as automatic reads "Send me first"; an either job keeps Automatic', async () => {
-  const winback = fixtureDef('spark.bulk', 'spark.winback');
+  const winback = fixtureDef('spark.bulk');
   const r = await jobsOn(['spark.bulk'], { pool: pool([row({ job_key: 'spark.bulk', mode: 'automatic', mode_rule: 'always_asks', employee_key: 'spark', definition_json: JSON.stringify(winback) })]) });
   assert.equal(r.on.get(T1.toUpperCase()).get('spark.bulk').mode, 'review');
   const a = await jobsOn(['arion.blog'], { pool: pool([row({ mode: 'automatic', mode_set_by: 'Dana Ruiz' })]) });

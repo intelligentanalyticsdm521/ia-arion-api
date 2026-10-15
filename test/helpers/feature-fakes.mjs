@@ -23,8 +23,21 @@ export function entry(allowed, over = {}) {
   };
 }
 
+/**
+ * The plan answer's agents node (platform-api lib/agents.js buildAgents) for
+ * ARION's roles: bought = switched on (true during a trial), automatic = the
+ * Business plan. null on either is "undecided".
+ */
+export function agentsAnswer({ bought = true, automatic = true } = {}) {
+  const role = { allowed: true, automatic_allowed: automatic };
+  return {
+    arion: { product: 'arion', feature: 'agent_arion', bought, allowed: true, decided: bought !== null,
+      roles: { 'arion.blog': { ...role }, 'arion.social': { ...role }, 'arion.reviews': { ...role }, 'arion.seo': { ...role } } },
+  };
+}
+
 /** A getEntitlements stub answering these features (and every other catalog key allowed). */
-export function planSaying(features = {}, { decided = true, catalog = 'ok', rest = true } = {}) {
+export function planSaying(features = {}, { decided = true, catalog = 'ok', rest = true, agents = agentsAnswer() } = {}) {
   const all = {};
   if (rest) for (const k of fixtureKeys()) all[k] = entry(true);
   Object.assign(all, features);
@@ -34,6 +47,7 @@ export function planSaying(features = {}, { decided = true, catalog = 'ok', rest
     products: { arion: { owned: true, tier: 'pro', decided } },
     addons: {},
     features: catalog === 'ok' ? all : {},
+    ...(agents ? { agents } : {}),
     sources: { catalog },
   });
 }

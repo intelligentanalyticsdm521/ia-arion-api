@@ -241,7 +241,7 @@ test('the tick hands Automatic only to an Automatic job whose last step follows 
       [T1]: [['arion.blog', { mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]],
       [T2]: [['arion.blog', { def: always, mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]],
     }),
-    briefFor: fakeBriefFor(), cycle: okCycle(calls),
+    briefFor: fakeBriefFor(), cycle: okCycle(calls), getEntitlements: ALLOW_ALL,
   });
   assert.equal(calls.find((c) => c.tenantId === T1).automaticBy, 'Approved in advance by Dana Ruiz on 8 Oct 2026');
   assert.equal(calls.find((c) => c.tenantId === T2).automaticBy, null, "hold: 'always' waits whatever the mode");
@@ -411,10 +411,12 @@ test('proof is list-based: allowed proof passes, invented proof is held', () => 
   assert.deepEqual(fires('One of our customers said we are the best in town.', 'no_invented_proof'), [HELD_WORDS.no_invented_proof]);
 });
 
-test('names: a never-mention name is held unless they said yes in writing', () => {
-  assert.deepEqual(fires('We just finished at Hartley Farms.', 'no_names_from_never_name'), [HELD_WORDS.no_names_from_never_name]);
-  assert.deepEqual(fires('Thanks to Pat Moore for the kind words.', 'no_names_from_never_name'), []);
-  assert.deepEqual(fires('We love hartley farmsteads.', 'no_names_from_never_name'), [], 'whole words only');
+test('names: a name on the retired never-mention list is still protected, unless they said yes in writing', () => {
+  assert.deepEqual(fires('We just finished at Hartley Farms.', 'customers_are_confidential'), [HELD_WORDS.customers_are_confidential]);
+  assert.deepEqual(fires('Thanks to Pat Moore for the kind words.', 'customers_are_confidential'), []);
+  assert.deepEqual(fires('We love hartley farmsteads.', 'customers_are_confidential'), [], 'whole words only');
+  // DEPLOY WINDOW: a playbook still naming the old check runs the new one.
+  assert.deepEqual(fires('We just finished at Hartley Farms.', 'no_names_from_never_name'), [HELD_WORDS.customers_are_confidential]);
 });
 
 test('competitors: ANY mention is held, with no critical words needed (finding F5)', () => {
@@ -535,9 +537,13 @@ test('decideReply: the order of the rules', () => {
   assert.equal(decideReply({ stars: 5, fired: firedPrice, mode: 'automatic', hold: 'by_mode', minStars: 4 }).reason, 'check:no_price');
   assert.equal(decideReply({ stars: 5, fired: [], mode: 'review', hold: 'by_mode', minStars: 4 }).reason, 'send_me_first');
   assert.equal(decideReply({ stars: 5, fired: [], mode: 'automatic', hold: 'always', minStars: 4 }).reason, 'always_asks');
-  assert.equal(decideReply({ stars: 5, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 4 }).status, 'post');
-  assert.equal(decideReply({ stars: 4, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 5 }).reason, 'not_automatic_stars');
-  assert.equal(decideReply({ stars: 4, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 2 }).status, 'post', 'a stored line below 4 is read as 4');
+  const GO = { ok: true };
+  assert.equal(decideReply({ stars: 5, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 4, gate: GO }).status, 'post');
+  assert.equal(decideReply({ stars: 4, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 5, gate: GO }).reason, 'not_automatic_stars');
+  assert.equal(decideReply({ stars: 4, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 2, gate: GO }).status, 'post', 'a stored line below 4 is read as 4');
+  // Automatic needs ARION switched on and the Business plan; no answer waits.
+  assert.equal(decideReply({ stars: 5, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 4 }).reason, 'plan_unconfirmed');
+  assert.equal(decideReply({ stars: 5, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 4, gate: { ok: false, reason: 'automatic_needs_business', words: 'Automatic needs the Business plan.' } }).words, 'Automatic needs the Business plan.');
   assert.equal(decideReply({ stars: NaN, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 4 }).reason, 'low_star', 'unreadable stars wait');
 });
 

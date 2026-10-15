@@ -43,11 +43,17 @@ test('the three definitions have the same checksums here', () => {
 test("this repo's jobs and the runners they map to", () => {
   const mine = Object.fromEntries(C.jobs.filter((j) => String(j.runner_ref || '').startsWith('arion:')).map((j) => [j.runner_ref, j.job_key]));
   assert.deepEqual(mine, {
-    'arion:content_agent:blog_post': 'arion.blog_posts',
-    'arion:content_agent:social_post': 'arion.social_posts',
-    'arion:gbp_reply_runner': 'arion.review_replies',
+    'arion:content_agent:blog_post': 'arion.blog',
+    'arion:content_agent:social_post': 'arion.social',
+    'arion:gbp_reply_runner': 'arion.reviews',
   });
-  assert.deepEqual(C.jobs.find((j) => j.job_key === 'arion.review_replies').allowed_actions, ['arion.read_new_reviews', 'arion.draft_review_reply', 'arion.post_review_reply']);
+  assert.deepEqual(C.jobs.find((j) => j.job_key === 'arion.reviews').allowed_actions, ['arion.read_new_reviews', 'arion.draft_review_reply', 'arion.post_review_reply']);
+  // No old job key is left in the shared contract (migration 060 replaced them).
+  for (const old of ['arion.blog_posts', 'arion.social_posts', 'arion.review_replies', 'arion.google_posts', 'arion.seo_fixes']) {
+    assert.equal(C.jobs.some((j) => j.job_key === old), false, old);
+  }
+  // The confidentiality rule replaced the never-mention check everywhere in it.
+  assert.equal(TEXT.includes('no_names_from_never_name'), false);
 });
 
 test('the stream-1 files in this repo name no business (comments out)', () => {
