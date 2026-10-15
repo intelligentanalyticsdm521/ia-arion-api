@@ -2,3 +2,8 @@
 # sha256 is pinned by this repo's test suite. core.autocrlf=true on this machine would
 # otherwise hand a fresh checkout CRLF and break that pin. LF, everywhere, always.
 scripts/_tools.mjs text eol=lf
+
+# test/fixtures/feature-keys.json is a BYTE-IDENTICAL copy of platform-api's (every
+# catalog key); LUMEN, arion-api and arion-func compare the bytes with platform-api's
+# file. A CRLF checkout would break that for no real reason. LF, everywhere, always.
+test/fixtures/feature-keys.json text eol=lf
