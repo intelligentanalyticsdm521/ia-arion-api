@@ -39,6 +39,17 @@ test('the fixture is a copy of the catalog keys ({count, keys})', () => {
   assert.equal(new Set(j.keys).size, j.keys.length, 'no duplicates');
 });
 
+// 2026-10-15 (agents fix round 2): the copy is platform-api's file byte for
+// byte; before this test a stale copy stayed green here (M7). MUTATION (run by
+// hand 2026-10-15): dropping 'agent_arion' from the copy turns this RED;
+// restored byte for byte, GREEN.
+test("the copy is platform-api's test/fixtures/feature-keys.json byte for byte (when platform-api is beside this repo)", (t) => {
+  const theirs = path.join(ROOT, '..', 'platform-api-septa', 'test', 'fixtures', 'feature-keys.json');
+  if (!fs.existsSync(theirs)) { t.skip(`platform-api-septa is not beside this worktree (${theirs})`); return; }
+  const ours = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'feature-keys.json'));
+  assert.ok(ours.equals(fs.readFileSync(theirs)), 'refresh test/fixtures/feature-keys.json from platform-api (copy the file, do not edit it)');
+});
+
 test('every key arion-api gates on is in the catalog copy', () => {
   const have = new Set(fixtureKeys());
   const named = namedFeatureKeys();
