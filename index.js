@@ -22,6 +22,9 @@ import healthRouter from './routes/health.js';
 import arionRouter from './routes/arion.js';
 import ssoRouter from './routes/sso.js';
 import internalRouter from './routes/internal.js';
+// Flow engine phase 3: ARION's steps, called by platform-api's flow engine with
+// PLATFORM_INTERNAL_TOKEN (not ARION_INGEST_KEY). Mounted before /internal.
+import flowActionsRouter from './routes/internal/flowActions.js';
 import oauthRouter from './routes/oauth.js';
 import submitRouter from './routes/submit.js';
 import onboardingDomainsRouter from './routes/onboarding/domains.js';
@@ -118,6 +121,7 @@ app.get('/__meta', (req, res) => {
 });
 
 app.use('/health', healthRouter);
+app.use('/internal/flow-actions', flowActionsRouter);
 app.use('/internal', internalRouter);
 app.use('/oauth', oauthRouter);
 app.use('/', submitRouter);

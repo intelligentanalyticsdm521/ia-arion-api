@@ -546,7 +546,7 @@ router.post('/webhooks/site-event', siteToken, siteArion, async (req, res) => {
           : event_type === 'post.updated' ? 'updated'
           : event_type === 'post.unpublished' ? 'unpublished'
           : 'published';
-        await transaction.request()
+        const changed = await transaction.request()
           .input('tenantId', sql.UniqueIdentifier, tenantId)
           .input('siteId', sql.UniqueIdentifier, siteId)
           .input('postId', sql.BigInt, Number(payload.post_id) || 0)
@@ -562,10 +562,18 @@ router.post('/webhooks/site-event', siteToken, siteArion, async (req, res) => {
             INSERT INTO arion.site_content_change
               (tenant_id, site_id, post_id, post_type, change_type, post_url, post_title,
                author_id, word_count, categories_json, tags_json)
+            OUTPUT inserted.change_id
             VALUES
               (@tenantId, @siteId, @postId, @postType, @changeType, @postUrl, @postTitle,
                @authorId, @wordCount, @categoriesJson, @tagsJson)
           `);
+        // Flow engine phase 3: "A page or post is published" starts a flow about
+        // this change (record page = arion.site_content_change.change_id).
+        const changeId = changed?.recordset?.[0]?.change_id;
+        if (changeId && changeType === 'published') {
+          payload.record_type = 'page';
+          payload.record_id = String(changeId);
+        }
       }
 
       // ── Plugin / theme / core lifecycle → site_security_event (inventory changes are security-relevant) ──
@@ -655,7 +663,7 @@ router.post('/webhooks/site-event', siteToken, siteArion, async (req, res) => {
         tenantId,
         eventType: `arion.${event_type}`,
         sourceProduct: 'ia-plugin',
-        eventRefId: payload.submission_id || null,
+        eventRefId: payload.submission_id || payload.record_id || null,
         payload: { ...payload, site_id: siteId }
       });
 

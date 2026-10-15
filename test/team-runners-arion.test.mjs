@@ -899,6 +899,10 @@ const STREAM_FILES = [
   'lib/featureGate.js', 'lib/featureKeys.js', 'lib/tierCheck.js',
   'routes/arion/gbp.js', 'routes/arion/integrations.js',
   'lib/intelligence/index.js', 'routes/arion/sites.js',
+  // Flow engine phase 3 (15 Oct 2026): ARION's flow steps, the bus events that
+  // start ARION flows, and the fleet content door deleted.
+  'db/migrations/075_flow_action_log.sql', 'lib/flowActions.js', 'lib/sparkIntake.js',
+  'routes/internal/flowActions.js', 'lib/contentAgent/config.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

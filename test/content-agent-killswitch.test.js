@@ -103,12 +103,18 @@ test('with the switch off the tick does its normal work', async () => {
   assert.match(pool.queries[0], /content_agent_run_log/, 'the margin report closes the tick');
 });
 
-test('the internal tick endpoint is behind the internal-token gate', async () => {
+test('the fleet door is gone: the weekly cycle is a flow step per business, and the switch stops it', async () => {
+  // Flow phase 3: POST /internal/content-agent-tick (rung by the deleted
+  // arion-func contentAgentWeekly) is replaced by each business's weekly flow,
+  // which calls /internal/flow-actions/ask-web-writer.
   const router = (await import('../routes/internal.js')).default;
-  const layer = router.stack.find((l) => l.route && l.route.path === '/content-agent-tick');
-  assert.ok(layer, 'POST /internal/content-agent-tick is not registered');
-  assert.deepEqual(Object.keys(layer.route.methods), ['post']);
-  const handlers = layer.route.stack.map((h) => h.name);
-  assert.equal(handlers[0], 'requireIngestKey',
-    'the tick must be gated by the same internal-token check as the other two ticks, first in the chain');
+  assert.equal(router.stack.find((l) => l.route && l.route.path === '/content-agent-tick'), undefined,
+    'POST /internal/content-agent-tick must stay deleted');
+  const { makeFlowActionHandlers } = await import('../lib/flowActions.js');
+  let poolAsked = false;
+  const h = makeFlowActionHandlers({ env: { CONTENT_AGENT_DISABLED: 'true' }, getPool: async () => { poolAsked = true; return recordingPool(); } });
+  const out = await h['ask-web-writer']({ tenant_id: 'a0000001-0000-0000-0000-000000000001', flow_run_id: 'b0000001-0000-0000-0000-000000000001', node_id: 'n1', config: { job: 'both' } });
+  assert.equal(out.body.ok, true);
+  assert.equal(out.body.outcome, 'paused');
+  assert.equal(poolAsked, false, 'a paused web writer reads nothing');
 });
