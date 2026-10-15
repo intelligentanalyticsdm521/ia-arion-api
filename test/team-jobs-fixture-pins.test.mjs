@@ -1,4 +1,4 @@
-// test/team-jobs-fixture-pins.test.mjs — the web person's runners hold the
+// test/team-jobs-fixture-pins.test.mjs — ARION's runners hold the
 // SAME rules as the shared contract (test/fixtures/agent-jobs-contract.json,
 // written once in platform-api and copied here byte for byte; §H.2).
 //
@@ -16,6 +16,7 @@ import {
   PROOF_FOLLOW_ON_SUBJECTS, PROOF_FOLLOW_ON_PHRASES, PROOF_FOLLOW_ON_JOINERS, PROOF_FOLLOW_ON_WINDOW, PROOF_FOLLOW_ON_NOT_CLAIMS,
 } from '../lib/jobChecks.js';
 import { REQUIRED_BRIEF } from '../lib/contentAgent/tick.js';
+import { roleKeyOf } from '../lib/team/roles.js';
 
 const C = JSON.parse(fs.readFileSync(new URL('./fixtures/agent-jobs-contract.json', import.meta.url), 'utf8'));
 const re = (r) => ({ source: r.source, flags: r.flags });
@@ -61,12 +62,15 @@ test('"What I never do" is the fixture\'s sentence for every check in the librar
   assert.deepEqual({ ...CHECK_WORDS }, C.checks);
 });
 
-test('runner_ref <-> job_key, the steps each runner can do, its platform checks and its required answers', () => {
-  assert.deepEqual(Object.fromEntries(MINE.map((j) => [j.runner_ref, j.job_key])), { ...RUNNER_REF });
+// The fixture's job rows may name the old jobs (platform-api renames them in
+// phase A); each one is the role that absorbed it (lib/team/roles.js).
+test('runner_ref <-> role, the steps each runner can do, its platform checks and its required answers', () => {
+  assert.deepEqual(Object.fromEntries(MINE.map((j) => [j.runner_ref, roleKeyOf(j.job_key)])), { ...RUNNER_REF });
   for (const j of MINE) {
-    assert.deepEqual([...SUPPORTED_ACTIONS[j.job_key]], j.allowed_actions, `${j.job_key} actions`);
-    assert.deepEqual([...PLATFORM_CHECKS[j.job_key]], j.platform_checks, `${j.job_key} checks`);
-    assert.deepEqual([...(REQUIRED_BRIEF[j.job_key] || [])], j.required_brief, `${j.job_key} required answers`);
+    const role = roleKeyOf(j.job_key);
+    assert.deepEqual([...SUPPORTED_ACTIONS[role]], j.allowed_actions, `${role} actions`);
+    assert.deepEqual([...PLATFORM_CHECKS[role]], j.platform_checks, `${role} checks`);
+    assert.deepEqual([...(REQUIRED_BRIEF[role] || [])], j.required_brief, `${role} required answers`);
   }
 });
 

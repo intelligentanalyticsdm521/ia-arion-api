@@ -83,11 +83,11 @@ test('only businesses with a job on are run; content types follow the jobs, in o
   const calls = [];
   const s = await runTick({
     pool: recordingPool(), env: {}, ownership: ALL_ON, notify: async () => [], doResearch: research,
-    jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts', 'arion.social_posts'], [T2]: ['arion.social_posts'] }),
+    jobsOn: fakeJobsOn({ [T1]: ['arion.blog', 'arion.social'], [T2]: ['arion.social'] }),
     briefFor: fakeBriefFor(), cycle: okCycle(calls),
   });
   assert.deepEqual(calls.map((c) => `${c.tenantId}:${c.contentType}:${c.jobKey}`), [
-    `${T1}:blog_post:arion.blog_posts`, `${T1}:social_post:arion.social_posts`, `${T2}:social_post:arion.social_posts`,
+    `${T1}:blog_post:arion.blog`, `${T1}:social_post:arion.social`, `${T2}:social_post:arion.social`,
   ]);
   assert.equal(s.ran, 3);
 });
@@ -96,14 +96,14 @@ test('slots follow the job\'s posts_per_week; no agent row runs with the default
   const calls = [];
   await runTick({
     pool: recordingPool(), env: {}, ownership: ALL_ON, notify: async () => [], doResearch: research,
-    jobsOn: fakeJobsOn({ [T1]: [['arion.blog_posts', { vars: { posts_per_week: 3 } }]] }),
+    jobsOn: fakeJobsOn({ [T1]: [['arion.blog', { vars: { posts_per_week: 3 } }]] }),
     briefFor: fakeBriefFor(), cycle: okCycle(calls),
   });
   assert.equal(calls[0].slots, 3);
   assert.equal(calls[0].authorityStage, 'new');
   assert.equal(calls[0].siteId, null);
   assert.equal(calls[0].playbookVersion, 1);
-  assert.deepEqual(calls[0].checkNames, PLATFORM_CHECKS['arion.blog_posts']);
+  assert.deepEqual(calls[0].checkNames, PLATFORM_CHECKS['arion.blog']);
 });
 
 test('the job state cannot be read → nothing runs, and the summary says why (fail closed)', async () => {
@@ -124,7 +124,7 @@ test('the Brief cannot be read → that business writes nothing; its run row say
   const pool = recordingPool();
   const s = await runTick({
     pool, env: {}, ownership: ALL_ON, notify: async () => [], doResearch: async () => { throw new Error('no research'); },
-    jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }), briefFor: BRIEF_UNREADABLE, cycle: okCycle(calls),
+    jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }), briefFor: BRIEF_UNREADABLE, cycle: okCycle(calls),
   });
   assert.equal(calls.length, 0);
   const close = pool.statements.find((x) => /UPDATE arion\.content_agent_run_log/.test(x.text));
@@ -132,7 +132,7 @@ test('the Brief cannot be read → that business writes nothing; its run row say
   assert.equal(close.inputs.status, 'failed');
   assert.equal(close.inputs.err, RUN_WORDS.BRIEF_UNREADABLE);
   const open = pool.statements.find((x) => /INSERT INTO arion\.content_agent_run_log/.test(x.text));
-  assert.equal(open.inputs.jobKey, 'arion.blog_posts');
+  assert.equal(open.inputs.jobKey, 'arion.blog');
   assert.equal(s.results[0].words, RUN_WORDS.BRIEF_UNREADABLE);
 });
 
@@ -143,7 +143,7 @@ test('what you sell is not saved → the run closes blocked, with no research an
   const s = await runTick({
     pool, env: {}, ownership: ALL_ON, notify: async () => [],
     doResearch: async () => { researched = true; return research(); },
-    jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }),
+    jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }),
     briefFor: fakeBriefFor(brief({ brandVoice: 'Plain.' })), cycle: okCycle(calls),
   });
   assert.equal(calls.length, 0);
@@ -159,18 +159,18 @@ test('what you sell is not saved → the run closes blocked, with no research an
 });
 
 test('a services summary alone meets "what you sell"', () => {
-  const g = gateJob('arion.blog_posts', { playbook: { def: STARTERS['arion.blog_posts'] } }, brief({ servicesSummary: 'We mow lawns.' }));
+  const g = gateJob('arion.blog', { playbook: { def: STARTERS['arion.blog'] } }, brief({ servicesSummary: 'We mow lawns.' }));
   assert.equal(g.ok, true);
 });
 
 test('conformance: steps that do not match what this runner can do → failed, nothing written', async () => {
-  const def = structuredClone(STARTERS['arion.blog_posts']);
+  const def = structuredClone(STARTERS['arion.blog']);
   def.steps[1].action = 'arion.draft_social_post';
   const calls = [];
   const pool = recordingPool();
   await runTick({
     pool, env: {}, ownership: ALL_ON, notify: async () => [], doResearch: research,
-    jobsOn: fakeJobsOn({ [T1]: [['arion.blog_posts', { def }]] }), briefFor: fakeBriefFor(), cycle: okCycle(calls),
+    jobsOn: fakeJobsOn({ [T1]: [['arion.blog', { def }]] }), briefFor: fakeBriefFor(), cycle: okCycle(calls),
   });
   assert.equal(calls.length, 0);
   const close = pool.statements.find((x) => /UPDATE arion\.content_agent_run_log/.test(x.text));
@@ -179,17 +179,17 @@ test('conformance: steps that do not match what this runner can do → failed, n
 });
 
 test('a check this repo cannot run → the job does nothing and names it (fail closed)', () => {
-  const def = structuredClone(STARTERS['arion.blog_posts']);
+  const def = structuredClone(STARTERS['arion.blog']);
   def.steps[2].checks = [...def.steps[2].checks, 'no_collections_language'];
-  const g = gateJob('arion.blog_posts', { playbook: { def } }, BRIEF_WITH_SERVICES);
+  const g = gateJob('arion.blog', { playbook: { def } }, BRIEF_WITH_SERVICES);
   assert.equal(g.ok, false);
   assert.equal(g.words, 'This job can\'t run its check "Never threaten, say \'final notice\', or use legal words about money", so I did nothing.');
 });
 
 test('the platform checks are added again whatever the playbook says', () => {
-  const def = structuredClone(STARTERS['arion.blog_posts']);
+  const def = structuredClone(STARTERS['arion.blog']);
   def.steps[2].checks = ['no_price'];
-  assert.deepEqual(checksFor(def, 'arion.blog_posts'), PLATFORM_CHECKS['arion.blog_posts']);
+  assert.deepEqual(checksFor(def, 'arion.blog'), PLATFORM_CHECKS['arion.blog']);
 });
 
 test('only Brief fields the playbook reads AND the business saved go into the writing', () => {
@@ -208,7 +208,7 @@ test('the citation and the job go onto every draft the tick asks for', async () 
   const calls = [];
   await runTick({
     pool: recordingPool(), env: {}, ownership: ALL_ON, notify: async () => [], doResearch: research,
-    jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }), briefFor: fakeBriefFor(), cycle: okCycle(calls),
+    jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }), briefFor: fakeBriefFor(), cycle: okCycle(calls),
   });
   assert.deepEqual(calls[0].briefCited, { version: 7, saved_at: '2026-10-02T14:10:00Z', used: ['services', 'serviceArea'] });
 });
@@ -233,13 +233,13 @@ test('Automatic needs somebody on record: an Automatic row with nobody named rea
 
 test('the tick hands Automatic only to an Automatic job whose last step follows the mode', async () => {
   const calls = [];
-  const always = structuredClone(STARTERS['arion.blog_posts']);
+  const always = structuredClone(STARTERS['arion.blog']);
   always.steps[3].hold = 'always';
   await runTick({
     pool: recordingPool(), env: {}, ownership: ALL_ON, notify: async () => [], doResearch: research,
     jobsOn: fakeJobsOn({
-      [T1]: [['arion.blog_posts', { mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]],
-      [T2]: [['arion.blog_posts', { def: always, mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]],
+      [T1]: [['arion.blog', { mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]],
+      [T2]: [['arion.blog', { def: always, mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]],
     }),
     briefFor: fakeBriefFor(), cycle: okCycle(calls),
   });
@@ -292,7 +292,7 @@ test('nextDayAt: tomorrow at the time, on the business\'s clock', () => {
 /* ══ 3. one writer for a decision ═══════════════════════════════════════ */
 
 const row = (over = {}) => ({
-  output_id: 'o1', content_type: 'blog_post', job_key: 'arion.blog_posts', title: 'Spring lawn care',
+  output_id: 'o1', content_type: 'blog_post', job_key: 'arion.blog', title: 'Spring lawn care',
   body_markdown: 'Body text.', meta_description: 'Meta', review_status: 'pending', decision_rule_flags_json: '[]', ...over,
 });
 const decisionPool = (r, { affected = 1 } = {}) => recordingPool((text) => {
@@ -435,16 +435,16 @@ test('an unknown check name fails the whole check run closed', () => {
 });
 
 test('recheck runs the job\'s checks and the content agent\'s own escalation rules', () => {
-  assert.equal(recheck('Starts at $40', { jobKey: 'arion.blog_posts', checkCtx: CTX }), HELD_WORDS.no_price);
-  assert.equal(recheck('A plain post about lawns.', { jobKey: 'arion.blog_posts', checkCtx: CTX }), null);
+  assert.equal(recheck('Starts at $40', { jobKey: 'arion.blog', checkCtx: CTX }), HELD_WORDS.no_price);
+  assert.equal(recheck('A plain post about lawns.', { jobKey: 'arion.blog', checkCtx: CTX }), null);
 });
 
 test('each runner\'s supported steps are the contract\'s list', () => {
-  assert.deepEqual(SUPPORTED_ACTIONS['arion.blog_posts'], ['arion.pick_topic', 'arion.draft_blog_post', 'arion.publish_blog_post']);
-  assert.ok(conforms(STARTERS['arion.blog_posts'], 'arion.blog_posts'));
-  assert.ok(conforms(STARTERS['arion.social_posts'], 'arion.social_posts'));
-  assert.ok(conforms(STARTERS['arion.review_replies'], 'arion.review_replies'));
-  assert.equal(conforms(STARTERS['arion.social_posts'], 'arion.blog_posts'), false);
+  assert.deepEqual(SUPPORTED_ACTIONS['arion.blog'], ['arion.pick_topic', 'arion.draft_blog_post', 'arion.publish_blog_post']);
+  assert.ok(conforms(STARTERS['arion.blog'], 'arion.blog'));
+  assert.ok(conforms(STARTERS['arion.social'], 'arion.social'));
+  assert.ok(conforms(STARTERS['arion.reviews'], 'arion.reviews'));
+  assert.equal(conforms(STARTERS['arion.social'], 'arion.blog'), false);
 });
 
 /* ══ 5. the social hand-off ═════════════════════════════════════════════ */
@@ -500,26 +500,26 @@ test('run now runs only the named job, for this business only', async () => {
   const ticks = [];
   const handler = makeRunHandler({
     getPool: async () => recordingPool(),
-    jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }),
+    jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }),
     tick: async (a) => { ticks.push(a); return { ran: 1 }; },
   });
   const res = fakeRes();
-  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog_posts' } }, res);
+  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog' } }, res);
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(ticks[0].jobKeys, ['arion.blog_posts']);
+  assert.deepEqual(ticks[0].jobKeys, ['arion.blog']);
   assert.equal(ticks[0].tenantFilter, T1);
   assert.equal(ticks[0].triggerSource, 'manual');
 });
 
 test('run now refuses a job that is off (409) and an unreadable switch (503)', async () => {
-  const off = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }), tick: async () => { throw new Error('must not run'); } });
+  const off = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }), tick: async () => { throw new Error('must not run'); } });
   const r1 = fakeRes();
-  await off({ tenant: { tenantId: T1 }, body: { job_key: 'arion.social_posts' } }, r1);
+  await off({ tenant: { tenantId: T1 }, body: { job_key: 'arion.social' } }, r1);
   assert.equal(r1.statusCode, 409);
   assert.equal(r1.body.error.message, 'That job is off. Switch it on first.');
   const unread = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: JOBS_UNREADABLE, tick: async () => { throw new Error('must not run'); } });
   const r2 = fakeRes();
-  await unread({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog_posts' } }, r2);
+  await unread({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog' } }, r2);
   assert.equal(r2.statusCode, 503);
   const r3 = fakeRes();
   await off({ tenant: { tenantId: T1 }, body: {} }, r3);
@@ -556,7 +556,7 @@ function reviewWorld({ reviews, mode = 'automatic', vars = {}, briefFields = { b
   };
   const deps = {
     ownership: ALL_ON, api, getEntitlements: ALLOW_ALL,
-    jobsOn: fakeJobsOn({ [T1]: [['arion.review_replies', { mode, modeSetBy: mode === 'automatic' ? 'Dana Ruiz' : null, modeSetAt: '2026-10-08T12:00:00Z', vars }]] }),
+    jobsOn: fakeJobsOn({ [T1]: [['arion.reviews', { mode, modeSetBy: mode === 'automatic' ? 'Dana Ruiz' : null, modeSetAt: '2026-10-08T12:00:00Z', vars }]] }),
     briefFor: fakeBriefFor(brief(briefFields)),
     draft: async ({ review }) => ({ ok: true, draft: review.comment?.includes('PRICE') ? 'It is only $20.' : `Thank you, ${review.reviewerName}.` }),
   };
@@ -650,7 +650,7 @@ function routeWorld({ draft = {}, google = {}, briefRead = fakeBriefFor(brief({}
     fetchReviews: async () => { calls.fetched += 1; return google.error ? { error: 'down' } : { reviews: [{ reviewId: 'r1', replyComment: google.answered ? 'Already!' : null }] }; },
     replyToReview: async (_t, _l, id, text) => { calls.posted.push({ id, text }); return google.notLive ? { error: NOT_LIVE_WORDS } : google.refuse ? { error: 'no' } : { reply: {} }; },
   });
-  const router = makeReviewRepliesRouter({ getPool: async () => pool, api, briefFor: briefRead, jobsOn: fakeJobsOn({ [T1]: ['arion.review_replies'] }), tick: async () => ({ ran: true }) });
+  const router = makeReviewRepliesRouter({ getPool: async () => pool, api, briefFor: briefRead, jobsOn: fakeJobsOn({ [T1]: ['arion.reviews'] }), tick: async () => ({ ran: true }) });
   const call = async (method, url, body = {}) => {
     const layer = router.stack.find((l) => l.route && l.route.path === url.replace(/^\/[0-9a-f-]{36}/, '/:id') && l.route.methods[method]);
     const id = (url.match(/^\/([0-9a-f-]{36})/) || [])[1];
@@ -761,14 +761,14 @@ test('the review fake needs both locks; a set WEBSITE_SITE_NAME ignores the file
 const contentRow = (over = {}) => ({
   output_id: 'o1', content_type: 'blog_post', primary_keyword: 'lawn', title: 'T', body_markdown: 'B',
   review_status: 'pending', decision_rule_flags_json: '[]', created_at: '2026-10-08T12:00:00Z',
-  job_key: 'arion.blog_posts', brief_cited_json: JSON.stringify({ version: 7, saved_at: '2026-10-02T14:10:00Z', used: ['services'] }),
+  job_key: 'arion.blog', brief_cited_json: JSON.stringify({ version: 7, saved_at: '2026-10-02T14:10:00Z', used: ['services'] }),
   ...over,
 });
 
 test('a pending blog post: job, employee, why it waited, its citation and its own routes', () => {
   const r = normaliseContentRow(contentRow());
-  assert.equal(r.job_key, 'arion.blog_posts');
-  assert.equal(r.employee_key, 'web');
+  assert.equal(r.job_key, 'arion.blog');
+  assert.equal(r.employee_key, 'arion');
   assert.equal(r.held_words, HELD_WORDS.send_me_first);
   assert.deepEqual(r.brief_cited, { version: 7, saved_at: '2026-10-02T14:10:00Z', used: ['services'] });
   assert.equal(r.decide.approve.path, '/arion/content-agent/queue/o1/approve');
@@ -778,7 +778,7 @@ test('a pending blog post: job, employee, why it waited, its citation and its ow
 });
 
 test('a pending social post asks for a time; an escalated one needs changed words', () => {
-  const social = normaliseContentRow(contentRow({ content_type: 'social_post', job_key: 'arion.social_posts' }));
+  const social = normaliseContentRow(contentRow({ content_type: 'social_post', job_key: 'arion.social' }));
   assert.equal(social.decide.approve.label, 'Approve and schedule');
   assert.equal(social.decide.approve.when, 'schedule');
   const esc = normaliseContentRow(contentRow({ review_status: 'escalated', decision_rule_flags_json: JSON.stringify([{ rule: 'check:no_competitor_names' }]) }));
@@ -800,7 +800,7 @@ test('approved-not-published offers "Put it on your website"; a failed hand-off 
 
 test('a held review reply and a failed one are cards; a posted one is not', () => {
   const held = normaliseReviewReplyRow({ draft_id: 'd1', star_rating: 2, reviewer_name: 'Sam', reply_text: 'Sorry', status: 'held', held_words: HELD_WORDS.low_star, created_at: '2026-10-08T12:00:00Z' });
-  assert.equal(held.job_key, 'arion.review_replies');
+  assert.equal(held.job_key, 'arion.reviews');
   assert.equal(held.summary, 'Reply to a 2-star review from Sam');
   assert.equal(held.held_words, HELD_WORDS.low_star);
   assert.equal(held.decide.approve.label, 'Post this reply');
@@ -826,9 +826,9 @@ test('?waiting=1 narrows in SQL and returns only rows with a button', async () =
 });
 
 test('run rows carry job_key; review runs speak in sentences', () => {
-  assert.equal(normaliseRunRow({ run_id: 'r', status: 'completed', job_key: 'arion.social_posts' }).job_key, 'arion.social_posts');
+  assert.equal(normaliseRunRow({ run_id: 'r', status: 'completed', job_key: 'arion.social' }).job_key, 'arion.social');
   const rr = normaliseReviewRunRow({ run_id: 'r', status: 'completed', outcome: 'worked', drafted: 2, held: 1, posted: 1, trigger_source: 'timer', notes_json: '[]' });
-  assert.equal(rr.job_key, 'arion.review_replies');
+  assert.equal(rr.job_key, 'arion.reviews');
   assert.equal(rr.outcome_label, 'Wrote 2 replies: posted 1 reply, 1 is waiting for you');
 });
 
@@ -903,6 +903,11 @@ const STREAM_FILES = [
   // start ARION flows, and the fleet content door deleted.
   'db/migrations/075_flow_action_log.sql', 'lib/flowActions.js', 'lib/sparkIntake.js',
   'routes/internal/flowActions.js', 'lib/contentAgent/config.js',
+  // Platform agents phase A (15 Oct 2026): ARION's role keys (lib/team/roles.js,
+  // the deploy-window read in lib/team/jobState.js) and every credit spend
+  // carrying its agent and role (lib/argus/callWrapper.js).
+  'db/migrations/076_platform_agents_role_keys.sql', 'lib/team/roles.js', 'lib/team/jobState.js',
+  'lib/argus/callWrapper.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

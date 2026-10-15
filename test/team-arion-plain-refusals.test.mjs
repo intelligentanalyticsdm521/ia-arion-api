@@ -71,12 +71,12 @@ const quietly = async (t, fn) => {
 /* ══ 1. a check this job can't run, in plain words ═════════════════════ */
 
 test('recheck (approving an escalated draft) names a check it cannot run in plain words, never its key', () => {
-  assertPlain(recheck('A plain draft.', { jobKey: 'arion.blog_posts', checkCtx: {}, names: ['no_price', KEY] }));
+  assertPlain(recheck('A plain draft.', { jobKey: 'arion.blog', checkCtx: {}, names: ['no_price', KEY] }));
 });
 
 test('approving an escalated draft whose job added a check it cannot run refuses 409 in plain words', async () => {
   const pool = recordingPool((text) => (/FROM arion\.content_agent_output/.test(text) && /SELECT/.test(text)
-    ? [{ output_id: 'o1', content_type: 'blog_post', job_key: 'arion.blog_posts', title: 'T', body_markdown: 'B',
+    ? [{ output_id: 'o1', content_type: 'blog_post', job_key: 'arion.blog', title: 'T', body_markdown: 'B',
       meta_description: 'M', review_status: 'escalated', decision_rule_flags_json: JSON.stringify([{ rule: 'check:no_price' }]),
       checks_json: JSON.stringify(['no_price', KEY]) }]
     : null));
@@ -118,7 +118,7 @@ test('a content run that meets a check it cannot run fails, and says so in plain
   const res = await quietly(t, () => runCycle({
     pool, tenantId: T1, slots: 1, triggerSource: 'manual',
     research: async () => [{ keyword: 'lawn care tips', volume: 900, difficulty: 10, intent: 'informational' }],
-    callImpl: standIn, jobKey: 'arion.blog_posts', checkNames: ['no_price', KEY], checkCtx: {},
+    callImpl: standIn, jobKey: 'arion.blog', checkNames: ['no_price', KEY], checkCtx: {},
   }));
   assert.equal(res.status, 'failed');
   assert.equal(res.drafted, 0, 'nothing was queued');
@@ -147,7 +147,7 @@ test('an edited review reply whose checks hold one this runner cannot run is ref
     replyToReview: async (_t, _l, id, text) => { posted.push({ id, text }); return { reply: {} }; },
   });
   const router = makeReviewRepliesRouter({
-    getPool: async () => pool, api, briefFor: fakeBriefFor(brief({})), jobsOn: fakeJobsOn({ [T1]: ['arion.review_replies'] }),
+    getPool: async () => pool, api, briefFor: fakeBriefFor(brief({})), jobsOn: fakeJobsOn({ [T1]: ['arion.reviews'] }),
     tick: async () => ({}), editChecks: [...EDIT_CHECKS, KEY],
   });
   const layer = router.stack.find((l) => l.route && l.route.path === '/:id/approve');

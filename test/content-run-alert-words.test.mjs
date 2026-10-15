@@ -90,7 +90,7 @@ test('a piece kept back by one of its rules: a plain alert with the topic; the r
   const lines = capture(t);
   const res = await runCycle({
     pool: recordingPool(), tenantId: T1, slots: 1, triggerSource: 'manual', research,
-    callImpl: drafter(' Mowing from $49 a visit.'), jobKey: 'arion.blog_posts', checkNames: ['no_price'], checkCtx: {},
+    callImpl: drafter(' Mowing from $49 a visit.'), jobKey: 'arion.blog', checkNames: ['no_price'], checkCtx: {},
   });
   const alert = (res.alerts || []).find((a) => a.code === 'escalation');
   assert.ok(alert, JSON.stringify(res));

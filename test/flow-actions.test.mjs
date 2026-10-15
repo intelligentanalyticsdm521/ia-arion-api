@@ -98,7 +98,7 @@ test('ask-web-writer runs the content tick for THIS business and the asked jobs,
   const calls = [];
   const h = makeFlowActionHandlers({
     env: {}, getPool: async () => pool,
-    runTick: async (args) => { calls.push(args); return { results: [{ tenantId: T.toUpperCase(), jobKey: 'arion.blog_posts', status: 'completed', drafted: 2 }], productOff: { skipped: [] } }; },
+    runTick: async (args) => { calls.push(args); return { results: [{ tenantId: T.toUpperCase(), jobKey: 'arion.blog', status: 'completed', drafted: 2 }], productOff: { skipped: [] } }; },
     checkMargin: async () => ({ verdict: 'ok' }), MARGIN: { BREACH: 'cost_exceeds_60pct_of_price' },
   });
   const out = await h['ask-web-writer'](body({ config: { job: 'blog_posts' } }));
@@ -108,7 +108,7 @@ test('ask-web-writer runs the content tick for THIS business and the asked jobs,
   assert.equal(out.body.message, WORDS.drafted(2));
   assert.equal(calls.length, 1);
   assert.equal(calls[0].tenantFilter, T, 'one business, never the fleet');
-  assert.deepEqual(calls[0].jobKeys, ['arion.blog_posts']);
+  assert.deepEqual(calls[0].jobKeys, ['arion.blog']);
   assert.equal(calls[0].triggerSource, 'flow');
 });
 
@@ -117,7 +117,7 @@ test('a second call for the same run and step answers what the first did and run
   let ticks = 0;
   const h = makeFlowActionHandlers({
     env: {}, getPool: async () => pool,
-    runTick: async () => { ticks++; return { results: [{ tenantId: T, jobKey: 'arion.blog_posts', status: 'completed', drafted: 1 }] }; },
+    runTick: async () => { ticks++; return { results: [{ tenantId: T, jobKey: 'arion.blog', status: 'completed', drafted: 1 }] }; },
     checkMargin: async () => ({ verdict: 'ok' }), MARGIN: { BREACH: 'x' },
   });
   await h['ask-web-writer'](body({ config: { job: 'both' } }));
@@ -171,7 +171,7 @@ test('an unknown job is a 400; jobs off and a stopped writer are skips with the 
   const off = writerAnswer({ results: [], productOff: { skipped: [{ tenantId: T, note: 'ARION is not in your plan, so the web person did not write anything.' }] } }, T);
   assert.equal(off.outcome, 'product_off');
   assert.equal(writerAnswer({ results: [{ tenantId: T, status: 'tick_error' }] }, T).retry, true);
-  const blocked = writerAnswer({ results: [{ tenantId: T, jobKey: 'arion.blog_posts', status: 'completed', outcome: 'blocked', words: 'Add your services first.', drafted: 0 }] }, T);
+  const blocked = writerAnswer({ results: [{ tenantId: T, jobKey: 'arion.blog', status: 'completed', outcome: 'blocked', words: 'Add your services first.', drafted: 0 }] }, T);
   assert.equal(blocked.outcome, 'nothing_drafted');
   assert.equal(blocked.message, 'Add your services first.');
 });
@@ -181,7 +181,7 @@ test("a run past the 60% margin line tells the founder through the one alert gat
   const sent = [];
   const h = makeFlowActionHandlers({
     env: {}, getPool: async () => pool,
-    runTick: async () => ({ results: [{ tenantId: T, jobKey: 'arion.blog_posts', status: 'completed', drafted: 1 }] }),
+    runTick: async () => ({ results: [{ tenantId: T, jobKey: 'arion.blog', status: 'completed', drafted: 1 }] }),
     checkMargin: async () => ({ verdict: 'cost_exceeds_60pct_of_price', message: 'MARGIN BREACH: 71%' }),
     MARGIN: { BREACH: 'cost_exceeds_60pct_of_price' },
     notify: async ({ alerts }) => { sent.push(...alerts); return []; },

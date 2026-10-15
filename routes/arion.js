@@ -83,7 +83,7 @@ router.use('/sites/:siteId/plugin', requireArionTenantAdmin);
 // middleware lets every GET through untouched (reads are always allowed), so an
 // ordinary member can still SEE what the agent did on their own website.
 router.use('/agents', requireArionTenantAdmin);
-// The web person's review replies: approve / skip / run now are owner acts,
+// ARION's review replies: approve / skip / run now are owner acts,
 // gated exactly like /agents.
 router.use('/review-replies', requireArionTenantAdmin);
 
@@ -6071,8 +6071,8 @@ router.post('/business/reviews/:reviewId/draft-reply', async (req, res) => {
 
 // GET/PUT /arion/business/reviews/auto-reply were deleted (ARGUS employees
 // phase 1, §G.2). The switch, the mode and "answer N stars and up by itself"
-// are the web person's "Google review replies" job now, written only through
-// platform-api PUT /me/team/jobs/arion.review_replies. The replies themselves
+// are ARION's Reviews role now, written only through
+// platform-api PUT /me/team/jobs/arion.reviews. The replies themselves
 // wait in Needs you: routes/arion/reviewReplies.js.
 
 // --- GET /arion/business/media?siteId=  (photos) ---

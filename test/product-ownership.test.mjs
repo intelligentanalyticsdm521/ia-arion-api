@@ -154,7 +154,7 @@ async function contentTick(ownership) {
   const logs = [];
   const summary = await runTick({
     pool, env: {}, ownership, log: (m) => logs.push(m), notify: async () => [],
-    jobsOn: fakeJobsOn({ [ON]: ['arion.blog_posts'], [OFF]: ['arion.blog_posts'] }),
+    jobsOn: fakeJobsOn({ [ON]: ['arion.blog'], [OFF]: ['arion.blog'] }),
     briefFor: fakeBriefFor(),
     cycle: async ({ tenantId }) => { ranFor.push(tenantId); return { runId: 'r', status: 'completed', outcome: 'selected', drafted: 1, escalated: 0, costUsd: 0, alerts: [] }; },
     doResearch: async (_p, tenantId) => { researchedFor.push(tenantId); return { provider: 'none', rows: [], detail: 'test' }; },
@@ -171,7 +171,7 @@ test('content agent: ARION off → no drafting, no research for that business; t
   assert.deepEqual(researchedFor, [ON]);
   assert.ok(!pool.calls.some((c) => Object.values(c.inputs).some((v) => String(v).toLowerCase() === OFF)), 'no statement for the ended business');
   assert.deepEqual(summary.productOff.skipped.map((s) => s.tenantId), [OFF]);
-  assert.equal(summary.productOff.skipped[0].note, "ARION has ended for this business, so the web person didn't write anything. It starts again after a re-subscribe.");
+  assert.equal(summary.productOff.skipped[0].note, "ARION has ended for this business, so ARION didn't write anything. It starts again after a re-subscribe.");
   assert.ok(logs.some((m) => m.includes(OFF) && m.includes("didn't write anything")));
 });
 
@@ -206,7 +206,7 @@ async function gbpTick(ownership) {
   const logs = [];
   const summary = await runReviewReplyTick(pool, (m) => logs.push(m), {
     ownership, getEntitlements: ALLOW_ALL,
-    jobsOn: fakeJobsOn({ [ON]: ['arion.review_replies'], [OFF]: ['arion.review_replies'] }),
+    jobsOn: fakeJobsOn({ [ON]: ['arion.reviews'], [OFF]: ['arion.reviews'] }),
     briefFor: fakeBriefFor(),
     api: { fetchReviews: async (ref) => { readFor.push(ref); return { reviews: [] }; }, replyToReview: async () => ({}) },
   });

@@ -185,7 +185,7 @@ test('the tick runs businesses with a job on and skips halted ones without touch
   const ranFor = [];
   const s = await runTick({ ownership: ALL_ON,
     pool,
-    jobsOn: fakeJobsOn({ 't-live': ['arion.blog_posts'], 't-halted': ['arion.blog_posts'] }),
+    jobsOn: fakeJobsOn({ 't-live': ['arion.blog'], 't-halted': ['arion.blog'] }),
     briefFor: fakeBriefFor(),
     cycle: async ({ tenantId }) => { ranFor.push(tenantId); return { runId: 'r', status: 'completed', outcome: 'selected', drafted: 1, escalated: 0, costUsd: 0.09, alerts: [] }; },
     doResearch: async () => ({ provider: 'none', capabilities: CAPABILITIES.none, rows: [{ keyword: 'x' }], detail: 'test' }),
@@ -202,7 +202,7 @@ test('an F8 outcome halts the business STICKILY, creating its agent row when it 
   });
   await runTick({ ownership: ALL_ON,
     pool,
-    jobsOn: fakeJobsOn({ 't-spendy': ['arion.blog_posts'] }),
+    jobsOn: fakeJobsOn({ 't-spendy': ['arion.blog'] }),
     briefFor: fakeBriefFor(),
     cycle: async () => ({ runId: null, status: 'halted', outcome: 'cost_ceiling', drafted: 0, escalated: 0, costUsd: 9, alerts: [{ failure_mode: 'F8', code: 'cycle_ceiling_exceeded', message: 'over' }] }),
     doResearch: async () => ({ provider: 'none', capabilities: CAPABILITIES.none, rows: [], detail: 'test' }),
@@ -218,7 +218,7 @@ test('one business\'s failure never costs another business\'s cycle', async () =
   const ranFor = [];
   const s = await runTick({ ownership: ALL_ON,
     pool,
-    jobsOn: fakeJobsOn({ 't-boom': ['arion.blog_posts'], 't-fine': ['arion.blog_posts'] }),
+    jobsOn: fakeJobsOn({ 't-boom': ['arion.blog'], 't-fine': ['arion.blog'] }),
     briefFor: fakeBriefFor(),
     cycle: async ({ tenantId }) => {
       ranFor.push(tenantId);

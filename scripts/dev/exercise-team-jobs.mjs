@@ -1,4 +1,4 @@
-// scripts/dev/exercise-team-jobs.mjs — run each of the web person's wired jobs
+// scripts/dev/exercise-team-jobs.mjs — run each of ARION's wired roles
 // once on a dev business: switch OFF, then ON + Send me first, then ON +
 // Automatic. Prints one JSON line per (scenario, job) with what the runner did
 // and the database rows it wrote, then removes the rows it wrote.
@@ -16,7 +16,7 @@
 //   * the SWITCH. platform-api is the only writer of core.team_job_setting, so
 //     this script never writes it: each scenario hands the runner the JobState
 //     the switch would produce (no state = off). Flip the real switch through
-//     ARGUS → Your team → The web person → Jobs, or PUT /me/team/jobs/:jobKey.
+//     ARGUS → Agents → ARION, or PUT /me/team/jobs/:jobKey.
 //   * the MODEL. A stand-in through the runners' callImpl seam (null in every
 //     real run), so nothing is sent to a provider; metering still runs.
 //   * WEBSITE PUBLISHING. The Automatic path's publish door is replaced by one
@@ -80,7 +80,7 @@ function stateFor(jobKey, playbook, mode) {
   const vars = {};
   for (const [k, v] of Object.entries(playbook.def.vars || {})) vars[k] = v.default;
   return {
-    jobKey, tenantId: tenantId.toUpperCase(), employeeKey: 'web',
+    jobKey, tenantId: tenantId.toUpperCase(), employeeKey: 'arion',
     mode, modeSetBy: mode === 'automatic' ? 'the exercise script' : null,
     modeSetAt: mode === 'automatic' ? new Date().toISOString() : null,
     vars, playbook,
@@ -195,7 +195,7 @@ const createdReplyRuns = [];
 const scenarios = ['off', 'review', 'automatic'];
 const playbooks = {};
 for (const k of [JOB.BLOG, JOB.SOCIAL, JOB.REVIEWS]) playbooks[k] = await starter(k);
-out({ exercise: 'web person', tenant: tenantId, brief: briefMode, starter_versions: Object.fromEntries(Object.entries(playbooks).map(([k, v]) => [k, v.version])), connected_sites: sites.length });
+out({ exercise: 'ARION', tenant: tenantId, brief: briefMode, starter_versions: Object.fromEntries(Object.entries(playbooks).map(([k, v]) => [k, v.version])), connected_sites: sites.length });
 
 for (const scenario of scenarios) {
   for (const jobKey of [JOB.BLOG, JOB.SOCIAL]) {

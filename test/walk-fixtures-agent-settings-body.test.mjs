@@ -64,7 +64,7 @@ test('the moved fields are refused with where they live now', () => {
   for (const f of MOVED_FIELDS) {
     assert.equal(whyBodyIsUnusable({ content: { [f]: f === 'content_types' ? 'blog_post' : 1 } }), MOVED_WORDS, f);
   }
-  assert.equal(MOVED_WORDS, "That's set on the job now: ARGUS → Your team → The web person → Jobs.");
+  assert.equal(MOVED_WORDS, "That's set on the role now: ARGUS → Agents → ARION.");
   for (const f of MOVED_FIELDS) assert.ok(!CONTENT_FIELDS.includes(f), `${f} must not be accepted any more`);
 });
 

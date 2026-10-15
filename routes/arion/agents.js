@@ -86,14 +86,14 @@ const PROVIDERS = ['auto', 'se_ranking', 'rankmath', 'none'];
 // message — a field can never be accepted and unnamed, or named and unaccepted.
 const SETTINGS_SECTIONS = Object.freeze(['content']);
 // ARGUS employees phase 1 (§G.9): the on/off, the posts per week and which
-// kinds of post are the web person's JOBS now ("Blog posts", "Social posts"),
+// kinds of post are ARION's ROLES now (Blog Posts, Social Media),
 // switched only through platform-api PUT /me/team/jobs/:jobKey. What stays here
 // is founder input and agent state: the price, the keyword source, and
 // clearing a sticky stop.
 const CONTENT_FIELDS = Object.freeze(['price_usd_monthly', 'keyword_provider', 'paused']);
 /** Fields that moved to the job, refused with where they live now. */
 const MOVED_FIELDS = Object.freeze(['enabled', 'posts_per_week', 'content_types']);
-const MOVED_WORDS = "That's set on the job now: ARGUS → Your team → The web person → Jobs.";
+const MOVED_WORDS = "That's set on the role now: ARGUS → Agents → ARION.";
 
 /**
  * @returns {string|null} null when the body names something this route can act
@@ -295,7 +295,7 @@ export const settingsWriteHandler = (getPool = getServicesPool) => async (req, r
  * names, never their keys, and never a setting's name (§0.3).
  */
 export const RUN_WORDS = Object.freeze({
-  disabled: 'The web person is switched off for every business right now, so nothing ran and nothing was spent.',
+  disabled: 'ARION is switched off for every business right now, so nothing ran and nothing was spent.',
   whichJob: 'Say which job to run: Blog posts or Social posts.',
   unreadable: "ARGUS couldn't check whether that job is on, so nothing ran. Try again in a minute.",
   off: 'That job is off. Switch it on first.',
@@ -387,7 +387,7 @@ export function makeRunHandler({ getPool = getServicesPool, jobsOn = seamJobsOn,
 // POST /arion/agents/run { job_key } — "Run it now", THIS business, ONE job.
 // ---------------------------------------------------------------------------
 // It runs the tick for this business only — never the fleet — and only the
-// named job (arion.blog_posts or arion.social_posts). A job that is off is
+// named role (arion.blog or arion.social). A role that is off is
 // refused (409) rather than quietly run: the switch is the job's, not this
 // button's. The kill switch answers 503 rather than a cheerful 200.
 // ---------------------------------------------------------------------------

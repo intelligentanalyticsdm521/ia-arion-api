@@ -112,7 +112,7 @@ function reviewWorld({ siteTier = 'pro', getEntitlements }) {
       fetchReviews: async () => ({ reviews: [{ reviewId: 'r5', reviewerName: 'Lee', starRating: 5, comment: 'Great job.' }] }),
       replyToReview: async (_t, _l, id, text) => { posted.push({ id, text }); return { reply: {} }; },
     },
-    jobsOn: fakeJobsOn({ [T1]: [['arion.review_replies', { mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z', vars: {} }]] }),
+    jobsOn: fakeJobsOn({ [T1]: [['arion.reviews', { mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z', vars: {} }]] }),
     briefFor: fakeBriefFor(brief({ brandVoice: 'Warm.' })),
     draft: async ({ review }) => { drafted.push(review.reviewId); return { ok: true, draft: `Thank you, ${review.reviewerName}.` }; },
     getEntitlements,

@@ -11,8 +11,8 @@ const CONTENT_CHECKS = ['no_price', 'offers_from_brief_only', 'no_invented_proof
   'no_names_from_never_name', 'no_competitor_names', 'no_ranking_promise'];
 
 export const STARTERS = Object.freeze({
-  'arion.blog_posts': {
-    schema: 'agent-job/1', job: 'arion.blog_posts', name: 'Blog posts',
+  'arion.blog': {
+    schema: 'agent-job/1', job: 'arion.blog', name: 'Blog posts',
     trigger: { type: 'schedule', every: 'week', day: 'mon' },
     reads: CONTENT_READS,
     steps: [
@@ -26,8 +26,8 @@ export const STARTERS = Object.freeze({
       seed_topics: { label: 'Topics to lean towards', type: 'list', default: [], max_items: 10, max_len: 80 },
     },
   },
-  'arion.social_posts': {
-    schema: 'agent-job/1', job: 'arion.social_posts', name: 'Social posts',
+  'arion.social': {
+    schema: 'agent-job/1', job: 'arion.social', name: 'Social posts',
     trigger: { type: 'schedule', every: 'week', day: 'mon' },
     reads: CONTENT_READS,
     steps: [
@@ -42,8 +42,8 @@ export const STARTERS = Object.freeze({
       post_time: { label: 'Time to post', type: 'time', default: '10:00' },
     },
   },
-  'arion.review_replies': {
-    schema: 'agent-job/1', job: 'arion.review_replies', name: 'Google review replies',
+  'arion.reviews': {
+    schema: 'agent-job/1', job: 'arion.reviews', name: 'Google review replies',
     trigger: { type: 'schedule', every: 'day' },
     reads: ['brief.brandVoice', 'brief.doNotSay', 'brief.offersAllowed', 'brief.namesNeverMention', 'brief.competitors', 'brief.businessName'],
     steps: [
@@ -62,7 +62,7 @@ export function jobState(tenantId, jobKey, over = {}) {
   const vars = {};
   for (const [k, v] of Object.entries(def?.vars || {})) vars[k] = v.default;
   return {
-    jobKey, tenantId, employeeKey: 'web', mode: 'review', modeSetBy: null, modeSetAt: null,
+    jobKey, tenantId, employeeKey: 'arion', mode: 'review', modeSetBy: null, modeSetAt: null,
     vars: { ...vars, ...(over.vars || {}) },
     playbook: { id: 'pb-' + jobKey, version: over.version ?? 1, def },
     ...Object.fromEntries(Object.entries(over).filter(([k]) => !['def', 'vars', 'version'].includes(k))),

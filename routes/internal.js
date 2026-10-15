@@ -39,7 +39,7 @@ router.get('/status', (req, res) => {
 router.post('/gbp-auto-reply-tick', requireIngestKey, async (req, res) => {
   try {
     const pool = await getServicesPool();
-    // ARGUS employees phase 1: the web person's "Google review replies" job.
+    // Platform agents: ARION's Reviews role (arion.reviews).
     // Same path, so the arion-func timer does not change; the runner now holds
     // every reply for the owner unless the job is Automatic (lib/gbpReplyRunner.js).
     const { runReviewReplyTick } = await import('../lib/gbpReplyRunner.js');
@@ -52,7 +52,7 @@ router.post('/gbp-auto-reply-tick', requireIngestKey, async (req, res) => {
 });
 
 // The ARION Content & Social Agent's weekly cycle is a flow now (flow engine
-// phase 3, 15 Oct 2026): each business's "Your web writer's weekly posts" flow
+// phase 3, 15 Oct 2026): each business's weekly posts flow (ARION)
 // (platform-api core.flow_template argus_web_writer_weekly) is started by the
 // engine's clock and calls POST /internal/flow-actions/ask-web-writer
 // (routes/internal/flowActions.js), which runs lib/contentAgent/tick.js for

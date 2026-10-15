@@ -97,7 +97,7 @@ const failsFirst = async ({ userTurn }) => {
 const research = async () => TOPICS.map((keyword) => ({ keyword, volume: 900, difficulty: 10, intent: 'informational' }));
 
 function cycleArgs(pool, callImpl) {
-  return { pool, tenantId: T1, slots: 2, triggerSource: 'manual', research, callImpl, jobKey: 'arion.blog_posts', checkNames: [], checkCtx: {} };
+  return { pool, tenantId: T1, slots: 2, triggerSource: 'manual', research, callImpl, jobKey: 'arion.blog', checkNames: [], checkCtx: {} };
 }
 const closeOf = (pool) => pool.statements.find((s) => /UPDATE arion\.content_agent_run_log/.test(s.text));
 
@@ -146,10 +146,10 @@ test('the words for a failed run name no exception, key, code or vendor, and are
 /* ══ 2. the log line ════════════════════════════════════════════════════ */
 
 test('the run\'s log line says the status and failed=N when anything failed (and stays as it was when nothing did)', () => {
-  assert.equal(runLogLine(T1, 'arion.blog_posts', { status: 'failed', drafted: 0, escalated: 0, attempted: 2, failed: 2, costUsd: 0 }),
-    `tenant ${T1} arion.blog_posts: failed drafted=0 escalated=0 attempted=2 failed=2 $0.0000`);
-  assert.equal(runLogLine(T1, 'arion.blog_posts', { status: 'completed', drafted: 1, escalated: 0, attempted: 1, failed: 0, costUsd: 0.01 }),
-    `tenant ${T1} arion.blog_posts: completed drafted=1 escalated=0 $0.0100`);
+  assert.equal(runLogLine(T1, 'arion.blog', { status: 'failed', drafted: 0, escalated: 0, attempted: 2, failed: 2, costUsd: 0 }),
+    `tenant ${T1} arion.blog: failed drafted=0 escalated=0 attempted=2 failed=2 $0.0000`);
+  assert.equal(runLogLine(T1, 'arion.blog', { status: 'completed', drafted: 1, escalated: 0, attempted: 1, failed: 0, costUsd: 0.01 }),
+    `tenant ${T1} arion.blog: completed drafted=1 escalated=0 $0.0100`);
 });
 
 /** The tick, for one business, with the real runner and the given provider. */
@@ -165,18 +165,18 @@ function tickWorld({ callImpl, answer } = {}) {
     callImpl,
     notify: async () => [],
   });
-  const jobsOn = fakeJobsOn({ [T1]: [['arion.blog_posts', { vars: { posts_per_week: 2, seed_topics: TOPICS } }]] });
+  const jobsOn = fakeJobsOn({ [T1]: [['arion.blog', { vars: { posts_per_week: 2, seed_topics: TOPICS } }]] });
   return { pool, tick, jobsOn, logged };
 }
 
 test('the tick logs the failed run with its status and failed=2, and the result carries the counts', async (t) => {
   capture(t);
   const w = tickWorld({ callImpl: throwing });
-  const summary = await w.tick({ pool: w.pool, tenantFilter: T1, jobKeys: ['arion.blog_posts'], jobsOn: w.jobsOn, triggerSource: 'manual' });
-  const line = w.logged.find((m) => /arion\.blog_posts: /.test(m));
+  const summary = await w.tick({ pool: w.pool, tenantFilter: T1, jobKeys: ['arion.blog'], jobsOn: w.jobsOn, triggerSource: 'manual' });
+  const line = w.logged.find((m) => /arion.blog: /.test(m));
   assert.ok(line, w.logged.join('\n'));
   assert.match(line, /: failed drafted=0 escalated=0 attempted=2 failed=2 \$/);
-  const r = summary.results.find((x) => x.jobKey === 'arion.blog_posts');
+  const r = summary.results.find((x) => x.jobKey === 'arion.blog');
   assert.equal(r.status, 'failed');
   assert.equal(r.attempted, 2);
   assert.equal(r.failed, 2);
@@ -189,7 +189,7 @@ test('Run it now answers a run whose every piece failed as a failed result with 
   const w = tickWorld({ callImpl: throwing });
   const handler = makeRunHandler({ getPool: async () => w.pool, jobsOn: w.jobsOn, tick: w.tick });
   const res = fakeRes();
-  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog_posts' } }, res);
+  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog' } }, res);
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const results = res.body.data.results;
   assert.equal(results.length, 1, JSON.stringify(results));
@@ -231,7 +231,7 @@ test('a run where one piece failed and one was written is completed, with the fa
   const w = tickWorld({ callImpl: failsFirst });
   const handler = makeRunHandler({ getPool: async () => w.pool, jobsOn: w.jobsOn, tick: w.tick });
   const out = fakeRes();
-  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog_posts' } }, out);
+  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog' } }, out);
   const [r] = out.body.data.results;
   assert.notEqual(r.status, 'failed');
   assert.equal(r.drafted, 1);
@@ -263,7 +263,7 @@ test('rules that cannot be read and a learning step that fails are said plainly;
     callImpl: async ({ userTurn }) => draftFor(userTurn),
     answer: (text) => (/argus\.governance_rule|content_agent_style_signal/.test(text) ? new Error(DRIVER) : null),
   });
-  const summary = await w.tick({ pool: w.pool, tenantFilter: T1, jobKeys: ['arion.blog_posts'], jobsOn: w.jobsOn, triggerSource: 'manual' });
+  const summary = await w.tick({ pool: w.pool, tenantFilter: T1, jobKeys: ['arion.blog'], jobsOn: w.jobsOn, triggerSource: 'manual' });
   const rules = summary.alerts.find((a) => a.code === 'governance_rules_unavailable');
   const style = summary.alerts.find((a) => a.code === 'style_compile_failed');
   assert.ok(rules && style, JSON.stringify(summary.alerts));
@@ -278,7 +278,7 @@ test('rules that cannot be read and a learning step that fails are said plainly;
 
 test('History shows a failed run as failed, with the plain sentence; an older row\'s driver text is never the reason', (t) => {
   capture(t);
-  const base = { run_id: 'r1', trigger_source: 'manual', triggered_at: '2026-10-08T15:57:00Z', completed_at: '2026-10-08T15:57:05Z', job_key: 'arion.blog_posts', drafted: 0, keywords: null };
+  const base = { run_id: 'r1', trigger_source: 'manual', triggered_at: '2026-10-08T15:57:00Z', completed_at: '2026-10-08T15:57:05Z', job_key: 'arion.blog', drafted: 0, keywords: null };
   const failedRow = normaliseRunRow({
     ...base, status: 'failed', error_detail: RUN_FAIL_WORDS.allSlotsFailed(2),
     decision_rule_flags_json: JSON.stringify([{ rule: 'slot_skipped', keyword: TOPICS[0], detail: 'provider_error' }, { rule: 'slot_skipped', keyword: TOPICS[1], detail: 'provider_error' }]),
@@ -308,7 +308,7 @@ test('a business whose tick throws gets a plain sentence on its result; the exce
   const lines = capture(t);
   const w = tickWorld({ callImpl: throwing });
   const summary = await runTick({
-    pool: w.pool, log: () => {}, tenantFilter: T1, jobKeys: ['arion.blog_posts'], jobsOn: w.jobsOn, ownership: ALL_ON,
+    pool: w.pool, log: () => {}, tenantFilter: T1, jobKeys: ['arion.blog'], jobsOn: w.jobsOn, ownership: ALL_ON,
     briefFor: fakeBriefFor(brief({ services: ['Mowing'] })), notify: async () => [],
     doResearch: async () => { throw new Error(DRIVER); },
   });

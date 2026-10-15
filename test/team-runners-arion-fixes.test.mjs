@@ -239,26 +239,26 @@ test('hold words reach the forms whole-word matching missed (fraudulent, disgrac
 /* ══ 2. a check is "known" only to the runner that runs it ═════════════ */
 
 test('a blog job whose description adds a review-only check is refused, nothing spent', () => {
-  const def = structuredClone(STARTERS['arion.blog_posts']);
+  const def = structuredClone(STARTERS['arion.blog']);
   def.steps[2].checks = [...def.steps[2].checks, 'low_star_review_asks'];
-  const g = gateJob('arion.blog_posts', { playbook: { def } }, brief({ services: ['Mowing'] }));
+  const g = gateJob('arion.blog', { playbook: { def } }, brief({ services: ['Mowing'] }));
   assert.equal(g.ok, false);
   assert.equal(g.rule, 'unknown_check');
   // The check's plain name, and that THIS job can't run it; never its key.
   assert.equal(g.words, 'This job can\'t run its check "Never answer a review of 3 stars or fewer without you", so I did nothing.');
   assert.doesNotMatch(g.words, /low_star_review_asks|ARGUS has no check/);
-  assert.deepEqual(unknownChecksFor('arion.blog_posts', ['over_money_limit_asks', 'no_price']), ['over_money_limit_asks']);
-  assert.deepEqual(unknownChecksFor('arion.review_replies', ['low_star_review_asks']), []);
+  assert.deepEqual(unknownChecksFor('arion.blog', ['over_money_limit_asks', 'no_price']), ['over_money_limit_asks']);
+  assert.deepEqual(unknownChecksFor('arion.reviews', ['low_star_review_asks']), []);
 });
 
 test('a review job whose description adds a check this runner cannot run fails closed', async () => {
-  const def = structuredClone(STARTERS['arion.review_replies']);
+  const def = structuredClone(STARTERS['arion.reviews']);
   def.steps[2].checks = [...def.steps[2].checks, 'over_money_limit_asks'];
   const drafted = [];
   const pool = recordingPool((text) => (/FROM arion\.site\s+WHERE tenant_id IN/.test(text)
     ? [{ tenant_id: T1, site_id: 's1', arion_tier: 'pro', gbp_location_name: 'l', gbp_oauth_token_ref: 'r' }] : null));
   const s = await runReviewReplyTick(pool, quiet, {
-    ownership: ALL_ON, getEntitlements: ALLOW_ALL, jobsOn: fakeJobsOn({ [T1]: [['arion.review_replies', { def }]] }),
+    ownership: ALL_ON, getEntitlements: ALLOW_ALL, jobsOn: fakeJobsOn({ [T1]: [['arion.reviews', { def }]] }),
     briefFor: fakeBriefFor(brief({})), api: { fetchReviews: async () => { throw new Error('must not read'); } },
     draft: async () => { drafted.push(1); return { ok: true, draft: 'x' }; },
   });
@@ -272,8 +272,8 @@ test('a review job whose description adds a check this runner cannot run fails c
 test('run now skips the fleet margin report and answers with this business only', async () => {
   const pool = recordingPool();
   await runTick({
-    pool, log: quiet, tenantFilter: T1, jobKeys: ['arion.blog_posts'], ownership: ALL_ON,
-    jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }), briefFor: fakeBriefFor(brief({ services: ['Mowing'] })),
+    pool, log: quiet, tenantFilter: T1, jobKeys: ['arion.blog'], ownership: ALL_ON,
+    jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }), briefFor: fakeBriefFor(brief({ services: ['Mowing'] })),
     doResearch: async () => ({ provider: 'none', capabilities: { provider: 'none' }, rows: [], detail: 't' }),
     cycle: async () => ({ runId: 'r', status: 'completed', outcome: 'selected', drafted: 0, escalated: 0, costUsd: 0, alerts: [] }),
     notify: async () => [],
@@ -297,9 +297,9 @@ test('run now skips the fleet margin report and answers with this business only'
   assert.equal(out.margins, undefined);
   assert.deepEqual(out.alerts.map((a) => a.message), ['mine']);
 
-  const handler = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }), tick: async () => summary });
+  const handler = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }), tick: async () => summary });
   const res = fakeRes();
-  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog_posts' } }, res);
+  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog' } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(JSON.stringify(res.body).includes(T2), false);
 });
@@ -313,7 +313,7 @@ test('run now speaks in the jobs\' names, never their keys', async () => {
 });
 
 test('run now keeps productOff for this business, in the shape the Portal reads (productOff.skipped)', async () => {
-  const note = "ARION has ended for this business, so the web person didn't write anything. It starts again after a re-subscribe.";
+  const note = "ARION has ended for this business, so ARION didn't write anything. It starts again after a re-subscribe.";
   const summary = {
     ran: 0, results: [], alerts: [],
     productOff: { product: 'arion', mode: 'apply', skipped: [
@@ -331,9 +331,9 @@ test('run now keeps productOff for this business, in the shape the Portal reads 
   // A business that owns it gets an empty list, never a missing field.
   assert.deepEqual(ownRunSummary({ ran: 1, results: [{ tenantId: T1 }], productOff: { skipped: [] } }, T1).productOff, { skipped: [] });
 
-  const handler = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }), tick: async () => summary });
+  const handler = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }), tick: async () => summary });
   const res = fakeRes();
-  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog_posts' } }, res);
+  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog' } }, res);
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.body.data.productOff.skipped, [{ ended: true, note }]);
 });
@@ -342,9 +342,9 @@ test('a run that throws answers a plain sentence; the exception text stays in th
   const logged = [];
   t.mock.method(console, 'error', (...a) => logged.push(a));
   const secret = 'Login failed for user sa on localhost,1433';
-  const handler = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.blog_posts'] }), tick: async () => { throw new Error(secret); } });
+  const handler = makeRunHandler({ getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.blog'] }), tick: async () => { throw new Error(secret); } });
   const res = fakeRes();
-  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog_posts' } }, res);
+  await handler({ tenant: { tenantId: T1 }, body: { job_key: 'arion.blog' } }, res);
   assert.equal(res.statusCode, 500);
   assert.equal(res.body.error.message, 'Something went wrong on our side, so nothing ran. Try again in a minute.');
   assert.equal(JSON.stringify(res.body).includes(secret), false);
@@ -352,7 +352,7 @@ test('a run that throws answers a plain sentence; the exception text stays in th
 
   // The review replies routes: run, approve and skip.
   const boom = () => { throw new Error(secret); };
-  const router = makeReviewRepliesRouter({ getPool: async () => recordingPool(boom), jobsOn: fakeJobsOn({ [T1]: ['arion.review_replies'] }), tick: async () => { throw new Error(secret); } });
+  const router = makeReviewRepliesRouter({ getPool: async () => recordingPool(boom), jobsOn: fakeJobsOn({ [T1]: ['arion.reviews'] }), tick: async () => { throw new Error(secret); } });
   const call = async (path, params = {}) => {
     const layer = router.stack.find((l) => l.route && l.route.path === path);
     const r = fakeRes();
@@ -385,7 +385,7 @@ function reviewPool(extra = () => null) {
 const REVIEWS = [{ reviewId: 'r5', reviewerName: 'Lee', starRating: 5, comment: 'Great.' }, { reviewId: 'r4', reviewerName: 'Kim', starRating: 4, comment: 'Good.' }];
 const reviewDeps = (over = {}) => ({
   ownership: ALL_ON, getEntitlements: ALLOW_ALL,
-  jobsOn: fakeJobsOn({ [T1]: ['arion.review_replies'] }),
+  jobsOn: fakeJobsOn({ [T1]: ['arion.reviews'] }),
   briefFor: fakeBriefFor(brief({})),
   api: { fetchReviews: async () => ({ reviews: REVIEWS }), replyToReview: async () => ({ reply: {} }) },
   ...over,
@@ -447,7 +447,7 @@ test('the suite spending limit holds the review job before anything is read or d
 test('what the run spent is written on its row (the governance cost column)', async () => {
   const pool = reviewPool();
   await runReviewReplyTick(pool, quiet, reviewDeps({
-    jobsOn: fakeJobsOn({ [T1]: [['arion.review_replies', { mode: 'review' }]] }),
+    jobsOn: fakeJobsOn({ [T1]: [['arion.reviews', { mode: 'review' }]] }),
     draft: async () => ({ ok: true, draft: 'Thank you!', costUsd: 0.0025 }),
   }));
   const close = pool.statements.find((x) => /UPDATE arion\.gbp_reply_run/.test(x.text) && /cost_usd = @cost/.test(x.text));
@@ -474,7 +474,7 @@ test('a business that is not connected, or whose plan does not include review re
 
 test('Run it now answers 409 with the reason when the run could not start', async () => {
   const router = makeReviewRepliesRouter({
-    getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.review_replies'] }),
+    getPool: async () => recordingPool(), jobsOn: fakeJobsOn({ [T1]: ['arion.reviews'] }),
     tick: async () => ({ runs: [{ tenantId: T1, outcome: 'blocked', words: REVIEW_RUN_WORDS.NOT_CONNECTED }] }),
   });
   const layer = router.stack.find((l) => l.route && l.route.path === '/run');
@@ -498,7 +498,7 @@ test('a run that could not read Google closes blocked, and History says so', asy
 test('a reply approved in advance is stored as posting (never held) and moved on from posting', async () => {
   const pool = reviewPool();
   await runReviewReplyTick(pool, quiet, reviewDeps({
-    jobsOn: fakeJobsOn({ [T1]: [['arion.review_replies', { mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]] }),
+    jobsOn: fakeJobsOn({ [T1]: [['arion.reviews', { mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]] }),
     api: { fetchReviews: async () => ({ reviews: [REVIEWS[0]] }), replyToReview: async () => ({ reply: {} }) },
     draft: async () => ({ ok: true, draft: 'Thank you, Lee.' }),
   }));
@@ -528,7 +528,7 @@ function routeWorld({ claimWins = true, draft = {} } = {}) {
     fetchReviews: async () => ({ reviews: [{ reviewId: 'r1', replyComment: null }] }),
     replyToReview: async (_t, _l, id, text) => { calls.posted.push({ id, text }); return { reply: {} }; },
   });
-  const router = makeReviewRepliesRouter({ getPool: async () => pool, api, briefFor: fakeBriefFor(brief({})), jobsOn: fakeJobsOn({ [T1]: ['arion.review_replies'] }), tick: async () => ({}) });
+  const router = makeReviewRepliesRouter({ getPool: async () => pool, api, briefFor: fakeBriefFor(brief({})), jobsOn: fakeJobsOn({ [T1]: ['arion.reviews'] }), tick: async () => ({}) });
   const call = async (body = {}) => {
     const layer = router.stack.find((l) => l.route && l.route.path === '/:id/approve');
     const res = fakeRes();
@@ -588,7 +588,7 @@ test('why a pending draft waited is stored, and the card says THAT, not "Send me
 
   const row = (over) => normaliseContentRow({
     output_id: 'o1', content_type: 'blog_post', review_status: 'pending', decision_rule_flags_json: '[]',
-    created_at: '2026-10-08T12:00:00Z', job_key: 'arion.blog_posts', ...over,
+    created_at: '2026-10-08T12:00:00Z', job_key: 'arion.blog', ...over,
   });
   assert.equal(row({ held_reason: 'quality' }).held_words, HELD_WORDS.quality);
   assert.equal(row({ held_reason: 'automatic_failed' }).held_words, HELD_WORDS.automatic_failed);
@@ -614,9 +614,9 @@ test('an approval in advance that fails records why the draft waited', async () 
 });
 
 test('approving an escalated draft re-runs the checks its job description added', async () => {
-  assert.deepEqual(checksToRerun('arion.blog_posts', JSON.stringify(['hold_complaint_legal_refund'])).includes('hold_complaint_legal_refund'), true);
+  assert.deepEqual(checksToRerun('arion.blog', JSON.stringify(['hold_complaint_legal_refund'])).includes('hold_complaint_legal_refund'), true);
   const pool = recordingPool((text) => (/FROM arion\.content_agent_output/.test(text) && /SELECT/.test(text)
-    ? [{ output_id: 'o1', content_type: 'blog_post', job_key: 'arion.blog_posts', title: 'T', body_markdown: 'B',
+    ? [{ output_id: 'o1', content_type: 'blog_post', job_key: 'arion.blog', title: 'T', body_markdown: 'B',
       meta_description: 'M', review_status: 'escalated', decision_rule_flags_json: JSON.stringify([{ rule: 'check:no_price' }]),
       checks_json: JSON.stringify(['no_price', 'hold_complaint_legal_refund']) }]
     : null));
