@@ -573,6 +573,11 @@ router.post('/webhooks/site-event', siteToken, siteArion, async (req, res) => {
         if (changeId && changeType === 'published') {
           payload.record_type = 'page';
           payload.record_id = String(changeId);
+          // Flow phase 4: what was published rides on the event the way the
+          // content-change row stores it ('page', 'post' or the WordPress type),
+          // so a flow can start for pages only, or posts only (a start field
+          // that matches payload.post_type).
+          payload.post_type = String(payload.post_type || (event_type === 'page.published' ? 'page' : 'post')).slice(0, 40);
         }
       }
 
