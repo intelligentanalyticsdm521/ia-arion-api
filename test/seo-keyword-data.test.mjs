@@ -229,3 +229,19 @@ test('the Content Agent without the account goes on as before (no keyword data b
   const p = await resolveProvider(pool, TENANT, { env: {}, probe: async () => ({ verdict: 'not_configured' }) });
   assert.notEqual(p.provider, PROVIDERS.OURS);
 });
+
+// ---- Opportunities -------------------------------------------------------
+test('Opportunities: each listed search carries our keyword data from the cache only (never bought), a dash otherwise', async () => {
+  const { withKeywordData } = await import('../lib/seoOwn/opportunities.js');
+  const pool = fakeDb();
+  pool.db.keywordData.set('roof repair||en', { keyword_norm: 'roof repair', keyword: 'roof repair', search_volume: 880, cpc: 9, competition: 0.6, difficulty: 52, fetched_at: new Date() });
+  const lists = { strikingDistance: [{ query: 'Roof Repair', position: 12 }], nearTop3: [{ query: 'gutter guards', position: 6 }], lowClickRate: [] };
+  const out = await withKeywordData(pool, lists);
+  assert.deepEqual([out.strikingDistance[0].monthlySearches, out.strikingDistance[0].difficulty], [880, 52]);
+  assert.deepEqual([out.nearTop3[0].monthlySearches, out.nearTop3[0].difficulty], [null, null]);
+  assert.ok(!pool.db.statements.some((q) => /INSERT INTO arion\.seo_feed_cost|seoKeywordData:store/.test(q)), 'nothing bought');
+  const broken = { request() { return { input() { return this; }, async query() { throw new Error('no table'); } }; } };
+  const still = await withKeywordData(broken, lists);
+  assert.equal(still.strikingDistance[0].query, 'Roof Repair', 'without the cache the lists stand');
+  assert.equal(still.strikingDistance[0].monthlySearches, null);
+});
