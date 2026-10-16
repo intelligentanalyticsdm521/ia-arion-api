@@ -102,7 +102,8 @@ test('auto-resolution prefers SE Ranking, falls to RankMath on captured focus ke
 
   const none = await resolveProvider(fakePool({ 'focus_keyword IS NOT NULL': [{ n: 0 }] }), T_A, { probe: deadProbe });
   assert.equal(none.provider, PROVIDERS.NONE);
-  assert.match(none.detail, /no RankMath focus keywords/i);
+  assert.match(none.detail, /no focus keywords captured/i);
+  assert.doesNotMatch(none.detail, /SE Ranking/);
 });
 
 test('a pinned provider bypasses auto-detection', async () => {
