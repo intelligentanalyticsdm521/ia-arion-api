@@ -934,6 +934,9 @@ const STREAM_FILES = [
   // Phase B fix round 2 (16 Oct 2026, verdict M2): the review intake reads
   // the business's Reviews role flow (copied from LUMEN's roleFlowOn).
   'lib/team/roleFlow.js',
+  // SEO without SE Ranking, run 1 (16 Oct 2026): the on-page checker, one page
+  // against one keyword, and its mutation check.
+  'lib/seoPageCheck.js', 'routes/arion/seoPageCheck.js', 'scripts/dev/seo-page-check-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

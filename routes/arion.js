@@ -58,6 +58,7 @@ import contentAgentRouter from './arion/contentAgent.js';
 import arionAgentsRouter from './arion/agents.js';
 import reviewRepliesRouter from './arion/reviewReplies.js';
 import siteAuditsRouter from './arion/siteAudits.js';
+import seoPageCheckRouter from './arion/seoPageCheck.js';
 import { loadCapConfig, upsertCapConfig, DEFAULT_SURFACE as AI_CAP_SURFACE } from '../lib/websiteBuilder/costGuard.js';
 import { signOAuthState } from '../lib/oauthState.js';
 import { attachAgencyContext, isAgencyCaller } from '../lib/agency.js';
@@ -94,6 +95,11 @@ router.use('/review-replies', requireArionTenantAdmin);
 // arion.site.seo_addon_tier here. GET /seo (the upsell card) and /seo/project/*
 // (provisioning) pass through — see middleware/requireSeoAddon.js.
 router.use('/seo', requireSeoAddon());
+
+// The on-page checker: one page against one keyword (scope SEO section 3).
+// Behind the SEO gate above, which names it arion_seo_keywords
+// (/keywords/page-check); see routes/arion/seoPageCheck.js.
+router.use('/seo/keywords/page-check', seoPageCheckRouter);
 
 // Sub-routers for site-scoped data (blueprint routes)
 router.use('/sites/:siteId/forms', formsRouter);
