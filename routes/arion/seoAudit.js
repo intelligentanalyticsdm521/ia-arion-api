@@ -36,13 +36,23 @@ import { Router } from 'express';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { createAuditSeoRepo, shapeAudit, shapePage, runListRow, RECHECK_GAP_MINUTES } from '../../lib/auditSeoRead.js';
 
+/**
+ * The Domain Metrics card: our link strength and the site's own link counts
+ * from our link checks (lib/seoLinks/read.js), or null so the card hides.
+ * Never a vendor's trust score.
+ */
+async function defaultReadDomain(site) {
+  const { readAuditDomain } = await import('../../lib/seoLinks/read.js');
+  return readAuditDomain(await getServicesPool(), { site });
+}
+
 export const SITE_AUDIT_FEATURE = 'arion_seo_site_audit';
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_RE = /^[1-9][0-9]{0,17}$/;
 const fail = (res, status, code, message, extra = {}) => res.status(status).json({ error: { code, message, status, ...extra } });
 
-export function createSeoAuditRouter({ repo = createAuditSeoRepo(getServicesPool), now = () => new Date(), log = console } = {}) {
+export function createSeoAuditRouter({ repo = createAuditSeoRepo(getServicesPool), now = () => new Date(), log = console, readDomain = null } = {}) {
   const router = Router({ mergeParams: true });
 
   /** The business and site of a request, or an answer already sent. */
@@ -65,7 +75,16 @@ export function createSeoAuditRouter({ repo = createAuditSeoRepo(getServicesPool
       const runs = await repo.runs(ctx.tenantId, ctx.siteId);
       const latest = runs.find((r) => r.status === 'finished');
       const pages = latest ? await repo.pages(ctx.tenantId, ctx.siteId, latest.audit_run_id) : [];
-      return res.json(shapeAudit({ runs, pages, site: ctx.site, now: now() }));
+      const body = shapeAudit({ runs, pages, site: ctx.site, now: now() });
+      if (readDomain && body && typeof body === 'object' && 'domain' in body) {
+        try {
+          body.domain = await readDomain(ctx.site);
+        } catch (e) {
+          log.warn?.(`[arion/seo/audit] link strength read failed: ${e.message}`);
+          body.domain = null;
+        }
+      }
+      return res.json(body);
     } catch (err) {
       log.error?.(`[arion/seo/audit] ${err.message}`);
       return fail(res, 500, 'audit_read_failed', "We couldn't load the site audit. Please try again in a minute.");
@@ -163,4 +182,6 @@ export function createSeoAuditRouter({ repo = createAuditSeoRepo(getServicesPool
   return router;
 }
 
-export default createSeoAuditRouter();
+// The mounted router reads the Domain Metrics card from our link checks; a
+// router built with its own repo (the tests) reads them only when given readDomain.
+export default createSeoAuditRouter({ readDomain: defaultReadDomain });

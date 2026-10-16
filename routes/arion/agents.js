@@ -66,7 +66,7 @@ function cleanPrice(v, current) {
   return Math.round(n * 100) / 100;
 }
 
-const PROVIDERS = ['auto', 'se_ranking', 'rankmath', 'none'];
+const PROVIDERS = ['auto', 'ours', 'se_ranking', 'rankmath', 'none'];
 
 // ---------------------------------------------------------------------------
 // WHAT A PUT MAY NAME — one list, read by the writer AND by the refusal.

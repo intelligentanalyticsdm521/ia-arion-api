@@ -27,6 +27,9 @@ import internalRouter from './routes/internal.js';
 import flowActionsRouter from './routes/internal/flowActions.js';
 // The AI answer runner's door (x-arion-ingest-key), rung by arion-func's timer.
 import { createSeoAiTickRouter } from './routes/internal/seoAiTick.js';
+// The link checks' and the keyword data's doors (x-arion-ingest-key), rung by arion-func's timers.
+import { createSeoLinksTickRouter } from './routes/internal/seoLinksTick.js';
+import { createSeoKeywordDataTickRouter } from './routes/internal/seoKeywordDataTick.js';
 // The scheduled SEO reports' door (x-arion-ingest-key), rung daily by arion-func's timer.
 import { createSeoReportTickRouter } from './routes/internal/seoReportTick.js';
 // The nightly copy of the earlier tracker's readings for sites already moved
@@ -130,6 +133,8 @@ app.get('/__meta', (req, res) => {
 app.use('/health', healthRouter);
 app.use('/internal/flow-actions', flowActionsRouter);
 app.use('/internal/seo-ai', createSeoAiTickRouter());
+app.use('/internal/seo-links', createSeoLinksTickRouter());
+app.use('/internal/seo-keyword-data', createSeoKeywordDataTickRouter());
 app.use('/internal/seo-reports', createSeoReportTickRouter());
 app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
 app.use('/internal', internalRouter);

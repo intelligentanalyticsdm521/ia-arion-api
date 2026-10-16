@@ -68,6 +68,7 @@ import { createSeoDataCostRouter } from './arion/seoDataCost.js';
 import seoFeedRouter from './arion/seoFeed.js';
 import seoReportsRouter from './arion/seoReports.js';
 import { buildSeoRankRouter } from './arion/seoRank.js';
+import { createSeoLinksRouter } from './arion/seoLinks.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
 import { loadCapConfig, upsertCapConfig, DEFAULT_SURFACE as AI_CAP_SURFACE } from '../lib/websiteBuilder/costGuard.js';
@@ -149,6 +150,12 @@ router.use('/seo/reports', seoReportsRouter);
 // Ranking reads further down, unchanged, for the side by side month. After the
 // SEO gate, so each path keeps its catalog key. See routes/arion/seoRank.js.
 router.use(buildSeoRankRouter({ loadSite: getSiteForTenant, toSiteSummary }));
+
+// Our link checks for a site (scope SEO sections 3 and 5.6): GET
+// /seo/competitors/links, each website's linking websites, links, new and lost,
+// our link strength and its formula. Behind the SEO gate above, which names it
+// arion_seo_competitors. See routes/arion/seoLinks.js.
+router.use(createSeoLinksRouter({ loadSite: getSiteForTenant }));
 
 // Sub-routers for site-scoped data (blueprint routes)
 router.use('/sites/:siteId/forms', formsRouter);
@@ -2267,23 +2274,41 @@ router.post('/seo/keywords/research', async (req, res) => {
     }
     bumpKeywordResearchCount(tenantId);
 
-    // The paid data source (Phase 1: SE Ranking's Data API; run 2 swaps in
-    // DataForSEO) and the free sources answer side by side: Bing's keyword
-    // tool asked about THIS phrase, and the searches with it that the site
-    // already shows up for on Google (lib/seoOwn/keywordResearchFree.js).
+    // Keyword data (scope section 3; decision 8 of 10 and 11 Oct 2026): our
+    // own keyword data first (lib/seoKeywordData/research.js: the typed phrase
+    // and Bing's related phrases in one lookup, the cache answering for thirty
+    // days, bought only for a site whose switch is on, within its cap). The
+    // free sources answer beside it: Bing's keyword tool asked about THIS
+    // phrase, and the searches with it the site already shows up for on Google
+    // (lib/seoOwn/keywordResearchFree.js). While both systems run side by side,
+    // a phrase our data has nothing for is answered from the earlier source.
     // One failing never blanks the other.
     const phrase = seed.trim();
-    const { researchKeyword } = await import('../lib/serankingData.js');
     const { freeKeywordResearch } = await import('../lib/seoOwn/keywordResearchFree.js');
-    const [paid, free] = await Promise.all([
-      researchKeyword(phrase, { regionId: region, limit: Math.min(Number(limit) || 25, 100) })
-        .then((data) => ({ data, error: null }))
-        .catch((e) => { console.warn('[arion/seo/keywords/research] paid source failed:', e.message); return { data: null, error: 'Search volume and difficulty could not be read just now.' }; }),
-      freeKeywordResearch(pool, { site, phrase }),
-    ]);
+    const free = await freeKeywordResearch(pool, { site, phrase });
+    let paid = { data: null, error: null, source: null, note: null };
+    if (site) {
+      try {
+        const { researchFromOurData } = await import('../lib/seoKeywordData/research.js');
+        const related = Array.isArray(free?.bing?.related) ? free.bing.related.map((r) => r.phrase) : [];
+        const ours = await researchFromOurData(pool, { site, phrase, relatedPhrases: related });
+        if (ours.data) paid = { data: ours.data, error: null, source: 'ours', note: ours.notBought?.message || null };
+        else paid.note = ours.notBought?.message || null;
+      } catch (e) {
+        console.warn('[arion/seo/keywords/research] our keyword data failed:', e.message);
+      }
+    }
+    if (!paid.data) {
+      const { researchKeyword } = await import('../lib/serankingData.js');
+      paid = await researchKeyword(phrase, { regionId: region, limit: Math.min(Number(limit) || 25, 100) })
+        .then((data) => ({ data, error: null, source: 'earlier', note: paid.note }))
+        .catch((e) => { console.warn('[arion/seo/keywords/research] earlier source failed:', e.message); return { data: null, error: 'Search volume and difficulty could not be read just now.', source: null, note: paid.note }; });
+    }
     res.json({
       data: paid.data,
       dataError: paid.error,
+      dataSource: paid.source,
+      dataNote: paid.note,
       free,
       meta: { tier, cap, used: used + 1, remaining: cap - used - 1 },
     });
@@ -3439,35 +3464,47 @@ router.get('/seo/market-monitor', async (req, res) => {
     const movesRead = await readCompetitorMoves(pool, { tenantId, siteId, windowDays });
     const moves = movesRead.moves;
 
-    // ── 2. Backlinks: new + lost within window, plus totals.
-    const backlinksRes = await pool.request()
-      .input('siteId', sql.UniqueIdentifier, siteId)
-      .input('windowDays', sql.Int, windowDays)
-      .query(`
-        SELECT referring_domain, target_url, anchor_text, domain_authority,
-               link_status, first_seen, last_seen, snapshot_date
-        FROM arion.se_ranking_backlink_snapshot
-        WHERE site_id = @siteId
-          AND snapshot_date >= CAST(DATEADD(DAY, -@windowDays, SYSUTCDATETIME()) AS DATE)
-        ORDER BY snapshot_date DESC, referring_domain ASC
-      `);
-
+    // ── 2. Backlinks: new + lost within window, plus totals. From OUR link
+    // checks of the site's own domain (lib/seoLinks/read.js: the data feed's
+    // when it has checked the site, else Bing's) when there are any; else from
+    // the earlier tracker's table while both run side by side.
+    let ourWatch = null;
+    try {
+      const { readBacklinkWatch } = await import('../lib/seoLinks/read.js');
+      ourWatch = await readBacklinkWatch(pool, { site, windowDays });
+    } catch (e) {
+      console.warn('[arion/seo/market-monitor] our link checks could not be read:', e.message);
+    }
     const newBacklinks = [];
     const lostBacklinks = [];
     const activeDomains = new Set();
-    for (const b of backlinksRes.recordset) {
-      const row = {
-        referringDomain: b.referring_domain,
-        targetUrl: b.target_url,
-        anchorText: b.anchor_text,
-        domainAuthority: b.domain_authority,
-        firstSeen: b.first_seen,
-        lastSeen: b.last_seen,
-        snapshotDate: b.snapshot_date,
-      };
-      if (b.link_status === 'new') newBacklinks.push(row);
-      else if (b.link_status === 'lost') lostBacklinks.push(row);
-      else if (b.link_status === 'active') activeDomains.add(b.referring_domain);
+    if (!ourWatch) {
+      const backlinksRes = await pool.request()
+        .input('siteId', sql.UniqueIdentifier, siteId)
+        .input('windowDays', sql.Int, windowDays)
+        .query(`
+          SELECT referring_domain, target_url, anchor_text,
+                 link_status, first_seen, last_seen, snapshot_date
+          FROM arion.se_ranking_backlink_snapshot
+          WHERE site_id = @siteId
+            AND snapshot_date >= CAST(DATEADD(DAY, -@windowDays, SYSUTCDATETIME()) AS DATE)
+          ORDER BY snapshot_date DESC, referring_domain ASC
+        `);
+      for (const b of backlinksRes.recordset) {
+        const row = {
+          referringDomain: b.referring_domain,
+          targetUrl: b.target_url,
+          anchorText: b.anchor_text,
+          // The earlier tracker's authority score is not shown (link strength is ours).
+          domainAuthority: null,
+          firstSeen: b.first_seen,
+          lastSeen: b.last_seen,
+          snapshotDate: b.snapshot_date,
+        };
+        if (b.link_status === 'new') newBacklinks.push(row);
+        else if (b.link_status === 'lost') lostBacklinks.push(row);
+        else if (b.link_status === 'active') activeDomains.add(b.referring_domain);
+      }
     }
 
     // ── 3. Page Changes: most recent diffs within window.
@@ -3527,15 +3564,17 @@ router.get('/seo/market-monitor', async (req, res) => {
       windowDays,
       moves,
       movesSource: movesRead.source,
-      backlinks: {
-        new: newBacklinks,
-        lost: lostBacklinks,
-        totals: {
-          active: activeDomains.size,
-          newThisPeriod: newBacklinks.length,
-          lostThisPeriod: lostBacklinks.length,
+      backlinks: ourWatch
+        ? { new: ourWatch.new, lost: ourWatch.lost, totals: ourWatch.totals, source: ourWatch.source, lastCheckedOn: ourWatch.lastCheckedOn, dataSource: 'ours' }
+        : {
+          new: newBacklinks,
+          lost: lostBacklinks,
+          totals: {
+            active: activeDomains.size,
+            newThisPeriod: newBacklinks.length,
+            lostThisPeriod: lostBacklinks.length,
+          },
         },
-      },
       pageChanges,
       jobStatus,
     });
@@ -4078,10 +4117,23 @@ router.get('/seo/competitors', async (req, res) => {
     }
 
     const { competitorLimitFor } = await import('../lib/seoOwn/limits.js');
+    // Our link strength on each competitor and on the site (lib/seoLinks/read.js;
+    // a dash until a link check of ours reads the website). The tracker's own
+    // authority score stays out of every answer the pages read.
+    let links = { competitors: competitors.map((c) => ({ ...c, domainTrust: null, linkStrength: null })), ourLinkStrength: null, linkStrengthLabel: 'Link strength (ours)', linkStrengthFormula: null };
+    try {
+      const { withLinkStrength } = await import('../lib/seoLinks/read.js');
+      links = await withLinkStrength(pool, site, links.competitors);
+    } catch (e) {
+      console.warn('[arion/seo/competitors] link strength read failed:', e.message);
+    }
     res.json({
       connected: true,
       projectId,
-      competitors,
+      competitors: links.competitors,
+      ourLinkStrength: links.ourLinkStrength,
+      linkStrengthLabel: links.linkStrengthLabel,
+      linkStrengthFormula: links.linkStrengthFormula,
       // The plan's limit, from the same TIER_CONFIG onboarding uses; the
       // Portal shows this number instead of holding its own caps.
       competitorLimit: competitorLimitFor(site.seo_addon_tier),

@@ -993,6 +993,16 @@ const STREAM_FILES = [
   'db/migrations/085_seo_reports_and_switch_off.sql', 'lib/seoReport/build.js', 'lib/seoReport/read.js',
   'lib/seoReport/paint.js', 'lib/seoReport/send.js', 'lib/seoReport/store.js', 'lib/seoReport/runner.js',
   'routes/arion/seoReports.js', 'routes/internal/seoReportTick.js', 'lib/seoOwn/switchOff.js',
+  // SEO without SE Ranking, run 3 (16 Oct 2026): link checks (Bing's free
+  // inbound links, the data feed's backlinks), our link strength, the keyword
+  // data cache and our difficulty, their routes, doors and migration 083; the
+  // Content Agent reads our keyword data first.
+  'db/migrations/083_seo_links_and_keyword_data.sql', 'lib/seoFeedLive.js',
+  'lib/seoLinks/strength.js', 'lib/seoLinks/diff.js', 'lib/seoLinks/plan.js', 'lib/seoLinks/bingLinks.js',
+  'lib/seoLinks/linkFeed.js', 'lib/seoLinks/store.js', 'lib/seoLinks/read.js', 'lib/seoLinks/runner.js',
+  'lib/seoKeywordData/difficulty.js', 'lib/seoKeywordData/keywordFeed.js', 'lib/seoKeywordData/cache.js',
+  'lib/seoKeywordData/research.js', 'lib/seoKeywordData/runner.js', 'lib/contentAgent/keywordProviders.js',
+  'routes/arion/seoLinks.js', 'routes/internal/seoLinksTick.js', 'routes/internal/seoKeywordDataTick.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

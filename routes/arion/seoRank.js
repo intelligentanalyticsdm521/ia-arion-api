@@ -70,6 +70,11 @@ async function defaultReadAiCards(pool, args) {
   return readAiEngineCards(pool, args);
 }
 
+async function defaultReadLinkStrength(pool, site, competitors) {
+  const { withLinkStrength } = await import('../../lib/seoLinks/read.js');
+  return withLinkStrength(pool, site, competitors);
+}
+
 async function defaultReadOwnLinks(pool, args) {
   const { readOwnLinkSnapshot } = await import('../../lib/seoOwn/linkSnapshot.js');
   return readOwnLinkSnapshot(pool, args);
@@ -114,6 +119,7 @@ export function buildSeoRankRouter({
   loadSite = defaultLoadSite,
   readAiCards = defaultReadAiCards,
   readOwnLinks = defaultReadOwnLinks,
+  readLinkStrength = defaultReadLinkStrength,
   now = () => new Date(),
   env = process.env,
   // routes/arion.js passes its toSiteSummary, the site summary GET /seo has always carried.
@@ -189,7 +195,8 @@ export function buildSeoRankRouter({
         warningIssues: audit ? Number(audit.warnings_found ?? 0) : null,
       };
       try {
-        snapshot.ownLinks = await readOwnLinks(pool, { siteId });
+        snapshot.ownLinks = await readOwnLinks(pool, { siteId, site });
+        snapshot.ourLinkStrength = snapshot.ownLinks?.linkStrength ?? null;
       } catch (e) {
         console.warn('[arion/seo] own link snapshot failed:', e.message);
         snapshot.ownLinksError = 'The link check could not be read just now.';
@@ -428,16 +435,23 @@ export function buildSeoRankRouter({
         readRankRowsSince(ctx.pool, { tenantId: ctx.tenantId, siteId: ctx.siteId, start }),
       ]);
       const a = analyseCompetitors({ rows, competitors, keywords });
+      // Link strength is ours (lib/seoLinks: the link checks); a dash until a check reads the website.
+      let links = { competitors: a.competitors, ourLinkStrength: null, linkStrengthLabel: 'Link strength (ours)', linkStrengthFormula: null };
+      try {
+        links = await readLinkStrength(ctx.pool, ctx.site, a.competitors);
+      } catch (e) {
+        console.warn('[arion/seo/competitors] link strength read failed (our tables):', e.message);
+      }
       return res.json({
         connected: true,
         projectId: ctx.site.se_ranking_project_id ?? null,
-        competitors: a.competitors,
+        competitors: links.competitors,
         competitorLimit: competitorLimitFor(ctx.site.seo_addon_tier),
         contentGap: a.contentGap,
         shareOfTop10: a.shareOfTop10,
-        // Link strength is ours; the link checks (run 3) fill it. Until then a dash.
-        ourLinkStrength: null,
-        linkStrengthLabel: 'Link strength (ours)',
+        ourLinkStrength: links.ourLinkStrength,
+        linkStrengthLabel: links.linkStrengthLabel,
+        linkStrengthFormula: links.linkStrengthFormula,
         windowDays: 30,
         dataSource: 'ours',
       });
