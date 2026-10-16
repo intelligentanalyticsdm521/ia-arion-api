@@ -978,6 +978,14 @@ const STREAM_FILES = [
   // moved into a lib the script and the timer share, its door, migration 084).
   'db/migrations/084_seo_history_sync_kind.sql', 'lib/seoHistoryMap.js', 'lib/seoHistorySync.js',
   'routes/internal/seoHistorySync.js',
+  // SEO without SE Ranking, run 3 (16 Oct 2026): onboarding and the keyword
+  // and AI prompt add/remove write our tables first (the SE Ranking write
+  // beside them), the tracked list reads ours, and the reads of the SE Ranking
+  // project id (the four Intelligence calculators, the checklist, the
+  // integrations status, the overview) ask our tables first.
+  'lib/seoOwn/keywordWrite.js', 'lib/seoOwn/tracking.js', 'lib/intelligence/ownSeo.js', 'routes/arion/seoTracked.js',
+  'lib/seoOnboarding.js', 'lib/intelligence/competitivePresence.js', 'lib/intelligence/seoAuthority.js',
+  'lib/intelligence/crawlDepth.js', 'lib/intelligence/schemaCoverage.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

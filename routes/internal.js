@@ -654,8 +654,13 @@ router.post('/runner/advance/configure-seo', requireIngestKey, async (req, res) 
     const site = await loadSiteRow(site_id, tenant_id);
     if (!site) return res.status(404).json({ ok: false, error: { message: 'site not found' }, retryable: false });
 
-    const { configureForTier, persistResult } = await import('../lib/seoOnboarding.js');
+    const { configureForTier, persistResult, writeOnboardingKeywords } = await import('../lib/seoOnboarding.js');
+    // Our own keywords first and on their own (SEO without SE Ranking, run 3):
+    // the rank timers check only these; an SE Ranking failure never stops them.
+    // writeOnboardingKeywords never throws.
+    const ours = await writeOnboardingKeywords(await getServicesPool(), { tenantId: tenant_id, siteId: site_id, site, tier: site.tier || 'starter' });
     const result = await configureForTier(site, site.tier || 'starter');
+    if (result && typeof result === 'object') result.ourKeywords = { ok: ours.ok, added: ours.added.length, skipped: ours.skipped || null };
 
     // persistResult is declared persistResult(pool, tenantId, siteId, result) —
     // FOUR arguments. It was called with TWO: persistResult(site_id, result).

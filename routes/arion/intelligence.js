@@ -22,6 +22,7 @@ import { siteSearchToken } from '../../lib/gbpTokenAtRest.js';
 import { plugin as pluginApi } from '../../lib/pluginClient.js';
 import { runAllArionIntelligence, ARION_INTEL_REPORTS } from '../../lib/intelligence/index.js';
 import { CACHE_TTL_MS, siteAgeMultiplier } from '../../lib/intelligence/utils.js';
+import { readOwnSeoForIntel } from '../../lib/intelligence/ownSeo.js';
 
 const router = Router({ mergeParams: true });
 
@@ -45,6 +46,28 @@ async function buildIntelContext({ site, tenantId }) {
   const seRankingProjectId = hasSeoAddon ? (site?.se_ranking_project_id || null) : null;
   const seRankingAuditId = hasSeoAddon ? (site?.se_ranking_audit_id || null) : null;
   const tier = (site?.seo_addon_tier || '').toLowerCase() || 'starter';
+
+  // OUR tables first (SEO without SE Ranking, run 3): our own rank checks
+  // (keywords, competitors, readings) and our own crawl. A calculator answers
+  // from these when they are there and keeps its SE Ranking read as the
+  // fallback until the site's switch-off. Same add-on gate as SE Ranking.
+  let ownSeo = { rank: null, audit: null, links: null };
+  if (hasSeoAddon && site?.site_id) {
+    try {
+      const ownPool = await getServicesPool();
+      ownSeo = { ...(await readOwnSeoForIntel(ownPool, { tenantId, siteId: site.site_id })), links: null };
+      if (ownSeo.rank) {
+        try {
+          const { readOwnLinkSnapshot } = await import('../../lib/seoOwn/linkSnapshot.js');
+          ownSeo.links = await readOwnLinkSnapshot(ownPool, { siteId: site.site_id });
+        } catch (err) {
+          console.error('[intelligence/buildIntelContext:own-links]', err?.message || err);
+        }
+      }
+    } catch (err) {
+      console.error('[intelligence/buildIntelContext:own-seo]', err?.message || err);
+    }
+  }
 
   // GSC dates — only fetched when the site has a GSC oauth refresh token
   // available. Returns array of { date, clicks, impressions, ctr, position }
@@ -124,6 +147,7 @@ async function buildIntelContext({ site, tenantId }) {
     tenantId,
     seRankingProjectId,
     seRankingAuditId,
+    ownSeo,
     gscDates,
     pluginSeoAgg,
     totalPages,
@@ -138,6 +162,8 @@ async function buildIntelContext({ site, tenantId }) {
       psiSnapshots: Array.isArray(pageSpeedSnapshots) ? pageSpeedSnapshots.length : 0,
       seRankingProject: seRankingProjectId || null,
       seRankingAudit: seRankingAuditId || null,
+      ownRankChecks: !!ownSeo.rank,
+      ownSiteAudit: ownSeo.audit ? ownSeo.audit.runId : null,
     },
   };
 }

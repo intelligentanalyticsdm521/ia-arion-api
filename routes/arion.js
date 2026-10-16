@@ -63,6 +63,7 @@ import seoAuditRouter from './arion/seoAudit.js';
 import seoOwnRouter from './arion/seoOwn.js';
 import seoPageCheckRouter from './arion/seoPageCheck.js';
 import { createSeoAiRouter } from './arion/seoAi.js';
+import { createSeoTrackedRouter } from './arion/seoTracked.js';
 import { createSeoDataCostRouter } from './arion/seoDataCost.js';
 import seoFeedRouter from './arion/seoFeed.js';
 import { buildSeoRankRouter } from './arion/seoRank.js';
@@ -217,6 +218,10 @@ router.get('/onboarding/checklist', async (req, res) => {
               FROM arion.site WHERE tenant_id=@tenantId
               ORDER BY created_at`);
     const s = r.recordset[0] || null;
+    // SEO tracking: our tables first, the SE Ranking project id the fallback
+    // (lib/seoOwn/tracking.js; SEO without SE Ranking, run 3).
+    const { seoTrackingFor } = await import('../lib/seoOwn/tracking.js');
+    const seoTracking = await seoTrackingFor(pool, s, { tenantId });
 
     const CATALOG = [
       { key: 'arion_site',      group: 'ARION', label: 'Create your website',                 required: true,  done: !!s },
@@ -224,7 +229,7 @@ router.get('/onboarding/checklist', async (req, res) => {
       { key: 'arion_gsc',       group: 'ARION', label: 'Connect Google Search Console',       required: false, done: !!s && s.gsc_connected === true },
       { key: 'arion_gbp',       group: 'ARION', label: 'Connect Google Business Profile',     required: false, done: !!s && s.gbp_connected === true },
       { key: 'arion_bing',      group: 'ARION', label: 'Connect Bing Webmaster Tools',        required: false, done: !!s && s.bing_connected === true },
-      { key: 'arion_seranking', group: 'SEO',   label: 'Set up SE Ranking (SEO tracking)',    required: false, done: !!s?.se_ranking_project_id, seoAddon: true },
+      { key: 'arion_seranking', group: 'SEO',   label: 'Set up SEO tracking',                 required: false, done: seoTracking.tracking, seoAddon: true },
     ];
     const steps = CATALOG.map((x) => ({
       product: 'arion',
@@ -279,6 +284,10 @@ router.get('/sites/:siteId/integrations-status', async (req, res) => {
                WHERE a.site_id=@siteId AND a.tenant_id=@tenantId`);
     const row = r.recordset[0];
     if (!row) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
+    // SEO tracking: our tables first, the SE Ranking project id the fallback
+    // (lib/seoOwn/tracking.js; SEO without SE Ranking, run 3).
+    const { seoTrackingFor } = await import('../lib/seoOwn/tracking.js');
+    const seoTracking = await seoTrackingFor(pool, { ...row, site_id: siteId }, { tenantId });
     return res.json({
       ga4_connected: !!row.ga4_property_id,
       gsc_connected: !!row.gsc_connected,
@@ -287,7 +296,8 @@ router.get('/sites/:siteId/integrations-status', async (req, res) => {
       bing_connected: !!row.bing_connected,
       apple_claimed: !!row.apple_claimed,
       apple_claimed_at: row.apple_claimed_at || null,
-      se_ranking_project_created: !!row.se_ranking_project_id,
+      se_ranking_project_created: seoTracking.tracking,
+      seo_tracking_source: seoTracking.source,
       plugin_connected: !!row.plugin_status && row.plugin_status === 'connected',
     });
   } catch (err) {
@@ -868,7 +878,11 @@ router.get('/overview', async (req, res) => {
 
     const gscConnected = site?.gsc_connected ? true : false;
     const gbpConnected = site?.gbp_connected ? true : false;
-    const seoConnected = site?.se_ranking_project_id ? true : false;
+    // SEO tracking: our tables first, the SE Ranking project id the fallback
+    // (lib/seoOwn/tracking.js; SEO without SE Ranking, run 3).
+    const { seoTrackingFor } = await import('../lib/seoOwn/tracking.js');
+    const seoTracking = await seoTrackingFor(pool, site, { tenantId });
+    const seoConnected = seoTracking.tracking;
 
     const googleProfile = gbpProfile
       ? { connected: true, editable: true, displayName: gbpProfile.business_name || null, primaryCategory: gbpProfile.categories || null, websiteUrl: gbpProfile.website || null, mapsUrl: null, phone: gbpProfile.phone || null, address: gbpProfile.address || null, hours: gbpProfile.hours || null, resourceUrl: null, integration: null }
@@ -917,10 +931,11 @@ router.get('/overview', async (req, res) => {
       hosting: { siteStatus: site?.status || null, sslStatus: site?.ssl_expiry ? (new Date(site.ssl_expiry) > new Date() ? 'valid' : 'expired') : null, pluginUpdatesAvailable: null, wordpressVersion: wpInfo?.version || null, siteName: wpInfo?.name || null, pageCount: wpPages?.length ?? null, postCount: wpPosts?.length ?? null, phpVersion: null, performanceScore: null, lastHealthCheckAt: wpInfo ? new Date().toISOString() : null, pluginConnected: !!site?.plugin_status && site.plugin_status === 'connected' },
       seo: {
         connected: seoConnected,
+        trackingSource: seoTracking.source,
         seoPackageCode: site?.seo_addon_tier || null,
         visibilityScore: seoSummary?.visibility_score ?? null,
         auditScore: seoSummary?.audit_score ?? null,
-        trackedKeywords: seoSummary?.tracked_keywords ?? null,
+        trackedKeywords: seoTracking.source === 'ours' ? seoTracking.state.keywords : (seoSummary?.tracked_keywords ?? null),
         trackedCompetitors: seoSummary?.tracked_competitors ?? null,
         trackedModels: seoSummary?.tracked_models ?? null,
         criticalIssues: seoSummary?.critical_issues ?? null,
@@ -2074,7 +2089,10 @@ router.post('/seo/project/create', async (req, res) => {
     const tier = (site.seo_addon_tier || '').toLowerCase();
     if (!tier) return res.status(400).json({ error: { code: 'NO_TIER', message: 'Site has no seo_addon_tier — purchase an SEO add-on first.', status: 400 } });
 
-    const { configureForTier, persistResult } = await import('../lib/seoOnboarding.js');
+    const { configureForTier, persistResult, writeOnboardingKeywords } = await import('../lib/seoOnboarding.js');
+    // Our own keywords first and on their own (SEO without SE Ranking, run 3):
+    // the rank timers check only these; an SE Ranking failure never stops them.
+    const ours = await writeOnboardingKeywords(pool, { tenantId, siteId, site, tier });
     const result = await configureForTier(site, tier);
     if (result.projectId) await persistResult(pool, tenantId, siteId, result);
 
@@ -2087,6 +2105,7 @@ router.post('/seo/project/create', async (req, res) => {
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       },
       snapshot: { errors: result.errors, manual_steps: result.manual_steps },
+      ourKeywords: { ok: ours.ok, added: ours.added.length, skipped: ours.skipped || null },
     });
   } catch (err) {
     console.error('[arion/seo/project/create]', err);
@@ -2149,10 +2168,11 @@ router.post('/seo/project/reconfigure', async (req, res) => {
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
     const tier = (site.seo_addon_tier || '').toLowerCase();
     if (!tier) return res.status(400).json({ error: { code: 'NO_TIER', message: 'No seo_addon_tier on site' } });
-    const { configureForTier, persistResult } = await import('../lib/seoOnboarding.js');
+    const { configureForTier, persistResult, writeOnboardingKeywords } = await import('../lib/seoOnboarding.js');
+    const ours = await writeOnboardingKeywords(pool, { tenantId, siteId, site, tier });
     const result = await configureForTier(site, tier);
     if (result.projectId) await persistResult(pool, tenantId, siteId, result);
-    res.json({ ok: result.ok, tier, config: result.config, projectId: result.projectId, errors: result.errors, manual_steps: result.manual_steps });
+    res.json({ ok: result.ok, tier, config: result.config, projectId: result.projectId, errors: result.errors, manual_steps: result.manual_steps, ourKeywords: { ok: ours.ok, added: ours.added.length, skipped: ours.skipped || null } });
   } catch (err) {
     console.error('[arion/seo/project/reconfigure]', err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
@@ -2266,83 +2286,12 @@ router.post('/seo/keywords/research', async (req, res) => {
   }
 });
 
-// POST /arion/seo/keywords/add
-// Body: { siteId, keywords: string[], groupId?: number }
-// Adds keywords to the site's SE Ranking project. Enforces the tier keyword cap.
-router.post('/seo/keywords/add', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const { siteId, keywords, groupId } = req.body || {};
-  if (!siteId) return res.status(400).json({ error: { code: 'MISSING_PARAM', message: 'siteId required', status: 400 } });
-  if (!Array.isArray(keywords) || keywords.length === 0) {
-    return res.status(400).json({ error: { code: 'MISSING_PARAM', message: 'keywords (non-empty array) required', status: 400 } });
-  }
-  try {
-    const pool = await getServicesPool();
-    const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
-    if (!site.se_ranking_project_id) {
-      return res.status(400).json({ error: { code: 'NO_PROJECT', message: 'Site has no SE Ranking project yet. Run /seo/project/create first.', status: 400 } });
-    }
-
-    // Tier cap check
-    const TIER_CAPS = { starter: 10, essentials: 25, growth: 60, authority: 150 };
-    const tier = String(site.seo_addon_tier || '').toLowerCase();
-    const cap = TIER_CAPS[tier] || 0;
-    const { getProjectKeywords, addKeywords } = await import('../lib/seranking.js');
-    const existing = await getProjectKeywords(site.se_ranking_project_id, tenantId);
-    const existingCount = Array.isArray(existing) ? existing.length : 0;
-    const requested = keywords.length;
-    if (cap > 0 && existingCount + requested > cap) {
-      return res.status(400).json({ error: { code: 'TIER_CAP_EXCEEDED', message: `Tier ${tier} cap is ${cap} keywords. You have ${existingCount}, requested ${requested}.`, status: 400, cap, existing: existingCount, requested } });
-    }
-
-    const result = await addKeywords(site.se_ranking_project_id, keywords, { tenantId, groupId });
-    res.json({ data: result, project_id: site.se_ranking_project_id });
-  } catch (err) {
-    console.error('[arion/seo/keywords/add]', err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
-  }
-});
-
-// DELETE /arion/seo/keywords
-// Body: { siteId, keywordIds: number[] }
-router.delete('/seo/keywords', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const { siteId, keywordIds } = req.body || {};
-  if (!siteId || !Array.isArray(keywordIds) || keywordIds.length === 0) {
-    return res.status(400).json({ error: { code: 'MISSING_PARAM', message: 'siteId + keywordIds[] required', status: 400 } });
-  }
-  try {
-    const pool = await getServicesPool();
-    const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site?.se_ranking_project_id) return res.status(404).json({ error: { code: 'NO_PROJECT', message: 'No SE Ranking project for site', status: 404 } });
-    const { removeKeywords } = await import('../lib/seranking.js');
-    const ok = await removeKeywords(site.se_ranking_project_id, keywordIds, tenantId);
-    res.json({ ok, removed: keywordIds.length });
-  } catch (err) {
-    console.error('[arion/seo/keywords DELETE]', err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
-  }
-});
-
-// GET /arion/seo/keywords?siteId=...
-// Returns current tracked keywords for the site's project with volume/difficulty.
-router.get('/seo/keywords', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const { siteId } = req.query;
-  if (!siteId) return res.status(400).json({ error: { code: 'MISSING_PARAM', message: 'siteId required', status: 400 } });
-  try {
-    const pool = await getServicesPool();
-    const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site?.se_ranking_project_id) return res.json({ data: [], project_id: null });
-    const { getProjectKeywords } = await import('../lib/seranking.js');
-    const keywords = await getProjectKeywords(site.se_ranking_project_id, tenantId);
-    res.json({ data: keywords, project_id: site.se_ranking_project_id, tier: site.seo_addon_tier });
-  } catch (err) {
-    console.error('[arion/seo/keywords GET]', err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
-  }
-});
+// The tracked keywords and the AI prompt add/remove: OUR tables
+// (arion.seo_keyword, arion.seo_prompt) first, then SE Ranking side by side
+// (SEO without SE Ranking, run 3). GET /seo/keywords, POST /seo/keywords/add,
+// DELETE /seo/keywords, POST /seo/ai-prompts and DELETE
+// /seo/ai-prompts/:k2siteLlmId live in routes/arion/seoTracked.js.
+router.use(createSeoTrackedRouter());
 
 // ---------------------------------------------------------------------------
 // AI Search prompt management (Growth + Authority tiers)
@@ -2443,90 +2392,6 @@ router.post('/seo/ai-prompts/setup', async (req, res) => {
     res.json({ brand, brand_set: !!brandResult, enabled, skipped, tier, cap: AI_PROMPT_TIER_LIMITS[tier] || 0, cap_scope: 'per_engine' });
   } catch (err) {
     console.error('[arion/seo/ai-prompts/setup]', err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
-  }
-});
-
-// POST /arion/seo/ai-prompts
-// Body: { siteId, prompt, engine }
-// Adds a single prompt under one engine. `engine` is one of our internal
-// keys: ai_mode | chatgpt | gemini | perplexity | ai_overview.
-// Enforces the tier cap PER ENGINE (5 on the selected engine; prompts on the
-// other engines are not counted) — lib/aiPromptPolicy.js.
-router.post('/seo/ai-prompts', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const { siteId, prompt, engine } = req.body || {};
-  if (!siteId || !prompt || !engine) {
-    return res.status(400).json({ error: { code: 'MISSING_PARAM', message: 'siteId + prompt + engine required', status: 400 } });
-  }
-  try {
-    const pool = await getServicesPool();
-    const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site?.se_ranking_project_id) {
-      return res.status(400).json({ error: { code: 'NO_PROJECT', message: 'Site has no SE Ranking project', status: 400 } });
-    }
-    const tier = String(site.seo_addon_tier || '').toLowerCase();
-    // Tier + engine checks first — no SE Ranking call is spent on a request
-    // the tier cannot satisfy (TIER_NOT_AVAILABLE 403 / INVALID_ENGINE 400).
-    const pre = aiPromptAddDecision({ tier, engine });
-    if (!pre.ok) {
-      return res.status(pre.status).json({ error: { code: pre.code, message: pre.message, status: pre.status } });
-    }
-
-    const { listAIEngines, getAIPrompts, addAIPrompt } = await import('../lib/seranking.js');
-
-    // Resolve engine → llm_id (engine must be enabled first via /setup).
-    const engines = await listAIEngines(site.se_ranking_project_id, tenantId);
-    const baseName = AIRT_ENGINE_BASE_NAMES[engine];
-    const targetEngine = engines.find((e) => e.base_name === baseName);
-    if (!targetEngine) {
-      return res.status(409).json({ error: { code: 'ENGINE_NOT_ENABLED', message: `Engine ${baseName} not yet enabled on this project. POST /seo/ai-prompts/setup first.`, status: 409 } });
-    }
-    const llmId = targetEngine.llm_id ?? targetEngine.id;
-
-    // Cap is PER ENGINE (Brandon 2026-08-21): only the prompts already on the
-    // selected engine count, so an Authority site with 5 on ChatGPT can still
-    // add 5 on Gemini.
-    const existingOnEngine = await getAIPrompts(site.se_ranking_project_id, llmId, {}, tenantId);
-    const decision = aiPromptAddDecision({ tier, engine, existing: Array.isArray(existingOnEngine) ? existingOnEngine.length : 0 });
-    if (!decision.ok) {
-      return res.status(decision.status).json({ error: { code: decision.code, message: decision.message, status: decision.status, cap: decision.cap, existing: decision.existing, engine } });
-    }
-
-    const result = await addAIPrompt(
-      site.se_ranking_project_id,
-      llmId,
-      [String(prompt).trim()],
-      { tenantId }
-    );
-    if (!result) {
-      return res.status(502).json({ error: { code: 'UPSTREAM_ERROR', message: 'SE Ranking rejected the prompt.', status: 502 } });
-    }
-    res.json({ data: result, engine, llm_id: llmId });
-  } catch (err) {
-    console.error('[arion/seo/ai-prompts POST]', err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
-  }
-});
-
-// DELETE /arion/seo/ai-prompts/:k2siteLlmId?siteId=...&llmId=...
-// Deletes one prompt by its k2site_llm_id under a specific engine.
-router.delete('/seo/ai-prompts/:k2siteLlmId', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const { siteId, llmId } = req.query;
-  const { k2siteLlmId } = req.params;
-  if (!siteId || !llmId) {
-    return res.status(400).json({ error: { code: 'MISSING_PARAM', message: 'siteId + llmId query params required', status: 400 } });
-  }
-  try {
-    const pool = await getServicesPool();
-    const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site?.se_ranking_project_id) return res.status(404).json({ error: { code: 'NO_PROJECT', message: 'No SE Ranking project', status: 404 } });
-    const { removeAIPrompt } = await import('../lib/seranking.js');
-    const ok = await removeAIPrompt(site.se_ranking_project_id, llmId, [Number(k2siteLlmId)], tenantId);
-    res.json({ ok });
-  } catch (err) {
-    console.error('[arion/seo/ai-prompts DELETE]', err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
   }
 });
