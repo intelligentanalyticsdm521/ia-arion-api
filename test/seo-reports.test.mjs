@@ -12,6 +12,12 @@
 //                                                     -> "R2 a report already claimed" RED
 //   M4 lib/seoReport/paint.js PDF info Producer: maker -> undefined
 //                                                     -> "P1 the PDF" RED
+// Skeptic pass (2026-10-16; each RED on the named test, restored, GREEN):
+//   M5 lib/seoReport/store.js claim's failed-row reclaim skipped (fake store
+//      mirrors it) -> "R5" RED: the failed period was taken and moved on unsent
+//   M6 lib/seoReport/runner.js the refused schedule's advance removed -> "R6" RED
+//   M7 lib/seoReport/paint.js linkMoves back to `${n || 0} new` -> "L1" RED
+//   M8 lib/seoReport/read.js the earlier tracker's fallback put back -> "L1" RED
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -214,16 +220,22 @@ function fakeStore() {
   const s = { reports: [], claims: new Set(), advanced: [], emailed: [], failed: [] };
   return {
     s,
+    // As lib/seoReport/store.js: a failed scheduled report is claimed again;
+    // any other report already claimed for the schedule and period is not.
     async claim(tid, sid, { scheduleId, kind, period }) {
       const key = `${scheduleId}|${period.start}`;
+      if (scheduleId) {
+        const again = s.reports.find((x) => x.key === key && x.state === 'failed');
+        if (again) { again.state = 'claimed'; return again.id; }
+      }
       if (scheduleId && s.claims.has(key)) return null;
       s.claims.add(key);
       const id = String(s.reports.length + 1);
-      s.reports.push({ id, kind, period, state: 'claimed' });
+      s.reports.push({ id, key, kind, period, state: 'claimed' });
       return id;
     },
     async built(tid, sid, id, m) { const r = s.reports.find((x) => x.id === id); r.state = 'built'; r.model = m; },
-    async failed(tid, sid, id, plain) { s.failed.push({ id, plain }); },
+    async failed(tid, sid, id, plain) { s.failed.push({ id, plain }); const r = s.reports.find((x) => x.id === id); if (r) r.state = 'failed'; },
     async emailed(tid, sid, id, result) { s.emailed.push({ id, ...result }); },
     async advance(tid, sid, scheduleId, a) { s.advanced.push({ scheduleId, ...a }); },
   };
@@ -284,6 +296,51 @@ test('R3 a plan without SEO reports makes nothing; an unreadable plan holds; a r
   assert.equal(off.notSent, 1);
   assert.equal(d.s.emailed[0].status, 'not_attempted:disabled');
   assert.equal(d.s.advanced.length, 1, 'a made report whose email was held is in the history; the schedule moves on');
+});
+
+test('R5 (skeptic) a report that could not be made is made by the next run, sent once, and only then does the schedule move on', async () => {
+  const store = fakeStore();
+  const sent = [];
+  const first = await runSeoReportTick({}, runDeps(store, { readReportInputs: async () => { throw new Error('db down'); }, send: async (m) => { sent.push(m); } }));
+  assert.equal(first.failed, 1);
+  assert.equal(store.s.advanced.length, 0);
+  const second = await runSeoReportTick({}, runDeps(store, { send: async (m) => { sent.push(m); } }));
+  assert.equal(second.already, 0, 'the failed period is not taken: the next run asks again');
+  assert.equal(second.made, 1);
+  assert.equal(second.sent, 1);
+  assert.equal(sent.length, 1);
+  assert.equal(store.s.reports.length, 1, 'the same history row is made again, not a second one');
+  assert.equal(store.s.reports[0].state, 'built');
+  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-01', reportId: '1' }]);
+  const third = await runSeoReportTick({}, runDeps(store, { send: async (m) => { sent.push(m); } }));
+  assert.equal(third.already, 1);
+  assert.equal(sent.length, 1, 'never sent twice');
+});
+
+test('R6 (skeptic) a schedule whose plan no longer includes reports moves on to the next period with nothing made, so it never blocks the due list', async () => {
+  const store = fakeStore();
+  const sum = await runSeoReportTick({}, runDeps(store, { featureDecision: async () => ({ action: 'refuse' }), send: async () => { throw new Error('must not send'); } }));
+  assert.equal(sum.refused, 1);
+  assert.equal(store.s.reports.length, 0);
+  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-01', reportId: null }]);
+});
+
+test('L1 (skeptic) a link count the check could not know is said in words, never printed as 0; the report reads only our link check', async () => {
+  const m = buildSeoReport({ site: { domain: 'client.example', seo_addon_tier: 'growth' }, businessName: 'Client', agency: AGENCY, period: PERIOD,
+    ...inputs(), links: { snapshot: { checkedOn: '2026-09-20', referringDomains: 31, newDomains: null, lostDomains: null }, strength: null } });
+  const row = reportRows(m).find((r) => r.label === 'Websites linking to yours');
+  assert.ok(row, 'the row is there');
+  assert.doesNotMatch(row.note, /\b0 new|\b0 lost/);
+  assert.match(row.note, /not known/);
+  const known = buildSeoReport({ site: { domain: 'client.example', seo_addon_tier: 'growth' }, businessName: 'Client', agency: AGENCY, period: PERIOD, ...inputs() });
+  assert.equal(reportRows(known).find((r) => r.label === 'Websites linking to yours').note, '3 new, 1 lost');
+  const { readOwnLinkCheck } = await import('../lib/seoReport/read.js');
+  const queries = [];
+  const pool = { request() { const q = { input() { return q; }, async query(t) { queries.push(t); return { recordset: [] }; } }; return q; } };
+  const none = await readOwnLinkCheck(pool, { tenantId: TENANT, siteId: SITE_ID, period: PERIOD });
+  assert.equal(none, null, 'no check of ours: null, said in words on the report');
+  assert.equal(queries.length, 1);
+  assert.doesNotMatch(queries.join(' '), /se_ranking/i, 'never the earlier tracker table');
 });
 
 test('R4 a report made by hand is kept with who made it and is never emailed', async () => {

@@ -8,6 +8,9 @@
 // the site, and an --apply whose checks passed flags the site in the same
 // transaction as its record.
 //
+// MUTATION (skeptic, 2026-10-16): lib/seoReport/store.js claim's failed-row
+// UPDATE skipped -> "a failed report is claimed again" RED, restored, GREEN.
+//
 // Every seeded row is deleted at the end (checked). Runs only when the
 // database is provably loopback; anywhere else it is skipped and says why.
 import { test, before, after } from 'node:test';
@@ -120,6 +123,11 @@ test('a report is made from our rows on the dev database; the store claims a sch
   const first = await store.claim(TENANT, SITE, { scheduleId, kind: 'scheduled', period: monthly, byLabel: 'Scheduled' });
   assert.ok(first);
   assert.equal(await store.claim(TENANT, SITE, { scheduleId, kind: 'scheduled', period: monthly, byLabel: 'Scheduled' }), null, 'claimed once per schedule and period');
+  // Skeptic (2026-10-16): a report whose making failed is claimed again by the
+  // next run (the same history row), and by one run only; a built one never.
+  await store.failed(TENANT, SITE, first, 'The report could not be made this time.');
+  assert.equal(await store.claim(TENANT, SITE, { scheduleId, kind: 'scheduled', period: monthly, byLabel: 'Scheduled' }), first, 'a failed report is claimed again');
+  assert.equal(await store.claim(TENANT, SITE, { scheduleId, kind: 'scheduled', period: monthly, byLabel: 'Scheduled' }), null, 'and by one run only');
   await store.built(TENANT, SITE, first, m);
   await store.emailed(TENANT, SITE, first, { status: 'sent', to: ['owner@report-dev-test.invalid'] });
   await store.advance(TENANT, SITE, scheduleId, { nextDueOn: daysAgo(-20), reportId: first });
