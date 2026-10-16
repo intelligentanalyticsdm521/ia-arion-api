@@ -102,9 +102,10 @@ test('a keyword with a place gets the local map first, never past the rung\'s en
   assert.equal(tierFeed(' Growth ').keywords, 60);
 });
 
-test('the next pull day follows the daily 04:13 UTC run', () => {
+test('the next pull day follows the daily 04:37 UTC run', () => {
   assert.equal(nextPullDay('growth', null, Date.parse('2026-10-16T03:00:00Z')), '2026-10-16');
   assert.equal(nextPullDay('growth', null, Date.parse('2026-10-16T05:00:00Z')), '2026-10-17');
+  assert.equal(nextPullDay('growth', null, Date.parse('2026-10-16T04:20:00Z')), '2026-10-16', 'the run is at 04:37, after the AI timer at :13');
   assert.equal(nextPullDay('growth', new Date('2026-10-16T04:13:30Z'), Date.parse('2026-10-16T05:00:00Z')), '2026-10-23');
   assert.equal(nextPullDay('starter', new Date('2026-10-16T04:13:30Z'), Date.parse('2026-10-16T05:00:00Z')), '2026-11-15');
 });
