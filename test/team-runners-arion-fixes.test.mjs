@@ -18,7 +18,7 @@ import { mayPublishTo, publishApproved, NOT_LIVE_PUBLISH_WORDS } from '../lib/co
 import { handoffSocial } from '../lib/contentAgent/socialHandoff.js';
 import { businessTimeZone, whenWords } from '../lib/businessTimeZone.js';
 import {
-  runReviewReplyTick, REVIEW_RUN_WORDS, REVIEW_REPLY_ACTION, runOutcome, notInPlanWords,
+  runReviewReplyTick, REVIEW_RUN_WORDS, REVIEW_REPLY_ACTION, notInPlanWords,
 } from '../lib/gbpReplyRunner.js';
 import { draftReviewReply } from '../lib/gbpAiReply.js';
 import { AGENT_ACTIONS } from '../lib/argus/suiteCeiling.js';
@@ -27,6 +27,7 @@ import { makeRunHandler, ownRunSummary } from '../routes/arion/agents.js';
 import { normaliseContentRow, normaliseReviewReplyRow } from '../lib/agents/activity.js';
 import { normaliseReviewRunRow } from '../lib/agents/runs.js';
 import { STARTERS, fakeJobsOn, fakeBriefFor, brief } from './helpers/team-job-fakes.mjs';
+import { takeInAndAnswer } from './helpers/review-intake.mjs';
 import { ALLOW_ALL, planSaying, entry } from './helpers/feature-fakes.mjs';
 
 const C = JSON.parse(fs.readFileSync(new URL('./fixtures/agent-jobs-contract.json', import.meta.url), 'utf8'));
@@ -257,13 +258,15 @@ test('a review job whose description adds a check this runner cannot run fails c
   const drafted = [];
   const pool = recordingPool((text) => (/FROM arion\.site\s+WHERE tenant_id IN/.test(text)
     ? [{ tenant_id: T1, site_id: 's1', arion_tier: 'pro', gbp_location_name: 'l', gbp_oauth_token_ref: 'r' }] : null));
-  const s = await runReviewReplyTick(pool, quiet, {
+  // The intake only takes the review in; the Reviews role's answer refuses.
+  const s = await takeInAndAnswer(pool, quiet, {
     ownership: ALL_ON, getEntitlements: ALLOW_ALL, jobsOn: fakeJobsOn({ [T1]: [['arion.reviews', { def }]] }),
-    briefFor: fakeBriefFor(brief({})), api: { fetchReviews: async () => { throw new Error('must not read'); } },
+    briefFor: fakeBriefFor(brief({})), api: { fetchReviews: async () => ({ reviews: [{ reviewId: 'r5', reviewerName: 'Lee', starRating: 5, comment: 'Great.' }] }) },
     draft: async () => { drafted.push(1); return { ok: true, draft: 'x' }; },
   });
   assert.equal(drafted.length, 0);
-  assert.equal(s.runs[0].outcome, 'failed');
+  assert.equal(s.answers[0].code, 'steps_mismatch');
+  assert.ok(pool.statements.some((x) => /UPDATE arion\.gbp_reply_run/.test(x.text) && x.inputs.status === 'failed'), 'the answer closes its run failed');
   assert.equal(s.runs[0].words, 'This job can\'t run its check "Never send a quote over your limit without you", so I did nothing.');
 });
 
@@ -391,20 +394,21 @@ const reviewDeps = (over = {}) => ({
   ...over,
 });
 
-test('the platform\'s spend switch off stops the review job: no second model call, the run says why', async () => {
+test('the platform\'s spend switch off stops each review\'s answer: one refused call each, nothing written, the run says why', async () => {
   const calls = [];
   const pool = reviewPool();
-  const s = await runReviewReplyTick(pool, quiet, reviewDeps({
+  const s = await takeInAndAnswer(pool, quiet, reviewDeps({
     draft: async (a) => { calls.push(a); return { ok: false, code: 'argus_spend_disabled' }; },
   }));
-  assert.equal(calls.length, 1, 'one refused call, then this business stops');
+  assert.equal(calls.length, 2, 'each review is its own role run: one refused call each, no retry inside a run');
+  assert.equal(s.drafted, 0);
   assert.equal(s.runs[0].outcome, 'blocked');
   assert.equal(s.runs[0].words, REVIEW_RUN_WORDS.SPEND_OFF);
 });
 
 test('the job spends on its own action, and that action is agent spend inside the suite limit', async () => {
   const seen = [];
-  await runReviewReplyTick(reviewPool(), quiet, reviewDeps({
+  await takeInAndAnswer(reviewPool(), quiet, reviewDeps({
     draft: async (a) => { seen.push(a.actionType); return { ok: true, draft: 'Thank you!', costUsd: 0.002 }; },
   }));
   assert.deepEqual([...new Set(seen)], [REVIEW_REPLY_ACTION]);
@@ -431,28 +435,28 @@ test('draftReviewReply never drafts for free unless the owner\'s own button asks
   assert.equal(modelCalls, 1);
 });
 
-test('the suite spending limit holds the review job before anything is read or drafted', async () => {
+test('the suite spending limit holds the review answer before anything is drafted (the intake only reads)', async () => {
   const calls = { fetched: 0, drafted: 0 };
-  const s = await runReviewReplyTick(reviewPool(), quiet, reviewDeps({
+  const s = await takeInAndAnswer(reviewPool(), quiet, reviewDeps({
     ceiling: async () => ({ allowed: false, verdict: 'breached', message: 'over' }),
     markBreached: async () => {},
     api: { fetchReviews: async () => { calls.fetched += 1; return { reviews: REVIEWS }; }, replyToReview: async () => ({}) },
     draft: async () => { calls.drafted += 1; return { ok: true, draft: 'x' }; },
   }));
-  assert.deepEqual(calls, { fetched: 0, drafted: 0 });
+  assert.deepEqual(calls, { fetched: 1, drafted: 0 });
   assert.equal(s.runs[0].outcome, 'blocked');
   assert.equal(s.runs[0].words, REVIEW_RUN_WORDS.CEILING);
 });
 
-test('what the run spent is written on its row (the governance cost column)', async () => {
+test('what each answer spent is written on its run row (the governance cost column); the intake spends nothing', async () => {
   const pool = reviewPool();
-  await runReviewReplyTick(pool, quiet, reviewDeps({
+  await takeInAndAnswer(pool, quiet, reviewDeps({
     jobsOn: fakeJobsOn({ [T1]: [['arion.reviews', { mode: 'review' }]] }),
     draft: async () => ({ ok: true, draft: 'Thank you!', costUsd: 0.0025 }),
   }));
-  const close = pool.statements.find((x) => /UPDATE arion\.gbp_reply_run/.test(x.text) && /cost_usd = @cost/.test(x.text));
-  assert.ok(close, 'the close writes cost_usd');
-  assert.equal(close.inputs.cost, 0.005);
+  const closes = pool.statements.filter((x) => /UPDATE arion\.gbp_reply_run/.test(x.text) && /cost_usd = @cost/.test(x.text));
+  assert.ok(closes.length, 'the close writes cost_usd');
+  assert.deepEqual(closes.map((c) => c.inputs.cost), [0, 0.0025, 0.0025], 'the intake 0, each review\'s answer its own');
 });
 
 /* ══ 5. review replies: what History and Run it now say ════════════════ */
@@ -488,7 +492,6 @@ test('a run that could not read Google closes blocked, and History says so', asy
   const pool = reviewPool();
   const s = await runReviewReplyTick(pool, quiet, reviewDeps({ api: { fetchReviews: async () => ({ error: 'down' }) } }));
   assert.equal(s.runs[0].outcome, 'blocked');
-  assert.equal(runOutcome({ drafted: 0 }, []), 'nothing_due');
   const label = normaliseReviewRunRow({ run_id: 'r', status: 'completed', outcome: 'nothing_due', notes_json: JSON.stringify([REVIEW_RUN_WORDS.GOOGLE_UNREADABLE]) }).outcome_label;
   assert.equal(label, REVIEW_RUN_WORDS.GOOGLE_UNREADABLE, 'an older nothing_due row with a note says the note');
 });
@@ -497,14 +500,18 @@ test('a run that could not read Google closes blocked, and History says so', asy
 
 test('a reply approved in advance is stored as posting (never held) and moved on from posting', async () => {
   const pool = reviewPool();
-  await runReviewReplyTick(pool, quiet, reviewDeps({
+  await takeInAndAnswer(pool, quiet, reviewDeps({
     jobsOn: fakeJobsOn({ [T1]: [['arion.reviews', { mode: 'automatic', modeSetBy: 'Dana Ruiz', modeSetAt: '2026-10-08T12:00:00Z' }]] }),
     api: { fetchReviews: async () => ({ reviews: [REVIEWS[0]] }), replyToReview: async () => ({ reply: {} }) },
     draft: async () => ({ ok: true, draft: 'Thank you, Lee.' }),
   }));
+  // The intake writes the review as 'new'; the answer claims it as posting.
   const ins = pool.statements.find((x) => /INSERT INTO arion\.gbp_reply_draft/.test(x.text));
-  assert.equal(ins.inputs.status, 'posting');
-  assert.equal(ins.inputs.words, null);
+  assert.match(ins.text, /N'new'/);
+  const claim = pool.statements.find((x) => /UPDATE arion\.gbp_reply_draft\s+SET run_id = @run/.test(x.text));
+  assert.match(claim.text, /status = N'new'/);
+  assert.equal(claim.inputs.status, 'posting');
+  assert.equal(claim.inputs.words, null);
   const move = pool.statements.find((x) => /UPDATE arion\.gbp_reply_draft/.test(x.text) && x.inputs.status === 'posted');
   assert.match(move.text, /status = 'posting'/);
   // A posting row that never came back reads the truth, not "Send me first".

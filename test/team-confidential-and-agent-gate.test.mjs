@@ -32,7 +32,8 @@ import {
 import { gateJob, runTick } from '../lib/contentAgent/tick.js';
 import { pendingReason } from '../lib/contentAgent/runner.js';
 import { checksToRerun, heldWordsFromFlags } from '../lib/contentAgent/decisions.js';
-import { decideReply, runReviewReplyTick } from '../lib/gbpReplyRunner.js';
+import { decideReply } from '../lib/gbpReplyRunner.js';
+import { takeInAndAnswer } from './helpers/review-intake.mjs';
 import { goesOutByItself, autoGate, GATE_WORDS } from '../lib/team/agentGate.js';
 import { normaliseContentRow } from '../lib/agents/activity.js';
 import { planSaying, agentsAnswer, UNREACHABLE } from './helpers/feature-fakes.mjs';
@@ -203,7 +204,9 @@ function reviewWorld(getEntitlements, { reviews, mode = 'automatic' } = {}) {
   const pool = recordingPool((text, inputs) => {
     if (/SELECT gbp_review_id FROM arion\.gbp_reply_draft/.test(text)) return [];
     if (/FROM arion\.site\s+WHERE tenant_id IN/.test(text)) return [{ tenant_id: T1, site_id: 's1', gbp_location_name: 'locations/1', gbp_oauth_token_ref: 'ref' }];
-    if (/INSERT INTO arion\.gbp_reply_draft/.test(text)) { drafts.push(inputs); return [{ draft_id: `d${drafts.length}` }]; }
+    if (/INSERT INTO arion\.gbp_reply_draft/.test(text)) { drafts.push({ ...inputs, id: `d${drafts.length + 1}` }); return [{ draft_id: `d${drafts.length}` }]; }
+    // The Reviews role's answer writes the reply into the review's 'new' row.
+    if (/UPDATE arion\.gbp_reply_draft\s+SET run_id = @run/.test(text)) { Object.assign(drafts.find((d) => d.id === inputs.id), inputs); return [{ affected: 1 }]; }
     return null;
   });
   const deps = {
@@ -224,13 +227,13 @@ const FIVE = { reviewId: 'r5', reviewerName: 'Lee Park', starRating: 5, comment:
 
 test('review replies: Automatic on Business posts a 5-star reply that thanks the reviewer by name', async () => {
   const w = reviewWorld(plan({}), { reviews: [FIVE] });
-  await runReviewReplyTick(w.pool, () => {}, w.deps);
+  await takeInAndAnswer(w.pool, () => {}, w.deps);
   assert.deepEqual(w.posted.map((p) => p.id), ['r5']);
 });
 
 test('review replies: Automatic on Pro waits ("Automatic needs the Business plan."), nothing is posted', async () => {
   const w = reviewWorld(plan({ automatic: false }), { reviews: [FIVE] });
-  await runReviewReplyTick(w.pool, () => {}, w.deps);
+  await takeInAndAnswer(w.pool, () => {}, w.deps);
   assert.equal(w.posted.length, 0);
   assert.equal(w.drafts[0].reason, 'automatic_needs_business');
   assert.equal(w.drafts[0].words, 'Automatic needs the Business plan.');
@@ -239,7 +242,7 @@ test('review replies: Automatic on Pro waits ("Automatic needs the Business plan
 
 test('review replies: ARION not switched on waits with its sentence; an unreadable plan waits too', async () => {
   const off = reviewWorld(plan({ bought: false }), { reviews: [FIVE] });
-  await runReviewReplyTick(off.pool, () => {}, off.deps);
+  await takeInAndAnswer(off.pool, () => {}, off.deps);
   assert.equal(off.posted.length, 0);
   assert.equal(off.drafts[0].words, 'ARION is not switched on for this business.');
   assert.equal(decideReply({ stars: 5, fired: [], mode: 'automatic', hold: 'by_mode', minStars: 4, gate: null }).reason, 'plan_unconfirmed');
@@ -247,7 +250,7 @@ test('review replies: ARION not switched on waits with its sentence; an unreadab
 
 test('review replies: naming another customer is held on Automatic, even on Business', async () => {
   const w = reviewWorld(plan({}), { reviews: [{ ...FIVE, comment: 'OTHER' }] });
-  await runReviewReplyTick(w.pool, () => {}, w.deps);
+  await takeInAndAnswer(w.pool, () => {}, w.deps);
   assert.equal(w.posted.length, 0);
   assert.equal(w.drafts[0].reason, 'check:customers_are_confidential');
   assert.equal(w.drafts[0].words, HELD_WORDS.customers_are_confidential);

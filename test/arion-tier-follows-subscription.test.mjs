@@ -27,6 +27,7 @@ import express from 'express';
 
 import { purchasedArionTier, effectiveArionTier, siteWithPurchasedTier } from '../lib/purchasedArionTier.js';
 import { runReviewReplyTick, REVIEW_RUN_WORDS, REVIEW_REPLY_FEATURE } from '../lib/gbpReplyRunner.js';
+import { takeInAndAnswer } from './helpers/review-intake.mjs';
 import { planSaying, entry, UNREACHABLE } from './helpers/feature-fakes.mjs';
 import { __test__ as pagesInternals, aiDeps } from '../routes/arion/pages.js';
 import submitRouter, { submitDeps } from '../routes/submit.js';
@@ -133,7 +134,8 @@ test('review replies: the plan does not include them (allowed false) -> nothing 
 
 test('review replies: the plan includes them (allowed true) -> answered, whatever the site row says', async () => {
   const w = reviewWorld({ siteTier: 'lite', getEntitlements: reviews(true) });
-  const s = await runReviewReplyTick(w.pool, quiet, w.deps);
+  // The intake takes the review in; the Reviews role's answer posts it.
+  const s = await takeInAndAnswer(w.pool, quiet, w.deps);
   assert.deepEqual(w.posted.map((p) => p.id), ['r5']);
   assert.equal(s.posted, 1);
 });

@@ -31,17 +31,16 @@ router.get('/status', (req, res) => {
   res.json({ status: 'ok', service: 'arion-api', timestamp: new Date().toISOString() });
 });
 
-// POST /internal/gbp-auto-reply-tick — the "Google review replies" job,
-// triggered by the arion-func timer. Drafts (metered) a reply to each new
-// review for businesses with the job on; replies wait for the owner unless the
-// job is Automatic and the review is at or above their star line. One reply
-// per review, ever; capped per site.
+// POST /internal/gbp-auto-reply-tick — the Google review intake, triggered by
+// the arion-func timer (same path, so arion-func does not change). For every
+// business with ARION's Reviews role on, it ONLY fetches the new reviews and
+// puts each on the platform bus once ("A Google review comes in"), which
+// starts the business's Reviews role flow. It writes no reply, calls no model
+// and posts nothing: the reply is written and decided by the Reviews role
+// (run-role, lib/roles/reviewsRole.js), whose decision step controls posting.
 router.post('/gbp-auto-reply-tick', requireIngestKey, async (req, res) => {
   try {
     const pool = await getServicesPool();
-    // Platform agents: ARION's Reviews role (arion.reviews).
-    // Same path, so the arion-func timer does not change; the runner now holds
-    // every reply for the owner unless the job is Automatic (lib/gbpReplyRunner.js).
     const { runReviewReplyTick } = await import('../lib/gbpReplyRunner.js');
     const summary = await runReviewReplyTick(pool, (m) => console.log(`[review-replies] ${m}`));
     res.json({ ok: true, summary });

@@ -33,7 +33,8 @@ import {
   runChecks, HELD_WORDS, RUN_WORDS, approvedInAdvanceWords, effectiveMode, conforms,
   checksFor, briefCitation, PLATFORM_CHECKS, SUPPORTED_ACTIONS,
 } from '../lib/jobChecks.js';
-import { decideReply, runReviewReplyTick, markReply } from '../lib/gbpReplyRunner.js';
+import { decideReply, markReply } from '../lib/gbpReplyRunner.js';
+import { takeInAndAnswer } from './helpers/review-intake.mjs';
 import { makeReviewRepliesRouter } from '../routes/arion/reviewReplies.js';
 import { makeRunHandler } from '../routes/arion/agents.js';
 import { fakeEnabled, reviewsApi, NOT_LIVE_WORDS } from '../lib/gbpFake.js';
@@ -553,7 +554,9 @@ function reviewWorld({ reviews, mode = 'automatic', vars = {}, briefFields = { b
   const pool = recordingPool((text, inputs) => {
     if (/SELECT gbp_review_id FROM arion\.gbp_reply_draft/.test(text)) return already.map((id) => ({ gbp_review_id: id }));
     if (/FROM arion\.site\s+WHERE tenant_id IN/.test(text)) return [{ tenant_id: T1, site_id: 's1', arion_tier: 'pro', gbp_location_name: 'locations/1', gbp_oauth_token_ref: 'ref' }];
-    if (/INSERT INTO arion\.gbp_reply_draft/.test(text)) { drafts.push(inputs); return [{ draft_id: `d${drafts.length}` }]; }
+    if (/INSERT INTO arion\.gbp_reply_draft/.test(text)) { drafts.push({ ...inputs, id: `d${drafts.length + 1}` }); return [{ draft_id: `d${drafts.length}` }]; }
+    // The Reviews role's answer writes the reply into the review's 'new' row.
+    if (/UPDATE arion\.gbp_reply_draft\s+SET run_id = @run/.test(text)) { Object.assign(drafts.find((d) => d.id === inputs.id), inputs); return [{ affected: 1 }]; }
     return null;
   });
   const api = {
@@ -574,7 +577,7 @@ test('Automatic: a 2-star review waits; a 5-star one is posted, approved in adva
     { reviewId: 'r2', reviewerName: 'Sam', starRating: 2, comment: 'Late twice.' },
     { reviewId: 'r5', reviewerName: 'Lee', starRating: 5, comment: 'Great job.' },
   ] });
-  const s = await runReviewReplyTick(w.pool, quietLog, w.deps);
+  const s = await takeInAndAnswer(w.pool, quietLog, w.deps);
   assert.deepEqual(w.posted.map((p) => p.id), ['r5']);
   assert.equal(w.drafts.find((d) => d.rid === 'r2').reason, 'low_star');
   assert.equal(w.drafts.find((d) => d.rid === 'r2').words, HELD_WORDS.low_star);
@@ -586,7 +589,7 @@ test('Automatic: a 2-star review waits; a 5-star one is posted, approved in adva
 
 test('Send me first: every reply waits, nothing is posted', async () => {
   const w = reviewWorld({ mode: 'review', reviews: [{ reviewId: 'r5', reviewerName: 'Lee', starRating: 5, comment: 'Great.' }] });
-  await runReviewReplyTick(w.pool, quietLog, w.deps);
+  await takeInAndAnswer(w.pool, quietLog, w.deps);
   assert.equal(w.posted.length, 0);
   assert.equal(w.drafts[0].reason, 'send_me_first');
 });
@@ -596,7 +599,7 @@ test('a fired check holds a reply even on Automatic; a 4-star review with the li
     { reviewId: 'rp', reviewerName: 'A', starRating: 5, comment: 'PRICE please' },
     { reviewId: 'r4', reviewerName: 'B', starRating: 4, comment: 'Good.' },
   ] });
-  await runReviewReplyTick(w.pool, quietLog, w.deps);
+  await takeInAndAnswer(w.pool, quietLog, w.deps);
   assert.equal(w.posted.length, 0);
   assert.equal(w.drafts.find((d) => d.rid === 'rp').reason, 'check:no_price');
   assert.equal(w.drafts.find((d) => d.rid === 'r4').reason, 'not_automatic_stars');
@@ -604,7 +607,7 @@ test('a fired check holds a reply even on Automatic; a 4-star review with the li
 
 test('a review that mentions a refund is held even at 5 stars', async () => {
   const w = reviewWorld({ reviews: [{ reviewId: 'rr', reviewerName: 'C', starRating: 5, comment: 'Great, and thanks for the refund.' }] });
-  await runReviewReplyTick(w.pool, quietLog, w.deps);
+  await takeInAndAnswer(w.pool, quietLog, w.deps);
   assert.equal(w.posted.length, 0);
   assert.equal(w.drafts[0].reason, 'check:hold_complaint_legal_refund');
 });
@@ -614,22 +617,23 @@ test('a review already answered on Google, or already drafted here, is never dra
     { reviewId: 'done', reviewerName: 'A', starRating: 5, comment: 'x', replyComment: 'Thanks!' },
     { reviewId: 'mine', reviewerName: 'B', starRating: 5, comment: 'y' },
   ] });
-  await runReviewReplyTick(w.pool, quietLog, w.deps);
+  await takeInAndAnswer(w.pool, quietLog, w.deps);
   assert.equal(w.drafts.length, 0);
   assert.equal(w.posted.length, 0);
 });
 
 test('the job state cannot be read → no review is read or answered', async () => {
   const w = reviewWorld({ reviews: [{ reviewId: 'r5', starRating: 5, comment: 'x' }] });
-  const s = await runReviewReplyTick(w.pool, quietLog, { ...w.deps, jobsOn: JOBS_UNREADABLE });
+  const s = await takeInAndAnswer(w.pool, quietLog, { ...w.deps, jobsOn: JOBS_UNREADABLE });
   assert.equal(s.jobStateUnreadable, true);
   assert.equal(w.pool.statements.length, 0);
 });
 
 test('the Brief cannot be read → the run closes skipped with the sentence, nothing answered', async () => {
   const w = reviewWorld({ reviews: [{ reviewId: 'r5', starRating: 5, comment: 'x' }] });
-  await runReviewReplyTick(w.pool, quietLog, { ...w.deps, briefFor: BRIEF_UNREADABLE });
-  const close = w.pool.statements.find((x) => /UPDATE arion\.gbp_reply_run/.test(x.text));
+  await takeInAndAnswer(w.pool, quietLog, { ...w.deps, briefFor: BRIEF_UNREADABLE });
+  // The intake took the review in; the Reviews role's answer closed skipped.
+  const close = w.pool.statements.find((x) => /UPDATE arion\.gbp_reply_run/.test(x.text) && x.inputs.status === 'skipped');
   assert.equal(close.inputs.status, 'skipped');
   assert.deepEqual(JSON.parse(close.inputs.notes), [RUN_WORDS.BRIEF_UNREADABLE_REVIEWS]);
   assert.equal(w.posted.length, 0);
@@ -921,6 +925,9 @@ const STREAM_FILES = [
   // (run-role), their holds, and the guardrail library at every ARION door.
   'db/migrations/077_flow_role_holds.sql', 'lib/roles/runRole.js', 'lib/roles/holds.js',
   'lib/roles/contentRoles.js', 'lib/roles/reviewsRole.js', 'lib/roles/seoRole.js', 'lib/team/guardrails.js',
+  // Phase B fix round (16 Oct 2026): the review tick is the intake only; the
+  // Reviews role writes and decides each reply (review rows may be 'new').
+  'db/migrations/078_review_intake_rows.sql',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

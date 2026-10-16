@@ -17,7 +17,7 @@ import { approveOutput, DecisionRefused } from '../lib/contentAgent/decisions.js
 import { sendInAdvance } from '../lib/contentAgent/runner.js';
 import { publishApproved, PublishRefused } from '../lib/contentAgent/publisher.js';
 import { handoffSocial } from '../lib/contentAgent/socialHandoff.js';
-import { runReviewReplyTick } from '../lib/gbpReplyRunner.js';
+import { answerReviewRow } from '../lib/gbpReplyRunner.js';
 import { fakeJobsOn, brief } from './helpers/team-job-fakes.mjs';
 
 const T = 'a0000001-0000-4000-8000-000000000001';
@@ -275,33 +275,53 @@ test("the tick's own answers: switched off, stopped, broken, blocked by the Brie
 
 /* ══ Reviews, SEO ═══════════════════════════════════════════════════════ */
 
-test('arion.reviews: the reply tick runs for this business; a held reply holds the run with its own words; posted -> published; skipped -> nothing', async () => {
+test('arion.reviews: the flow\'s one review is answered; a held reply holds the run with its own words; posted -> published, decision approved by the owner', async () => {
   const w = world();
-  const ticks = [];
+  const answers = [];
   const { h } = handlers(w, {
     reviewsOver: {
-      runReviewReplyTick: async (_p, _l, deps) => {
-        ticks.push(deps);
-        w.db.replies.set(D1, { draft_id: D1, run_id: 'rr-1', status: 'held', held_reason: 'low_star', held_words: 'A review of 3 stars or fewer always waits for you.' });
-        return { runs: [{ tenantId: T, runId: 'rr-1', outcome: 'completed', drafted: 1, held: 1 }] };
+      answerReview: async (_p, args) => {
+        answers.push(args);
+        w.db.replies.set(D1, { draft_id: D1, status: 'held', held_reason: 'low_star', held_words: 'A review of 3 stars or fewer always waits for you.' });
+        return { ok: true, status: 'held', draftId: D1 };
       },
     },
   });
-  const held = await h['ask-review-replies']({ tenant_id: T, flow_run_id: RUN, node_id: 'n3', record: { type: 'review', id: D1 } });
+  const held = await h['run-role']({ tenant_id: T, flow_run_id: RUN, node_id: 'n3', role_key: 'arion.reviews', record: { type: 'review', id: D1 } });
   assert.equal(held.body.held, true);
   assert.equal(held.body.message, 'A review of 3 stars or fewer always waits for you.');
   assert.equal(held.body.detail.reason, 'low_star');
-  assert.equal(ticks[0].tenantFilter, T);
+  assert.equal(answers.length, 1);
+  assert.equal(answers[0].draftId, D1, 'the flow\'s record is the review answered');
+  assert.equal(answers[0].tenantId, T);
   w.db.replies.get(D1).status = 'posted';
-  const out = await h['ask-review-replies']({ tenant_id: T, flow_run_id: RUN, node_id: 'n3' });
+  const out = await h['run-role']({ tenant_id: T, flow_run_id: RUN, node_id: 'n3', role_key: 'arion.reviews', record: { type: 'review', id: D1 } });
   assert.equal(out.body.outcome, 'published');
   assert.equal(out.body.message, 'ARION posted the reply on Google.');
+  assert.equal(out.body.detail.decision, 'approved');
+  assert.equal(out.body.detail.decided_by, 'owner');
+  assert.equal(answers.length, 1, 'the review is answered once');
+});
+
+test('arion.reviews: the flow says Ask me first -> the answer is asked as Ask me first even when the role is Automatic; no review on the run -> nothing written', async () => {
+  const w = world();
+  const answers = [];
+  const { h } = handlers(w, {
+    jobsOn: fakeJobsOn({ [T]: [['arion.reviews', { mode: 'automatic', modeSetBy: 'Dana', modeSetAt: '2026-10-08T12:00:00Z' }]] }),
+    reviewsOver: { answerReview: async (_p, args) => { answers.push(args); w.db.replies.set(D1, { draft_id: D1, status: 'held', held_reason: 'send_me_first' }); return { ok: true, status: 'held', draftId: D1 }; } },
+  });
+  await h['run-role']({ tenant_id: T, flow_run_id: RUN, node_id: 'n3', role_key: 'arion.reviews', config: { mode: 'review' }, record: { type: 'review', id: D1 } });
+  assert.equal(answers[0].js.mode, 'review');
+  const none = await h['run-role']({ tenant_id: T, flow_run_id: 'b0000009-0000-4000-8000-000000000009', node_id: 'n3', role_key: 'arion.reviews' });
+  assert.equal(none.body.outcome, 'nothing');
+  assert.match(none.body.message, /did not start from one/);
+  assert.equal(answers.length, 1);
 });
 
 test('arion.seo: coming soon in the plan -> refused; switched on in a plan that allows it -> nothing done, no page changed', async () => {
   const w = world();
   const { h } = handlers(w);
-  const refused = await h['run-seo-review']({ tenant_id: T, flow_run_id: RUN, node_id: 'n4' });
+  const refused = await h['run-role']({ tenant_id: T, flow_run_id: RUN, node_id: 'n4', role_key: 'arion.seo' });
   assert.equal(refused.body.error, 'not_in_plan');
   const allowed = handlers(world(), { getEntitlements: async () => plan({ roles: { 'arion.seo': true } }) });
   const out = await allowed.h['run-role'](body({ role_key: 'arion.seo' }));
@@ -416,7 +436,7 @@ test('MUTATION guard: the social hand-off refuses a post the library holds; the 
 });
 
 test('MUTATION guard: an Automatic review reply the library holds is never posted; it waits with its sentence', async () => {
-  const drafts = [];
+  const claims = [];
   const posted = [];
   const pool = {
     request() {
@@ -424,8 +444,7 @@ test('MUTATION guard: an Automatic review reply the library holds is never poste
       const r = {
         input(k, _t, v) { i[k] = v; return r; },
         async query(text) {
-          if (/FROM arion\.site\s+WHERE tenant_id IN/.test(text)) return { recordset: [{ tenant_id: T, site_id: 's1', gbp_location_name: 'locations/1', gbp_oauth_token_ref: 'ref' }] };
-          if (/INSERT INTO arion\.gbp_reply_draft/.test(text)) { drafts.push(i); return { recordset: [{ draft_id: 'd1' }] }; }
+          if (/UPDATE arion\.gbp_reply_draft\s+SET run_id = @run/.test(text)) { claims.push({ ...i }); return { recordset: [{ affected: 1 }] }; }
           if (/OUTPUT INSERTED\.run_id/.test(text)) return { recordset: [{ run_id: 'run-1' }] };
           return { recordset: [] };
         },
@@ -433,20 +452,19 @@ test('MUTATION guard: an Automatic review reply the library holds is never poste
       return r;
     },
   };
-  await runReviewReplyTick(pool, () => {}, {
-    ownership: async (product, ids) => ({ product, owned: [...ids], off: [], unknown: [], undecided: false, error: null }),
+  const row = { draft_id: D1, tenant_id: T, site_id: 's1', gbp_review_id: 'r5', reviewer_name: 'Lee Park', star_rating: 5, review_text: 'Great.', status: 'new', gbp_location_name: 'locations/1', gbp_oauth_token_ref: 'ref' };
+  const out = await answerReviewRow(pool, { tenantId: T, row, js: { mode: 'automatic', modeSetBy: 'Dana', modeSetAt: '2026-10-08T12:00:00Z', playbook: (await import('./helpers/team-job-fakes.mjs')).jobState(T, 'arion.reviews').playbook } }, {
     getEntitlements: async () => ({ decided: true, features: { arion_business_reviews: { allowed: true, decided: true } }, agents: { arion: { bought: true, roles: { 'arion.reviews': { allowed: true, automatic_allowed: true } } } } }),
     ceiling: async () => ({ allowed: true }),
-    api: { fetchReviews: async () => ({ reviews: [{ reviewId: 'r5', reviewerName: 'Lee Park', starRating: 5, comment: 'Great.' }] }), replyToReview: async (...a) => { posted.push(a); return {}; } },
-    jobsOn: fakeJobsOn({ [T]: [['arion.reviews', { mode: 'automatic', modeSetBy: 'Dana', modeSetAt: '2026-10-08T12:00:00Z' }]] }),
+    api: { fetchReviews: async () => ({ reviews: [] }), replyToReview: async (...a) => { posted.push(a); return {}; } },
     briefFor: briefWith({}),
     draft: async () => ({ ok: true, draft: 'Thank you, Lee! Unlike other contractors, we always call back.' }),
-    fireEvent: async () => null,
   });
   assert.equal(posted.length, 0);
-  assert.equal(drafts[0].status, 'held');
-  assert.equal(drafts[0].reason, 'guardrail');
-  assert.match(drafts[0].words, /^Held before it went out: This uses negative wording/);
+  assert.equal(out.status, 'held');
+  assert.equal(claims[0].status, 'held');
+  assert.equal(claims[0].reason, 'guardrail');
+  assert.match(claims[0].words, /^Held before it went out: This uses negative wording/);
 });
 
 test('parseRoleBody: config.role from platform-api role flows, an old key read as its role', () => {

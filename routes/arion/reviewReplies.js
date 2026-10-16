@@ -2,7 +2,10 @@
 //
 //   POST /arion/review-replies/:id/approve  { body? }   post this reply (or "Try again")
 //   POST /arion/review-replies/:id/skip     { reason? } don't answer this one
-//   POST /arion/review-replies/run                      "Run it now", this business only
+//   POST /arion/review-replies/run                      "Run it now", this business only:
+//                                                       the review intake (fetch the new
+//                                                       reviews, put each on the bus);
+//                                                       the Reviews role flow writes each reply
 //
 // ARGUS employees, phase 1 (CONTRACT_ARGUS_EMPLOYEES_PHASE1 §G.2). Mounted at
 // /arion/review-replies behind the same chain as /arion/agents (routes/arion.js):

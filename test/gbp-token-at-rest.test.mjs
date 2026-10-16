@@ -526,7 +526,8 @@ test('the known readers go through the helper (presence, not just absence)', () 
     'routes/arion.js': /siteRefreshToken\(site\)/,
     'routes/arion/reviewReplies.js': /fetchReviews\(siteRefreshToken\(row\)/,
     'routes/arion/intelligence.js': /siteSearchToken\(site\)/,
-    'lib/gbpReplyRunner.js': /replyToReview\(siteRefreshToken\(site\)/,
+    // The intake reads with the site's token; the Reviews role's answer posts with the review row's (its site's columns).
+    'lib/gbpReplyRunner.js': /fetchReviews\(siteRefreshToken\(site\)[\s\S]*replyToReview\(siteRefreshToken\(row\)/,
     'lib/gbpIntake.js': /siteRefreshToken\(site\)/,
     'lib/insightsSnapshot.js': /siteSearchToken\(site\)/,
     'routes/oauth.js': /storeGoogleRefreshToken\(pool/,

@@ -4,7 +4,6 @@
 //   POST /internal/flow-actions/run-role          (platform agents phase B)
 //   POST /internal/flow-actions/ask-web-writer    (the same role run, older name)
 //   POST /internal/flow-actions/ask-review-replies (the same role run, older name)
-//   POST /internal/flow-actions/run-seo-review    (the same role run, the SEO role)
 //   POST /internal/flow-actions/publish-post
 //   POST /internal/flow-actions/send-inquiry-to-spark
 //   POST /internal/flow-actions/read-form-field
