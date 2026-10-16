@@ -1003,6 +1003,7 @@ const STREAM_FILES = [
   'lib/seoKeywordData/difficulty.js', 'lib/seoKeywordData/keywordFeed.js', 'lib/seoKeywordData/cache.js',
   'lib/seoKeywordData/research.js', 'lib/seoKeywordData/runner.js', 'lib/contentAgent/keywordProviders.js',
   'routes/arion/seoLinks.js', 'routes/internal/seoLinksTick.js', 'routes/internal/seoKeywordDataTick.js',
+  'scripts/dev/seo-links-keyword-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
