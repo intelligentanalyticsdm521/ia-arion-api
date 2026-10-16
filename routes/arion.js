@@ -3652,7 +3652,9 @@ router.get('/seo/market-monitor', async (req, res) => {
       pageUrl: p.page_url,
       pageType: p.page_type,
       competitorDomain: p.competitor_domain,
-      changeMagnitude: Number(p.change_magnitude) || 0,
+      // NULL = the change is real but its size could not be measured (no old
+      // text on file; arion-func changeMagnitude); never shown as 0 %.
+      changeMagnitude: p.change_magnitude == null ? null : Number(p.change_magnitude),
       excerptPrev: p.excerpt_prev,
       excerptNew: p.excerpt_new,
       titlePrev: p.title_prev,

@@ -167,7 +167,7 @@ test('Core Web Vitals read the stored real-visitor numbers for the page first (d
   const out = await readCoreWebVitals(pool, { tenantId: TENANT, siteId: SITE });
   assert.equal(out.status, 'ok');
   assert.equal(out.source, 'field_page');
-  assert.deepEqual(out.metrics, { lcp: { p75: 2300, rating: 'good' }, inp: { p75: 180, rating: 'good' }, cls: { p75: 0.05, rating: 'good' } });
+  assert.deepEqual(out.metrics, { lcp: { p75: 2300, rating: 'good', from: 'field' }, inp: { p75: 180, rating: 'good', from: 'field' }, cls: { p75: 0.05, rating: 'good', from: 'field' } });
   assert.equal(out.passing, true);
   assert.equal(out.strategies.desktop.source, 'lab');
   assert.equal(pool.calls[0].inputs.siteId, SITE);
