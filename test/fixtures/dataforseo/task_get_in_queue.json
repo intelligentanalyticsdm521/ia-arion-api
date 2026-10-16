@@ -1,0 +1,22 @@
+{
+  "version": "0.1.20260929",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.0291 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 1,
+  "tasks": [
+    {
+      "id": "10161413-1535-0066-0000-5c6a0d8b2f11",
+      "status_code": 40602,
+      "status_message": "Task In Queue.",
+      "time": "0 sec.",
+      "cost": 0,
+      "result_count": 0,
+      "path": ["v3", "serp", "google", "organic", "task_get", "advanced", "10161413-1535-0066-0000-5c6a0d8b2f11"],
+      "data": { "api": "serp", "function": "task_get", "se": "google", "se_type": "organic" },
+      "result": null
+    }
+  ]
+}

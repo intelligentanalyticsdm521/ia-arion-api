@@ -1,0 +1,48 @@
+{
+  "version": "0.1.20260929",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.1406 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "10161413-1535-0066-0000-5c6a0d8b2f11",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "0.0702 sec.",
+      "cost": 0,
+      "result_count": 1,
+      "path": ["v3", "serp", "google", "organic", "task_get", "advanced", "10161413-1535-0066-0000-5c6a0d8b2f11"],
+      "data": { "api": "serp", "function": "task_get", "se": "google", "se_type": "organic", "keyword": "mobile detailing des moines", "location_name": "Des Moines,Iowa,United States", "language_code": "en", "device": "desktop", "os": "windows", "depth": 30, "tag": "kw41" },
+      "result": [
+        {
+          "keyword": "mobile detailing des moines",
+          "type": "organic",
+          "se_domain": "google.com",
+          "location_code": 1016100,
+          "language_code": "en",
+          "check_url": "https://www.google.com/search?q=mobile%20detailing%20des%20moines&num=30&hl=en&gl=US",
+          "datetime": "2026-10-16 04:15:22 +00:00",
+          "spell": null,
+          "refinement_chips": null,
+          "item_types": ["ai_overview", "local_pack", "organic", "people_also_ask", "related_searches"],
+          "se_results_count": 1840000,
+          "items_count": 9,
+          "items": [
+            { "type": "ai_overview", "rank_group": 1, "rank_absolute": 1, "position": "left", "xpath": "/html[1]/body[1]/div[3]", "markdown": "Mobile detailing services in Des Moines come to you.", "items": null, "references": null, "rectangle": null },
+            { "type": "local_pack", "rank_group": 1, "rank_absolute": 2, "position": "left", "xpath": "/html[1]/body[1]/div[4]", "title": "Shine On Detailing", "description": "Mobile detailing", "domain": "shineon.example", "phone": "+1 515-555-0101", "url": "https://shineon.example/", "is_paid": false, "rating": { "rating_type": "Max5", "value": 4.8, "votes_count": 212, "rating_max": 5 }, "cid": "1234567890123456789" },
+            { "type": "organic", "rank_group": 1, "rank_absolute": 3, "position": "left", "xpath": "/html[1]/body[1]/div[5]/div[1]", "domain": "www.competitor-one.example", "title": "Mobile Detailing Des Moines | Competitor One", "url": "https://www.competitor-one.example/des-moines/", "breadcrumb": "https://www.competitor-one.example > des-moines", "website_name": "Competitor One", "is_image": false, "is_video": false, "is_featured_snippet": true, "is_malicious": false, "is_web_story": false, "description": "We bring the shop to you.", "pre_snippet": null, "extended_snippet": null, "images": null, "amp_version": false, "rating": null, "price": null, "highlighted": ["mobile detailing"], "links": null, "faq": null, "extended_people_also_search": null, "about_this_result": null, "related_result": null, "timestamp": null, "rectangle": null },
+            { "type": "people_also_ask", "rank_group": 1, "rank_absolute": 4, "position": "left", "xpath": "/html[1]/body[1]/div[5]/div[2]", "items": [{ "type": "people_also_ask_element", "title": "How much is mobile detailing?", "seed_question": null, "xpath": "/html[1]/body[1]/div[5]/div[2]/div[1]", "expanded_element": null }], "rectangle": null },
+            { "type": "organic", "rank_group": 2, "rank_absolute": 5, "position": "left", "xpath": "/html[1]/body[1]/div[5]/div[3]", "domain": "directory.example", "title": "Top 10 Mobile Detailers in Des Moines", "url": "https://directory.example/des-moines/mobile-detailing", "breadcrumb": "https://directory.example > des-moines", "website_name": "Directory", "is_image": false, "is_video": false, "is_featured_snippet": false, "is_malicious": false, "is_web_story": false, "description": "Compare local detailers.", "rectangle": null },
+            { "type": "organic", "rank_group": 3, "rank_absolute": 6, "position": "left", "xpath": "/html[1]/body[1]/div[5]/div[4]", "domain": "www.rolling-shine.test", "title": "Mobile Car Detailing in Des Moines | Rolling Shine", "url": "https://www.rolling-shine.test/services/mobile-detailing/", "breadcrumb": "https://www.rolling-shine.test > services", "website_name": "Rolling Shine", "is_image": false, "is_video": false, "is_featured_snippet": false, "is_malicious": false, "is_web_story": false, "description": "Interior and exterior detailing at your door.", "rectangle": null },
+            { "type": "organic", "rank_group": 4, "rank_absolute": 7, "position": "left", "xpath": "/html[1]/body[1]/div[5]/div[5]", "domain": "blog.rolling-shine.test", "title": "Detailing tips", "url": "https://blog.rolling-shine.test/tips/", "breadcrumb": "https://blog.rolling-shine.test", "website_name": "Rolling Shine", "is_image": false, "is_video": false, "is_featured_snippet": false, "is_malicious": false, "is_web_story": false, "description": "Tips.", "rectangle": null },
+            { "type": "organic", "rank_group": 5, "rank_absolute": 8, "position": "left", "xpath": "/html[1]/body[1]/div[5]/div[6]", "domain": "competitor-two.example", "title": "Competitor Two Auto Spa", "url": "https://competitor-two.example/", "breadcrumb": "https://competitor-two.example", "website_name": "Competitor Two", "is_image": false, "is_video": false, "is_featured_snippet": false, "is_malicious": false, "is_web_story": false, "description": "Full service auto spa.", "rectangle": null },
+            { "type": "related_searches", "rank_group": 1, "rank_absolute": 9, "position": "left", "xpath": "/html[1]/body[1]/div[6]", "items": ["mobile detailing near me", "car detailing des moines"], "rectangle": null }
+          ]
+        }
+      ]
+    }
+  ]
+}

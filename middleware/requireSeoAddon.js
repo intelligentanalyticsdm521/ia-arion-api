@@ -87,6 +87,7 @@ export const SEO_ROUTE_FEATURES = Object.freeze([
   { re: /^\/ai-prompts\b/i, key: 'arion_seo_ai_prompts' },
   { re: /^\/keywords?\b/i, key: 'arion_seo_keywords' },
   { re: /^\/(rankings|decay)\b/i, key: 'arion_seo_rankings' },
+  { re: /^\/feed\b/i, key: 'arion_seo_rankings' }, // the rank check switch (routes/arion/seoFeed.js)
   { re: /^\/audit\b/i, key: 'arion_seo_site_audit' },
   { re: /^\/competitors\b/i, key: 'arion_seo_competitors' },
   { re: /^\/opportunities\b/i, key: 'arion_seo_opportunities' },

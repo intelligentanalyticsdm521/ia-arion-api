@@ -1,0 +1,41 @@
+{
+  "version": "0.1.20260929",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.1902 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "10161413-1535-0066-0000-5c6a0d8b2f14",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "0.0904 sec.",
+      "cost": 0,
+      "result_count": 1,
+      "path": ["v3", "serp", "google", "maps", "task_get", "advanced", "10161413-1535-0066-0000-5c6a0d8b2f14"],
+      "data": { "api": "serp", "function": "task_get", "se": "google", "se_type": "maps", "keyword": "mobile detailing", "location_coordinate": "41.5868,-93.625,15z", "language_code": "en", "device": "desktop", "os": "windows", "depth": 20 },
+      "result": [
+        {
+          "keyword": "mobile detailing",
+          "type": "maps",
+          "se_domain": "google.com",
+          "location_code": 1016100,
+          "language_code": "en",
+          "check_url": "https://www.google.com/maps/search/mobile+detailing/@41.5868,-93.625,15z?hl=en&gl=US",
+          "datetime": "2026-10-16 04:17:40 +00:00",
+          "spell": null,
+          "item_types": ["maps_search"],
+          "se_results_count": 0,
+          "items_count": 3,
+          "items": [
+            { "type": "maps_search", "rank_group": 1, "rank_absolute": 1, "domain": "shineon.example", "title": "Shine On Detailing", "url": "https://shineon.example/", "rating": { "rating_type": "Max5", "value": 4.8, "votes_count": 212, "rating_max": 5 }, "address": "100 Main St, Des Moines, IA 50309", "phone": "+1 515-555-0101", "place_id": "ChIJshineon000000000000", "cid": "1234567890123456789", "latitude": 41.5871, "longitude": -93.6201, "category": "Car detailing service", "is_claimed": true },
+            { "type": "maps_search", "rank_group": 2, "rank_absolute": 2, "domain": null, "title": "Rolling Shine Mobile Detailing", "url": null, "rating": { "rating_type": "Max5", "value": 4.9, "votes_count": 88, "rating_max": 5 }, "address": "Des Moines, IA", "phone": "+1 515-555-0199", "place_id": "ChIJrollingshine00000000", "cid": "9876543210987654321", "latitude": 41.59, "longitude": -93.63, "category": "Car detailing service", "is_claimed": true },
+            { "type": "maps_search", "rank_group": 3, "rank_absolute": 3, "domain": "competitor-one.example", "title": "Competitor One", "url": "https://competitor-one.example/", "rating": null, "address": "200 Grand Ave, Des Moines, IA 50309", "phone": null, "place_id": "ChIJcompetitorone000000", "cid": "1111111111111111111", "latitude": 41.585, "longitude": -93.63, "category": "Car wash", "is_claimed": false }
+          ]
+        }
+      ]
+    }
+  ]
+}

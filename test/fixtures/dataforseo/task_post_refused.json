@@ -1,0 +1,22 @@
+{
+  "version": "0.1.20260929",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.0402 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 1,
+  "tasks": [
+    {
+      "id": "10161413-1535-0066-0000-5c6a0d8b2f12",
+      "status_code": 40501,
+      "status_message": "Invalid Field: 'location_name'.",
+      "time": "0 sec.",
+      "cost": 0,
+      "result_count": 0,
+      "path": ["v3", "serp", "google", "organic", "task_post"],
+      "data": { "api": "serp", "function": "task_post", "se": "google", "se_type": "organic", "keyword": "mobile detailing", "location_name": "Nowhere,Nowhere", "language_code": "en", "device": "desktop", "depth": 10 },
+      "result": null
+    }
+  ]
+}

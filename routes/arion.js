@@ -62,6 +62,7 @@ import siteAuditsRouter from './arion/siteAudits.js';
 import seoAuditRouter from './arion/seoAudit.js';
 import seoOwnRouter from './arion/seoOwn.js';
 import seoPageCheckRouter from './arion/seoPageCheck.js';
+import seoFeedRouter from './arion/seoFeed.js';
 import { buildSeoRankRouter } from './arion/seoRank.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
@@ -111,6 +112,12 @@ router.use(seoOwnRouter);
 // Behind the SEO gate above, which names it arion_seo_keywords
 // (/keywords/page-check); see routes/arion/seoPageCheck.js.
 router.use('/seo/keywords/page-check', seoPageCheckRouter);
+
+// The rank check switch: whether the rank-check timer may buy checks for a site
+// (scope SEO sections 3, 4, 5.2). Behind the SEO gate above, which names it
+// arion_seo_rankings (/feed); only the agency may flip it. See
+// routes/arion/seoFeed.js.
+router.use('/seo/feed', seoFeedRouter);
 
 // The rank routes on OUR tables (arion.seo_keyword, seo_competitor,
 // seo_position; scope SEO sections 3 and 5.3): GET /seo, /seo/rankings,

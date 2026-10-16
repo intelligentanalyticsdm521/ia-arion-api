@@ -1,0 +1,41 @@
+{
+  "version": "0.1.20260929",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.1021 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "10161413-1535-0066-0000-5c6a0d8b2f13",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "0.0511 sec.",
+      "cost": 0,
+      "result_count": 1,
+      "path": ["v3", "serp", "bing", "organic", "task_get", "advanced", "10161413-1535-0066-0000-5c6a0d8b2f13"],
+      "data": { "api": "serp", "function": "task_get", "se": "bing", "se_type": "organic", "keyword": "ceramic coating", "location_code": 2840, "language_code": "en", "device": "desktop", "os": "windows", "depth": 10 },
+      "result": [
+        {
+          "keyword": "ceramic coating",
+          "type": "organic",
+          "se_domain": "bing.com",
+          "location_code": 2840,
+          "language_code": "en",
+          "check_url": "https://www.bing.com/search?q=ceramic%20coating&count=10",
+          "datetime": "2026-10-16 04:16:02 +00:00",
+          "spell": null,
+          "item_types": ["organic", "video"],
+          "se_results_count": 2230000,
+          "items_count": 3,
+          "items": [
+            { "type": "organic", "rank_group": 1, "rank_absolute": 1, "position": "left", "xpath": "/html[1]/body[1]/div[1]/ol[1]/li[1]", "domain": "competitor-two.example", "title": "Ceramic Coating Explained", "url": "https://competitor-two.example/ceramic-coating", "breadcrumb": "competitor-two.example", "is_image": false, "is_video": false, "is_featured_snippet": false, "description": "What it is and what it costs.", "rectangle": null },
+            { "type": "video", "rank_group": 1, "rank_absolute": 2, "position": "left", "xpath": "/html[1]/body[1]/div[1]/ol[1]/li[2]", "items": [], "rectangle": null },
+            { "type": "organic", "rank_group": 2, "rank_absolute": 3, "position": "left", "xpath": "/html[1]/body[1]/div[1]/ol[1]/li[3]", "domain": "wiki.example", "title": "Ceramic coating - Wiki", "url": "https://wiki.example/Ceramic_coating", "breadcrumb": "wiki.example", "is_image": false, "is_video": false, "is_featured_snippet": false, "description": "Encyclopedia entry.", "rectangle": null }
+          ]
+        }
+      ]
+    }
+  ]
+}
