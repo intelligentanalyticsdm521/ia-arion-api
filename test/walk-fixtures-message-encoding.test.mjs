@@ -3,7 +3,7 @@
  *
  * WHAT WAS REPORTED
  *   arion/agents/settings returns
- *   "…but no price is configured for this tenant â€"…"
+ *   "…but no price is configured for this business â€"…"
  *   — a UTF-8 em dash re-encoded once too often somewhere between the message
  *   constant and the JSON.
  *
@@ -71,7 +71,7 @@ test('the margin sentence the walk quoted survives the round trip it actually ma
   };
   const m = await checkMargin(pool, '00000000-0000-0000-0000-000000000000');
   assert.equal(m.verdict, 'price_not_set');
-  assert.match(m.message, /no price is configured for this tenant/);
+  assert.match(m.message, /no price is configured for this business/);
 
   // ONE em dash, and it is the real one.
   assert.ok(m.message.includes('—'), 'the sentence must carry U+2014, not a look-alike');

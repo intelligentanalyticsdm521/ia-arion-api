@@ -400,7 +400,7 @@ router.get('/style', async (req, res) => {
     const pool = await getServicesPool();
     const profile = await loadActiveProfile(pool, req.tenant.tenantId);
     if (!profile) {
-      return res.json({ data: null, meta: { message: 'No style profile learned yet for this tenant.' } });
+      return res.json({ data: null, meta: { message: 'No style profile learned yet for this business.' } });
     }
     res.json({
       data: {
@@ -477,7 +477,7 @@ router.post('/proposals/:id/:decision', async (req, res) => {
          WHERE tenant_id = @tenantId AND proposal_id = @id AND review_status = 'pending';
         SELECT @@ROWCOUNT AS affected;`);
 
-    if (!upd.recordset[0].affected) return fail(res, 404, 'NOT_FOUND', 'No such pending proposal for this tenant');
+    if (!upd.recordset[0].affected) return fail(res, 404, 'NOT_FOUND', 'No such pending proposal for this business');
 
     res.json({
       data: {

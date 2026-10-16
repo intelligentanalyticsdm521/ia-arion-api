@@ -7,7 +7,7 @@
  * client, so we route plugin calls through here.
  *
  * Auth: same as the rest of /arion/* — bearer token + tenant header + the
- * caller must have ARION access for this tenant.
+ * caller must have ARION access for this business.
  */
 import { Router } from 'express';
 import sql from 'mssql';
@@ -122,7 +122,7 @@ router.get('/posts/:postId', async (req, res) => {
     if (!site) {
       return res.status(404).json({
         error: 'no_arion_site',
-        message: 'No ARION-managed WordPress site found for this tenant.',
+        message: 'No ARION-managed WordPress site found for this business.',
       });
     }
     const host = resolveSiteHost(site);
@@ -181,7 +181,7 @@ router.get('/posts', async (req, res) => {
     if (!site) {
       return res.status(404).json({
         error: 'no_arion_site',
-        message: 'No ARION-managed WordPress site found for this tenant.',
+        message: 'No ARION-managed WordPress site found for this business.',
       });
     }
     const host = resolveSiteHost(site);
@@ -317,7 +317,7 @@ router.post('/posts', async (req, res) => {
     if (!site) {
       return res.status(404).json({
         error: 'no_arion_site',
-        message: 'No ARION-managed WordPress site found for this tenant.',
+        message: 'No ARION-managed WordPress site found for this business.',
       });
     }
 

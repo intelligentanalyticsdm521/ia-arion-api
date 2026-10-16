@@ -85,7 +85,7 @@ async function verifySiteOwnership(pool, tenantId, siteId) {
 }
 
 function send404SiteNotFound(res) {
-  return res.status(404).json({ error: { code: 'SITE_NOT_FOUND', message: 'site_id not found for this tenant', status: 404 } });
+  return res.status(404).json({ error: { code: 'SITE_NOT_FOUND', message: 'site_id not found for this business', status: 404 } });
 }
 
 /* ──────────────────────────────────────────────────────────────────────
@@ -220,7 +220,7 @@ router.post('/questionnaire', async (req, res) => {
     // soft-failed with "column may not exist on older schemas". The real
     // write follows immediately below, so nothing is lost.
 
-    // Also push into arion.signup_session if there is one for this tenant
+    // Also push into arion.signup_session if there is one for this business
     // (founder-initiated flows may not have a session row).
     await pool.request()
       .input('tid', sql.UniqueIdentifier, tid)

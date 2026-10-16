@@ -964,6 +964,8 @@ const STREAM_FILES = [
   'lib/seoAi/visibility.js', 'lib/seoAi/mentions.js', 'lib/seoAi/citations.js', 'lib/seoAi/cadence.js',
   'lib/seoAi/analyze.js', 'lib/seoAi/aiFeed.js', 'lib/seoAi/runner.js', 'lib/seoAi/read.js',
   'routes/arion/seoAi.js', 'routes/arion/seoDataCost.js', 'routes/arion/agencyIdentity.js', 'routes/internal/seoAiTick.js',
+  // The 16 Oct copy sweep ("for this business", never "for this tenant") touched these answers.
+  'routes/arion/blocks.js', 'routes/arion/plugin.js', 'routes/onboarding/runner.js', 'lib/websiteBuilder/callEmitter.js',
   'db/migrations/082_seo_ai_tasks.sql', 'scripts/dev/seo-ai-mutation-check.mjs',
   // SEO without SE Ranking, run 2 (16 Oct 2026): the rank routes, competitor
   // analysis, Market Monitor's moves and the monthly rank numbers on our own

@@ -715,7 +715,7 @@ router.get('/sites/:siteId/ai-cap', attachAgencyContext(), async (req, res) => {
   try {
     const pool = await getServicesPool();
     const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found for this tenant', status: 404 } });
+    if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found for this business', status: 404 } });
 
     const cfg = await loadCapConfig(pool, { tenantId, surface: AI_CAP_SURFACE });
     // Also project current MTD + DTD spend so the UI doesn't need a second
@@ -809,7 +809,7 @@ router.patch('/sites/:siteId/ai-cap', attachAgencyContext(), async (req, res) =>
   try {
     const pool = await getServicesPool();
     const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found for this tenant', status: 404 } });
+    if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found for this business', status: 404 } });
 
     const row = await upsertCapConfig(pool, {
       tenantId,
@@ -8384,7 +8384,7 @@ router.get('/analytics/insights', async (req, res) => {
 // because a tenant's locations are a property of the tenant, not a site.
 
 // GET /arion/business-locations
-// List all GBP locations for this tenant.
+// List all GBP locations for this business.
 router.get('/business-locations', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   try {
@@ -8428,7 +8428,7 @@ router.post('/business-locations/:id/set-primary', async (req, res) => {
     const { setPrimaryLocation } = await import('../lib/integrations/gbpSync.js');
     const result = await setPrimaryLocation(tenantId, id);
     if (!result) {
-      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Location not found for this tenant', status: 404 } });
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Location not found for this business', status: 404 } });
     }
     res.json({
       data: { primary_location_id: result.primary_location_id, updated: true },
@@ -8463,7 +8463,7 @@ router.post('/business-locations/sync', async (req, res) => {
       siteRow = r.recordset[0];
     }
     if (!siteRow || !hasSiteToken(siteRow)) {
-      return res.status(400).json({ error: { code: 'NOT_CONNECTED', message: 'No Google-connected site for this tenant', status: 400 } });
+      return res.status(400).json({ error: { code: 'NOT_CONNECTED', message: 'No Google-connected site for this business', status: 400 } });
     }
     const access = await googleAccessForSite(siteRow);
     if (access.refusal) return res.status(409).json(refusalBody(access.refusal));

@@ -98,7 +98,7 @@ router.post('/:kind', async (req, res, next) => {
   try {
     const pool = await getServicesPool();
     const site = await loadSiteForTenant(pool, { tenantId, siteId });
-    if (!site) return notFound(res, 'Site not found for this tenant');
+    if (!site) return notFound(res, 'Site not found for this business');
 
     // 0. THE PRICE, from the one price list, BEFORE any work (P18). A client
     //    who cannot afford this is told now, not after a model has been paid
@@ -252,7 +252,7 @@ router.get('/', async (req, res) => {
   try {
     const pool = await getServicesPool();
     const site = await loadSiteForTenant(pool, { tenantId, siteId });
-    if (!site) return notFound(res, 'Site not found for this tenant');
+    if (!site) return notFound(res, 'Site not found for this business');
 
     const r = await pool.request()
       .input('tenantId', sql.UniqueIdentifier, tenantId)
@@ -393,7 +393,7 @@ router.post('/assemble', async (req, res) => {
       .query(`SELECT TOP 1 * FROM arion.site
                WHERE tenant_id = @tenantId AND site_id = @siteId`);
     const site = siteRowRes.recordset[0];
-    if (!site) return notFound(res, 'Site not found for this tenant');
+    if (!site) return notFound(res, 'Site not found for this business');
 
     // The price list decides, not this file. The row ships at 0 credits -
     // publishing sections you have already accepted makes no model call - and
