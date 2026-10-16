@@ -138,7 +138,7 @@ test('MUTATION guard: the finished draft wakes the run (POST /internal/flows/res
   assert.equal(w.db.holds[0].status, 'pending');
   assert.deepEqual(JSON.parse(w.db.holds[0].draft_refs_json), [O1]);
   assert.equal(w.db.holds[0].credits, 6, 'the meter: the credits the draft spent');
-  assert.deepEqual(seams.wakes, [{ url: 'https://platform.test/internal/flows/resume', token: 'platform-token', body: { flow_run_id: RUN, node_id: 'n1' } }]);
+  assert.deepEqual(seams.wakes, [{ url: 'https://platform.test/internal/flows/resume', token: 'platform-token', body: { flow_run_id: RUN, node_id: 'n1', drafted: true } }]);
   assert.ok(w.db.holds[0].resume_sent_at instanceof Date);
   const next = await h['run-role'](body);
   assert.equal(next.body.held, true);
