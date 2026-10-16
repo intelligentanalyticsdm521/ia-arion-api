@@ -963,7 +963,7 @@ const STREAM_FILES = [
   // cost, the runner's internal door, migration 082 and the mutation check.
   'lib/seoAi/visibility.js', 'lib/seoAi/mentions.js', 'lib/seoAi/citations.js', 'lib/seoAi/cadence.js',
   'lib/seoAi/analyze.js', 'lib/seoAi/aiFeed.js', 'lib/seoAi/runner.js', 'lib/seoAi/read.js',
-  'routes/arion/seoAi.js', 'routes/arion/seoDataCost.js', 'routes/internal/seoAiTick.js',
+  'routes/arion/seoAi.js', 'routes/arion/seoDataCost.js', 'routes/arion/agencyIdentity.js', 'routes/internal/seoAiTick.js',
   'db/migrations/082_seo_ai_tasks.sql', 'scripts/dev/seo-ai-mutation-check.mjs',
   // SEO without SE Ranking, run 2 (16 Oct 2026): the rank routes, competitor
   // analysis, Market Monitor's moves and the monthly rank numbers on our own

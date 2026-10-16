@@ -66,6 +66,7 @@ import { createSeoAiRouter } from './arion/seoAi.js';
 import { createSeoTrackedRouter } from './arion/seoTracked.js';
 import { createSeoCompetitorWriteRouter } from './arion/seoCompetitorWrite.js';
 import { createSeoDataCostRouter } from './arion/seoDataCost.js';
+import { createAgencyIdentityRouter } from './arion/agencyIdentity.js';
 import seoFeedRouter from './arion/seoFeed.js';
 import seoReportsRouter from './arion/seoReports.js';
 import { buildSeoRankRouter } from './arion/seoRank.js';
@@ -130,6 +131,9 @@ router.use(createSeoAiRouter());
 // charged to a client). Not under /seo; agencies only. See
 // routes/arion/seoDataCost.js.
 router.use(createSeoDataCostRouter());
+// The agency serving the caller's business, for the Portal's "talk to us" words
+// (routes/arion/agencyIdentity.js; nothing hardcoded for any agency).
+router.use(createAgencyIdentityRouter());
 
 // The rank check switch: whether the rank-check timer may buy checks for a site
 // (scope SEO sections 3, 4, 5.2). Behind the SEO gate above, which names it
