@@ -62,6 +62,9 @@ import siteAuditsRouter from './arion/siteAudits.js';
 import seoAuditRouter from './arion/seoAudit.js';
 import seoOwnRouter from './arion/seoOwn.js';
 import seoPageCheckRouter from './arion/seoPageCheck.js';
+import { buildSeoRankRouter } from './arion/seoRank.js';
+import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
+import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
 import { loadCapConfig, upsertCapConfig, DEFAULT_SURFACE as AI_CAP_SURFACE } from '../lib/websiteBuilder/costGuard.js';
 import { signOAuthState } from '../lib/oauthState.js';
 import { attachAgencyContext, isAgencyCaller } from '../lib/agency.js';
@@ -108,6 +111,15 @@ router.use(seoOwnRouter);
 // Behind the SEO gate above, which names it arion_seo_keywords
 // (/keywords/page-check); see routes/arion/seoPageCheck.js.
 router.use('/seo/keywords/page-check', seoPageCheckRouter);
+
+// The rank routes on OUR tables (arion.seo_keyword, seo_competitor,
+// seo_position; scope SEO sections 3 and 5.3): GET /seo, /seo/rankings,
+// /seo/overview, /seo/keyword/:id, /seo/competitors, /seo/decay and
+// /seo/diagnostic answer from our readings, in the same shape, for a site that
+// has them; a site with none (or ?source=se_ranking) passes on to the SE
+// Ranking reads further down, unchanged, for the side by side month. After the
+// SEO gate, so each path keeps its catalog key. See routes/arion/seoRank.js.
+router.use(buildSeoRankRouter({ loadSite: getSiteForTenant, toSiteSummary }));
 
 // Sub-routers for site-scoped data (blueprint routes)
 router.use('/sites/:siteId/forms', formsRouter);
@@ -2847,40 +2859,7 @@ router.get('/seo/overview', async (req, res) => {
   }
 });
 
-function toMoverRow(k) {
-  return {
-    keywordId: k.keywordId,
-    keyword: k.keyword,
-    currentPosition: k.currentPosition,
-    previousPosition: k.previousPosition,
-    positionChange: k.positionChange,
-    searchVolume: k.searchVolume,
-  };
-}
-
-function buildDistributionSeries(engineBlocks, startDate, endDate) {
-  // For each date in range, count keywords in each position bucket across engines.
-  const byDate = {};
-  for (const engine of engineBlocks || []) {
-    for (const kw of engine.keywords || []) {
-      for (const p of kw.positions || []) {
-        if (!p?.date) continue;
-        if (startDate && p.date < startDate) continue;
-        if (endDate && p.date > endDate) continue;
-        if (!byDate[p.date]) byDate[p.date] = { date: p.date, top1: 0, top2_3: 0, top4_5: 0, top6_10: 0, top11_30: 0, top31_100: 0, notRanking: 0 };
-        const pos = Number(p.pos || 0);
-        if (pos === 0) byDate[p.date].notRanking++;
-        else if (pos === 1) byDate[p.date].top1++;
-        else if (pos <= 3) byDate[p.date].top2_3++;
-        else if (pos <= 5) byDate[p.date].top4_5++;
-        else if (pos <= 10) byDate[p.date].top6_10++;
-        else if (pos <= 30) byDate[p.date].top11_30++;
-        else byDate[p.date].top31_100++;
-      }
-    }
-  }
-  return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
-}
+// toMoverRow and buildDistributionSeries: lib/seoOwn/rankShape.js (shared with routes/arion/seoRank.js).
 
 // --- GET /arion/seo/keyword/:keywordId?siteId=&range=90d ---
 // Returns the full per-engine time series + metadata for a single keyword,
@@ -3561,48 +3540,11 @@ router.get('/seo/market-monitor', async (req, res) => {
     }
 
     // ── 1. Moves: largest position deltas over the window for tracked competitors.
-    // Compare earliest vs latest position within the window per keyword × competitor.
-    const movesRes = await pool.request()
-      .input('siteId', sql.UniqueIdentifier, siteId)
-      .input('windowDays', sql.Int, windowDays)
-      .query(`
-        WITH windowed AS (
-          SELECT keyword_id, keyword, competitor_domain, site_engine_id,
-                 position, recorded_for,
-                 ROW_NUMBER() OVER (PARTITION BY keyword_id, competitor_domain, site_engine_id ORDER BY recorded_for ASC)  AS rn_first,
-                 ROW_NUMBER() OVER (PARTITION BY keyword_id, competitor_domain, site_engine_id ORDER BY recorded_for DESC) AS rn_last
-          FROM arion.se_ranking_position_history
-          WHERE site_id = @siteId
-            AND recorded_for >= CAST(DATEADD(DAY, -@windowDays, SYSUTCDATETIME()) AS DATE)
-            AND competitor_domain IS NOT NULL
-        )
-        SELECT f.keyword_id, f.keyword, f.competitor_domain, f.site_engine_id,
-               f.position AS first_position, f.recorded_for AS first_date,
-               l.position AS last_position, l.recorded_for AS last_date,
-               ISNULL(f.position, 0) - ISNULL(l.position, 0) AS position_change
-        FROM windowed f
-        JOIN windowed l
-          ON  l.keyword_id = f.keyword_id
-          AND l.competitor_domain = f.competitor_domain
-          AND l.site_engine_id = f.site_engine_id
-          AND l.rn_last = 1
-        WHERE f.rn_first = 1
-          AND ABS(ISNULL(f.position, 0) - ISNULL(l.position, 0)) >= 5
-        ORDER BY ABS(ISNULL(f.position, 0) - ISNULL(l.position, 0)) DESC
-      `);
-
-    const moves = movesRes.recordset.map((r) => ({
-      keywordId: r.keyword_id,
-      keyword: r.keyword,
-      competitorDomain: r.competitor_domain,
-      engineId: r.site_engine_id,
-      firstPosition: r.first_position,
-      lastPosition: r.last_position,
-      positionChange: Number(r.position_change) || 0,
-      direction: Number(r.position_change) > 0 ? 'up' : 'down',
-      firstDate: r.first_date,
-      lastDate: r.last_date,
-    }));
+    // Earliest vs latest reading per keyword x competitor x engine, from OUR
+    // readings (arion.seo_position) when the site has competitor readings
+    // there, else from the old history table (lib/seoOwn/rankRead.js).
+    const movesRead = await readCompetitorMoves(pool, { tenantId, siteId, windowDays });
+    const moves = movesRead.moves;
 
     // ── 2. Backlinks: new + lost within window, plus totals.
     const backlinksRes = await pool.request()
@@ -3691,6 +3633,7 @@ router.get('/seo/market-monitor', async (req, res) => {
       tier,
       windowDays,
       moves,
+      movesSource: movesRead.source,
       backlinks: {
         new: newBacklinks,
         lost: lostBacklinks,

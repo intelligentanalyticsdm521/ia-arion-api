@@ -954,6 +954,11 @@ const STREAM_FILES = [
   // The skeptic pass on the free sources (Core Web Vitals field or lab per
   // number, page-change size unknown as null): its mutation check.
   'scripts/dev/seo-skeptic-mutation-check.mjs',
+  // SEO without SE Ranking, run 2 (16 Oct 2026): the rank routes, competitor
+  // analysis, Market Monitor's moves and the monthly rank numbers on our own
+  // tables, and their mutation check.
+  'lib/seoOwn/rankRead.js', 'lib/seoOwn/rankShape.js', 'routes/arion/seoRank.js',
+  'scripts/dev/seo-rank-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
