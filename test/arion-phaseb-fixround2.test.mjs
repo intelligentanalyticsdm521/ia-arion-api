@@ -5,8 +5,12 @@
 //       Reviews role flow is on (lib/team/roleFlow.js roleFlowOn, copied from
 //       LUMEN); otherwise it leaves the review on Google for a later intake
 //       (no 'new' row, nothing hidden). Every intake re-rings the bus for the
-//       'new' rows older than 10 minutes that have no flow run; a bus write
-//       that fails is logged with the review's ids and left for the re-ring.
+//       'new' rows older than 10 minutes that have no live flow run; a bus
+//       write that fails is logged with the review's ids and left for the
+//       re-ring. (Fix round 3 changed two things here, tested in
+//       test/arion-phaseb-fixround3.test.mjs: a flow that is off writes a log
+//       line instead of a run row, and a review whose run ended without an
+//       answer is re-rung; recordsWithRuns became recordsWithLiveRuns.)
 //       The activity list shows a 'new' row as "Waiting for ARION's Reviews
 //       role" instead of hiding it.
 //   minor  Blog Posts / Social Media: the skipped-drafts window starts over
@@ -24,7 +28,7 @@ process.env.SQL_SERVER = '';
 process.env.SERVICES_SQL_SERVER = '';
 
 const { runReviewReplyTick, reRingWaiting, reviewReceived, REVIEW_RUN_WORDS, REVIEW_RECEIVED_EVENT, RERING_AFTER_MINUTES, REVIEWS_ROLE } = await import('../lib/gbpReplyRunner.js');
-const { roleFlowOn, recordsWithRuns, ROLE_FLOW_STARTS } = await import('../lib/team/roleFlow.js');
+const { roleFlowOn, recordsWithLiveRuns, ROLE_FLOW_STARTS } = await import('../lib/team/roleFlow.js');
 const { normaliseReviewReplyRow, fetchReviewReplies, loadArionActivity, WAITING_FOR_ROLE_WORDS } = await import('../lib/agents/activity.js');
 const { makeContentRunner, draftsSinceChange } = await import('../lib/roles/contentRoles.js');
 const { fakeJobsOn } = await import('./helpers/team-job-fakes.mjs');
@@ -68,15 +72,15 @@ test('MUTATION guard: roleFlowOn reads the Reviews flow by its setting, its star
   assert.equal((await roleFlowOn(T, 'arion.blog', { getPool: async () => on })).ok, false);
 });
 
-test('recordsWithRuns: the reviews that already have a flow run, lower-cased; a read that fails says so', async () => {
+test('recordsWithLiveRuns: the reviews that have a live flow run, lower-cased; a read that fails says so', async () => {
   const pool = platformPool({ recordset: [{ record_id: D1.toUpperCase() }] });
-  const r = await recordsWithRuns(T, 'review', [D1, D2], { getPool: async () => pool });
+  const r = await recordsWithLiveRuns(T, 'review', [D1, D2], { getPool: async () => pool });
   assert.equal(r.ok, true);
-  assert.deepEqual([...r.withRun], [D1]);
+  assert.deepEqual([...r.live], [D1]);
   assert.match(pool.seen[0].text, /FROM core\.flow_run/);
   assert.equal(pool.seen[0].inputs.rtype, 'review');
-  assert.equal((await recordsWithRuns(T, 'review', [D1], { getPool: async () => platformPool(new Error('down')) })).ok, false);
-  assert.deepEqual([...(await recordsWithRuns(T, 'review', [], {})).withRun], [], 'nothing to ask, nothing read');
+  assert.equal((await recordsWithLiveRuns(T, 'review', [D1], { getPool: async () => platformPool(new Error('down')) })).ok, false);
+  assert.deepEqual([...(await recordsWithLiveRuns(T, 'review', [], {})).live], [], 'nothing to ask, nothing read');
 });
 
 /* ── the intake: only while the flow is on ─────────────────────────────── */
@@ -107,25 +111,23 @@ const tickDeps = (over = {}) => ({
   ownership: ALL_ON, getEntitlements: ALLOW_ALL,
   jobsOn: fakeJobsOn({ [T]: ['arion.reviews'] }),
   api: { fetchReviews: async () => ({ reviews: [REVIEW] }), replyToReview: async () => ({}) },
-  runsFor: async () => ({ ok: true, withRun: new Set() }),
+  runsFor: async () => ({ ok: true, live: new Set() }),
   ...over,
 });
 
-test('MUTATION guard: the Reviews role flow is off -> the review stays on Google: no new row, nothing on the bus, the run says why', async () => {
+test('MUTATION guard: the Reviews role flow is off -> the review stays on Google: no new row, nothing on the bus, a log line says why', async () => {
   const w = intakeWorld();
   const events = [];
-  const s = await runReviewReplyTick(w.pool, quiet, tickDeps({
+  const lines = [];
+  const s = await runReviewReplyTick(w.pool, (m) => lines.push(m), tickDeps({
     flowOn: async () => ({ ok: true, on: false, flow_id: null }),
     fireEvent: async (_p, e) => { events.push(e); return 'ev'; },
   }));
   assert.equal(w.statements.some((x) => /INSERT INTO arion\.gbp_reply_draft/.test(x.text)), false, 'no new row nobody would answer');
   assert.equal(events.length, 0);
   assert.equal(s.taken, 0);
-  assert.equal(s.runs[0].outcome, 'blocked');
-  assert.equal(s.runs[0].reason, 'flow_off');
-  assert.equal(s.runs[0].words, REVIEW_RUN_WORDS.FLOW_OFF);
-  const close = w.statements.find((x) => /UPDATE arion\.gbp_reply_run/.test(x.text));
-  assert.match(close.inputs.notes, /Reviews role flow is not on/);
+  assert.deepEqual(s.flowOff, [{ tenantId: T, words: REVIEW_RUN_WORDS.FLOW_OFF }]);
+  assert.ok(lines.some((m) => m.includes(T) && m.includes(REVIEW_RUN_WORDS.FLOW_OFF)), lines.join(' | '));
 });
 
 test('MUTATION guard: a Reviews role flow that cannot be read is not "on": nothing is taken in, and the run says so', async () => {
@@ -153,7 +155,7 @@ test('the flow is on -> the review is taken in as new and put on the bus with it
 
 /* ── the re-ring ───────────────────────────────────────────────────────── */
 
-test('MUTATION guard: every intake re-rings the new rows older than 10 minutes that have no flow run, once each, with the review as the record', async () => {
+test('MUTATION guard: every intake re-rings the new rows older than 10 minutes that have no live flow run, once each, with the review as the record', async () => {
   const stale = [
     { draft_id: D1, site_id: 's1', gbp_review_id: 'g-1', star_rating: 5 },
     { draft_id: D2, site_id: 's1', gbp_review_id: 'g-2', star_rating: 4 },
@@ -163,13 +165,13 @@ test('MUTATION guard: every intake re-rings the new rows older than 10 minutes t
   const s = await runReviewReplyTick(w.pool, quiet, tickDeps({
     api: { fetchReviews: async () => ({ reviews: [] }), replyToReview: async () => ({}) },
     flowOn: async () => ({ ok: true, on: true, flow_id: 'F1' }),
-    runsFor: async (_t, type, ids) => { assert.equal(type, 'review'); assert.deepEqual(ids, [D1, D2]); return { ok: true, withRun: new Set([D1]) }; },
+    runsFor: async (_t, type, ids) => { assert.equal(type, 'review'); assert.deepEqual(ids, [D1, D2]); return { ok: true, live: new Set([D1]) }; },
     fireEvent: async (_p, e) => { events.push(e); return 'ev'; },
   }));
   assert.equal(RERING_AFTER_MINUTES, 10);
   const q = w.statements.find((x) => /status = N'new' AND created_at </.test(x.text));
   assert.equal(q.inputs.mins, 10);
-  assert.deepEqual(events.map((e) => e.payload.record_id), [D2], 'the review with a run is left to its run');
+  assert.deepEqual(events.map((e) => e.payload.record_id), [D2], 'the review with a live run is left to its run');
   assert.equal(events[0].eventType, REVIEW_RECEIVED_EVENT);
   assert.equal(events[0].payload.review_id, 'g-2');
   assert.equal(s.rerung, 1);
@@ -196,7 +198,7 @@ test('MUTATION guard: a bus write that fails is logged with the row id and the G
     const id = await reviewReceived(async () => { throw new Error('bus down'); }, {}, { tenantId: T, siteId: 's1', draftId: D1, review: { reviewId: 'g-1' }, stars: 5 });
     assert.equal(id, null);
     const w = intakeWorld({ stale: [{ draft_id: D1, site_id: 's1', gbp_review_id: 'g-1', star_rating: 5 }] });
-    const n = await reRingWaiting(w.pool, { tenantId: T, fireEvent: async () => { throw new Error('bus down'); }, runsFor: async () => ({ ok: true, withRun: new Set() }) });
+    const n = await reRingWaiting(w.pool, { tenantId: T, fireEvent: async () => { throw new Error('bus down'); }, runsFor: async () => ({ ok: true, live: new Set() }) });
     assert.equal(n, 0, 'a ring that failed is not counted');
   } finally {
     console.warn = orig;

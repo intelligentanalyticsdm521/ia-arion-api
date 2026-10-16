@@ -9,12 +9,12 @@ import { runReviewReplyTick, answerReviewRow, JOB_KEY } from '../../lib/gbpReply
 
 /**
  * The intake's role-flow seams for a business whose Reviews role flow is on
- * and whose reviews have no flow run yet (fix round 2, verdict M2: the intake
+ * and whose reviews have no live flow run (fix round 2, verdict M2: the intake
  * takes reviews in only while the flow is on). Spread into a test's deps.
  */
 export const FLOW_ON = Object.freeze({
   flowOn: async () => ({ ok: true, on: true, flow_id: 'f0000000-0000-4000-8000-000000000001' }),
-  runsFor: async () => ({ ok: true, withRun: new Set() }),
+  runsFor: async () => ({ ok: true, live: new Set() }),
 });
 
 /**
