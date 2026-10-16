@@ -15,11 +15,13 @@
 // so the Portal pages read the fields they always read. Every answer from here
 // carries dataSource: 'ours'.
 //
-// SIDE BY SIDE (the month the two run together): a site whose readings are in
-// our tables (arion.seo_position, its own rows; for /competitors, an active
-// arion.seo_competitor row) is answered here. A site with none, or a request
-// with ?source=se_ranking, passes on (next) to the SE Ranking reads in
-// routes/arion.js, unchanged. Nothing here calls SE Ranking or a paid data
+// SIDE BY SIDE (the month the two run together): a site our own checks have
+// read (arion.seo_position, its own rows with source 'feed'; for /competitors,
+// an active arion.seo_competitor row and a competitor reading from our checks)
+// is answered here, the moved history and our checks as one series. A site
+// with only the moved history (copied once, while SE Ranking keeps reading
+// the site), or none, or a request with ?source=se_ranking, passes on (next)
+// to the SE Ranking reads in routes/arion.js, unchanged. Nothing here calls SE Ranking or a paid data
 // provider, and nothing here writes.
 //
 // Mounted in routes/arion.js after router.use('/seo', requireSeoAddon()), so
@@ -41,7 +43,7 @@ import { getServicesPool } from '../../db/servicesPool.js';
 import { parsePositions, computeAggregateStats, resolveRange, computeDecayingKeywords } from '../../lib/serankingParse.js';
 import {
   hasOwnRankRows, hasOwnCompetitors, readActiveKeywords, readOwnBlocks,
-  readCompetitorList, readRankRowsSince, analyseCompetitors,
+  readCompetitorList, readRankRowsSince, analyseCompetitors, competitorUrl,
 } from '../../lib/seoOwn/rankRead.js';
 import { buildDistributionSeries, toMoverRow } from '../../lib/seoOwn/rankShape.js';
 import { aiEnginesForRung } from '../../lib/seoOwn/engines.js';
@@ -216,7 +218,7 @@ export function buildSeoRankRouter({
       const competitors = competitorRows.map((c) => ({
         id: c.seo_competitor_id == null ? null : Number(c.seo_competitor_id),
         name: c.display_name || c.domain,
-        url: c.domain,
+        url: competitorUrl(c.domain),
       }));
 
       return res.json({

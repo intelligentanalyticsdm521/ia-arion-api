@@ -17,10 +17,11 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const TESTS = ['seo-rank-routes.test.mjs', 'seo-rank-aggregation.test.mjs', 'seo-rank-aggregation-dev-db.test.mjs'].map((f) => path.join(ROOT, 'test', f));
+const TESTS = ['seo-rank-routes.test.mjs', 'seo-rank-aggregation.test.mjs', 'seo-rank-aggregation-dev-db.test.mjs', 'seo-rank-routes-dev-db.test.mjs'].map((f) => path.join(ROOT, 'test', f));
 const ROUTER = 'routes/arion/seoRank.js';
 const READ = 'lib/seoOwn/rankRead.js';
 const SNAP = 'lib/insightsSnapshot.js';
+const METRICS = 'lib/seoOwn/rankMetricsMonthly.js';
 
 function passes() {
   try {
@@ -38,9 +39,18 @@ const M = [
   { name: 'routes: the overlap day keeps the earlier check', file: READ, from: 'new Date(r.checked_at || 0).getTime() >= new Date(prev.checked_at || 0).getTime()', to: 'new Date(r.checked_at || 0).getTime() <= new Date(prev.checked_at || 0).getTime()' },
   { name: 'routes: a site with no readings of ours answered from our (empty) tables', file: ROUTER, from: "    if (!has) return 'next';", to: '' },
   { name: 'routes: ?source=se_ranking no longer reaches the old reads', file: ROUTER, from: "if (String(req.query.source || '').toLowerCase() === 'se_ranking') return 'next';", to: '' },
-  { name: 'routes: the blocks read without the business in SQL', file: READ, from: '       WHERE p.tenant_id = @tenantId AND p.site_id = @siteId\n         AND p.competitor_domain IS NULL\n', to: '       WHERE p.site_id = @siteId\n         AND p.competitor_domain IS NULL\n' },
+  { name: 'routes: the blocks read without the business in SQL', file: READ, from: "       WHERE p.tenant_id = @tenantId AND p.site_id = @siteId\n         AND k.status = N'active'\n         AND p.competitor_domain IS NULL\n", to: "       WHERE p.site_id = @siteId\n         AND k.status = N'active'\n         AND p.competitor_domain IS NULL\n" },
   { name: 'competitors: link strength shown as 0 instead of a dash', file: READ, from: '    linkStrength: null,', to: '    linkStrength: 0,' },
   { name: 'competitors: a keyword the site holds on page one counted as a gap', file: READ, from: '      if (p.ourPosition != null && p.ourPosition <= 10) continue;\n', to: '' },
+  // Skeptic pass (16 Oct): the copied history alone never moves a site.
+  { name: 'routes: the copied history alone moves a site onto our tables', file: READ, from: "AND competitor_domain IS NULL\n         AND source = N'feed'`);", to: 'AND competitor_domain IS NULL`);' },
+  { name: 'competitors: the copied competitors alone move the page onto our tables', file: READ, from: "                        AND p.competitor_domain IS NOT NULL AND p.source = N'feed')`);", to: '                        AND p.competitor_domain IS NOT NULL)`);' },
+  { name: 'Market Monitor: the copied history alone moves the moves onto our tables', file: READ, from: "AND competitor_domain IS NOT NULL\n         AND source = N'feed'`);", to: 'AND competitor_domain IS NOT NULL`);' },
+  { name: 'aggregation: the copied history alone moves the monthly numbers onto our tables', file: SNAP, from: "WHERE tenant_id=@tid AND site_id=@sid AND competitor_domain IS NULL AND source = N'feed')", to: 'WHERE tenant_id=@tid AND site_id=@sid AND competitor_domain IS NULL)' },
+  { name: 'rank metrics: the copied history alone moves them onto our tables', file: METRICS, from: "WHERE tenant_id = @tid AND site_id = @sid AND competitor_domain IS NULL AND source = N'feed')", to: 'WHERE tenant_id = @tid AND site_id = @sid AND competitor_domain IS NULL)' },
+  { name: 'routes: a paused keyword listed on Rankings', file: READ, from: "         AND k.status = N'active'\n         AND p.competitor_domain IS NULL\n", to: '         AND p.competitor_domain IS NULL\n' },
+  { name: 'competitors: a paused keyword compared', file: READ, from: "       WHERE p.tenant_id = @tenantId AND p.site_id = @siteId AND k.status = N'active'\n", to: '       WHERE p.tenant_id = @tenantId AND p.site_id = @siteId\n' },
+  { name: 'competitors: a bare domain as the link (opens a Portal page)', file: READ, from: '    url: competitorUrl(x.domain),', to: '    url: x.domain,' },
   { name: 'Market Monitor: moves never read from our readings', file: READ, from: 'const ours = (has.recordset || []).length > 0;', to: 'const ours = false;' },
 ];
 

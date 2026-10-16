@@ -127,3 +127,31 @@ test('the switch month: moved history and our own checks are one monthly line pe
   assert.equal(m.comp_avg_gap, 3, '5 against the rival 2');
   assert.ok(m.kw_visibility > 0);
 });
+
+test('a site with only the moved history (no check of ours yet) is not counted from our table', async (t) => {
+  if (skipReason) return t.skip(skipReason);
+  // A second random site: what the one-time history copy writes, and nothing from our checks.
+  const site2 = randomUUID().toUpperCase();
+  const r2 = () => pool.request().input('sid', sql.UniqueIdentifier, site2).input('tid', sql.UniqueIdentifier, TENANT);
+  try {
+    const kid = (await r2().query(`INSERT INTO arion.seo_keyword (tenant_id, site_id, keyword, source) OUTPUT inserted.seo_keyword_id
+                                   VALUES (@tid, @sid, N'synthetic history only', N'se_ranking')`)).recordset[0].seo_keyword_id;
+    const base = Math.floor(Math.random() * 1e9) + 4e9;
+    await r2().input('kid', sql.BigInt, kid).input('d', sql.Date, day(3)).input('rid', sql.BigInt, base)
+      .query(`INSERT INTO arion.seo_position (tenant_id, site_id, seo_keyword_id, engine, checked_for, checked_at, position, depth, source, source_row_id)
+              VALUES (@tid, @sid, @kid, N'google_desktop', @d, CAST(@d AS datetimeoffset), 4, 30, N'se_ranking_history', @rid)`);
+    const written = await aggregateSeRankingMonthly(pool, { tenant_id: TENANT, site_id: site2 });
+    assert.equal(written, 0, 'nothing written from the copied history; the old table (empty for this site) is read');
+    const ours = (await r2().query(`SELECT COUNT(*) n FROM arion.metric_monthly WHERE site_id = @sid AND source = 'ours'`)).recordset[0].n;
+    assert.equal(ours, 0);
+    const rm = await readRankMetricsMonthly(pool, { tenant_id: TENANT, site_id: site2 });
+    assert.equal(rm.length, 0, 'the rank metrics read the old table too');
+  } finally {
+    await r2().query('DELETE FROM arion.seo_position WHERE site_id = @sid');
+    await r2().query('DELETE FROM arion.seo_keyword WHERE site_id = @sid');
+    await r2().query('DELETE FROM arion.metric_monthly WHERE site_id = @sid');
+    const left = (await r2().query(`SELECT (SELECT COUNT(*) FROM arion.seo_position WHERE site_id = @sid) + (SELECT COUNT(*) FROM arion.seo_keyword WHERE site_id = @sid)
+      + (SELECT COUNT(*) FROM arion.metric_monthly WHERE site_id = @sid) AS n`)).recordset[0].n;
+    assert.equal(left, 0, 'every seeded row is gone');
+  }
+});

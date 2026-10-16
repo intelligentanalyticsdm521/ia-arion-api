@@ -85,15 +85,22 @@ function fakePool({ positions = rows(), keywords = KW, competitors = COMPETITORS
           assert.equal(inputs.siteId, SITE, 'every read names the site');
           assert.match(q, /tenant_id = @tenantId/, 'every statement is scoped by the business in SQL');
           const day = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
-          if (/has_rows FROM arion\.seo_position[\s\S]*competitor_domain IS NULL/.test(q)) return { recordset: positions.some((p) => !p.competitor_domain) ? [{ has_rows: 1 }] : [] };
-          if (/has_rows FROM arion\.seo_position[\s\S]*competitor_domain IS NOT NULL/.test(q)) return { recordset: positions.some((p) => p.competitor_domain) ? [{ has_rows: 1 }] : [] };
-          if (/has_rows FROM arion\.seo_competitor/.test(q)) return { recordset: competitors.length ? [{ has_rows: 1 }] : [] };
+          // The "has our checks read it" questions: the SQL names source 'feed' or the fake counts every row.
+          const feedOnly = (p) => !/source = N'feed'/.test(q) || p.source === 'feed';
+          if (/has_rows FROM arion\.seo_position[\s\S]*competitor_domain IS NULL/.test(q)) return { recordset: positions.some((p) => !p.competitor_domain && feedOnly(p)) ? [{ has_rows: 1 }] : [] };
+          if (/has_rows FROM arion\.seo_position[\s\S]*competitor_domain IS NOT NULL/.test(q)) return { recordset: positions.some((p) => p.competitor_domain && feedOnly(p)) ? [{ has_rows: 1 }] : [] };
+          if (/has_rows FROM arion\.seo_competitor/.test(q)) {
+            const read = !/competitor_domain IS NOT NULL/.test(q) || positions.some((p) => p.competitor_domain && feedOnly(p));
+            return { recordset: competitors.length && read ? [{ has_rows: 1 }] : [] };
+          }
           if (/SELECT seo_keyword_id, keyword FROM arion\.seo_keyword/.test(q)) return { recordset: keywords };
           if (/FROM arion\.seo_competitor[\s\S]*ORDER BY domain/.test(q)) return { recordset: competitors };
           if (/p\.checked_for <= @end/.test(q)) {
             assert.match(q, /p\.competitor_domain IS NULL/);
+            assert.match(q, /k\.status = N'active'/, 'active keywords only');
             return { recordset: positions.filter((p) => !p.competitor_domain && day(p.checked_for) >= day(inputs.start) && day(p.checked_for) <= day(inputs.end)) };
           }
+          if (/competitor_domain = LOWER\(p\.competitor_domain\)/.test(q)) assert.match(q, /k\.status = N'active'/, 'active keywords only');
           if (/competitor_domain = LOWER\(p\.competitor_domain\)/.test(q)) return { recordset: positions.filter((p) => day(p.checked_for) >= day(inputs.start)) };
           if (/FROM arion\.seo_audit_run/.test(q)) return { recordset: [{ score: 81, pages_crawled: 38, errors_found: 3, warnings_found: 5, notices_found: 9, finished_at: at('2026-10-14') }] };
           if (/keywords_active =/.test(q)) {
@@ -148,6 +155,19 @@ const ROUTES = [
 
 test('a site with no readings in our tables: every route passes on to the SE Ranking reads, unchanged', async () => {
   const srv = await serve(fakePool({ positions: [], competitors: [] }));
+  try {
+    for (const p of ROUTES) {
+      const r = await srv.get(p);
+      assert.equal(r.status, 200, p);
+      assert.equal(r.body.old, true, `${p} reaches the old handler`);
+    }
+  } finally { await srv.close(); }
+});
+
+test('a site with only the moved history (no check of ours yet): every route passes on to the SE Ranking reads, so the page does not freeze on the day of the copy', async () => {
+  const pool = fakePool({ positions: rows().filter((p) => p.source !== 'feed').concat(
+    rows().filter((p) => p.competitor_domain).map((p) => ({ ...p, source: 'se_ranking_history' }))) });
+  const srv = await serve(pool);
   try {
     for (const p of ROUTES) {
       const r = await srv.get(p);
@@ -255,7 +275,7 @@ test('landing (GET /seo): our numbers, the audit from our crawl, the upsell left
     assert.equal(body.snapshot.auditScore, 81);
     assert.equal(body.snapshot.top10Count, 1);
     assert.deepEqual(body.snapshot.ownLinks, { checkedOn: '2026-10-10', referringDomains: 4, newDomains: 1, lostDomains: 0 });
-    assert.deepEqual(body.breakdowns.competitors.map((c) => c.url), ['rival.test', 'other.test']);
+    assert.deepEqual(body.breakdowns.competitors.map((c) => c.url), ['https://rival.test', 'https://other.test']);
     assert.equal(body.breakdowns.opportunities[0].keyword, 'water heater repair', '12th: one push from page one');
   } finally { await srv.close(); }
   const noAddon = await serve(fakePool(), { site: { ...SITE_ROW, seo_addon_tier: null } });
@@ -276,6 +296,7 @@ test('competitors: their positions on your keywords, share of top 10, moves and 
     assert.equal(rival.avgPosition, 4);
     assert.deepEqual(rival.moves, { up: 1, down: 0 });
     assert.equal(rival.domainTrust, null, 'no vendor score');
+    assert.equal(rival.url, 'https://rival.test', 'a link that opens the competitor (the page puts it in href)');
     assert.equal(rival.linkStrength, null, 'link strength is ours and a dash until the link checks');
     assert.equal(body.ourLinkStrength, null);
     assert.equal(body.linkStrengthLabel, 'Link strength (ours)');
@@ -352,13 +373,16 @@ test('analyseCompetitors: a competitor never read is null (not zero) on every fi
   assert.equal(a.shareOfTop10.you, 100);
 });
 
-test('Market Monitor moves: our readings when the site has competitor readings there, else the old history table', async () => {
+test('Market Monitor moves: our readings when our checks have read the competitors, else the old history table', async () => {
   const sent = [];
   const pool = (hasOurs) => ({
     request() {
       const r = { input() { return r; }, async query(q) {
         sent.push(String(q));
-        if (/has_rows/.test(q)) return { recordset: hasOurs ? [{ has_rows: 1 }] : [] };
+        if (/has_rows/.test(q)) {
+          assert.match(q, /competitor_domain IS NOT NULL\s+AND source = N'feed'/, 'only our checks move Market Monitor, never the copied history alone');
+          return { recordset: hasOurs ? [{ has_rows: 1 }] : [] };
+        }
         return { recordset: [{ keyword_id: '101', keyword: 'emergency plumber', competitor_domain: 'rival.test', site_engine_id: 'google_desktop', first_position: 12, last_position: 4, position_change: 8, first_date: at('2026-10-01'), last_date: at('2026-10-15') }] };
       } };
       return r;
