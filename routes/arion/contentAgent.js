@@ -39,6 +39,7 @@ import { checkContext, serviceNames } from '../../lib/jobChecks.js';
 import { personName } from './reviewReplies.js';
 import { checkCycleBudget } from '../../lib/contentAgent/costBreaker.js';
 import { publishApproved, PublishRefused } from '../../lib/contentAgent/publisher.js';
+import { tellWaitingFlows } from '../../lib/roles/holds.js';
 import { notifyTenantAlerts } from '../../lib/contentAgent/alerts.js';
 
 const router = Router({ mergeParams: true });
@@ -116,6 +117,15 @@ router.get('/queue', async (req, res) => {
   }
 });
 
+// A flow step waiting on this draft (an ARION role run, lib/roles/runRole.js)
+// is told to ask again once the owner decided. Never fails the owner's click.
+function tellFlows(pool, tenantId, outputId) {
+  Promise.resolve()
+    .then(() => tellWaitingFlows(pool, { tenantId, ref: outputId }))
+    .catch((err) => console.error(`[contentAgent] the flow waiting on ${outputId} was not told: ${err.message}`));
+}
+
+// ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 // POST /arion/content-agent/queue/:id/approve
 // ---------------------------------------------------------------------------
@@ -177,6 +187,7 @@ router.post('/queue/:id/approve', async (req, res) => {
     if (isSocial) {
       handoff = await handoffSocial(pool, { tenantId, outputId: id, scheduledFor: when.toISOString(), approvedBy: actor });
     }
+    tellFlows(pool, tenantId, id);
 
     res.json({
       data: {
@@ -232,6 +243,7 @@ router.post('/queue/:id/reject', async (req, res) => {
     const pool = await getServicesPool();
     try {
       const out = await rejectOutput(pool, { tenantId, outputId: id, reason: req.body?.reason ?? null, actor: personName(req) });
+      tellFlows(pool, tenantId, id);
       res.json({ data: out });
     } catch (err) {
       if (err instanceof DecisionRefused) return fail(res, err.status, err.code, err.message);

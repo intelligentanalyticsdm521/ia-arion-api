@@ -36,6 +36,8 @@ import { siteRefreshToken, tokenColumnsSql } from '../../lib/gbpTokenAtRest.js';
 import { runReviewReplyTick, markReply, claimReply, releaseReply, JOB_KEY, POSTING_STALE_MINUTES } from '../../lib/gbpReplyRunner.js';
 import { jobsOn as seamJobsOn, briefFor as seamBriefFor } from '../../lib/teamSeam.js';
 import { runChecks, PLATFORM_CHECKS, checkContext, RUN_WORDS } from '../../lib/jobChecks.js';
+import { guardBeforePublish } from '../../lib/team/guardrails.js';
+import { tellWaitingFlows } from '../../lib/roles/holds.js';
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
@@ -80,8 +82,16 @@ export function makeReviewRepliesRouter({
   // The checks an edited reply runs again (EDIT_CHECKS); a test hands in one
   // this runner can't run to prove the refusal names it in plain words.
   editChecks = EDIT_CHECKS,
+  // The guardrail library before a reply is posted (lib/team/guardrails.js).
+  guard = guardBeforePublish,
+  // A flow waiting on this reply is told to ask again (lib/roles/holds.js).
+  tell = tellWaitingFlows,
 } = {}) {
   const router = Router({ mergeParams: true });
+  /** A flow step waiting on this reply asks again. Never fails the owner's click. */
+  const tellFlows = (pool, tenantId, id) => Promise.resolve()
+    .then(() => tell(pool, { tenantId, ref: id }))
+    .catch((err) => console.error(`[review-replies] the flow waiting on ${id} was not told: ${err.message}`));
 
   router.post('/run', async (req, res) => {
     const tenantId = req.tenant.tenantId;
@@ -119,7 +129,7 @@ export function makeReviewRepliesRouter({
         .input('t', sql.UniqueIdentifier, tenantId)
         .input('stale', sql.Int, POSTING_STALE_MINUTES)
         .query(`SELECT d.draft_id, d.site_id, d.gbp_review_id, d.reply_text, d.star_rating, d.review_text,
-                       d.status, ${tokenColumnsSql('s')}, s.gbp_location_name
+                       d.reviewer_name, d.status, ${tokenColumnsSql('s')}, s.gbp_location_name
                   FROM arion.gbp_reply_draft d
                   JOIN arion.site s ON s.site_id = d.site_id AND s.tenant_id = d.tenant_id
                  WHERE d.draft_id = @id AND d.tenant_id = @t
@@ -149,6 +159,13 @@ export function makeReviewRepliesRouter({
         if (checked.fired.length) return fail(res, 409, 'CHECK_FIRED', checked.fired[0].words);
       }
 
+      // 2b. The guardrail library on the words that would be posted: public
+      //     words; the reviewer is the one person a reply may name.
+      const guarded = await guard({
+        tenantId, content: { body: text }, extra: { audience: 'public', addressee: row.reviewer_name || null }, briefFor,
+      });
+      if (!guarded.ok) return fail(res, guarded.reason === 'brief_unreadable' ? 503 : 409, guarded.reason === 'brief_unreadable' ? 'BRIEF_UNREADABLE' : 'GUARDRAIL', guarded.words);
+
       // 3. Claim it (guarded, exactly one row), THEN post, then move it on
       //    from 'posting'. The loser of a race posts nothing.
       const who = personName(req);
@@ -173,6 +190,7 @@ export function makeReviewRepliesRouter({
         console.error(`[review-replies:approve] ${id}: posted on Google but the row did not move from posting`);
         return fail(res, 500, 'NOT_RECORDED', WORDS.postedNotRecorded);
       }
+      tellFlows(pool, tenantId, id);
       res.json({ data: { draft_id: id, status: 'posted', words: 'Posted your reply on Google.' } });
     } catch (err) {
       console.error('[review-replies:approve]', err);
@@ -200,6 +218,7 @@ export function makeReviewRepliesRouter({
                         OR (status = 'posting' AND decided_at < DATEADD(MINUTE, -@stale, SYSDATETIMEOFFSET())));
                 SELECT @@ROWCOUNT AS affected;`);
       if (Number(r.recordset?.[0]?.affected) !== 1) return fail(res, 404, 'NOT_FOUND', WORDS.notWaiting);
+      tellFlows(pool, tenantId, id);
       res.json({ data: { draft_id: id, status: 'skipped' } });
     } catch (err) {
       console.error('[review-replies:skip]', err);

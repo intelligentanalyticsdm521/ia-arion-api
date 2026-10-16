@@ -114,7 +114,10 @@ test('the fleet door is gone: the weekly cycle is a flow step per business, and 
   let poolAsked = false;
   const h = makeFlowActionHandlers({ env: { CONTENT_AGENT_DISABLED: 'true' }, getPool: async () => { poolAsked = true; return recordingPool(); } });
   const out = await h['ask-web-writer']({ tenant_id: 'a0000001-0000-0000-0000-000000000001', flow_run_id: 'b0000001-0000-0000-0000-000000000001', node_id: 'n1', config: { job: 'both' } });
+  // ask-web-writer is ARION's role run now (lib/roles/runRole.js): paused is
+  // the role-run answer "nothing", with the reason.
   assert.equal(out.body.ok, true);
-  assert.equal(out.body.outcome, 'paused');
+  assert.equal(out.body.outcome, 'nothing');
+  assert.equal(out.body.detail.reason, 'paused');
   assert.equal(poolAsked, false, 'a paused web writer reads nothing');
 });

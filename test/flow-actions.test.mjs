@@ -16,7 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  makeFlowActionHandlers, writerAnswer, reviewsAnswer, leadFromInquiry, formAnswer, answerEquals, parseBody, WORDS,
+  makeFlowActionHandlers, leadFromInquiry, formAnswer, answerEquals, parseBody, WORDS,
 } from '../lib/flowActions.js';
 import { flowActionGuard } from '../routes/internal/flowActions.js';
 import { postWebsiteLead } from '../lib/sparkIntake.js';
@@ -91,126 +91,51 @@ test('a body without the business GUID is a 400 with the sentence', () => {
   assert.equal(p.answer.body.message, WORDS.badBusiness);
 });
 
-/* ── ask-web-writer ───────────────────────────────────────────────────── */
+/* ── once per run and step (the claim every writing step takes) ───────── */
+// ask-web-writer and ask-review-replies are ARION's role runs now (lib/roles/
+// runRole.js, test/role-run-arion.test.mjs; their own claim is the role hold).
+// The claim below is publish-post's, the steps that still write through once().
 
-test('ask-web-writer runs the content tick for THIS business and the asked jobs, through the team run path', async () => {
-  const pool = fakePool({ content_agent_run_log: [{ cost_usd: 0, price_usd_monthly: null }] });
-  const calls = [];
-  const h = makeFlowActionHandlers({
-    env: {}, getPool: async () => pool,
-    runTick: async (args) => { calls.push(args); return { results: [{ tenantId: T.toUpperCase(), jobKey: 'arion.blog', status: 'completed', drafted: 2 }], productOff: { skipped: [] } }; },
-    checkMargin: async () => ({ verdict: 'ok' }), MARGIN: { BREACH: 'cost_exceeds_60pct_of_price' },
-  });
-  const out = await h['ask-web-writer'](body({ config: { job: 'blog_posts' } }));
-  assert.equal(out.status, 200);
-  assert.equal(out.body.ok, true);
-  assert.equal(out.body.outcome, 'drafted');
-  assert.equal(out.body.message, WORDS.drafted(2));
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].tenantFilter, T, 'one business, never the fleet');
-  assert.deepEqual(calls[0].jobKeys, ['arion.blog']);
-  assert.equal(calls[0].triggerSource, 'flow');
-});
+const APPROVED = { 'FROM arion\\.content_agent_output': [{ output_id: 'e0000001-0000-4000-8000-000000000001' }] };
 
 test('a second call for the same run and step answers what the first did and runs nothing (MUTATION 5)', async () => {
-  const pool = fakePool();
-  let ticks = 0;
+  const pool = fakePool(APPROVED);
+  let published = 0;
   const h = makeFlowActionHandlers({
     env: {}, getPool: async () => pool,
-    runTick: async () => { ticks++; return { results: [{ tenantId: T, jobKey: 'arion.blog', status: 'completed', drafted: 1 }] }; },
-    checkMargin: async () => ({ verdict: 'ok' }), MARGIN: { BREACH: 'x' },
+    publishApproved: async () => { published++; return { ok: true, postUrl: 'https://example.test/post', wordpressPostId: 7 }; },
   });
-  await h['ask-web-writer'](body({ config: { job: 'both' } }));
-  const again = await h['ask-web-writer'](body({ config: { job: 'both' } }));
-  assert.equal(ticks, 1, 'the posts are drafted once');
+  await h['publish-post'](body());
+  const again = await h['publish-post'](body());
+  assert.equal(published, 1, 'the post goes on the website once');
   assert.equal(again.body.ok, true);
   assert.equal(again.body.detail.duplicate, true);
 });
 
 test('a step still working for this run answers in_flight (retry) and runs nothing', async () => {
-  const pool = fakePool();
+  const pool = fakePool(APPROVED);
   pool.log.set(`${RUN}|n1`, { status: 'working', stale: false });
-  let ticks = 0;
-  const h = makeFlowActionHandlers({ env: {}, getPool: async () => pool, runTick: async () => { ticks++; return {}; } });
-  const out = await h['ask-web-writer'](body({ config: { job: 'both' } }));
+  let published = 0;
+  const h = makeFlowActionHandlers({ env: {}, getPool: async () => pool, publishApproved: async () => { published++; return { ok: true }; } });
+  const out = await h['publish-post'](body());
   assert.equal(out.body.ok, false);
   assert.equal(out.body.error, 'in_flight');
   assert.equal(out.body.retry, true);
-  assert.equal(ticks, 0);
+  assert.equal(published, 0);
 });
 
-test('unreadable job switches: retry, nothing written, and a failure the engine retries lets go of the claim (MUTATION 6)', async () => {
-  const pool = fakePool();
-  let ticks = 0;
-  const h = makeFlowActionHandlers({ env: {}, getPool: async () => pool, runTick: async () => { ticks++; return { jobStateUnreadable: true }; } });
-  const first = await h['ask-web-writer'](body({ config: { job: 'both' } }));
-  assert.equal(first.body.ok, false);
+test('a failure the engine retries lets go of the claim, and the retry runs again (MUTATION 6)', async () => {
+  const pool = fakePool(APPROVED);
+  let tries = 0;
+  const h = makeFlowActionHandlers({
+    env: {}, getPool: async () => pool,
+    publishApproved: async () => { tries++; return { ok: false, alert: { code: 'plugin_call_failed', message: 'The website refused it.' } }; },
+  });
+  const first = await h['publish-post'](body());
   assert.equal(first.body.retry, true);
   assert.equal(pool.log.get(`${RUN}|n1`).stale, true, 'the claim is let go');
-  const second = await h['ask-web-writer'](body({ config: { job: 'both' } }));
-  assert.equal(ticks, 2, 'the retry runs again');
-  assert.equal(second.body.retry, true);
-});
-
-test('the web writer paused for everyone (CONTENT_AGENT_DISABLED) answers paused and reads nothing', async () => {
-  let asked = false;
-  const h = makeFlowActionHandlers({ env: { CONTENT_AGENT_DISABLED: '1' }, getPool: async () => { asked = true; return fakePool(); } });
-  const out = await h['ask-web-writer'](body({ config: { job: 'both' } }));
-  assert.equal(out.body.outcome, 'paused');
-  assert.equal(out.body.skipped, true);
-  assert.equal(asked, false);
-});
-
-test('an unknown job is a 400; jobs off and a stopped writer are skips with the sentence', async () => {
-  const h = makeFlowActionHandlers({ env: {}, getPool: async () => fakePool() });
-  assert.equal((await h['ask-web-writer'](body({ config: { job: 'novels' } }))).status, 400);
-  assert.deepEqual(writerAnswer({ results: [] }, T), { ok: true, skipped: true, outcome: 'jobs_off', message: WORDS.writerJobsOff });
-  const stopped = writerAnswer({ results: [{ tenantId: T, status: 'skipped_halted', reason: 'cost ceiling' }] }, T);
-  assert.equal(stopped.outcome, 'stopped');
-  assert.match(stopped.message, /cost ceiling/);
-  const off = writerAnswer({ results: [], productOff: { skipped: [{ tenantId: T, note: 'ARION is not in your plan, so the web person did not write anything.' }] } }, T);
-  assert.equal(off.outcome, 'product_off');
-  assert.equal(writerAnswer({ results: [{ tenantId: T, status: 'tick_error' }] }, T).retry, true);
-  const blocked = writerAnswer({ results: [{ tenantId: T, jobKey: 'arion.blog', status: 'completed', outcome: 'blocked', words: 'Add your services first.', drafted: 0 }] }, T);
-  assert.equal(blocked.outcome, 'nothing_drafted');
-  assert.equal(blocked.message, 'Add your services first.');
-});
-
-test("a run past the 60% margin line tells the founder through the one alert gate, as the fleet report did", async () => {
-  const pool = fakePool();
-  const sent = [];
-  const h = makeFlowActionHandlers({
-    env: {}, getPool: async () => pool,
-    runTick: async () => ({ results: [{ tenantId: T, jobKey: 'arion.blog', status: 'completed', drafted: 1 }] }),
-    checkMargin: async () => ({ verdict: 'cost_exceeds_60pct_of_price', message: 'MARGIN BREACH: 71%' }),
-    MARGIN: { BREACH: 'cost_exceeds_60pct_of_price' },
-    notify: async ({ alerts }) => { sent.push(...alerts); return []; },
-  });
-  const out = await h['ask-web-writer'](body({ config: { job: 'both' } }));
-  assert.equal(out.body.ok, true);
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].failure_mode, 'MARGIN');
-  assert.equal(sent[0].tenantId, T);
-});
-
-/* ── ask-review-replies ──────────────────────────────────────────────── */
-
-test('ask-review-replies runs the review job for this business; job off is a skip; a failed run retries', async () => {
-  const pool = fakePool();
-  const seen = [];
-  const h = makeFlowActionHandlers({
-    env: {}, getPool: async () => pool,
-    runReviewReplyTick: async (_pool, _log, deps) => { seen.push(deps); return { runs: [{ tenantId: T, outcome: 'completed', drafted: 3, held: 2, posted: 1 }] }; },
-  });
-  const out = await h['ask-review-replies'](body());
-  assert.equal(out.body.outcome, 'answered');
-  assert.equal(out.body.message, WORDS.reviewsAnswered(3, 2));
-  assert.equal(seen[0].tenantFilter, T);
-  assert.equal(seen[0].triggerSource, 'flow');
-  assert.equal(reviewsAnswer({ runs: [] }, T).outcome, 'job_off');
-  assert.equal(reviewsAnswer({ runs: [{ tenantId: T, outcome: 'failed' }] }, T).retry, true);
-  assert.equal(reviewsAnswer({ jobStateUnreadable: true }, T).retry, true);
-  assert.equal(reviewsAnswer({ runs: [{ tenantId: T, outcome: 'nothing_due', drafted: 0 }] }, T).outcome, 'nothing_new');
+  await h['publish-post'](body());
+  assert.equal(tries, 2, 'the retry runs again');
 });
 
 /* ── publish-post ────────────────────────────────────────────────────── */
