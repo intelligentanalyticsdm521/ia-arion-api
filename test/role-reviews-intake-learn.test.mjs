@@ -37,6 +37,7 @@ const { makeContentRunner, proposeContentLearning, SKIP_WINDOW } = await import(
 const { fakeJobsOn, fakeBriefFor, brief, jobState } = await import('./helpers/team-job-fakes.mjs');
 const { ALLOW_ALL } = await import('./helpers/feature-fakes.mjs');
 const { FLOW_ON } = await import('./helpers/review-intake.mjs');
+const { backgroundSeams, engineAsks } = await import('./helpers/engine-asks.mjs');
 
 const T = 'a0000007-0000-4000-8000-000000000007';
 const RUN = 'b0000007-0000-4000-8000-000000000007';
@@ -199,11 +200,14 @@ function contentHandlers(w, { automatic = false, vars = {} } = {}) {
     // posts_per_week never changed (core.team_job_setting_event has no row).
     getPlatformPool: async () => ({ request() { const r = { input() { return r; }, async query() { return { recordset: [] }; } }; return r; } }),
   });
-  return makeFlowActionHandlers({
-    env: {}, getPool: async () => w.pool, getEntitlements: async () => plan,
+  // The engine's asks: held "drafting", the background draft, the wake-up, asked again.
+  const seams = backgroundSeams();
+  return engineAsks(makeFlowActionHandlers({
+    env: seams.env, defer: seams.defer, fetchImpl: seams.fetchImpl,
+    getPool: async () => w.pool, getEntitlements: async () => plan,
     jobsOn: fakeJobsOn({ [T]: [['arion.blog', { vars }]] }),
     roleRunners: { 'arion.blog': content, 'arion.social': content },
-  });
+  }), seams).h;
 }
 const body = { tenant_id: T, flow_run_id: RUN, node_id: 'n2', role_key: 'arion.blog' };
 

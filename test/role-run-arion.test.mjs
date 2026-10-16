@@ -19,6 +19,7 @@ import { publishApproved, PublishRefused } from '../lib/contentAgent/publisher.j
 import { handoffSocial } from '../lib/contentAgent/socialHandoff.js';
 import { answerReviewRow } from '../lib/gbpReplyRunner.js';
 import { fakeJobsOn, brief } from './helpers/team-job-fakes.mjs';
+import { backgroundSeams, engineAsks } from './helpers/engine-asks.mjs';
 
 const T = 'a0000001-0000-4000-8000-000000000001';
 const RUN = 'b0000001-0000-4000-8000-000000000001';
@@ -60,7 +61,11 @@ function answer(db, text, i) {
     const h = db.holds.find((x) => x.flow_run_id === i.run && x.node_id === i.node);
     return { recordset: h ? [{ ...h, db_now: new Date().toISOString() }] : [] };
   }
-  if (/DELETE FROM arion\.flow_role_hold/.test(text)) { db.holds = db.holds.filter((h) => !(h.hold_id === i.id && h.status === 'drafting')); return none; }
+  if (/DELETE FROM arion\.flow_role_hold/.test(text)) {
+    const status = /status = N'done'/.test(text) ? 'done' : 'drafting';
+    db.holds = db.holds.filter((h) => !(h.hold_id === i.id && h.status === status));
+    return none;
+  }
   if (/UPDATE arion\.flow_role_hold SET status = N'pending'/.test(text)) { Object.assign(db.holds.find((h) => h.hold_id === i.id), { status: 'pending', draft_refs_json: i.refs, credits: i.credits }); return none; }
   if (/UPDATE arion\.flow_role_hold SET status = N'done'/.test(text)) {
     Object.assign(db.holds.find((h) => h.hold_id === i.id), { status: 'done', answer_json: i.answer, ...(i.refs !== undefined ? { draft_refs_json: i.refs } : {}), ...(i.credits !== undefined ? { credits: i.credits } : {}) });
@@ -96,8 +101,9 @@ function plan({ bought = true, roles: r = { 'arion.blog': true, 'arion.social': 
 function handlers(w, over = {}) {
   const ticks = [];
   const published = [];
+  const seams = backgroundSeams();
   const deps = {
-    env: {}, getPool: async () => w.pool,
+    env: seams.env, defer: seams.defer, fetchImpl: seams.fetchImpl, getPool: async () => w.pool,
     getEntitlements: async () => plan(),
     jobsOn: fakeJobsOn({ [T]: ['arion.blog', 'arion.social', 'arion.reviews'] }),
     checkMargin: async () => ({ verdict: 'ok' }), MARGIN: { BREACH: 'x' },
@@ -119,7 +125,10 @@ function handlers(w, over = {}) {
     ...(over.contentOver || {}),
   });
   const runners = over.runners || { 'arion.blog': content, 'arion.social': content, 'arion.reviews': makeReviewsRunner(over.reviewsOver || {}), 'arion.seo': makeSeoRunner() };
-  return { ticks, published, h: makeFlowActionHandlers({ ...deps, roleRunners: runners }) };
+  // The engine's asks: held "drafting", the background draft, the wake-up, asked again.
+  const raw = makeFlowActionHandlers({ ...deps, roleRunners: runners });
+  const { h, drafting } = engineAsks(raw, seams);
+  return { ticks, published, h, raw, seams, drafting };
 }
 const body = (extra = {}) => ({ tenant_id: T, flow_id: FLOW, flow_run_id: RUN, node_id: 'n2', role_key: 'arion.blog', vars: {}, ...extra });
 
