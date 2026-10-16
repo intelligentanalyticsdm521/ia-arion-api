@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import {
   buildSystemPrefix, buildUserTurn, validateShape, checkKeywordPlacement,
   parseDraftJson, callClaude, draftContentUnit, actionForContentType,
-  DraftingError, ACTION,
+  DraftingError, ACTION, isSocialType, socialPlainText, bodyToSave,
 } from '../lib/contentAgent/drafting.js';
 import { RunCostBreaker, CostCeilingExceeded, spendGuarded, checkCycleBudget, BREAKER } from '../lib/contentAgent/costBreaker.js';
 import { MODELS } from '../lib/contentAgent/config.js';
@@ -253,4 +253,34 @@ test('keyword placement is blog semantics — social copy is not F4-skipped for 
   } else {
     assert.equal(res.escalated, false);
   }
+});
+
+// D-SOCIAL-POST-BLOG-SHAPED (MASTER_DEFECT_REGISTER 2026-10-16 11:45Z): a social post was written with the blog
+// rules (a keyword in a subheading, 100 words before anything else) and saved with its "##" headings, so Social
+// Content and Ask ARGUS's card showed a blog-shaped piece. The prompt now gives social copy its own rule 1 and a
+// SHAPE block, and the saved body of social copy is plain text.
+// Mutations (each made once, the named test red, restored): buildSystemPrefix `const social = isSocialType(contentType);`
+//   -> `const social = false;` -> "a social post is told its own shape ..." RED; bodyToSave `isSocialType(contentType) ?`
+//   -> `false ?` -> "social copy is saved as plain text ..." RED.
+test('a social post is told its own shape: no headings, no marks, 60 to 180 words; a blog post keeps the keyword-first rules', () => {
+  const social = buildSystemPrefix({ brandVoice: 'direct', contentType: 'social_post' });
+  assert.ok(social.includes('A social post has NO'), 'rule 1 for social copy');
+  assert.ok(social.includes('SHAPE OF A SOCIAL POST: 60 to 180 words of plain text'));
+  assert.ok(!social.includes('at least one\n   subheading'), 'the blog rule is not given to a social post');
+  const carousel = buildSystemPrefix({ brandVoice: 'direct', contentType: 'social_carousel' });
+  assert.ok(carousel.includes('The post CAPTION (body_markdown) is plain text'));
+  assert.ok(carousel.includes('"slides"'), 'the carousel keeps its slides contract');
+  const blog = buildSystemPrefix({ brandVoice: 'direct', contentType: 'blog_post' });
+  assert.ok(blog.includes('at least one\n   subheading'), 'a blog post keeps the keyword-first rule');
+  assert.ok(!blog.includes('SHAPE OF A SOCIAL POST'));
+});
+
+test('social copy is saved as plain text (heading hashes and bold marks come off, line breaks stay); a blog body is saved as written', () => {
+  const marked = 'Irrigation Tune-Up Season\n\n## Why now\n\nWarm days need **even water**.\n\n- Heads checked\n- Timers reset\n\n### Book this week';
+  assert.equal(bodyToSave('social_post', marked), 'Irrigation Tune-Up Season\n\nWhy now\n\nWarm days need even water.\n\n- Heads checked\n- Timers reset\n\nBook this week');
+  assert.equal(bodyToSave('social_carousel', '## Caption\n\nSee *this*.'), 'Caption\n\nSee this.');
+  assert.equal(bodyToSave('blog_post', marked), marked);
+  assert.equal(socialPlainText('5 * 3 = 15 and snake_case stays; #hashtag stays'), '5 * 3 = 15 and snake_case stays; #hashtag stays');
+  assert.equal(isSocialType('social_post'), true);
+  assert.equal(isSocialType('blog_post'), false);
 });
