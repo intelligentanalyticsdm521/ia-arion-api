@@ -26,7 +26,7 @@ const MAP = [
   [`${S}/plugin/security`, null],
   [`${S}/plugin/security/wordfence-full`, null],
   [`${S}/plugin/security/scan-issues`, null],
-  ['/arion/search/core-web-vitals', null],
+  ['/arion/search/core-web-vitals', 'arion_search_core_web_vitals'],
   [`${S}/pagespeed-history`, null],
   ['/arion/insights/metrics?siteId=x', null],
   ['/arion/ia-insights/scores', null],

@@ -1,8 +1,8 @@
 /**
  * ARION Data Sync Script
  *
- * Pulls live data from Google Search Console, Google Business Profile,
- * and SE Ranking APIs, then writes to the arion DB tables.
+ * Pulls live data from Google Business Profile and SE Ranking APIs, then
+ * writes to the arion DB tables. (Search Console: lib/searchConsoleSync.js.)
  *
  * Usage: node scripts/sync-data.js
  *
@@ -13,7 +13,7 @@
 import sql from 'mssql';
 import crypto from 'node:crypto';
 import { getServicesPool } from '../db/servicesPool.js';
-import { getSearchConsoleData, getSearchConsolePages, getBusinessProfile, getReviews, getPerformanceMetrics } from '../lib/googleServices.js';
+import { getBusinessProfile, getReviews, getPerformanceMetrics } from '../lib/googleServices.js';
 import { open as openToken } from '../lib/gbpTokenAtRest.js';
 import { listProjects, getProject, getKeywordRankings, getAuditSummary } from '../lib/seranking.js';
 
@@ -29,77 +29,11 @@ async function getSitesWithTokens(pool) {
   return result.recordset.map((s) => ({ ...s, gbp_oauth_token_ref: openToken(s.gbp_oauth_token_ref) }));
 }
 
-// ──────────────────────────────────────────────────────
-// Google Search Console Sync
-// ──────────────────────────────────────────────────────
-async function syncGsc(pool, site) {
-  if (!site.gsc_connected || !site.gbp_oauth_token_ref) {
-    console.log(`  [GSC] Skipping ${site.domain} — not connected or no token`);
-    return;
-  }
-
-  const siteUrl = 'https://' + site.domain;
-  console.log(`  [GSC] Fetching data for ${siteUrl}...`);
-
-  // Get query-level data
-  const queryData = await getSearchConsoleData(site.gbp_oauth_token_ref, siteUrl, 28);
-  if (!queryData) {
-    console.log('  [GSC] No data returned from API');
-    return;
-  }
-
-  // Get page-level data
-  const pageData = await getSearchConsolePages(site.gbp_oauth_token_ref, siteUrl, 28);
-
-  const today = new Date().toISOString().split('T')[0];
-  let inserted = 0;
-
-  // Insert query rows
-  for (const row of queryData.queries || []) {
-    try {
-      await pool.request()
-        .input('gscId', sql.UniqueIdentifier, crypto.randomUUID())
-        .input('tenantId', sql.UniqueIdentifier, site.tenant_id)
-        .input('siteId', sql.UniqueIdentifier, site.site_id)
-        .input('reportDate', sql.Date, today)
-        .input('query', sql.NVarChar(500), row.query)
-        .input('page', sql.NVarChar(1000), null)
-        .input('clicks', sql.Int, row.clicks)
-        .input('impressions', sql.Int, row.impressions)
-        .input('ctr', sql.Decimal(8, 6), row.ctr)
-        .input('position', sql.Decimal(8, 2), row.position)
-        .query(`INSERT INTO arion.gsc_data (gsc_id, tenant_id, site_id, report_date, query, page, clicks, impressions, ctr, position)
-                VALUES (@gscId, @tenantId, @siteId, @reportDate, @query, @page, @clicks, @impressions, @ctr, @position)`);
-      inserted++;
-    } catch (err) {
-      if (!err.message.includes('duplicate')) console.error('  [GSC] Insert error:', err.message);
-    }
-  }
-
-  // Insert page rows
-  for (const row of pageData || []) {
-    try {
-      await pool.request()
-        .input('gscId', sql.UniqueIdentifier, crypto.randomUUID())
-        .input('tenantId', sql.UniqueIdentifier, site.tenant_id)
-        .input('siteId', sql.UniqueIdentifier, site.site_id)
-        .input('reportDate', sql.Date, today)
-        .input('query', sql.NVarChar(500), null)
-        .input('page', sql.NVarChar(1000), row.page)
-        .input('clicks', sql.Int, row.clicks)
-        .input('impressions', sql.Int, row.impressions)
-        .input('ctr', sql.Decimal(8, 6), row.ctr)
-        .input('position', sql.Decimal(8, 2), row.position)
-        .query(`INSERT INTO arion.gsc_data (gsc_id, tenant_id, site_id, report_date, query, page, clicks, impressions, ctr, position)
-                VALUES (@gscId, @tenantId, @siteId, @reportDate, @query, @page, @clicks, @impressions, @ctr, @position)`);
-      inserted++;
-    } catch (err) {
-      if (!err.message.includes('duplicate')) console.error('  [GSC] Insert error:', err.message);
-    }
-  }
-
-  console.log(`  [GSC] Inserted ${inserted} rows for ${site.domain}`);
-}
+// Google Search Console is no longer synced here. arion.gsc_data is written
+// for every connected site by lib/searchConsoleSync.js (POST
+// /internal/search-console-sync-tick and the monthly IA Insights tick); this
+// script wrote 28-day totals under one date for one business, so a second run
+// doubled them (scope section 6, item 8).
 
 // ──────────────────────────────────────────────────────
 // Google Business Profile Sync
@@ -333,7 +267,6 @@ async function main() {
       console.log(`\n── Site: ${site.domain} (${site.site_id}) ──`);
       console.log(`   Tier: ${site.seo_addon_tier || 'none'} | GSC: ${site.gsc_connected ? 'yes' : 'no'} | GBP: ${site.gbp_connected ? 'yes' : 'no'} | Token: ${site.gbp_oauth_token_ref ? 'present' : 'MISSING'}`);
 
-      await syncGsc(pool, site);
       await syncGbp(pool, site);
       await syncSeRanking(pool, site);
     }

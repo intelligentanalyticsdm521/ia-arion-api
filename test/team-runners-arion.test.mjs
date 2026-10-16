@@ -941,6 +941,16 @@ const STREAM_FILES = [
   // Site Audit read from our own crawl (the crawler is arion-func's).
   'db/migrations/079_seo_own_tables.sql', 'db/migrations/080_seo_audit_pages.sql',
   'lib/auditSeoRead.js', 'routes/arion/seoAudit.js',
+  // SEO without SE Ranking, run 1 (16 Oct 2026): the free sources and the
+  // section 6 defects (Search Console runner, Bing keyword research and monthly
+  // snapshot, Core Web Vitals from stored speed tests, the Overview AI cards on
+  // our tables, Opportunities, the plugin's link and image checks, the monthly
+  // rank numbers, competitor limits) and their mutation check.
+  'lib/searchConsoleSync.js', 'lib/seoOwn/engines.js', 'lib/seoOwn/coreWebVitals.js', 'lib/seoOwn/aiEngineCards.js',
+  'lib/seoOwn/opportunities.js', 'lib/seoOwn/pluginAudit.js', 'lib/seoOwn/keywordResearchFree.js', 'lib/seoOwn/limits.js',
+  'lib/seoOwn/linkSnapshot.js', 'lib/seoOwn/rankMetricsMonthly.js', 'lib/seoOwn/strikingDistance.js', 'routes/arion/seoOwn.js',
+  'lib/bingWebmaster.js', 'lib/googleServices.js', 'lib/serankingParse.js', 'lib/arionMetrics.js', 'lib/devPluginFixtures.js',
+  'scripts/dev/seo-free-sources-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
@@ -972,6 +982,9 @@ const PRE_EXISTING = [
   // list on 11 Oct 2026 for a comment that named the deleted tier gate).
   "import { completeWalkthroughTaskByKind } from '../../lib/walkthroughClient.js';",
   "completeWalkthroughTaskByKind(req, 'arion_custom_domain').catch(() => {});",
+  // lib/devPluginFixtures.js's dev plugin list names our own plugin by its
+  // product name (older than the 16 Oct 2026 SEO run that put the file on the list).
+  "['Intelligent Analytics', 'intelligent-analytics/intelligent-analytics.php', '1.4.0', '1.4.0', true],",
 ];
 const DEFECT = [/Intelligent Analytics/i, /intelligentanalyticsdm/i, /ia-dm\.com/i,
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,

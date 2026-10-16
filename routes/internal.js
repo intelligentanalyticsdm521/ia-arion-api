@@ -111,6 +111,22 @@ router.post('/insights-snapshot-tick', requireIngestKey, async (req, res) => {
   }
 });
 
+// POST /internal/search-console-sync-tick — keeps arion.gsc_data current for
+// every website with a Search Console connection (lib/searchConsoleSync.js),
+// replacing the hand-run one-business script. Body { days } optional (1-90).
+router.post('/search-console-sync-tick', requireIngestKey, async (req, res) => {
+  try {
+    const pool = await getServicesPool();
+    const { runSearchConsoleSync } = await import('../lib/searchConsoleSync.js');
+    const days = Math.min(90, Math.max(1, parseInt(req.body?.days, 10) || 30));
+    const summary = await runSearchConsoleSync(pool, (m) => console.log(`[search-console-sync] ${m}`), { days });
+    res.json({ ok: true, summary });
+  } catch (err) {
+    console.error('[internal:search-console-sync-tick]', err);
+    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
+  }
+});
+
 // GET /internal/gbp/:siteId/intake — what this listing has for SPARK (D-69).
 //
 // SPARK's Google Business Profile lead source has been written and switched OFF

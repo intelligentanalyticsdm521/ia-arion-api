@@ -68,6 +68,9 @@ export const ROUTE_FEATURES = Object.freeze([
   { re: /\/search\/(indexing|url-inspection|submit-url)\b/i, key: 'arion_search_indexing' },
   { re: /\/search\/(sitemaps|generate-sitemap)\b/i, key: 'arion_search_sitemaps' },
   { re: /\/search\/indexnow\b/i, key: 'arion_search_bing_indexnow' },
+  // Core Web Vitals had no row, so its route ran for any ARION owner whatever
+  // the plan said (found 16 Oct 2026 with the stored-results rewrite).
+  { re: /\/search\/core-web-vitals\b/i, key: 'arion_search_core_web_vitals' },
   { re: /\/bing\b/i, key: 'arion_search_bing_copilot' },
 
   // Security

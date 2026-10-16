@@ -34,15 +34,16 @@ import { draftReviewReply } from '../lib/gbpAiReply.js';
 import { maybeTagGbpWebsite } from '../lib/gbpUtm.js';
 import { tenantOwnsService } from '../lib/coreTenants.js';
 import { getAccessToken } from '../lib/googleBusiness.js';
-import { getTrafficData as bingGetTrafficData, getPageTrafficData as bingGetPageTrafficData, getSitemaps as bingGetSitemaps, submitUrl as bingSubmitUrl, getUrlSubmissionQuota as bingGetUrlSubmissionQuota, getCrawlStats as bingGetCrawlStats, getUrlInfo as bingGetUrlInfo, verifyKey as bingVerifyKey, getRankAndTrafficStats as bingGetRankAndTrafficStats, getKeywordStats as bingGetKeywordStats, addSite as bingAddSite, getSiteEntry as bingGetSiteEntry, pollUntilVerified as bingPollUntilVerified } from '../lib/bingWebmaster.js';
+import { getTrafficData as bingGetTrafficData, getPageTrafficData as bingGetPageTrafficData, getSitemaps as bingGetSitemaps, submitUrl as bingSubmitUrl, getUrlSubmissionQuota as bingGetUrlSubmissionQuota, getCrawlStats as bingGetCrawlStats, getUrlInfo as bingGetUrlInfo, verifyKey as bingVerifyKey, getRankAndTrafficStats as bingGetRankAndTrafficStats, getTopQueries as bingGetTopQueries, summarizeQueryStats as bingSummarizeQueryStats, addSite as bingAddSite, getSiteEntry as bingGetSiteEntry, pollUntilVerified as bingPollUntilVerified } from '../lib/bingWebmaster.js';
 import { fetchWordPressPages, detectSitemapUrl, submitToGoogle, submitToBing, listGoogleSitemaps } from '../lib/sitemapGenerator.js';
 import { getDomainInfo, getDnsRecords, createDnsRecords, deleteDnsRecords, getSslStatus, getWpSiteInfo, getWpPages, getWpPosts, getWpPlugins } from '../lib/hostinger.js';
 import { runPageSpeedTest } from '../lib/pagespeed.js';
 import { plugin as pluginApi, pluginGet, pluginPost, pluginFetchAll } from '../lib/pluginClient.js';
 import { effectiveInternalIps, mergedInternalIps, siteInternalIps, platformInternalIps, isValidIpOrCidr, callerIp, normalizeIp } from '../lib/internalTraffic.js';
 import { requireSeoAddon } from '../middleware/requireSeoAddon.js';
+import { gscSummarySql } from '../lib/searchConsoleSync.js';
 import { AI_PROMPT_TIER_LIMITS, AI_PROMPT_ENGINES_BY_TIER, AIRT_ENGINE_BASE_NAMES, AIRT_BASE_NAME_TO_KEY, aiPromptAddDecision } from '../lib/aiPromptPolicy.js';
-import { getKeywordPositions, getProjectCompetitors, getAuditSummary, getProjectKeywords, getSiteOverview, getPositionsHistory, startSiteAudit, addCompetitor as seRankingAddCompetitor, rawRequest as seRankingRaw } from '../lib/seranking.js';
+import { getKeywordPositions, getProjectCompetitors, getAuditSummary, getProjectKeywords, getSiteOverview, getPositionsHistory, addCompetitor as seRankingAddCompetitor, rawRequest as seRankingRaw } from '../lib/seranking.js';
 import { getKeywordData as seRankingKeywordData } from '../lib/serankingData.js';
 import { parsePositions, computeAggregateStats, resolveRange, buildEngineMetaMap, computeDecayingKeywords } from '../lib/serankingParse.js';
 import formsRouter from './arion/forms.js';
@@ -59,12 +60,13 @@ import arionAgentsRouter from './arion/agents.js';
 import reviewRepliesRouter from './arion/reviewReplies.js';
 import siteAuditsRouter from './arion/siteAudits.js';
 import seoAuditRouter from './arion/seoAudit.js';
+import seoOwnRouter from './arion/seoOwn.js';
 import seoPageCheckRouter from './arion/seoPageCheck.js';
 import { loadCapConfig, upsertCapConfig, DEFAULT_SURFACE as AI_CAP_SURFACE } from '../lib/websiteBuilder/costGuard.js';
 import { signOAuthState } from '../lib/oauthState.js';
 import { attachAgencyContext, isAgencyCaller } from '../lib/agency.js';
 import { createSiteRequest, listSiteRequests, notifyFounderOfSiteRequest } from '../lib/siteRequests.js';
-import { hasSiteToken, siteRefreshToken, GbpTokenUnreadable, tokenColumnsSql, hasSiteTokenSql } from '../lib/gbpTokenAtRest.js';
+import { hasSiteToken, siteRefreshToken, siteSearchToken, GbpTokenUnreadable, tokenColumnsSql, hasSiteTokenSql } from '../lib/gbpTokenAtRest.js';
 
 const router = Router();
 
@@ -96,6 +98,11 @@ router.use('/review-replies', requireArionTenantAdmin);
 // arion.site.seo_addon_tier here. GET /seo (the upsell card) and /seo/project/*
 // (provisioning) pass through — see middleware/requireSeoAddon.js.
 router.use('/seo', requireSeoAddon());
+
+// SEO pages that read OUR data (Search Console opportunities, the website
+// plugin's link and image checks): routes/arion/seoOwn.js. After the gate, so
+// each path passes the SEO add-on check and names its catalog key.
+router.use(seoOwnRouter);
 
 // The on-page checker: one page against one keyword (scope SEO section 3).
 // Behind the SEO gate above, which names it arion_seo_keywords
@@ -803,7 +810,7 @@ router.get('/overview', async (req, res) => {
         site.gsc_connected ? safeQuery(pool.request()
           .input('tenantId', sql.UniqueIdentifier, tenantId)
           .input('siteId', sql.UniqueIdentifier, site.site_id)
-          .query('SELECT SUM(clicks) AS clicks, SUM(impressions) AS impressions, AVG(ctr) AS ctr, AVG(position) AS avgPosition FROM arion.gsc_data WHERE tenant_id = @tenantId AND site_id = @siteId AND report_date >= DATEADD(day, -30, GETUTCDATE())')) : Promise.resolve(null),
+          .query(gscSummarySql(30))) : Promise.resolve(null),
         site.gbp_connected ? safeQuery(pool.request()
           .input('tenantId', sql.UniqueIdentifier, tenantId)
           .input('siteId', sql.UniqueIdentifier, site.site_id)
@@ -1102,7 +1109,7 @@ router.get('/console/:provider', async (req, res) => {
         const safeQ = (p) => p.catch(e => { console.warn('[arion/console] sub-query failed:', e.message); return null; });
         const [summaryRes, queriesRes, pagesRes] = await Promise.all([
           safeQ(pool.request().input('tenantId', sql.UniqueIdentifier, tenantId).input('siteId', sql.UniqueIdentifier, siteId)
-            .query('SELECT SUM(clicks) AS clicks, SUM(impressions) AS impressions, AVG(ctr) AS ctr, AVG(position) AS avgPosition FROM arion.gsc_data WHERE tenant_id = @tenantId AND site_id = @siteId AND report_date >= DATEADD(day, -28, GETUTCDATE())')),
+            .query(gscSummarySql(28))),
           safeQ(pool.request().input('tenantId', sql.UniqueIdentifier, tenantId).input('siteId', sql.UniqueIdentifier, siteId)
             .query('SELECT TOP 20 query, SUM(clicks) AS clicks, SUM(impressions) AS impressions, AVG(ctr) AS ctr, AVG(position) AS avgPosition FROM arion.gsc_data WHERE tenant_id = @tenantId AND site_id = @siteId AND report_date >= DATEADD(day, -28, GETUTCDATE()) AND query IS NOT NULL GROUP BY query ORDER BY SUM(impressions) DESC')),
           safeQ(pool.request().input('tenantId', sql.UniqueIdentifier, tenantId).input('siteId', sql.UniqueIdentifier, siteId)
@@ -1155,6 +1162,15 @@ router.get('/seo', async (req, res) => {
           snapshot = { visibilityScore: row.visibility_score ?? null, auditScore: row.audit_score ?? null, trackedKeywords: row.tracked_keywords ?? null, trackedCompetitors: row.tracked_competitors ?? null, trackedModels: row.tracked_models ?? null, criticalIssues: row.critical_issues ?? null, warningIssues: row.warning_issues ?? null };
         }
       } catch (e) { console.warn('[arion/seo] se_ranking_summary query failed:', e.message); }
+      // The site's own links on the latest stored backlink check (the
+      // Competitors page's card that used to read a domainTrust nothing set).
+      try {
+        const { readOwnLinkSnapshot } = await import('../lib/seoOwn/linkSnapshot.js');
+        snapshot.ownLinks = await readOwnLinkSnapshot(pool, { siteId });
+      } catch (e) {
+        console.warn('[arion/seo] own link snapshot failed:', e.message);
+        snapshot.ownLinksError = 'The link check could not be read just now.';
+      }
     }
 
     // Enrich breakdowns with real SE Ranking data (Phase 3.5 parser) — ONLY
@@ -2165,9 +2181,10 @@ function getKeywordResearchCap(seoAddonTier) {
   return 20;
 }
 
-// POST /arion/seo/keywords/research
-// Body: { seed: string, region?: string, limit?: number }
-// Returns: { overview, suggestions, related, longtail, questions }
+// POST /arion/seo/keywords/research  (feature arion_seo_keywords)
+// Body: { seed: string, region?: string, limit?: number, siteId }
+// Returns: { data: { overview, suggestions, related, longtail, questions } | null,
+//            dataError, free: { bing, searchConsole }, meta }
 router.post('/seo/keywords/research', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const { seed, region = 'us', limit = 25, siteId } = req.body || {};
@@ -2177,9 +2194,10 @@ router.post('/seo/keywords/research', async (req, res) => {
   try {
     // Rate-limit check
     let tier = 'starter';
+    let site = null;
+    const pool = await getServicesPool();
     if (siteId) {
-      const pool = await getServicesPool();
-      const site = await getSiteForTenant(pool, tenantId, siteId);
+      site = await getSiteForTenant(pool, tenantId, siteId);
       if (site) tier = site.seo_addon_tier || 'starter';
     }
     const cap = getKeywordResearchCap(tier);
@@ -2189,10 +2207,24 @@ router.post('/seo/keywords/research', async (req, res) => {
     }
     bumpKeywordResearchCount(tenantId);
 
+    // The paid data source (Phase 1: SE Ranking's Data API; run 2 swaps in
+    // DataForSEO) and the free sources answer side by side: Bing's keyword
+    // tool asked about THIS phrase, and the searches with it that the site
+    // already shows up for on Google (lib/seoOwn/keywordResearchFree.js).
+    // One failing never blanks the other.
+    const phrase = seed.trim();
     const { researchKeyword } = await import('../lib/serankingData.js');
-    const research = await researchKeyword(seed.trim(), { regionId: region, limit: Math.min(Number(limit) || 25, 100) });
+    const { freeKeywordResearch } = await import('../lib/seoOwn/keywordResearchFree.js');
+    const [paid, free] = await Promise.all([
+      researchKeyword(phrase, { regionId: region, limit: Math.min(Number(limit) || 25, 100) })
+        .then((data) => ({ data, error: null }))
+        .catch((e) => { console.warn('[arion/seo/keywords/research] paid source failed:', e.message); return { data: null, error: 'Search volume and difficulty could not be read just now.' }; }),
+      freeKeywordResearch(pool, { site, phrase }),
+    ]);
     res.json({
-      data: research,
+      data: paid.data,
+      dataError: paid.error,
+      free,
       meta: { tier, cap, used: used + 1, remaining: cap - used - 1 },
     });
   } catch (err) {
@@ -2750,61 +2782,23 @@ router.get('/seo/overview', async (req, res) => {
         lang: meta?.lang || null,
         ...computeEngineStats(engineId),
       };
-      if (meta?.isAi) aiCards.push(card);
-      else standardCards.push(card);
+      // An SE Ranking engine flagged AI is not a card here: the AI cards are ours (below).
+      if (!meta?.isAi) standardCards.push(card);
     }
 
-    // AI engines live in a SEPARATE SE Ranking subsystem (AI Result Tracker)
-    // and are NOT returned by /sites/{id}/positions or /sites/{id}/search-engines.
-    // Fetch /sites/{id}/airt/llm to populate AI cards with real engine
-    // metadata. Per-LLM statistics (mentions / link presence) require
-    // /airt/llm/{id}/statistics — wired in V2.
+    // AI engine cards come from OUR tables (arion.seo_prompt / seo_ai_answer,
+    // migration 079), one card per engine of ours (Google AI Overviews, Google
+    // AI Mode, ChatGPT, Gemini, Claude), with the rung each needs. A card with
+    // no checked answers says so (checked: false) instead of the old permanent
+    // "stats coming soon" placeholder (scope section 6, item 6). SE Ranking's
+    // AI tracker is not read here; its own page keeps it for the side by side.
+    let aiCardsError = null;
     try {
-      const airtRaw = await seRankingRaw('GET', `/sites/${encodeURIComponent(projectId)}/airt/llm`);
-      if (airtRaw.ok && Array.isArray(airtRaw.data)) {
-        for (const llm of airtRaw.data) {
-          const baseName = String(llm.base_name || '').toLowerCase();
-          const aiLabel = baseName === 'chatgpt' ? 'ChatGPT'
-                        : baseName === 'gemini' ? 'Gemini'
-                        : baseName === 'ai_mode' || baseName === 'aimode' ? 'AI Mode'
-                        : baseName === 'perplexity' ? 'Perplexity'
-                        : baseName === 'ai_overview' || baseName === 'aioverview' ? 'AI Overview'
-                        : llm.base_name || `AI ${llm.id}`;
-          const region = llm.region_name || null;
-          const lang = llm.lang_code ? String(llm.lang_code).toUpperCase() : null;
-          const longParts = [aiLabel];
-          if (region) longParts.push(region);
-          if (lang) longParts.push(lang);
-          aiCards.push({
-            engineId: String(llm.id),
-            name: aiLabel,
-            label: aiLabel,
-            longLabel: longParts.join(' · '),
-            type: baseName,
-            device: 'ai',
-            region,
-            lang,
-            // Placeholders until /airt/llm/{id}/statistics is wired
-            current: {
-              avgPosition: null,
-              visibilityScore: 0,
-              top10Count: null,
-              trafficForecast: 0,
-              totalKeywords: null,
-              rankingKeywords: null,
-              movers: { jumped: 0, dropped: 0, unchanged: 0 },
-              buckets: { top1: 0, top2_3: 0, top4_5: 0, top6_10: 0, top11_30: 0, top31_100: 0, notRanking: 0 },
-            },
-            prior: { avgPosition: null, visibilityScore: 0, top10Count: null, trafficForecast: 0, totalKeywords: null, rankingKeywords: null, movers: { jumped: 0, dropped: 0, unchanged: 0 }, buckets: { top1: 0, top2_3: 0, top4_5: 0, top6_10: 0, top11_30: 0, top31_100: 0, notRanking: 0 } },
-            avgPositionDelta: null,
-            visibilityDelta: 0,
-            top10Delta: 0,
-            placeholder: true,  // UI flag — indicates stats haven't been wired yet
-          });
-        }
-      }
+      const { readAiEngineCards } = await import('../lib/seoOwn/aiEngineCards.js');
+      aiCards.push(...await readAiEngineCards(pool, { siteId, rung: site.seo_addon_tier || null, range }));
     } catch (e) {
-      console.warn('[arion/seo/overview] AI engine fetch failed:', e.message);
+      console.warn('[arion/seo/overview] AI engine cards (our tables) failed:', e.message);
+      aiCardsError = 'The AI search numbers could not be read just now. Reload the page to try again.';
     }
 
     // Keyword movers (jumped / dropped) — using position change > 0 means
@@ -2830,6 +2824,7 @@ router.get('/seo/overview', async (req, res) => {
         // New per-engine arrays — UI should prefer these.
         standard: standardCards,
         ai: aiCards,
+        aiError: aiCardsError,
       },
       stats: {
         current: stats,
@@ -2929,14 +2924,19 @@ router.get('/seo/keyword/:keywordId', async (req, res) => {
   }
 });
 
-// --- GET /arion/seo/audit?siteId=&force=true ---
-// Auto-starts an audit if none exists for the project. Returns either:
+// --- GET /arion/seo/audit?siteId=&source=se_ranking ---
+// SE Ranking's audit, reached for the side by side month through
+// routes/arion/seoAudit.js (GET /seo/audit answers from OUR crawl unless
+// ?source=se_ranking). A read never starts an audit: starting one is a paid SE
+// Ranking call, and opening SEO > Overview used to start one whenever none was
+// on file (scope section 6, item 11). SE Ranking's own schedule keeps running.
+// Returns one of:
+//   { status: 'none', message } — no audit on file (nothing is started)
 //   { status: 'running', message } — audit in progress, retry in ~60s
 //   { status: 'complete', healthScore, pagesCrawled, issues: {...}, issuesByCategory: [...] }
 router.get('/seo/audit', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const siteId = req.query.siteId;
-  const force = String(req.query.force || '').toLowerCase() === 'true';
   if (!siteId) return res.status(400).json({ error: { code: 'MISSING_PARAM', message: 'siteId required', status: 400 } });
   try {
     const pool = await getServicesPool();
@@ -2988,30 +2988,15 @@ router.get('/seo/audit', async (req, res) => {
         || auditListRaw.data.items.find((it) => String(it.site_id) === String(projectId));
     }
 
-    // No audit on file, stored id invalid, or force=true — start a new one.
+    // No audit on file (or the stored id is not valid any more): say so and
+    // offer the start button. Nothing is started from a read.
     if (!audit) {
-      const started = await startSiteAudit(projectId, tenantId);
-      if (started && (started.id || started.audit_id)) {
-        auditId = String(started.id || started.audit_id);
-        try {
-          await pool.request()
-            .input('tenantId', sql.UniqueIdentifier, tenantId)
-            .input('siteId', sql.UniqueIdentifier, siteId)
-            .input('auditId', sql.NVarChar(50), auditId)
-            .query('UPDATE arion.site SET se_ranking_audit_id = @auditId, updated_at = SYSDATETIMEOFFSET() WHERE tenant_id = @tenantId AND site_id = @siteId');
-        } catch (e) { console.warn('[arion/seo/audit] could not persist audit id:', e.message); }
-        return res.json({
-          connected: true,
-          status: 'running',
-          auditId,
-          message: 'Audit in progress — check back in 60 seconds',
-        });
-      }
       return res.json({
         connected: true,
-        status: 'unavailable',
-        message: 'Unable to start audit. Please try again in a few minutes.',
-        upstreamError: {
+        status: 'none',
+        auditId,
+        message: 'No site audit is on file for this website yet.',
+        upstreamError: (projectDetailRaw.ok && (!auditRaw || auditRaw.ok || auditRaw.status === 404)) ? undefined : {
           projectDetail: projectDetailRaw.ok ? null : `HTTP ${projectDetailRaw.status}: ${projectDetailRaw.errorText || 'unknown'}`,
           auditFetch: auditRaw && !auditRaw.ok ? `HTTP ${auditRaw.status}: ${auditRaw.errorText || 'unknown'}` : null,
           keyConfigured: projectDetailRaw.keyConfigured,
@@ -4254,10 +4239,14 @@ router.get('/seo/competitors', async (req, res) => {
       console.warn('[arion/seo/competitors] content gap fetch failed:', e.message);
     }
 
+    const { competitorLimitFor } = await import('../lib/seoOwn/limits.js');
     res.json({
       connected: true,
       projectId,
       competitors,
+      // The plan's limit, from the same TIER_CONFIG onboarding uses; the
+      // Portal shows this number instead of holding its own caps.
+      competitorLimit: competitorLimitFor(site.seo_addon_tier),
       contentGap,
       upstreamErrors: upstreamErrors.length ? upstreamErrors : undefined,
     });
@@ -4491,6 +4480,17 @@ router.post('/seo/competitors/add', async (req, res) => {
     const site = await getSiteForTenant(pool, tenantId, siteId);
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
     if (!site.se_ranking_project_id) return res.status(400).json({ error: { code: 'NOT_CONNECTED', message: 'SE Ranking project not configured for this site', status: 400 } });
+
+    // The plan's competitor limit (lib/seoOwn/limits.js, from TIER_CONFIG):
+    // counted against the competitors already watched, refused past it.
+    const { competitorAddDecision } = await import('../lib/seoOwn/limits.js');
+    const listNow = await seRankingRaw('GET', `/competitors/site/${encodeURIComponent(site.se_ranking_project_id)}`);
+    const watched = listNow.ok && Array.isArray(listNow.data) ? listNow.data : null;
+    if (!watched) return res.status(502).json({ error: { code: 'UPSTREAM_ERROR', message: 'The competitor list could not be read, so nothing was added. Try again in a few minutes.', status: 502 } });
+    const already = watched.some((c) => String(c.url || c.name || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '') === cleanDomain.toLowerCase());
+    if (already) return res.status(409).json({ error: { code: 'ALREADY_WATCHED', message: `${cleanDomain} is already on your competitor list.`, status: 409 } });
+    const decision = competitorAddDecision({ rung: site.seo_addon_tier, existing: watched.length });
+    if (!decision.ok) return res.status(decision.status).json({ error: { code: decision.code, message: decision.message, status: decision.status, limit: decision.limit } });
 
     // SE Ranking competitors require se_id (search engine) scoping. Pull the
     // first engine from the project's positions to discover a valid se_id.
@@ -4756,11 +4756,19 @@ router.get('/search/performance', async (req, res) => {
         const demo = await demoSearchPerformance(pool, site, period);
         if (demo) return res.json(demo);
       }
-      const refreshToken = siteRefreshToken(site);
+      // Search Console's own token (falls back to the Business Profile one),
+      // and the property this token can actually read: sc-domain:, https://,
+      // https://www. ... Guessing 'https://' + domain read nothing for a site
+      // verified as a domain property (scope section 6, item 7).
+      const refreshToken = siteSearchToken(site);
       if (!refreshToken) {
         return res.json({ provider, period, summary, breakdowns, error: 'Google not connected' });
       }
-      const siteUrl = 'https://' + site.domain;
+      const gscToken = await getAccessToken(refreshToken).catch(() => null);
+      if (!gscToken?.access_token) {
+        return res.json({ provider, period, summary, breakdowns, error: 'Google access token refresh failed. Reconnect Google Search Console in Settings.' });
+      }
+      const siteUrl = await resolveGscProperty(gscToken.access_token, site.domain, site.gsc_site_url);
 
       // Fetch based on groupBy — default 'all' fetches everything in parallel
       const tasks = [];
@@ -4816,28 +4824,23 @@ router.get('/search/performance', async (req, res) => {
         safeCall(bingGetTrafficData(bingKey, siteUrl, period)),
         safeCall(bingGetPageTrafficData(bingKey, siteUrl)),
       ]);
-      if (trafficData && Array.isArray(trafficData)) {
-        const totals = trafficData.reduce((acc, r) => { acc.clicks += r.Clicks || 0; acc.impressions += r.Impressions || 0; return acc; }, { clicks: 0, impressions: 0 });
+      // Bing answers { d: [...] } with one row per query per week; the old
+      // Array.isArray(trafficData) test never matched that, so the Bing tab
+      // was always empty. summarizeQueryStats sums the weeks per query.
+      const queryRows = trafficData ? bingSummarizeQueryStats(trafficData, 1000) : [];
+      if (queryRows.length) {
+        const totals = queryRows.reduce((acc, r) => { acc.clicks += r.clicks; acc.impressions += r.impressions; return acc; }, { clicks: 0, impressions: 0 });
         summary = {
           clicks: totals.clicks,
           impressions: totals.impressions,
           ctr: totals.impressions > 0 ? Number(((totals.clicks / totals.impressions) * 100).toFixed(2)) : 0,
           avgPosition: null,
         };
-        breakdowns.queries = trafficData.map(r => {
-          const imp = r.Impressions || 0;
-          const clk = r.Clicks || 0;
-          return {
-            query: r.Query || '',
-            clicks: clk,
-            impressions: imp,
-            ctr: imp > 0 ? Number(((clk / imp) * 100).toFixed(2)) : 0,
-            position: r.AvgPosition != null ? Number(Number(r.AvgPosition).toFixed(2)) : null,
-          };
-        });
+        breakdowns.queries = queryRows.map((r) => ({ query: r.query, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.avgPosition }));
       }
-      if (pageData && Array.isArray(pageData)) {
-        breakdowns.pages = pageData.map(r => {
+      const pageRows = Array.isArray(pageData?.d) ? pageData.d : Array.isArray(pageData) ? pageData : null;
+      if (pageRows) {
+        breakdowns.pages = pageRows.map(r => {
           const imp = r.Impressions || 0;
           const clk = r.Clicks || 0;
           return {
@@ -4872,7 +4875,7 @@ router.get('/search/url-inspection', async (req, res) => {
     const site = await getSiteForTenant(pool, tenantId, siteId);
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
 
-    const refreshToken = siteRefreshToken(site);
+    const refreshToken = siteSearchToken(site);
     if (!refreshToken) return res.json({ inspection: null, error: 'Google Search Console is not connected for this site. Connect it in Settings → Connected Accounts.' });
 
     const tokenData = await getAccessToken(refreshToken).catch(() => null);
@@ -4880,7 +4883,7 @@ router.get('/search/url-inspection', async (req, res) => {
 
     // Resolve the exact verified property — property may be registered as sc-domain:..., or
     // as https://domain/ or https://www.domain/. URL Inspection is strict about this.
-    const siteUrl = await resolveGscProperty(tokenData.access_token, site.domain);
+    const siteUrl = await resolveGscProperty(tokenData.access_token, site.domain, site.gsc_site_url);
 
     let inspection = null;
     let errorMessage = null;
@@ -4934,9 +4937,9 @@ router.post('/search/submit-url', async (req, res) => {
     const site = await getSiteForTenant(pool, tenantId, siteId);
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
 
-    const refreshToken = siteRefreshToken(site);
+    const refreshToken = siteSearchToken(site);
     const tokenData = refreshToken ? await getAccessToken(refreshToken).catch(() => null) : null;
-    const siteUrl = tokenData?.access_token ? await resolveGscProperty(tokenData.access_token, site.domain) : 'https://' + site.domain;
+    const siteUrl = tokenData?.access_token ? await resolveGscProperty(tokenData.access_token, site.domain, site.gsc_site_url) : 'https://' + site.domain;
 
     // Humanize common GSC/Bing error payloads (shared with generate-sitemap)
     const humanizeGoogleError = (raw) => {
@@ -5348,11 +5351,11 @@ router.get('/search/sitemaps', async (req, res) => {
     let sitemaps = [];
 
     if (provider === 'google') {
-      const refreshToken = siteRefreshToken(site);
+      const refreshToken = siteSearchToken(site);
       if (!refreshToken) return res.json({ provider, sitemaps: [], error: 'Google not connected' });
       const tokenData = await getAccessToken(refreshToken).catch(() => null);
       if (!tokenData) return res.json({ provider, sitemaps: [], error: 'Failed to get access token' });
-      const resolvedProperty = await resolveGscProperty(tokenData.access_token, site.domain);
+      const resolvedProperty = await resolveGscProperty(tokenData.access_token, site.domain, site.gsc_site_url);
       const siteUrl = encodeURIComponent(resolvedProperty);
       try {
         const apiRes = await fetch('https://www.googleapis.com/webmasters/v3/sites/' + siteUrl + '/sitemaps', {
@@ -5652,7 +5655,10 @@ router.get('/bing/queries', async (req, res) => {
     const key = getBingKeyForSite(site);
     if (!key) return res.json({ connected: false, queries: [] });
     const bingSiteUrl = site.bing_site_url || ('https://' + site.domain);
-    const queries = await bingGetKeywordStats(key, bingSiteUrl, 25);
+    // The searches the site already shows up for (GetQueryStats). Keyword
+    // research for a new phrase is GetKeywordStats, called with that phrase by
+    // POST /seo/keywords/research (lib/seoOwn/keywordResearchFree.js).
+    const queries = await bingGetTopQueries(key, bingSiteUrl, 25);
     res.json({ connected: true, queries: queries || [] });
   } catch (err) {
     console.error('[arion/bing/queries]', err);
@@ -5721,6 +5727,11 @@ router.get('/search/bing/stats', async (req, res) => {
 });
 
 // --- GET /arion/search/core-web-vitals?siteId= ---
+// Feature arion_search_core_web_vitals (middleware/arionRouteFeatures.js).
+// Reads the stored PageSpeed results (real-visitor field data first, the lab
+// test when Google has too few visitors): lib/seoOwn/coreWebVitals.js. The live
+// Chrome UX Report call it replaces needed a key that was never configured,
+// so the page printed "--" for every site (scope section 6, item 2).
 router.get('/search/core-web-vitals', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const siteId = req.query.siteId;
@@ -5729,39 +5740,9 @@ router.get('/search/core-web-vitals', async (req, res) => {
     const pool = await getServicesPool();
     const site = await getSiteForTenant(pool, tenantId, siteId);
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
-
-    let metrics = { lcp: { p75: null, rating: null }, inp: { p75: null, rating: null }, cls: { p75: null, rating: null } };
-
-    const cruxApiKey = process.env.CRUX_API_KEY || process.env.GOOGLE_CRUX_API_KEY;
-    if (!cruxApiKey) return res.json({ metrics, error: 'CrUX API key not configured' });
-
-    try {
-      const apiRes = await fetch('https://chromeuxreport.googleapis.com/v1/records:queryRecord?key=' + cruxApiKey, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: 'https://' + site.domain }),
-      });
-      if (apiRes.ok) {
-        const data = await apiRes.json();
-        const m = data.record?.metrics || {};
-        if (m.largest_contentful_paint) {
-          metrics.lcp = { p75: m.largest_contentful_paint.percentiles?.p75 ?? null, rating: m.largest_contentful_paint.category ?? null };
-        }
-        if (m.interaction_to_next_paint) {
-          metrics.inp = { p75: m.interaction_to_next_paint.percentiles?.p75 ?? null, rating: m.interaction_to_next_paint.category ?? null };
-        }
-        if (m.cumulative_layout_shift) {
-          metrics.cls = { p75: m.cumulative_layout_shift.percentiles?.p75 ?? null, rating: m.cumulative_layout_shift.category ?? null };
-        }
-      } else {
-        const text = await apiRes.text().catch(() => '');
-        console.warn('[arion/search/core-web-vitals] CrUX API error:', apiRes.status, text.slice(0, 200));
-      }
-    } catch (e) {
-      console.warn('[arion/search/core-web-vitals] CrUX API call failed:', e.message);
-    }
-
-    res.json({ metrics });
+    const { readCoreWebVitals } = await import('../lib/seoOwn/coreWebVitals.js');
+    const out = await readCoreWebVitals(pool, { tenantId, siteId });
+    res.json({ ...out, domain: site.domain || null });
   } catch (err) {
     console.error('[arion/search/core-web-vitals]', err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
@@ -6493,14 +6474,14 @@ router.post('/search/generate-sitemap', async (req, res) => {
     const domain = site.domain;
     if (!domain) return res.status(400).json({ error: { code: 'NO_DOMAIN', message: 'Site has no domain configured', status: 400 } });
 
-    const refreshToken = siteRefreshToken(site);
+    const refreshToken = siteSearchToken(site);
     let tokenData = null;
     if (refreshToken) tokenData = await getAccessToken(refreshToken).catch(() => null);
 
     // Resolve the exact verified property (sc-domain: or https://.../) so submit-sitemap
     // doesn't fail with "not part of this property"
     const siteUrl = tokenData?.access_token
-      ? await resolveGscProperty(tokenData.access_token, domain)
+      ? await resolveGscProperty(tokenData.access_token, domain, site.gsc_site_url)
       : 'https://' + domain;
 
     // 1. Existing GSC-registered sitemaps (authoritative — these are the URLs the client already submitted)
