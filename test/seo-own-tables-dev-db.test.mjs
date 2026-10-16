@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import sql from 'mssql';
-import { runMapping, readSnapshot, buildPlan, applyPlan } from '../scripts/_map_seranking_history.mjs';
+import { runMapping, readSnapshot, buildPlan, applyPlan } from '../lib/seoHistoryMap.js';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 

@@ -1,5 +1,5 @@
 // The one-time move of SE Ranking's twelve months of history into our own
-// table (scripts/_map_seranking_history.mjs; scope section 5.1, Brandon's
+// table (lib/seoHistoryMap.js, run by scripts/_map_seranking_history.mjs; scope section 5.1, Brandon's
 // decision 7 of 10 Oct 2026). Executed against a stateful stand-in for the
 // database: every statement the script sends is answered from in-memory
 // tables, so the dry run's counts, the apply, and a second apply (which must
@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   runMapping, buildPlan, readSnapshot, parseArgs, SE_RANKING_ENGINE_IDS, ACTIVE_WINDOW_DAYS,
-} from '../scripts/_map_seranking_history.mjs';
+} from '../lib/seoHistoryMap.js';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -345,10 +345,16 @@ test('the script is a dry run unless --apply is given', () => {
   assert.throws(() => parseArgs(['--site', 'not-a-guid']), /needs a site id/);
 });
 
-test('the script never writes to the SE Ranking history table', () => {
-  const src = read('scripts/_map_seranking_history.mjs');
-  assert.doesNotMatch(src, /(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE|TRUNCATE\s+TABLE|DROP\s+TABLE)\s+arion\.se_ranking_position_history/i);
-  assert.doesNotMatch(src, /se_ranking_project_id/, 'nothing about the SE Ranking project is touched');
+test('the mapping (lib and script) never writes to the SE Ranking history table', () => {
+  for (const rel of ['lib/seoHistoryMap.js', 'scripts/_map_seranking_history.mjs']) {
+    const src = read(rel);
+    assert.doesNotMatch(src, /(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE|TRUNCATE\s+TABLE|DROP\s+TABLE)\s+arion\.se_ranking_position_history/i, rel);
+    assert.doesNotMatch(src, /se_ranking_project_id/, `${rel}: nothing about the SE Ranking project is touched`);
+  }
+  // Moved, not copied: the script is the command line only and runs the lib.
+  const script = read('scripts/_map_seranking_history.mjs');
+  assert.match(script, /from '\.\.\/lib\/seoHistoryMap\.js'/);
+  assert.doesNotMatch(script, /export function buildPlan|INSERT INTO/, 'the mapping is not left behind in the script');
 });
 
 test('the migration: guarded, GO-separated, every table named, the mapping rules written in its header', () => {

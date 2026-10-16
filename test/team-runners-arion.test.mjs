@@ -973,6 +973,11 @@ const STREAM_FILES = [
   // SEO without SE Ranking, run 2 (16 Oct 2026): the data feed adapter, its
   // cost rows and plan, the per-site rank check switch (migration 081).
   'db/migrations/081_seo_feed_switch.sql', 'lib/serpFeed.js', 'lib/seoFeedCost.js', 'lib/seoFeedPlan.js', 'routes/arion/seoFeed.js',
+  // SEO without SE Ranking, run 3 (16 Oct 2026): the nightly copy of the
+  // earlier tracker's readings for sites already moved (the history mapping
+  // moved into a lib the script and the timer share, its door, migration 084).
+  'db/migrations/084_seo_history_sync_kind.sql', 'lib/seoHistoryMap.js', 'lib/seoHistorySync.js',
+  'routes/internal/seoHistorySync.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

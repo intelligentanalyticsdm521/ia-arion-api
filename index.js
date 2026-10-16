@@ -27,6 +27,9 @@ import internalRouter from './routes/internal.js';
 import flowActionsRouter from './routes/internal/flowActions.js';
 // The AI answer runner's door (x-arion-ingest-key), rung by arion-func's timer.
 import { createSeoAiTickRouter } from './routes/internal/seoAiTick.js';
+// The nightly copy of the earlier tracker's readings for sites already moved
+// (x-arion-ingest-key), rung by arion-func's timer at 03:40 UTC.
+import { createSeoHistorySyncRouter } from './routes/internal/seoHistorySync.js';
 import oauthRouter from './routes/oauth.js';
 import submitRouter from './routes/submit.js';
 import onboardingDomainsRouter from './routes/onboarding/domains.js';
@@ -125,6 +128,7 @@ app.get('/__meta', (req, res) => {
 app.use('/health', healthRouter);
 app.use('/internal/flow-actions', flowActionsRouter);
 app.use('/internal/seo-ai', createSeoAiTickRouter());
+app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
 app.use('/internal', internalRouter);
 app.use('/oauth', oauthRouter);
 app.use('/', submitRouter);
