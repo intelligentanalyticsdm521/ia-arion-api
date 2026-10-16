@@ -959,6 +959,9 @@ const STREAM_FILES = [
   // tables, and their mutation check.
   'lib/seoOwn/rankRead.js', 'lib/seoOwn/rankShape.js', 'routes/arion/seoRank.js',
   'scripts/dev/seo-rank-mutation-check.mjs',
+  // SEO without SE Ranking, run 2 (16 Oct 2026): the data feed adapter, its
+  // cost rows and plan, the per-site rank check switch (migration 081).
+  'db/migrations/081_seo_feed_switch.sql', 'lib/serpFeed.js', 'lib/seoFeedCost.js', 'lib/seoFeedPlan.js', 'routes/arion/seoFeed.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
