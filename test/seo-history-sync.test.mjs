@@ -7,11 +7,13 @@
 //   - requireIngestKey dropped from the route     -> "refused without the key" RED
 //   - nightlyPlan keeps engineMaps                 -> "drops the engine maps" RED
 //   - the switched-off check removed               -> "left out of the nightly copy" RED
+//   - buildPlan ignores mapEngines: false          -> "plans keywords only on mapped engines" RED (skeptic pass)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { createSeoHistorySyncRouter } from '../routes/internal/seoHistorySync.js';
 import { nightlyPlan, historyWords, runNightlyHistorySync } from '../lib/seoHistorySync.js';
+import { buildPlan } from '../lib/seoHistoryMap.js';
 
 async function call(app, { key } = {}) {
   const server = app.listen(0);
@@ -89,4 +91,30 @@ test('a site switched off SE Ranking is left out of the nightly copy', async () 
   assert.equal(s.copied, 0);
   assert.equal(s.failed, 0);
   assert.deepEqual(asked, ['historySync:moved_sites', 'historySync:site']);
+});
+
+test('without engine mapping the plan holds a keyword read only on an unmapped engine (never created)', () => {
+  // The hand run mapped engine 12 by hand; engine 11 now has the most rows, so
+  // the main-engine rule would map it as Google desktop. Keyword 503 is read
+  // only on engine 11.
+  const snap = {
+    groups: [
+      { tenant_id: 'T', site_id: 'S', se_project_id: 'P', site_engine_id: '12', keyword_id: '501', rows_total: 1, own_rows: 1, rows_moved: 1, last_for: '2026-10-01', keyword: 'gutter cleaning' },
+      { tenant_id: 'T', site_id: 'S', se_project_id: 'P', site_engine_id: '11', keyword_id: '501', rows_total: 3, own_rows: 3, rows_moved: 0, last_for: '2026-10-03', keyword: 'gutter cleaning' },
+      { tenant_id: 'T', site_id: 'S', se_project_id: 'P', site_engine_id: '11', keyword_id: '503', rows_total: 2, own_rows: 2, rows_moved: 0, last_for: '2026-10-02', keyword: 'gutter repair' },
+    ],
+    competitors: [],
+    engineMap: [{ site_id: 'S', site_engine_id: '12', engine: 'google_mobile', place_key: '', mapped_by: 'by_hand' }],
+    keywordMap: [{ site_id: 'S', se_keyword_id: '501', seo_keyword_id: 1 }],
+    keywords: [{ seo_keyword_id: 1, site_id: 'S', keyword: 'gutter cleaning', place_key: '', se_ranking_keyword_id: '501' }],
+    seoCompetitors: [],
+  };
+  const hand = buildPlan(snap, { engineLists: null });
+  assert.equal(hand.engineMaps.length, 1, 'the hand run would map the main engine');
+  assert.equal(hand.keywordCreates.length, 1, 'and create keyword 503 on it');
+  const night = buildPlan(snap, { engineLists: null, mapEngines: false });
+  assert.equal(night.engineMaps.length, 0);
+  assert.equal(night.keywordCreates.length, 0, 'plans keywords only on mapped engines');
+  assert.equal(night.counts.held.engine_not_mapped, 5, 'the readings on the unmapped engine are held');
+  assert.equal(night.counts.toMove, 0);
 });

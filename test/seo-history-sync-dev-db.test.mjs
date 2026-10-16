@@ -20,6 +20,10 @@
 //     mapping for a site never moved)                  -> "never touched" RED
 //   - move_positions without its NOT EXISTS guard       -> "a second run copies nothing" RED
 //   - the History row not written                       -> "one History row per run" RED
+// Skeptic pass 2026-10-16:
+//   - buildPlan's mapEngines option ignored (the main-engine rule plans a map
+//     the night then drops, but its keywords are still created)
+//                                                       -> "no keyword from an unmapped engine" RED
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,6 +33,7 @@ import dotenv from 'dotenv';
 import sql from 'mssql';
 import { runMapping } from '../lib/seoHistoryMap.js';
 import { runNightlyHistorySync, HISTORY_KIND } from '../lib/seoHistorySync.js';
+import { seRankingSwitchedOff } from '../lib/insightsSnapshot.js';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
@@ -194,10 +199,22 @@ test('never an engine map, even when the main-engine rule would make one: a site
     ['11', '502', 'gutter guards', null, 9, '2026-10-02'],
     ['11', '501', 'gutter cleaning', null, 4, '2026-10-03'],
     ['12', '501', 'gutter cleaning', null, 6, '2026-10-02'],
+    // a keyword read only on the engine the hand run left unmapped
+    ['11', '503', 'gutter repair', null, 20, '2026-10-02'],
   ]);
   const night = await runNightlyHistorySync(pool, { siteIds: [BYHAND] });
   assert.equal(night.failed, 0);
   assert.equal(night.copied, 1, 'only the new reading on the hand-mapped engine');
   assert.equal(await count(BYHAND, `SELECT COUNT(*) n FROM arion.seo_se_ranking_engine WHERE site_id = @sid`), 1, 'never an engine map');
   assert.equal(await count(BYHAND, `SELECT COUNT(*) n FROM arion.seo_position WHERE site_id = @sid AND engine = N'google_desktop'`), 0);
+  // no keyword is created for a keyword read only on an unmapped engine (it
+  // would be an active keyword nobody chose, and the rank timers would check it)
+  assert.equal(night.keywordsAdded, 0, 'no keyword from an unmapped engine');
+  assert.equal(await count(BYHAND, `SELECT COUNT(*) n FROM arion.seo_keyword WHERE site_id = @sid AND keyword = N'gutter repair'`), 0);
+  assert.equal(await count(BYHAND, `SELECT COUNT(*) n FROM arion.seo_se_ranking_keyword WHERE site_id = @sid AND se_keyword_id = N'503'`), 0);
+});
+
+test('the Insights switch-off read runs on this database, with or without migration 085', async (t) => {
+  if (skipReason) return t.skip(skipReason);
+  assert.equal(await seRankingSwitchedOff(pool, { site_id: randomUUID() }), false, 'a site with no row is not switched off');
 });
