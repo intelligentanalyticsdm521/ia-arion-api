@@ -14,7 +14,8 @@
 //
 // SIDE BY SIDE. Ours is written first and on its own: an SE Ranking failure (an
 // error, a refusal, no project) never stops or undoes it, and is reported in
-// `vendor`. The SE Ranking write stays until the site's switch-off; GET
+// `vendor`. The SE Ranking write stays until the site's switch-off (once
+// arion.site.seo_se_ranking_off_at is set, nothing here calls SE Ranking); GET
 // /seo/project/* and the keyword suggestions are not here and are untouched.
 // The rank timers buy checks only for keywords in arion.seo_keyword and the AI
 // runner asks only prompts in arion.seo_prompt.
@@ -29,6 +30,7 @@ import * as keywordWrite from '../../lib/seoOwn/keywordWrite.js';
 import { TIER_CONFIG } from '../../lib/seoOnboarding.js';
 import { AIRT_ENGINE_BASE_NAMES, aiPromptAddDecision } from '../../lib/aiPromptPolicy.js';
 import { AI_PROMPT_CAP } from '../../lib/seoAi/cadence.js';
+import { isSwitchedOff } from '../../lib/seoOwn/switchOff.js';
 
 export const NOT_SET_UP_WORDS = 'Keyword tracking is not set up for this website yet.';
 export const AI_NOT_SET_UP_WORDS = 'AI search tracking is not set up for this website yet.';
@@ -41,6 +43,15 @@ async function defaultLoadSite(pool, tenantId, siteId) {
     .input('siteId', sql.UniqueIdentifier, siteId)
     .query('SELECT * FROM arion.site WHERE tenant_id = @tenantId AND site_id = @siteId');
   return r.recordset?.[0] || null;
+}
+
+/**
+ * The site's SE Ranking project id while the two run side by side; null once
+ * the site is switched off SE Ranking (lib/seoOwn/switchOff.js: after that,
+ * nothing here writes to or reads from SE Ranking).
+ */
+export function vendorProjectId(site) {
+  return site && site.se_ranking_project_id && !isSwitchedOff(site) ? site.se_ranking_project_id : null;
 }
 
 /** The rung's keyword count (TIER_CONFIG, the ladder); 0 for no rung. */
@@ -72,7 +83,7 @@ export function createSeoTrackedRouter(deps = {}) {
       if (!site) return err(res, 404, 'NOT_FOUND', 'Site not found');
       const tier = String(site.seo_addon_tier || '').toLowerCase();
       const cap = keywordCapForTier(tier);
-      const projectId = site.se_ranking_project_id || null;
+      const projectId = vendorProjectId(site);
       if (!cap && !projectId) return err(res, 400, 'NO_PROJECT', NOT_SET_UP_WORDS);
       const wanted = [...new Set(keywords.map(kw.cleanKeyword).filter(Boolean))];
       if (!wanted.length) return err(res, 400, 'MISSING_PARAM', 'keywords (non-empty array) required');
@@ -138,7 +149,7 @@ export function createSeoTrackedRouter(deps = {}) {
       const pool = await getPool();
       const site = await loadSite(pool, tenantId, siteId);
       if (!site) return err(res, 404, 'NO_PROJECT', NOT_SET_UP_WORDS);
-      const projectId = site.se_ranking_project_id || null;
+      const projectId = vendorProjectId(site);
       let space = { keywords: [], maps: [] };
       let oursOk = true;
       try { space = await kw.readKeywordIdSpace(pool, { tenantId, siteId }); } catch (e) {
@@ -201,10 +212,15 @@ export function createSeoTrackedRouter(deps = {}) {
         // on our table without an SE Ranking project answers 'ours'.
         return res.json({ data: ours, project_id: site.se_ranking_project_id || 'ours', tier: site.seo_addon_tier, source: 'ours' });
       }
-      if (!site.se_ranking_project_id) return res.json({ data: [], project_id: null });
+      const projectId = vendorProjectId(site);
+      if (!projectId) {
+        // Switched off SE Ranking: our table is the only list, even when empty.
+        if (isSwitchedOff(site)) return res.json({ data: [], project_id: 'ours', tier: site.seo_addon_tier, source: 'ours' });
+        return res.json({ data: [], project_id: null });
+      }
       const sr = await vendorLib();
-      const keywords = await sr.getProjectKeywords(site.se_ranking_project_id, tenantId);
-      res.json({ data: keywords, project_id: site.se_ranking_project_id, tier: site.seo_addon_tier, source: 'se_ranking' });
+      const keywords = await sr.getProjectKeywords(projectId, tenantId);
+      res.json({ data: keywords, project_id: projectId, tier: site.seo_addon_tier, source: 'se_ranking' });
     } catch (e) {
       console.error('[arion/seo/keywords GET]', e);
       err(res, 500, 'INTERNAL_ERROR', e.message);
@@ -240,8 +256,8 @@ export function createSeoTrackedRouter(deps = {}) {
       }
       const oursOk = ours.outcome !== 'error';
 
-      // 2. SE Ranking, side by side, when the site has a project.
-      const projectId = site.se_ranking_project_id || null;
+      // 2. SE Ranking, side by side, when the site has a project (and is not switched off).
+      const projectId = vendorProjectId(site);
       const fail = (status, code, message, extra = {}) => ({ ok: false, status, code, message, ...extra });
       let vendor = { ok: false, skipped: 'no_project' };
       let data = null;
@@ -301,14 +317,15 @@ export function createSeoTrackedRouter(deps = {}) {
         console.error('[arion/seo/ai-prompts DELETE] our table write failed:', e.message);
         oursOk = false;
       }
-      if (!site.se_ranking_project_id) {
+      const projectId = vendorProjectId(site);
+      if (!projectId) {
         if (!oursRemoved) return err(res, 404, 'NO_PROJECT', AI_NOT_SET_UP_WORDS);
         return res.json({ ok: true, ours: { ok: oursOk, removed: oursRemoved }, vendor: { ok: false, skipped: 'no_project' } });
       }
       let vendorOk = false;
       try {
         const sr = await vendorLib();
-        vendorOk = !!(await sr.removeAIPrompt(site.se_ranking_project_id, llmId, [Number(k2siteLlmId)], tenantId));
+        vendorOk = !!(await sr.removeAIPrompt(projectId, llmId, [Number(k2siteLlmId)], tenantId));
       } catch (e) {
         console.warn('[arion/seo/ai-prompts DELETE] the earlier tracker failed:', e.message);
         vendorOk = false;

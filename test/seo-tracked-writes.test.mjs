@@ -12,6 +12,7 @@
 //   - the list never reads ours (always SE Ranking)        -> "the list reads ours once it has rows" RED
 //   - the list's fallback removed (ours only)              -> "falls back to SE Ranking's list" RED
 //   - the prompt's write to ours removed                   -> "prompt: ours is written" RED
+//   - vendorProjectId ignores the switch-off               -> "switched off SE Ranking" RED
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -214,6 +215,25 @@ test('prompt removal: ours first, then SE Ranking', async () => {
   assert.deepEqual(kw.calls.find((c) => c[0] === 'prompt_remove'), ['prompt_remove', '123']);
   assert.equal(r.body.ok, true);
   assert.equal(r.body.vendor.ok, false);
+});
+
+test('switched off SE Ranking: nothing is written to or read from it; ours still answers', async () => {
+  const off = growthSite({ seo_se_ranking_off_at: new Date('2026-11-20T00:00:00Z') });
+  const sr = fakeVendor();
+  const kw = fakeKw();
+  const add = await call(appWith({ site: off, kw, seranking: sr }), 'POST', '/seo/keywords/add', { siteId: SITE, keywords: ['drain cleaning'] });
+  assert.equal(add.status, 200);
+  assert.ok(kw.calls.some((c) => c[0] === 'add'), 'ours is written');
+  assert.equal(add.body.vendor.skipped, 'no_project');
+  const list = await call(appWith({ site: off, kw: fakeKw({ listRows: [] }), seranking: sr }), 'GET', `/seo/keywords?siteId=${SITE}`);
+  assert.equal(list.body.source, 'ours');
+  assert.deepEqual(list.body.data, []);
+  const space = { keywords: [{ seo_keyword_id: 11, keyword: 'drain cleaning', se_ranking_keyword_id: '501', status: 'active' }], maps: [] };
+  const rm = await call(appWith({ site: off, kw: fakeKw({ space }), seranking: sr }), 'DELETE', '/seo/keywords', { siteId: SITE, keywordIds: [501] });
+  assert.equal(rm.body.ours.removed, 1);
+  const prompt = await call(appWith({ site: off, kw: fakeKw(), seranking: sr }), 'POST', '/seo/ai-prompts', { siteId: SITE, prompt: 'best plumber', engine: 'ai_mode' });
+  assert.equal(prompt.body.vendor.skipped, 'no_project');
+  assert.deepEqual(sr.calls, [], 'SE Ranking is never called for a switched-off site');
 });
 
 test('the words these routes answer name no vendor', () => {

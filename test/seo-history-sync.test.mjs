@@ -6,11 +6,12 @@
 // MUTATIONS (run by hand 2026-10-16, each RED then restored GREEN):
 //   - requireIngestKey dropped from the route     -> "refused without the key" RED
 //   - nightlyPlan keeps engineMaps                 -> "drops the engine maps" RED
+//   - the switched-off check removed               -> "left out of the nightly copy" RED
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { createSeoHistorySyncRouter } from '../routes/internal/seoHistorySync.js';
-import { nightlyPlan, historyWords } from '../lib/seoHistorySync.js';
+import { nightlyPlan, historyWords, runNightlyHistorySync } from '../lib/seoHistorySync.js';
 
 async function call(app, { key } = {}) {
   const server = app.listen(0);
@@ -64,4 +65,28 @@ test('the History words are plain and name no vendor', () => {
   for (const w of [historyWords({ positions: 5, keywords: 1 }), historyWords({})]) {
     assert.doesNotMatch(w, /SE Ranking|seranking|tenant|feed/i);
   }
+});
+
+test('a site switched off SE Ranking is left out of the nightly copy', async () => {
+  const asked = [];
+  const pool = {
+    request() {
+      const r = {
+        input() { return r; },
+        async query(text) {
+          const tag = (/\/\* (\w+:\w+) \*\//.exec(text) || [])[1];
+          asked.push(tag);
+          if (tag === 'historySync:moved_sites') return { recordset: [{ site_id: 'S1', tenant_id: 'T1' }] };
+          if (tag === 'historySync:site') return { recordset: [{ site_id: 'S1', seo_se_ranking_off_at: new Date('2026-11-20T00:00:00Z') }] };
+          throw new Error(`a switched-off site must not be copied for: ${tag || text.slice(0, 60)}`);
+        },
+      };
+      return r;
+    },
+  };
+  const s = await runNightlyHistorySync(pool, {});
+  assert.equal(s.switchedOff, 1);
+  assert.equal(s.copied, 0);
+  assert.equal(s.failed, 0);
+  assert.deepEqual(asked, ['historySync:moved_sites', 'historySync:site']);
 });

@@ -3844,16 +3844,34 @@ router.get('/seo/market-monitor/suggestions', async (req, res) => {
     // ── Competitor suggestions: list tracked competitors, then for each call
     // SE Ranking Data API for their top pages + add homepage + /blog/.
     let competitorSuggestions = [];
-    if (site.se_ranking_project_id) {
+    // The competitor list: OUR tables first (active competitors our own checks
+    // have read; lib/seoOwn/rankRead.js hasOwnCompetitors, the Competitors
+    // page's rule), the SE Ranking project's list as the fallback until the
+    // site's switch-off (SEO without SE Ranking, run 3).
+    let ourCompetitors = null;
+    try {
+      const { hasOwnCompetitors, readCompetitorList } = await import('../lib/seoOwn/rankRead.js');
+      if (await hasOwnCompetitors(pool, { tenantId, siteId })) {
+        ourCompetitors = (await readCompetitorList(pool, { tenantId, siteId })).map((c) => ({ domain: c.domain }));
+      }
+    } catch (e) {
+      console.warn('[mm/suggestions] our competitor list could not be read; the earlier list is used:', e.message);
+    }
+    // Once the site is switched off SE Ranking (arion.site.seo_se_ranking_off_at)
+    // its list is never read.
+    if (ourCompetitors || (site.se_ranking_project_id && !site.seo_se_ranking_off_at)) {
       try {
-        const projectId = site.se_ranking_project_id;
-        const positionsRaw = await seRankingRaw('GET', `/sites/${encodeURIComponent(projectId)}/positions`);
-        const engineBlocks = Array.isArray(positionsRaw.data) ? positionsRaw.data : [];
-        const firstEngineId = engineBlocks[0]?.site_engine_id;
-        const compsRaw = firstEngineId
-          ? await seRankingRaw('GET', `/sites/${encodeURIComponent(projectId)}/competitors?se_id=${encodeURIComponent(firstEngineId)}`)
-          : { ok: false };
-        const competitors = compsRaw.ok && Array.isArray(compsRaw.data) ? compsRaw.data : [];
+        let competitors = ourCompetitors;
+        if (!competitors) {
+          const projectId = site.se_ranking_project_id;
+          const positionsRaw = await seRankingRaw('GET', `/sites/${encodeURIComponent(projectId)}/positions`);
+          const engineBlocks = Array.isArray(positionsRaw.data) ? positionsRaw.data : [];
+          const firstEngineId = engineBlocks[0]?.site_engine_id;
+          const compsRaw = firstEngineId
+            ? await seRankingRaw('GET', `/sites/${encodeURIComponent(projectId)}/competitors?se_id=${encodeURIComponent(firstEngineId)}`)
+            : { ok: false };
+          competitors = compsRaw.ok && Array.isArray(compsRaw.data) ? compsRaw.data : [];
+        }
 
         for (const c of competitors) {
           const compDomain = String(c.url || c.domain || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');

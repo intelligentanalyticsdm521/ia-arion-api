@@ -23,6 +23,7 @@ import { plugin as pluginApi } from '../../lib/pluginClient.js';
 import { runAllArionIntelligence, ARION_INTEL_REPORTS } from '../../lib/intelligence/index.js';
 import { CACHE_TTL_MS, siteAgeMultiplier } from '../../lib/intelligence/utils.js';
 import { readOwnSeoForIntel } from '../../lib/intelligence/ownSeo.js';
+import { isSwitchedOff } from '../../lib/seoOwn/switchOff.js';
 
 const router = Router({ mergeParams: true });
 
@@ -43,8 +44,11 @@ async function buildIntelContext({ site, tenantId }) {
   // SE Ranking as not connected (they then report the "Add the IA SEO
   // package" data gap instead of spending API calls).
   const hasSeoAddon = !!site?.seo_addon_tier;
-  const seRankingProjectId = hasSeoAddon ? (site?.se_ranking_project_id || null) : null;
-  const seRankingAuditId = hasSeoAddon ? (site?.se_ranking_audit_id || null) : null;
+  // Once the site is switched off SE Ranking (lib/seoOwn/switchOff.js) the
+  // calculators read only our tables: no SE Ranking fallback is left.
+  const vendorOn = hasSeoAddon && !isSwitchedOff(site);
+  const seRankingProjectId = vendorOn ? (site?.se_ranking_project_id || null) : null;
+  const seRankingAuditId = vendorOn ? (site?.se_ranking_audit_id || null) : null;
   const tier = (site?.seo_addon_tier || '').toLowerCase() || 'starter';
 
   // OUR tables first (SEO without SE Ranking, run 3): our own rank checks

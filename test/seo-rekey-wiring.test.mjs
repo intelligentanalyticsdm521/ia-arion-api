@@ -78,6 +78,27 @@ test('the checklist, the integrations status and the overview ask our tables fir
   assert.match(helper, /if \(seRankingProjectId\) return 'se_ranking';/);
 });
 
+test('Market Monitor suggestions: the competitor list from our tables first, the SE Ranking list the fallback', () => {
+  const arion = strip(read('routes/arion.js'));
+  const at = arion.indexOf("router.get('/seo/market-monitor/suggestions'");
+  assert.ok(at > 0);
+  const body = arion.slice(at, arion.indexOf('router.', at + 30));
+  const ours = body.indexOf('await hasOwnCompetitors(pool, { tenantId, siteId })');
+  const fallback = body.indexOf('if (!competitors) {');
+  assert.ok(ours > 0, 'our competitor list is asked');
+  assert.ok(fallback > ours, 'the SE Ranking list only when ours has none');
+  assert.ok(body.indexOf("seRankingRaw('GET'", fallback) > fallback, 'the SE Ranking read is kept, inside the fallback');
+});
+
+test('tracking: a switched-off site is answered by our tables only', async () => {
+  const { seoTrackingFor } = await import('../lib/seoOwn/tracking.js');
+  const empty = { request() { const q = { input() { return q; }, async query() { return { recordset: [{ keywords: 0, readings: 0 }] }; } }; return q; } };
+  const on = await seoTrackingFor(empty, { site_id: 's', tenant_id: 't', se_ranking_project_id: '1' });
+  assert.equal(on.source, 'se_ranking');
+  const off = await seoTrackingFor(empty, { site_id: 's', tenant_id: 't', se_ranking_project_id: '1', seo_se_ranking_off_at: new Date() });
+  assert.equal(off.tracking, false, 'switched off: the project id no longer answers');
+});
+
 test('trackingSource: ours, then the SE Ranking project id, else nothing', () => {
   assert.equal(trackingSource({ onOurTables: true }, null), 'ours');
   assert.equal(trackingSource({ onOurTables: true }, '1'), 'ours');
@@ -90,7 +111,8 @@ test('the Intelligence context reads our tables first and keeps the SE Ranking i
   const src = strip(read('routes/arion/intelligence.js'));
   assert.match(src, /readOwnSeoForIntel\(ownPool, \{ tenantId, siteId: site\.site_id \}\)/, 'the Intelligence context');
   assert.match(src, /\n\s+ownSeo,\n/, 'the Intelligence context passes ownSeo');
-  assert.match(src, /const seRankingProjectId = hasSeoAddon \? \(site\?\.se_ranking_project_id \|\| null\) : null;/, 'the fallback is kept');
+  assert.match(src, /const vendorOn = hasSeoAddon && !isSwitchedOff\(site\);/, 'no fallback once switched off');
+  assert.match(src, /const seRankingProjectId = vendorOn \? \(site\?\.se_ranking_project_id \|\| null\) : null;/, 'the fallback is kept until then');
   for (const f of ['competitivePresence', 'seoAuthority', 'crawlDepth', 'schemaCoverage']) {
     const c = strip(read(`lib/intelligence/${f}.js`));
     assert.match(c, /if \(ctx\?\.ownSeo\?\.(rank|audit)/, `${f} asks ours first`);
