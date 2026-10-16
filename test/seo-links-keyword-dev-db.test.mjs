@@ -23,7 +23,7 @@ import sql from 'mssql';
 import * as store from '../lib/seoLinks/store.js';
 import { readOwnLinks, withLinkStrength, readBacklinkWatch, readSiteLinks, readAuditDomain } from '../lib/seoLinks/read.js';
 import { readOwnLinkSnapshot } from '../lib/seoOwn/linkSnapshot.js';
-import { getKeywordData, fillPositionsFromCache, keywordMetaRows, readCache } from '../lib/seoKeywordData/cache.js';
+import { getKeywordData, fillPositionsFromCache, keywordMetaRows, readCache, maybeBoughtHold } from '../lib/seoKeywordData/cache.js';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
@@ -69,6 +69,7 @@ async function cleanup() {
   await r().query('DELETE FROM arion.seo_position WHERE site_id = @sid');
   await r().query('DELETE FROM arion.seo_keyword WHERE site_id = @sid');
   await r().query('DELETE FROM arion.seo_feed_cost WHERE site_id = @sid');
+  await r().query(`IF OBJECT_ID('arion.seo_feed_history','U') IS NOT NULL DELETE FROM arion.seo_feed_history WHERE site_id = @sid`);
 }
 
 after(async () => {
@@ -189,4 +190,22 @@ test('the keyword data cache on SQL Server: stored, read, a second ask makes no 
   assert.equal(await fillPositionsFromCache(pool, { siteId: SITE }), 0, 'filled once');
   const meta = await keywordMetaRows(pool, site);
   assert.deepEqual(meta.map((m) => [m.key, m.value, m.source]).sort(), [['kw_cpc', 6.5, 'ours'], ['kw_volume', 720, 'ours']]);
+});
+
+test('the hold on SQL Server: a keyword lookup that may have been charged writes one History line and the next ask inside 24 hours makes no call', async (t) => {
+  if (skipReason) return t.skip(skipReason);
+  const site = { site_id: SITE, tenant_id: TENANT, domain: OWN, seo_addon_tier: 'growth', seo_feed_on: 1, seo_feed_month_cap_usd: null };
+  const kw = `zz-hold-${TAG} drain`;
+  let calls = 0;
+  const down = async () => { calls += 1; throw new Error('socket hang up'); };
+  const first = await getKeywordData(pool, { keywords: [kw], site, mayBuy: true, deps: { env: FEED_ENV, fetchImpl: down } });
+  assert.equal(first.notBought.code, 'feed_unreachable');
+  const lines = (await pool.request().input('sid', sql.UniqueIdentifier, SITE).query(`SELECT kind, detail_plain FROM arion.seo_feed_history WHERE site_id = @sid`)).recordset;
+  assert.deepEqual(lines.map((l) => l.kind), ['checks_failed']);
+  assert.match(lines[0].detail_plain, /^Keyword data:/);
+  assert.deepEqual(await maybeBoughtHold(pool, SITE), { installed: true, held: true });
+  const again = await getKeywordData(pool, { keywords: [kw], site, mayBuy: true, deps: { env: FEED_ENV, fetchImpl: down } });
+  assert.equal(calls, 1, 'not called again inside the hold');
+  assert.equal(again.notBought.code, 'held');
+  assert.deepEqual(await maybeBoughtHold(pool, randomUUID()), { installed: true, held: false }, 'another website is not held');
 });
