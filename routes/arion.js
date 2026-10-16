@@ -64,6 +64,7 @@ import seoOwnRouter from './arion/seoOwn.js';
 import seoPageCheckRouter from './arion/seoPageCheck.js';
 import { createSeoAiRouter } from './arion/seoAi.js';
 import { createSeoTrackedRouter } from './arion/seoTracked.js';
+import { createSeoCompetitorWriteRouter } from './arion/seoCompetitorWrite.js';
 import { createSeoDataCostRouter } from './arion/seoDataCost.js';
 import seoFeedRouter from './arion/seoFeed.js';
 import seoReportsRouter from './arion/seoReports.js';
@@ -2275,35 +2276,16 @@ router.post('/seo/keywords/research', async (req, res) => {
     bumpKeywordResearchCount(tenantId);
 
     // Keyword data (scope section 3; decision 8 of 10 and 11 Oct 2026): our
-    // own keyword data first (lib/seoKeywordData/research.js: the typed phrase
-    // and Bing's related phrases in one lookup, the cache answering for thirty
-    // days, bought only for a site whose switch is on, within its cap). The
+    // own keyword data first, the earlier source only while the site is not
+    // switched off the old tracker (lib/seoOwn/keywordResearchData.js). The
     // free sources answer beside it: Bing's keyword tool asked about THIS
     // phrase, and the searches with it the site already shows up for on Google
-    // (lib/seoOwn/keywordResearchFree.js). While both systems run side by side,
-    // a phrase our data has nothing for is answered from the earlier source.
-    // One failing never blanks the other.
+    // (lib/seoOwn/keywordResearchFree.js). One failing never blanks the other.
     const phrase = seed.trim();
     const { freeKeywordResearch } = await import('../lib/seoOwn/keywordResearchFree.js');
     const free = await freeKeywordResearch(pool, { site, phrase });
-    let paid = { data: null, error: null, source: null, note: null };
-    if (site) {
-      try {
-        const { researchFromOurData } = await import('../lib/seoKeywordData/research.js');
-        const related = Array.isArray(free?.bing?.related) ? free.bing.related.map((r) => r.phrase) : [];
-        const ours = await researchFromOurData(pool, { site, phrase, relatedPhrases: related });
-        if (ours.data) paid = { data: ours.data, error: null, source: 'ours', note: ours.notBought?.message || null };
-        else paid.note = ours.notBought?.message || null;
-      } catch (e) {
-        console.warn('[arion/seo/keywords/research] our keyword data failed:', e.message);
-      }
-    }
-    if (!paid.data) {
-      const { researchKeyword } = await import('../lib/serankingData.js');
-      paid = await researchKeyword(phrase, { regionId: region, limit: Math.min(Number(limit) || 25, 100) })
-        .then((data) => ({ data, error: null, source: 'earlier', note: paid.note }))
-        .catch((e) => { console.warn('[arion/seo/keywords/research] earlier source failed:', e.message); return { data: null, error: 'Search volume and difficulty could not be read just now.', source: null, note: paid.note }; });
-    }
+    const { keywordDataFor } = await import('../lib/seoOwn/keywordResearchData.js');
+    const paid = await keywordDataFor({ pool, site, phrase, region, limit, related: Array.isArray(free?.bing?.related) ? free.bing.related : [] });
     res.json({
       data: paid.data,
       dataError: paid.error,
@@ -2324,6 +2306,11 @@ router.post('/seo/keywords/research', async (req, res) => {
 // DELETE /seo/keywords, POST /seo/ai-prompts and DELETE
 // /seo/ai-prompts/:k2siteLlmId live in routes/arion/seoTracked.js.
 router.use(createSeoTrackedRouter());
+
+// Competitors > Add: OUR table (arion.seo_competitor) first, then the old rank
+// tracker only while the site is not switched off it. POST
+// /seo/competitors/add lives in routes/arion/seoCompetitorWrite.js.
+router.use(createSeoCompetitorWriteRouter());
 
 // ---------------------------------------------------------------------------
 // AI Search prompt management (Growth + Authority tiers)
@@ -2393,7 +2380,7 @@ router.post('/seo/ai-prompts/setup', async (req, res) => {
   try {
     const pool = await getServicesPool();
     const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site?.se_ranking_project_id) return res.status(400).json({ error: { code: 'NO_PROJECT', message: 'Site has no SE Ranking project', status: 400 } });
+    if (!site?.se_ranking_project_id) return res.status(400).json({ error: { code: 'NO_PROJECT', message: 'The old rank tracker is not set up for this website.', status: 400 } });
     const tier = String(site.seo_addon_tier || '').toLowerCase();
     const allowedEngines = AI_PROMPT_ENGINES_BY_TIER[tier] || [];
     if (allowedEngines.length === 0) {
@@ -3785,8 +3772,9 @@ router.delete('/seo/market-monitor/watchlist/:watchId', async (req, res) => {
 });
 
 // GET /arion/seo/market-monitor/suggestions?siteId=
-// Returns suggested pages to watch — own-site from GSC top clicks, competitor
-// pages from SE Ranking Data API /domain/overview for each tracked competitor.
+// Returns suggested pages to watch: own-site from Search Console top clicks,
+// competitor pages from lib/seoOwn/competitorPageSuggestions.js (our competitor
+// list first; the old tracker only for a site not switched off it).
 // The UI renders these as a checklist the user approves.
 router.get('/seo/market-monitor/suggestions', async (req, res) => {
   const tenantId = req.tenant.tenantId;
@@ -3841,115 +3829,13 @@ router.get('/seo/market-monitor/suggestions', async (req, res) => {
       });
     }
 
-    // ── Competitor suggestions: list tracked competitors, then for each call
-    // SE Ranking Data API for their top pages + add homepage + /blog/.
-    let competitorSuggestions = [];
-    // The competitor list: OUR tables first (active competitors our own checks
-    // have read; lib/seoOwn/rankRead.js hasOwnCompetitors, the Competitors
-    // page's rule), the SE Ranking project's list as the fallback until the
-    // site's switch-off (SEO without SE Ranking, run 3).
-    let ourCompetitors = null;
-    try {
-      const { hasOwnCompetitors, readCompetitorList } = await import('../lib/seoOwn/rankRead.js');
-      if (await hasOwnCompetitors(pool, { tenantId, siteId })) {
-        ourCompetitors = (await readCompetitorList(pool, { tenantId, siteId })).map((c) => ({ domain: c.domain }));
-      }
-    } catch (e) {
-      console.warn('[mm/suggestions] our competitor list could not be read; the earlier list is used:', e.message);
-    }
-    // Once the site is switched off SE Ranking (arion.site.seo_se_ranking_off_at)
-    // its list is never read.
-    if (ourCompetitors || (site.se_ranking_project_id && !site.seo_se_ranking_off_at)) {
-      try {
-        let competitors = ourCompetitors;
-        if (!competitors) {
-          const projectId = site.se_ranking_project_id;
-          const positionsRaw = await seRankingRaw('GET', `/sites/${encodeURIComponent(projectId)}/positions`);
-          const engineBlocks = Array.isArray(positionsRaw.data) ? positionsRaw.data : [];
-          const firstEngineId = engineBlocks[0]?.site_engine_id;
-          const compsRaw = firstEngineId
-            ? await seRankingRaw('GET', `/sites/${encodeURIComponent(projectId)}/competitors?se_id=${encodeURIComponent(firstEngineId)}`)
-            : { ok: false };
-          competitors = compsRaw.ok && Array.isArray(compsRaw.data) ? compsRaw.data : [];
-        }
-
-        for (const c of competitors) {
-          const compDomain = String(c.url || c.domain || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
-          if (!compDomain) continue;
-          const compOrigin = `https://${compDomain}`;
-
-          // Start with homepage
-          const perCompetitor = [{
-            pageUrl: `${compOrigin}/`,
-            pageType: 'competitor',
-            competitorDomain: compDomain,
-            reason: 'Competitor homepage (baseline)',
-            priority: 100,
-          }];
-
-          // SE Ranking Data API — /domain/overview top-pages. Endpoint shape
-          // varies per plan; we try the common path and gracefully no-op.
-          try {
-            const dataKey = process.env.SERANKING_DATA_API_KEY || process.env.SE_RANKING_DATA_API_KEY;
-            if (dataKey) {
-              const resp = await fetch(`https://api.seranking.com/v1/domain/overview?domain=${encodeURIComponent(compDomain)}`, {
-                headers: { 'Authorization': `Token ${dataKey}` },
-              });
-              if (resp.ok) {
-                const body = await resp.json().catch(() => null);
-                const topPages = Array.isArray(body?.top_pages) ? body.top_pages
-                               : Array.isArray(body?.pages) ? body.pages
-                               : [];
-                for (const tp of topPages.slice(0, 3)) {
-                  const u = String(tp.url || tp.page || '').trim();
-                  if (!u || !/^https?:/.test(u)) continue;
-                  perCompetitor.push({
-                    pageUrl: u,
-                    pageType: 'competitor',
-                    competitorDomain: compDomain,
-                    reason: `Top traffic page${tp.traffic ? ` (~${tp.traffic} monthly visits)` : ''}`,
-                    priority: 90 - perCompetitor.length,
-                  });
-                }
-              }
-            }
-          } catch (e) {
-            console.warn(`[mm/suggestions] Data API failed for ${compDomain}:`, e.message);
-          }
-
-          // Detect /blog/ or /resources/ by probing homepage HTML for links
-          try {
-            const homeResp = await fetch(compOrigin, {
-              headers: { 'User-Agent': 'IADM-ARION-Suggestions/1.0' },
-              signal: AbortSignal.timeout(8000),
-            });
-            if (homeResp.ok) {
-              const html = await homeResp.text();
-              const blogMatch = html.match(/href=["']([^"']*\/(?:blog|resources|insights|news)\/?)["']/i);
-              if (blogMatch) {
-                let blogHref = blogMatch[1];
-                if (blogHref.startsWith('/')) blogHref = compOrigin + blogHref;
-                if (!perCompetitor.some((p) => p.pageUrl === blogHref)) {
-                  perCompetitor.push({
-                    pageUrl: blogHref,
-                    pageType: 'competitor',
-                    competitorDomain: compDomain,
-                    reason: 'Content hub (change = new content published)',
-                    priority: 80,
-                  });
-                }
-              }
-            }
-          } catch {
-            // homepage probe timeout is fine, skip
-          }
-
-          competitorSuggestions = competitorSuggestions.concat(perCompetitor);
-        }
-      } catch (e) {
-        console.warn('[mm/suggestions] competitor lookup failed:', e.message);
-      }
-    }
+    // ── Competitor suggestions (lib/seoOwn/competitorPageSuggestions.js): the
+    // competitor list from OUR tables first, the old tracker's list the
+    // fallback; each competitor's homepage, its top pages from the old tracker
+    // and a content hub. A site switched off the old tracker (isSwitchedOff)
+    // never calls it.
+    const { competitorPageSuggestions } = await import('../lib/seoOwn/competitorPageSuggestions.js');
+    const competitorSuggestions = await competitorPageSuggestions({ pool, site, tenantId, siteId });
 
     // Propose default allocation across competitors (7-5-3-3-2 pattern) so the
     // UI can pre-check the right set of boxes.
@@ -4371,57 +4257,6 @@ router.get('/seo/ai-search', async (req, res) => {
     });
   } catch (err) {
     console.error('[arion/seo/ai-search]', err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
-  }
-});
-
-// --- POST /arion/seo/competitors/add ---
-// Body: { siteId, domain }
-router.post('/seo/competitors/add', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const { siteId, domain } = req.body || {};
-  if (!siteId) return res.status(400).json({ error: { code: 'MISSING_PARAM', message: 'siteId required', status: 400 } });
-  const cleanDomain = typeof domain === 'string' ? domain.trim().replace(/^https?:\/\//i, '').replace(/\/$/, '') : '';
-  if (!cleanDomain) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'domain required', status: 400 } });
-  try {
-    const pool = await getServicesPool();
-    const site = await getSiteForTenant(pool, tenantId, siteId);
-    if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
-    if (!site.se_ranking_project_id) return res.status(400).json({ error: { code: 'NOT_CONNECTED', message: 'SE Ranking project not configured for this site', status: 400 } });
-
-    // The plan's competitor limit (lib/seoOwn/limits.js, from TIER_CONFIG):
-    // counted against the competitors already watched, refused past it.
-    const { competitorAddDecision } = await import('../lib/seoOwn/limits.js');
-    const listNow = await seRankingRaw('GET', `/competitors/site/${encodeURIComponent(site.se_ranking_project_id)}`);
-    const watched = listNow.ok && Array.isArray(listNow.data) ? listNow.data : null;
-    if (!watched) return res.status(502).json({ error: { code: 'UPSTREAM_ERROR', message: 'The competitor list could not be read, so nothing was added. Try again in a few minutes.', status: 502 } });
-    const already = watched.some((c) => String(c.url || c.name || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '') === cleanDomain.toLowerCase());
-    if (already) return res.status(409).json({ error: { code: 'ALREADY_WATCHED', message: `${cleanDomain} is already on your competitor list.`, status: 409 } });
-    const decision = competitorAddDecision({ rung: site.seo_addon_tier, existing: watched.length });
-    if (!decision.ok) return res.status(decision.status).json({ error: { code: decision.code, message: decision.message, status: decision.status, limit: decision.limit } });
-
-    // SE Ranking competitors require se_id (search engine) scoping. Pull the
-    // first engine from the project's positions to discover a valid se_id.
-    const positionsRaw = await seRankingRaw('GET', `/sites/${encodeURIComponent(site.se_ranking_project_id)}/positions`);
-    const seId = Array.isArray(positionsRaw.data) && positionsRaw.data[0]?.site_engine_id;
-    if (!seId) return res.status(502).json({ error: { code: 'UPSTREAM_ERROR', message: 'Could not resolve a search engine id for this project', status: 502 } });
-
-    const addRaw = await seRankingRaw('POST', `/sites/${encodeURIComponent(site.se_ranking_project_id)}/competitors?se_id=${encodeURIComponent(seId)}`, { url: cleanDomain });
-    if (!addRaw.ok) {
-      return res.status(502).json({ error: { code: 'UPSTREAM_ERROR', message: `SE Ranking rejected: HTTP ${addRaw.status} ${addRaw.errorText || ''}`, status: 502 } });
-    }
-    const result = addRaw.data || {};
-
-    res.json({
-      ok: true,
-      competitor: {
-        id: result.id ?? null,
-        domain: result.domain || cleanDomain,
-        visibility: result.visibility ?? null,
-      },
-    });
-  } catch (err) {
-    console.error('[arion/seo/competitors/add]', err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
   }
 });

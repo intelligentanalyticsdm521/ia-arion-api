@@ -86,15 +86,15 @@ test('the checklist, the integrations status and the overview ask our tables fir
 });
 
 test('Market Monitor suggestions: the competitor list from our tables first, the SE Ranking list the fallback', () => {
-  const arion = strip(read('routes/arion.js'));
-  const at = arion.indexOf("router.get('/seo/market-monitor/suggestions'");
-  assert.ok(at > 0);
-  const body = arion.slice(at, arion.indexOf('router.', at + 30));
-  const ours = body.indexOf('await hasOwnCompetitors(pool, { tenantId, siteId })');
+  // Moved to lib/seoOwn/competitorPageSuggestions.js (the switched-off rule is
+  // tested by behavior in seo-old-tracker-switch-off.test.mjs).
+  const body = strip(read('lib/seoOwn/competitorPageSuggestions.js'));
+  const ours = body.indexOf('await readOurs.hasOwnCompetitors(pool, { tenantId, siteId })');
   const fallback = body.indexOf('if (!competitors) {');
   assert.ok(ours > 0, 'our competitor list is asked');
   assert.ok(fallback > ours, 'the SE Ranking list only when ours has none');
-  assert.ok(body.indexOf("seRankingRaw('GET'", fallback) > fallback, 'the SE Ranking read is kept, inside the fallback');
+  assert.ok(body.indexOf("await oldRaw('GET'", fallback) > fallback, 'the SE Ranking read is kept, inside the fallback');
+  assert.match(strip(read('routes/arion.js')), /await competitorPageSuggestions\(\{ pool, site, tenantId, siteId \}\)/);
 });
 
 test('tracking: a switched-off site is answered by our tables only', async () => {

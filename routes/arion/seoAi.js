@@ -10,6 +10,17 @@
 //   POST   /seo/ai-prompts/ours/import             copy the prompts the old
 //                                                  tracker already asks { siteId }
 //
+// SWITCHED OFF (lib/seoOwn/switchOff.js isSwitchedOff; arion.site
+// .seo_se_ranking_off_at, migration 085). The older paths the old tracker
+// answers in routes/arion.js are answered HERE, from our tables, for a site
+// switched off it, and the old tracker is never called for it:
+//   GET    /seo/ai-search?siteId=&range=   as GET /seo/ai-search/ours
+//   GET    /seo/ai-prompts?siteId=         as GET /seo/ai-prompts/ours
+//   POST   /seo/ai-prompts/setup           nothing to set up: our checks ask
+//                                          the prompts on our own list
+// A site not switched off passes on to the old handlers (next()), unchanged,
+// for the side by side month.
+//
 // GATE. Mounted in routes/arion.js after router.use('/seo', requireSeoAddon()),
 // and before the SE Ranking AI routes (which keep running side by side for a
 // month), so /ai-search/* names arion_seo_ai_search and /ai-prompts/* names
@@ -33,6 +44,7 @@ export const PROMPTS_FEATURE = 'arion_seo_ai_prompts';
 export const PROMPT_MIN = 3;
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export const AI_SETUP_OURS_WORDS = 'There is nothing to set up: our own AI checks ask the prompts on the AI Prompts page, on each AI engine your plan includes.';
 export const SWITCH_OFF_MESSAGE = 'Checks are switched off for this site (Rank checks: off, on the Rankings page), so no AI answers are being checked.';
 export const WEEKLY_WORDS = 'Each prompt is asked on each engine once a week.';
 
@@ -98,7 +110,8 @@ export function createSeoAiRouter(deps = {}) {
     return r.recordset || [];
   }
 
-  router.get('/seo/ai-search/ours', async (req, res) => {
+  /** GET /seo/ai-search/ours (and the older GET /seo/ai-search for a switched-off site). */
+  const answerSearch = async (req, res) => {
     const tenantId = req.tenant?.tenantId;
     const siteId = String(req.query?.siteId || '');
     if (!GUID_RE.test(siteId)) return err(res, 400, 'MISSING_PARAM', 'siteId required');
@@ -131,9 +144,10 @@ export function createSeoAiRouter(deps = {}) {
       console.error('[arion/seo/ai-search/ours]', e);
       err(res, 500, 'INTERNAL_ERROR', 'The AI search results could not be read just now.');
     }
-  });
+  };
 
-  router.get('/seo/ai-prompts/ours', async (req, res) => {
+  /** GET /seo/ai-prompts/ours (and the older GET /seo/ai-prompts for a switched-off site). */
+  const answerPrompts = async (req, res) => {
     const tenantId = req.tenant?.tenantId;
     const siteId = String(req.query?.siteId || '');
     if (!GUID_RE.test(siteId)) return err(res, 400, 'MISSING_PARAM', 'siteId required');
@@ -165,7 +179,44 @@ export function createSeoAiRouter(deps = {}) {
       console.error('[arion/seo/ai-prompts/ours]', e);
       err(res, 500, 'INTERNAL_ERROR', 'The AI prompts could not be read just now.');
     }
-  });
+  };
+
+  router.get('/seo/ai-search/ours', answerSearch);
+  router.get('/seo/ai-prompts/ours', answerPrompts);
+
+  /**
+   * The older paths: answered from our tables when the site is switched off
+   * the old tracker (isSwitchedOff), else passed on to the old handler. A
+   * site that cannot be read is NOT passed on (the old tracker is never asked
+   * for a site whose switch-off could not be checked).
+   */
+  const whenSwitchedOff = (answer) => async (req, res, next) => {
+    const tenantId = req.tenant?.tenantId;
+    const siteId = String(req.query?.siteId || req.body?.siteId || '');
+    if (!tenantId || !GUID_RE.test(siteId)) return next(); // the old handler answers these as it always did
+    let site;
+    try {
+      site = await loadSite(await getPool(), tenantId, siteId);
+    } catch (e) {
+      console.error(`[arion${req.path}] the site could not be read:`, e.message);
+      return err(res, 500, 'INTERNAL_ERROR', 'This page could not be read just now. Please try again in a minute.');
+    }
+    if (!site || !isSwitchedOff(site)) return next();
+    return answer(req, res, site);
+  };
+
+  router.get('/seo/ai-search', whenSwitchedOff(answerSearch));
+  router.get('/seo/ai-prompts', whenSwitchedOff(answerPrompts));
+  router.post('/seo/ai-prompts/setup', whenSwitchedOff((req, res, site) => {
+    const gate = gated(req, res, PROMPTS_FEATURE);
+    if (!gate) return undefined;
+    const rung = String(site.seo_addon_tier || '').trim().toLowerCase();
+    const engines = aiEnginesForRung(rung);
+    return res.json({
+      ok: true, source: 'ours', brand: null, brand_set: false, enabled: [], skipped: [],
+      tier: rung, cap: engines.length ? AI_PROMPT_CAP : 0, engines, message: AI_SETUP_OURS_WORDS,
+    });
+  }));
 
   router.post('/seo/ai-prompts/ours', async (req, res) => {
     const tenantId = req.tenant?.tenantId;

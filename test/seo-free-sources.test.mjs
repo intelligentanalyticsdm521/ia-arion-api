@@ -615,7 +615,8 @@ test('the other edited routes call the new code', () => {
   const research = handler(src, "router.post('/seo/keywords/research', ");
   assert.match(research, /freeKeywordResearch\(pool, \{ site, phrase \}\)/);
   assert.match(research, /dataError: paid\.error/);
-  assert.match(handler(src, "router.post('/seo/competitors/add', "), /competitorAddDecision\(\{ rung: site\.seo_addon_tier, existing: watched\.length \}\)/);
+  // Competitors > Add moved to routes/arion/seoCompetitorWrite.js (our table first).
+  assert.match(read('routes/arion/seoCompetitorWrite.js'), /competitorAddDecision\(\{ rung: site\.seo_addon_tier, existing: limit \}\)/);
   assert.match(handler(src, "router.get('/seo/competitors', "), /competitorLimit: competitorLimitFor\(site\.seo_addon_tier\)/);
   assert.match(handler(src, "router.get('/seo', "), /readOwnLinkSnapshot\(pool, \{ siteId \}\)/);
   assert.match(read('routes/internal.js'), /router\.post\('\/search-console-sync-tick', requireIngestKey,/);

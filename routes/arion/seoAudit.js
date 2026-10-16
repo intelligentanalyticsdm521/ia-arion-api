@@ -26,7 +26,9 @@
 // SIDE BY SIDE (Phase 1): ?source=se_ranking on GET / and GET /page passes the
 // request on to the old SE Ranking reads in routes/arion.js, read only, for the
 // month the two run together. Nothing here deletes or changes an SE Ranking
-// object.
+// object. A site switched off the old tracker (lib/seoOwn/switchOff.js
+// isSwitchedOff; arion.site.seo_se_ranking_off_at, migration 085) is answered
+// from our tables even with ?source=se_ranking, and never passed on.
 //
 // SCOPE: everything is read by req.tenant.tenantId (the RESOLVED business) and
 // the siteId, joined in SQL (lib/auditSeoRead.js); a page or run id alone opens
@@ -35,6 +37,7 @@
 import { Router } from 'express';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { createAuditSeoRepo, shapeAudit, shapePage, runListRow, RECHECK_GAP_MINUTES } from '../../lib/auditSeoRead.js';
+import { isSwitchedOff } from '../../lib/seoOwn/switchOff.js';
 
 /**
  * The Domain Metrics card: our link strength and the site's own link counts
@@ -67,8 +70,31 @@ export function createSeoAuditRouter({ repo = createAuditSeoRepo(getServicesPool
     return { tenantId, siteId, site };
   }
 
+  /**
+   * ?source=se_ranking: pass on to the old reads only for a site NOT switched
+   * off the old tracker. True when the request was passed on (next('router')
+   * already called) or answered (an error); false when ours answers it.
+   */
+  async function passedToOld(req, res, next) {
+    if (String(req.query.source || '').toLowerCase() !== 'se_ranking') return false;
+    const tenantId = req.tenant?.tenantId;
+    const siteId = String(req.query?.siteId || '');
+    if (!tenantId || !GUID_RE.test(siteId)) { next('router'); return true; } // the old handler answers these as it always did
+    let site;
+    try {
+      site = await repo.site(tenantId, siteId);
+    } catch (err) {
+      log.error?.(`[arion/seo/audit] ${err.message}`);
+      fail(res, 500, 'audit_read_failed', "We couldn't load the site audit. Please try again in a minute.");
+      return true;
+    }
+    if (site && isSwitchedOff(site)) return false;
+    next('router');
+    return true;
+  }
+
   router.get('/', async (req, res, next) => {
-    if (String(req.query.source || '').toLowerCase() === 'se_ranking') return next('router');
+    if (await passedToOld(req, res, next)) return undefined;
     try {
       const ctx = await siteOf(req, res);
       if (!ctx) return undefined;
@@ -92,7 +118,7 @@ export function createSeoAuditRouter({ repo = createAuditSeoRepo(getServicesPool
   });
 
   router.get('/page', async (req, res, next) => {
-    if (String(req.query.source || '').toLowerCase() === 'se_ranking') return next('router');
+    if (await passedToOld(req, res, next)) return undefined;
     try {
       const ctx = await siteOf(req, res);
       if (!ctx) return undefined;

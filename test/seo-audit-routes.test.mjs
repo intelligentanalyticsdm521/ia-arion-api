@@ -9,7 +9,9 @@
  *   - GET /seo/audit/page answers the page drawer's fields from our page row;
  *   - POST /seo/audit/recheck queues a run (once an hour), gated as a spend;
  *   - GET /seo/audit/runs and /runs/:id are the history;
- *   - ?source=se_ranking passes on to the old reads (the side by side month);
+ *   - ?source=se_ranking passes on to the old reads (the side by side month)
+ *     for a site not switched off the old tracker (the switched-off answer is
+ *     in seo-old-tracker-switch-off.test.mjs);
  *   - routes/arion.js mounts the router after the gate and before the old
  *     handler.
  */
@@ -246,13 +248,13 @@ test('GET /seo/audit/runs and /runs/:id: the site\'s history; one audit\'s issue
   } finally { s.close(); }
 });
 
-test('?source=se_ranking passes on to the old SE Ranking reads (the side by side month); our router is not asked', async () => {
+test('?source=se_ranking passes on to the old SE Ranking reads (the side by side month); only the switch-off is read', async () => {
   const repo = fakeRepo();
   const s = await serve(repo);
   try {
     assert.deepEqual((await s.call('GET', `/seo/audit?siteId=${SITE}&source=se_ranking`)).json, { old: true, source: 'se_ranking' });
     assert.deepEqual((await s.call('GET', `/seo/audit/page?siteId=${SITE}&pageId=1&source=se_ranking`)).json, { oldPage: true });
-    assert.equal(repo.calls.length, 0);
+    assert.deepEqual(repo.calls.map((c) => c[0]), ['site', 'site'], 'the site row (its switch-off) and nothing of the audit');
   } finally { s.close(); }
 });
 

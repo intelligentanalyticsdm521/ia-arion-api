@@ -1004,6 +1004,14 @@ const STREAM_FILES = [
   'lib/seoKeywordData/research.js', 'lib/seoKeywordData/runner.js', 'lib/contentAgent/keywordProviders.js',
   'routes/arion/seoLinks.js', 'routes/internal/seoLinksTick.js', 'routes/internal/seoKeywordDataTick.js',
   'scripts/dev/seo-links-keyword-mutation-check.mjs',
+  // SEO without SE Ranking, the switched-off pass (16 Oct 2026): Competitors >
+  // Add writes our table first; the older handlers answer a site switched off
+  // the old tracker from our tables (the Market Monitor suggestions and the
+  // keyword data moved into libs to be tested); the Insights backlinks series
+  // reads our link checks first; and its mutation check.
+  'lib/seoOwn/competitorWrite.js', 'routes/arion/seoCompetitorWrite.js',
+  'lib/seoOwn/competitorPageSuggestions.js', 'lib/seoOwn/keywordResearchData.js',
+  'scripts/dev/seo-old-tracker-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
