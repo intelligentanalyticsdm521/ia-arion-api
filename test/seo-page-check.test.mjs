@@ -26,7 +26,7 @@ import { createSeoPageCheckRouter, FEATURE_KEY } from '../routes/arion/seoPageCh
 import { requireSeoAddon, seoFeatureFor } from '../middleware/requireSeoAddon.js';
 import {
   normalizeTargetUrl, normalizeKeyword, keywordMatch, expandTitleTemplate, urlSpellings, pageKey, crawledPages,
-  ourPageScore, readSpeed, _clearPsiCache, buildChecks, SOURCE_WORDS, OUR_SCORE_LABEL,
+  ourPageScore, readSpeed, _clearPsiCache, _psiCacheSize, PSI_CACHE_MAX, buildChecks, SOURCE_WORDS, OUR_SCORE_LABEL,
 } from '../lib/seoPageCheck.js';
 import { planSaying, entry } from './helpers/feature-fakes.mjs';
 
@@ -313,7 +313,39 @@ test('our crawl: none yet, did not reach the page, or no list of pages (said as 
   await withApp(fullDeps({ query: run(null) }), async (get) => {
     const r = (await get(Q())).body.data;
     assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlUnsure('October 10, 2026'));
-    assert.equal(byKey(r.checks).crawl_problems.status, 'pass');
+    assert.equal(byKey(r.checks).crawl_problems.status, 'unknown', 'a crawl that may not have read the page never says "no problems"');
+    assert.equal(byKey(r.checks).crawl_problems.detail, SOURCE_WORDS.crawlUnsure('October 10, 2026'));
+  });
+  // the same unsure crawl with the website unreachable: nothing read the page, so "may list" is not a guessed pass
+  {
+    const d = fullDeps({ query: run(null) });
+    d.plugin.contentSeoDetail = async () => ({ ok: false, pluginStatus: 'timeout' });
+    await withApp(d, async (get) => {
+      const c = byKey((await get(Q())).body.data.checks);
+      assert.equal(c.indexable.status, 'unknown', 'a crawl that may not have read the page cannot clear it for listing');
+      assert.equal(c.crawl_problems.status, 'unknown');
+    });
+  }
+  // robots.txt keeps search engines out: said as its own finding, never lost as "did not reach"
+  {
+    const d = fullDeps({ query: run(null, [], [{ url: PAGE, fetch_state: 'blocked', blocked_robots: true, http_status: null, title: null, description: null, h1_count: null, word_count: null, canonical_url: null, noindex: false }]) });
+    await withApp(d, async (get) => {
+      const r = (await get(Q())).body.data;
+      const c = byKey(r.checks);
+      assert.equal(r.sources.crawl.state, 'blocked');
+      assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlBlocked('October 10, 2026'));
+      assert.equal(r.crawl.blocked, true);
+      assert.equal(c.indexable.status, 'fail', 'the website says index, but robots.txt keeps search engines from reading the page');
+      assert.match(c.indexable.detail, /robots\.txt/);
+      assert.equal(c.crawl_problems.status, 'unknown');
+    });
+  }
+  // the crawler could not open the page: it says so and why
+  await withApp(fullDeps({ query: run(null, [], [{ url: PAGE, fetch_state: 'failed', fetch_error: 'ETIMEDOUT', http_status: null, title: null, description: null, h1_count: null, word_count: null, canonical_url: null, noindex: false }]) }), async (get) => {
+    const r = (await get(Q())).body.data;
+    assert.equal(r.sources.crawl.state, 'not_reached');
+    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlCouldNotOpen('October 10, 2026', 'ETIMEDOUT'));
+    assert.equal(byKey(r.checks).crawl_problems.status, 'unknown');
   });
   await withApp(fullDeps({ query: run(null, [{ url: PAGE, issue_key: 'noindex_header', category: 'indexing', severity: 'error', http_status: 200, detail_plain: 'X-Robots-Tag says noindex.' }]) }), async (get) => {
     const c = byKey((await get(Q())).body.data.checks);
@@ -477,6 +509,11 @@ test('pure parts: the URL, the keyword, matching, the title, spellings, the craw
   t = 60 * 1000;
   await readSpeed('https://example.com/', d);
   assert.equal(runs, 3, 'a failed test is never kept');
+  // the kept answers never grow past PSI_CACHE_MAX, whatever number of pages is checked
+  _clearPsiCache();
+  for (let i = 0; i < PSI_CACHE_MAX + 40; i++) await readSpeed('https://example.com/p' + i, d);
+  assert.equal(_psiCacheSize(), PSI_CACHE_MAX);
+  _clearPsiCache();
 });
 
 test('checks: thin page, two main headings, no description, noindex, another page meant to rank, slow page', () => {

@@ -50,6 +50,17 @@ const MUTATIONS = [
     find: "  if (rows.length === 1 && rows[0] && Object.prototype.hasOwnProperty.call(rows[0], 'no_table')) return undefined;\n", to: '' },
   { id: 'M15', what: 'a page still queued in the crawl is reported as read', file: LIB,
     find: '      reached = Boolean(served && served.fetched);', to: '      reached = Boolean(served);' },
+  // Skeptic pass (16 Oct 2026): a page the crawl did not read is never lost or guessed.
+  { id: 'M16', what: 'a page robots.txt keeps search engines out of is reported as merely not reached', file: LIB,
+    find: '    const blocked = Boolean(served && served.blocked);', to: '    const blocked = false;' },
+  { id: 'M17', what: 'a crawl that may not have read the page says it found no problems', file: LIB,
+    find: "|| (!crawl.issues.length && crawl.reached !== true)) {", to: ') {' },
+  { id: 'M18', what: 'a crawl that may not have read the page clears it for listing', file: LIB,
+    find: '  } else if (p || crawl?.reached === true) {', to: "  } else if (p || crawl?.state === 'ok') {" },
+  { id: 'M19', what: 'a page the crawler could not open loses why', file: LIB,
+    find: "    else if (served && served.fetchState === 'failed') line = SOURCE_WORDS.crawlCouldNotOpen(day, served.fetchError);\n", to: '' },
+  { id: 'M20', what: 'the kept speed answers grow without end', file: LIB,
+    find: '  if (_psiCache.size >= PSI_CACHE_MAX) {', to: '  if (false) {' },
 ];
 
 function runTest() {
