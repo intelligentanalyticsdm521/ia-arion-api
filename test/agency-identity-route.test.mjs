@@ -17,6 +17,8 @@ const CLIENT = 'a0000001-0000-4000-8000-000000000001';
 const AGENCY = '0A6E0C00-0000-4000-8000-00000000A6E0';
 const named = { found: true, display_name: 'Northwind Marketing', name_source: 'preferred_business_name', phone: '555-0100', website_url: 'https://northwind.test', logo_url: null, stale: false };
 const neutral = { found: false, display_name: 'Your Service Provider', name_source: 'neutral', phone: null, website_url: null, logo_url: null, stale: false };
+// platform-api's own answer for a business that genuinely has no name: found, but the name is the neutral one.
+const foundNeutral = { found: true, display_name: 'Your Service Provider', name_source: 'neutral', phone: '555-0199', website_url: null, logo_url: null, stale: false };
 
 async function serve(router, tenantId = CLIENT) {
   const app = express();
@@ -34,6 +36,7 @@ async function serve(router, tenantId = CLIENT) {
 test('shapeAgencyIdentity: a named agency carries its name, phone, website and logo; a neutral identity answers nulls', () => {
   assert.deepEqual(shapeAgencyIdentity(AGENCY, named), { agencyTenantId: AGENCY, name: 'Northwind Marketing', phone: '555-0100', website: 'https://northwind.test', logoUrl: null, stale: false });
   assert.deepEqual(shapeAgencyIdentity(AGENCY, neutral), { agencyTenantId: AGENCY, name: null, phone: null, website: null, logoUrl: null, stale: false });
+  assert.deepEqual(shapeAgencyIdentity(AGENCY, foundNeutral), { agencyTenantId: AGENCY, name: null, phone: null, website: null, logoUrl: null, stale: false }, 'the neutral name is never shown as the agency, found or not');
   assert.equal(shapeAgencyIdentity(AGENCY, { ...named, stale: true }).stale, true);
   assert.equal(shapeAgencyIdentity(null, null).name, null);
 });
