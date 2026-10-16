@@ -12,6 +12,8 @@
 //     -> "MUTATION guard: a busy 409 is tried again ..." RED
 //   lib/roles/holds.js: isBusyAnswer answers true for every 409 (not_held retried)
 //     -> "MUTATION guard: a 409 not_held for a run that is done is not tried again" RED
+//   lib/roles/holds.js: the not_held code check removed (an active run with reason not_held read as busy)
+//     -> "MUTATION guard: platform-api's reason not_held is not tried again, even while the run is active" RED
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wakeFlow, isBusyAnswer, WAKE_RETRY_MS } from '../lib/roles/holds.js';
@@ -46,7 +48,8 @@ function seams(answers) {
 }
 
 const busyActive = { status: 409, body: { error: 'not_held', resumed: false, status: 'active', reason: 'This run is not held (it is active).' } };
-const busyReason = { status: 409, body: { error: 'not_held', resumed: false, status: 'active', reason: 'busy', message: 'The run is being saved. Try again in a few seconds.' } };
+const busyReason = { status: 409, body: { error: 'not_held', resumed: false, status: 'active', reason: 'busy', message: 'The engine is on this step right now and has not saved its answer yet. Send this again in a moment.', next_check_ms: 2000 } };
+const notHeldActive = { status: 409, body: { error: 'not_held', resumed: false, status: 'active', reason: 'not_held', message: 'The run has moved past that step.' } };
 const done = { status: 409, body: { error: 'not_held', resumed: false, status: 'done', reason: 'This run is not held (it is done).', message: 'This run is not held (it is done).' } };
 const ok = { status: 200, body: { resumed: true, drafted: true } };
 
@@ -83,11 +86,20 @@ test('MUTATION guard: a 409 not_held for a run that is done is not tried again',
   assert.match(s.notes[0].err, /409.*done/);
 });
 
+test("MUTATION guard: platform-api's reason not_held is not tried again, even while the run is active", async () => {
+  const s = seams([notHeldActive, ok]);
+  const out = await wakeFlow(s.pool, { holdId: 7, flowRunId: RUN, nodeId: 'n1', drafted: true }, s.opts);
+  assert.equal(out.resumed, false);
+  assert.equal(s.calls.length, 1);
+  assert.deepEqual(s.sleeps, []);
+});
+
 test('isBusyAnswer: reason busy, or a 409 whose run is active; never a 2xx, a 404 or a run that is done', () => {
   assert.equal(isBusyAnswer(409, busyReason.body), true);
   assert.equal(isBusyAnswer(409, busyActive.body), true);
   assert.equal(isBusyAnswer(409, { error: 'busy' }), true);
   assert.equal(isBusyAnswer(409, done.body), false);
+  assert.equal(isBusyAnswer(409, notHeldActive.body), false, "platform-api's not_held code wins over an active run");
   assert.equal(isBusyAnswer(404, { error: 'not_found', status: null }), false);
   assert.equal(isBusyAnswer(200, { status: 'active' }), false);
   assert.equal(isBusyAnswer(409, null), false);
