@@ -937,6 +937,10 @@ const STREAM_FILES = [
   // SEO without SE Ranking, run 1 (16 Oct 2026): the on-page checker, one page
   // against one keyword, and its mutation check.
   'lib/seoPageCheck.js', 'routes/arion/seoPageCheck.js', 'scripts/dev/seo-page-check-mutation-check.mjs',
+  // SEO without SE Ranking, run 1 (16 Oct 2026): our own SEO tables, and the
+  // Site Audit read from our own crawl (the crawler is arion-func's).
+  'db/migrations/079_seo_own_tables.sql', 'db/migrations/080_seo_audit_pages.sql',
+  'lib/auditSeoRead.js', 'routes/arion/seoAudit.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

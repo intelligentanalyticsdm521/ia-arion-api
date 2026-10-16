@@ -58,6 +58,7 @@ import contentAgentRouter from './arion/contentAgent.js';
 import arionAgentsRouter from './arion/agents.js';
 import reviewRepliesRouter from './arion/reviewReplies.js';
 import siteAuditsRouter from './arion/siteAudits.js';
+import seoAuditRouter from './arion/seoAudit.js';
 import seoPageCheckRouter from './arion/seoPageCheck.js';
 import { loadCapConfig, upsertCapConfig, DEFAULT_SURFACE as AI_CAP_SURFACE } from '../lib/websiteBuilder/costGuard.js';
 import { signOAuthState } from '../lib/oauthState.js';
@@ -147,6 +148,15 @@ router.use('/review-replies', reviewRepliesRouter);
 // Website checks run by this business's registered audit tool (routes/audit.js
 // is the public, signed side). Scoped to the caller's owner business in SQL.
 router.use('/audit', siteAuditsRouter);
+
+// Our own site audit (SEO scope sections 3 and 5.4; arion-func crawls, these
+// read): GET /seo/audit and /seo/audit/page answer from arion.seo_audit_run,
+// seo_audit_page and seo_audit_issue in the shapes the Site Audit page reads,
+// and never start anything; POST /seo/audit/recheck queues an audit; GET
+// /seo/audit/runs is the history. After the SEO gate above (arion_seo_site_audit)
+// and before the SE Ranking reads further down, which ?source=se_ranking still
+// reaches, read only, for the side by side month. See routes/arion/seoAudit.js.
+router.use('/seo/audit', seoAuditRouter);
 
 // Cross-product plugin proxy — used by LUMEN-API for newsletter publishing.
 router.use('/plugin', pluginRouter);
