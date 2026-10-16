@@ -13,6 +13,8 @@
 //   - the list's fallback removed (ours only)              -> "falls back to SE Ranking's list" RED
 //   - the prompt's write to ours removed                   -> "prompt: ours is written" RED
 //   - vendorProjectId ignores the switch-off               -> "switched off SE Ranking" RED
+// Skeptic pass 2026-10-16:
+//   - the list drops the keywords only SE Ranking has once ours has rows -> "stays on the page" RED
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -169,9 +171,17 @@ test('the list reads ours once it has rows, and falls back to SE Ranking\'s list
   const sr = fakeVendor();
   const ours = await call(appWith({ site: growthSite(), kw: fakeKw({ listRows: [row] }), seranking: sr }), 'GET', `/seo/keywords?siteId=${SITE}`);
   assert.equal(ours.body.source, 'ours');
-  assert.deepEqual(ours.body.data, [row]);
+  assert.deepEqual(ours.body.data, [row], 'a keyword both lists have is listed once (ours)');
   assert.equal(ours.body.project_id, '2465230');
-  assert.equal(sr.calls.length, 0, 'SE Ranking is not asked when ours answers');
+
+  // Side by side: a keyword only SE Ranking has stays on the page (skeptic pass).
+  const more = { ...fakeVendor(), getProjectKeywords: async () => [{ id: '501', name: 'drain cleaning' }, { id: '777', name: 'Water  Heater repair' }, { id: '888', name: 'sump pump' }] };
+  const ourTwo = toTrackedKeywordRow({ seo_keyword_id: 12, keyword: 'water heater repair', se_ranking_keyword_id: null });
+  const merged = await call(appWith({ site: growthSite(), kw: fakeKw({ listRows: [row, ourTwo] }), seranking: more }), 'GET', `/seo/keywords?siteId=${SITE}`);
+  assert.deepEqual(merged.body.data.map((k) => k.id), ['501', '12', '888'], 'ours, then the keyword only SE Ranking has; none listed twice (by id or text)');
+  const vendorDown = await call(appWith({ site: growthSite(), kw: fakeKw({ listRows: [row] }), seranking: fakeVendor({ fail: true }) }), 'GET', `/seo/keywords?siteId=${SITE}`);
+  assert.equal(vendorDown.status, 200);
+  assert.deepEqual(vendorDown.body.data, [row], 'a failed earlier list leaves ours alone');
 
   const oursOnly = await call(appWith({ site: growthSite({ se_ranking_project_id: null }), kw: fakeKw({ listRows: [row] }), seranking: sr }), 'GET', `/seo/keywords?siteId=${SITE}`);
   assert.equal(oursOnly.body.project_id, 'ours', 'the page lists them without an SE Ranking project');
@@ -228,6 +238,9 @@ test('switched off SE Ranking: nothing is written to or read from it; ours still
   const list = await call(appWith({ site: off, kw: fakeKw({ listRows: [] }), seranking: sr }), 'GET', `/seo/keywords?siteId=${SITE}`);
   assert.equal(list.body.source, 'ours');
   assert.deepEqual(list.body.data, []);
+  const ourRow = toTrackedKeywordRow({ seo_keyword_id: 11, keyword: 'drain cleaning', se_ranking_keyword_id: '501' });
+  const listed = await call(appWith({ site: off, kw: fakeKw({ listRows: [ourRow] }), seranking: sr }), 'GET', `/seo/keywords?siteId=${SITE}`);
+  assert.deepEqual(listed.body.data, [ourRow], 'switched off: ours only');
   const space = { keywords: [{ seo_keyword_id: 11, keyword: 'drain cleaning', se_ranking_keyword_id: '501', status: 'active' }], maps: [] };
   const rm = await call(appWith({ site: off, kw: fakeKw({ space }), seranking: sr }), 'DELETE', '/seo/keywords', { siteId: SITE, keywordIds: [501] });
   assert.equal(rm.body.ours.removed, 1);

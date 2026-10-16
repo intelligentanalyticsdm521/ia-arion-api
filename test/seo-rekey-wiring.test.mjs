@@ -9,15 +9,22 @@
 //   - the checklist's done back to the project id only               -> "the checklist" RED
 //   - buildIntelContext no longer passes ownSeo                       -> "the Intelligence context" RED
 //   - writeOnboardingKeywords lets a database error out               -> "never throws" RED
+// Skeptic pass 2026-10-16:
+//   - seoAuthorityFromOurs scores a missing link check as 0 domains   -> "no link check on file" RED
+//   - configureForTier's switched-off check removed                   -> "never configured in SE Ranking again" RED
+//   - pullSeKeywordMeta's switched-off check removed                  -> "the Insights keyword meta" RED
+//   - seoTrackingFor ignores the switch-off read from arion.site      -> "the row without the column" RED
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeOnboardingKeywords, questionnaireForKeywords, buildBootstrapKeywords } from '../lib/seoOnboarding.js';
+import { writeOnboardingKeywords, questionnaireForKeywords, buildBootstrapKeywords, configureForTier } from '../lib/seoOnboarding.js';
 import { trackingSource } from '../lib/seoOwn/tracking.js';
 import { ownRankNumbers, countSchemaTypes } from '../lib/intelligence/ownSeo.js';
 import { REPORT_SOURCE } from '../lib/intelligence/index.js';
+import { seoAuthorityFromOurs } from '../lib/intelligence/seoAuthority.js';
+import { pullSeKeywordMeta, seRankingSwitchedOff } from '../lib/insightsSnapshot.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -97,6 +104,13 @@ test('tracking: a switched-off site is answered by our tables only', async () =>
   assert.equal(on.source, 'se_ranking');
   const off = await seoTrackingFor(empty, { site_id: 's', tenant_id: 't', se_ranking_project_id: '1', seo_se_ranking_off_at: new Date() });
   assert.equal(off.tracking, false, 'switched off: the project id no longer answers');
+  // The checklist and the integrations status read only their own columns:
+  // the switch-off is read from arion.site with our tables (skeptic pass).
+  const offInDb = { request() { const q = { input() { return q; }, async query() { return { recordset: [{ keywords: 0, readings: 0, switched_off: true }] }; } }; return q; } };
+  const offRowWithout = await seoTrackingFor(offInDb, { site_id: 's', tenant_id: 't', se_ranking_project_id: '1' });
+  assert.equal(offRowWithout.tracking, false, 'switched off in arion.site, the row without the column: the project id no longer answers');
+  const oursInDb = { request() { const q = { input() { return q; }, async query() { return { recordset: [{ keywords: 2, readings: 1, switched_off: true }] }; } }; return q; } };
+  assert.equal((await seoTrackingFor(oursInDb, { site_id: 's', tenant_id: 't', se_ranking_project_id: '1' })).source, 'ours');
 });
 
 test('trackingSource: ours, then the SE Ranking project id, else nothing', () => {
@@ -142,4 +156,75 @@ test('ownRankNumbers: the latest reading per engine, the best across engines, th
   assert.ok(n.ownVisibility > 0);
   assert.equal(n.competitorVisibilities.length, 1);
   assert.deepEqual(countSchemaTypes(['A, B', 'A', 'A, A', '']), [{ type: 'A', count: 3 }, { type: 'B', count: 1 }]);
+});
+
+test('the authority from our checks: no link check on file is unknown, never "0 referring domains"', () => {
+  const rank = {
+    keywords: [{ seo_keyword_id: 1 }, { seo_keyword_id: 2 }],
+    rows: [
+      { seo_keyword_id: 1, engine: 'google_desktop', place_key: '', checked_for: '2026-10-10', checked_at: '2026-10-10T03:00:00Z', position: 3, competitor_domain: null },
+      { seo_keyword_id: 2, engine: 'google_desktop', place_key: '', checked_for: '2026-10-10', checked_at: '2026-10-10T03:00:00Z', position: 14, competitor_domain: null },
+    ],
+    competitors: [],
+  };
+  const none = seoAuthorityFromOurs({ siteAgeMultiplier: 1, ownSeo: { rank, links: null } });
+  const rd = none.components.find((c) => c.key === 'referring_domains');
+  assert.equal(rd.value, null, 'no link check on file: unknown');
+  assert.match(rd.note, /no link check on file/);
+  assert.ok(none.observations.some((o) => /no link check is on file yet/.test(o)));
+  assert.ok(!none.observations.some((o) => /0 referring domains/.test(o)), 'never "0 referring domains"');
+  assert.ok(!none.actions.some((a) => /Referring domain count is low/.test(a)), 'no advice from a number nobody read');
+
+  const some = seoAuthorityFromOurs({ siteAgeMultiplier: 1, ownSeo: { rank, links: { referringDomains: 50 } } });
+  assert.equal(some.components.find((c) => c.key === 'referring_domains').value, 50);
+  assert.equal(some.score - none.score, 15, 'a full link check adds the link points; none adds nothing');
+  const zero = seoAuthorityFromOurs({ siteAgeMultiplier: 1, ownSeo: { rank, links: { referringDomains: 0 } } });
+  assert.equal(zero.components.find((c) => c.key === 'referring_domains').value, 0, 'a check that read 0 says 0');
+  assert.ok(zero.actions.some((a) => /Referring domain count is low/.test(a)));
+});
+
+test('a site switched off SE Ranking is never configured in SE Ranking again (create, reconfigure, the runner)', async () => {
+  const realFetch = globalThis.fetch;
+  let asked = 0;
+  globalThis.fetch = async () => { asked++; throw new Error('no network in this test'); };
+  try {
+    const off = { site_id: 's', tenant_id: 't', domain: 'example.test', se_ranking_project_id: '2465230', seo_se_ranking_off_at: new Date('2026-11-20T00:00:00Z') };
+    const r = await configureForTier(off, 'growth');
+    assert.equal(r.skipped, 'switched_off');
+    assert.equal(r.projectId, null, 'nothing for a caller to record');
+    assert.deepEqual(r.errors, []);
+    assert.equal(asked, 0, 'no call to SE Ranking');
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('the Insights keyword meta never reads SE Ranking for a site switched off it', async () => {
+  const realFetch = globalThis.fetch;
+  let asked = 0;
+  globalThis.fetch = async () => { asked++; throw new Error('no network in this test'); };
+  const poolWith = (off) => ({
+    request() {
+      const r = {
+        input() { return r; },
+        async query(text) {
+          if (/insights:switched_off/.test(text)) return { recordset: [{ switched_off: off ? 1 : 0 }] };
+          return { recordset: [], recordsets: [[]] };
+        },
+      };
+      return r;
+    },
+  });
+  try {
+    const site = { site_id: 's', tenant_id: 't', se_ranking_project_id: '2465230', seo_addon_tier: 'growth' };
+    const off = await pullSeKeywordMeta(site, { pool: poolWith(true) });
+    assert.deepEqual(off.rows, []);
+    assert.match(off.reason, /switched off/);
+    assert.equal(asked, 0, 'no call to SE Ranking for a switched-off site');
+    const offOnRow = await pullSeKeywordMeta({ ...site, seo_se_ranking_off_at: new Date() }, {});
+    assert.match(offOnRow.reason, /switched off/);
+    assert.equal(asked, 0);
+    assert.equal(await seRankingSwitchedOff(poolWith(false), site), false);
+    assert.equal(await seRankingSwitchedOff(null, site), false, 'no pool and no column on the row: not switched off');
+    const on = await pullSeKeywordMeta(site, { pool: poolWith(false) });
+    assert.doesNotMatch(String(on.reason || ''), /switched off/, 'a site not switched off goes on to the earlier tracker (the fallback)');
+  } finally { globalThis.fetch = realFetch; }
 });

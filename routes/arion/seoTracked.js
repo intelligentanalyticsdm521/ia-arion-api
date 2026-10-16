@@ -5,7 +5,9 @@
 // gone from there) so the write order can be tested with stand-ins.
 //
 //   GET    /seo/keywords?siteId=       the tracked list: OUR table once it has
-//                                      rows for the site (source 'ours'), else
+//                                      rows for the site (source 'ours'), with
+//                                      the keywords only SE Ranking has listed
+//                                      after them until the switch-off; else
 //                                      SE Ranking's project list (the fallback)
 //   POST   /seo/keywords/add           ours first, then SE Ranking
 //   DELETE /seo/keywords               ours first, then SE Ranking
@@ -52,6 +54,20 @@ async function defaultLoadSite(pool, tenantId, siteId) {
  */
 export function vendorProjectId(site) {
   return site && site.se_ranking_project_id && !isSwitchedOff(site) ? site.se_ranking_project_id : null;
+}
+
+/**
+ * The earlier list's keywords our list does not already show: not by id (our
+ * row's id is the SE Ranking id where it has one) and not by text. Pure.
+ */
+export function vendorOnlyKeywords(vendorList, ours) {
+  const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const ids = new Set(ours.map((k) => String(k.id)));
+  const texts = new Set(ours.map((k) => norm(k.name)));
+  return (Array.isArray(vendorList) ? vendorList : []).filter((v) => {
+    if (!v || v.id == null) return false;
+    return !ids.has(String(v.id)) && !texts.has(norm(v.name ?? v.keyword));
+  });
 }
 
 /** The rung's keyword count (TIER_CONFIG, the ladder); 0 for no rung. */
@@ -207,12 +223,27 @@ export function createSeoTrackedRouter(deps = {}) {
         console.warn('[arion/seo/keywords GET] our table could not be read; the earlier list is used:', e.message);
         ours = [];
       }
+      const projectId = vendorProjectId(site);
       if (ours.length) {
+        // SIDE BY SIDE: while the site still has an SE Ranking project (not
+        // switched off), the keywords it tracks there that our table does not
+        // have yet (a site whose history the hand run has not moved, or a
+        // keyword the mapping held) are listed after ours, so no keyword drops
+        // off the page the day ours gets its first row. A failed read of the
+        // earlier list leaves ours alone. Switched off: ours only.
+        let extra = [];
+        if (projectId) {
+          try {
+            const sr = await vendorLib();
+            extra = vendorOnlyKeywords(await sr.getProjectKeywords(projectId, tenantId), ours);
+          } catch (e) {
+            console.warn('[arion/seo/keywords GET] the earlier list could not be read; ours is listed alone:', e.message);
+          }
+        }
         // The page lists keywords only when project_id is set: a site tracked
         // on our table without an SE Ranking project answers 'ours'.
-        return res.json({ data: ours, project_id: site.se_ranking_project_id || 'ours', tier: site.seo_addon_tier, source: 'ours' });
+        return res.json({ data: [...ours, ...extra], project_id: site.se_ranking_project_id || 'ours', tier: site.seo_addon_tier, source: 'ours' });
       }
-      const projectId = vendorProjectId(site);
       if (!projectId) {
         // Switched off SE Ranking: our table is the only list, even when empty.
         if (isSwitchedOff(site)) return res.json({ data: [], project_id: 'ours', tier: site.seo_addon_tier, source: 'ours' });
