@@ -71,7 +71,7 @@ export function fakeDb(seed = {}) {
     sites: () => db.sites.filter((s) => s.domain && ['growth', 'authority'].includes(String(s.seo_addon_tier).toLowerCase())),
     prompts: (p) => [
       db.prompts.filter((x) => x.site_id === p.siteId && x.status === 'active').slice(0, p.cap),
-      Object.values(db.tasks.filter((t) => t.site_id === p.siteId && (['claimed', 'posted', 'done'].includes(t.state) || t.cost_id != null))
+      Object.values(db.tasks.filter((t) => t.site_id === p.siteId && (['claimed', 'posted', 'done', 'expired'].includes(t.state) || t.cost_id != null))
         .reduce((m, t) => {
           const k = `${t.seo_prompt_id}|${t.engine}`;
           if (!m[k] || day(t.checked_for) > day(m[k].last_bought)) m[k] = { seo_prompt_id: t.seo_prompt_id, engine: t.engine, last_bought: day(t.checked_for) };

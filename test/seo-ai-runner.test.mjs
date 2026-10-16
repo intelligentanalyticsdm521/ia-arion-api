@@ -17,6 +17,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { runSeoAiTick, AI_NOT_CONFIGURED_MESSAGE, AI_FEATURE_KEY } from '../lib/seoAi/runner.js';
+import { askLive, AI_OVERVIEW_USD, LIVE_ESTIMATE_USD } from '../lib/seoAi/aiFeed.js';
 import { fakeDb, fakeFeed, site, prompt, FEED_ENV, SITE, TENANT, fixture } from './helpers/seo-ai-fakes.mjs';
 import { planSaying, entry } from './helpers/feature-fakes.mjs';
 
@@ -64,7 +65,13 @@ test('Growth, switch on: each prompt on the two Google engines is bought in the 
   assert.equal(aio.body[0].load_async_ai_overview, true, 'the AI Overview is asked for even when Google loads it late');
   assert.match(aio.body[0].keyword, /^best plumber in springfield/);
   assert.equal(pool.db.costs.length, 4);
-  assert.ok(pool.db.costs.every((c) => c.purpose === 'ai' && c.provider === 'dataforseo' && Number(c.usd) === 0.0012));
+  assert.ok(pool.db.costs.every((c) => c.purpose === 'ai' && c.provider === 'dataforseo'));
+  // AI Mode is an AI page ($0.0012); the AI Overview check is a results page
+  // ($0.0006) plus the provider's load_async_ai_overview fee ($0.002).
+  assert.deepEqual(pool.db.costs.map((c) => [c.endpoint, Number(c.usd)]).sort(), [
+    ['/v3/serp/google/ai_mode/task_post', 0.0012], ['/v3/serp/google/ai_mode/task_post', 0.0012],
+    ['/v3/serp/google/organic/task_post', 0.0026], ['/v3/serp/google/organic/task_post', 0.0026],
+  ]);
   assert.ok(pool.db.tasks.every((t) => t.state === 'posted' && t.cost_id != null && t.provider_task_id));
   assert.equal(pool.db.answers.length, 0, 'nothing is read back in the same run');
   assert.deepEqual(pool.db.history.map((h) => [h.kind, h.checks]), [['checks_bought', 4]]);
@@ -176,8 +183,33 @@ test('the cost row first: when it cannot be written, the queued check is not use
   const s = await runSeoAiTick(pool, deps(feed));
   assert.equal(s.bought, 0);
   assert.equal(pool.db.answers.length, 0, 'nothing bought is used without its cost row');
-  assert.ok(pool.db.tasks.every((t) => t.state === 'failed' && t.cost_id == null && !t.provider_task_id));
+  // Bought, but with no cost row: never used, and counted as the week's check.
+  assert.ok(pool.db.tasks.every((t) => t.state === 'expired' && t.cost_id == null && !t.provider_task_id));
   assert.ok(s.notes.some((n) => /its cost could not be recorded, so it will not be used/.test(n)));
+  const calls = feed.calls.length;
+  const next = await runSeoAiTick(pool, deps(feed, { now: at('2026-10-17T09:00:00Z') }));
+  assert.equal(feed.calls.length, calls, 'the next day nothing is bought again');
+  assert.equal(next.notDue, 5);
+});
+
+test("a check that may have been bought (the request left, no answer came back) counts as the week's check; a refused one is asked again the next day", async () => {
+  const pool = fakeDb({ sites: [site({ seo_addon_tier: 'authority' })], prompts: [prompt(1, { engines: 'chatgpt,gemini' })] });
+  const feed = fakeFeed({
+    '/chat_gpt/llm_responses/live': () => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); },
+    '/gemini/llm_responses/live': fixture('llm_live_refused.json'),
+  });
+  const s = await runSeoAiTick(pool, deps(feed));
+  assert.equal(s.bought, 0);
+  assert.equal(pool.db.tasks.find((t) => t.engine === 'chatgpt').state, 'expired');
+  assert.match(pool.db.tasks.find((t) => t.engine === 'chatgpt').error_plain, /no answer in time/);
+  assert.equal(pool.db.tasks.find((t) => t.engine === 'gemini').state, 'failed');
+  const next = await runSeoAiTick(pool, deps(feed, { now: at('2026-10-17T09:00:00Z') }));
+  const asked = feed.calls.slice(2).map((c) => c.url.replace('https://sandbox.dataforseo.com', ''));
+  assert.deepEqual(asked, ['/v3/ai_optimization/gemini/llm_responses/live'], 'only the refused one is asked again; the timed-out one waits a week');
+  assert.equal(next.notDue, 1);
+  // The fake database mirrors the SQL; this pins the SQL's own clause (the
+  // dev-database test runs it for real).
+  assert.ok(pool.db.statements.some((q) => /seoAi:prompts[\s\S]*state IN \(N'claimed', N'posted', N'done', N'expired'\)/.test(q)));
 });
 
 test('the monthly cap: the check that would pass it is not made, and the History says so once a day', async () => {
@@ -198,12 +230,12 @@ test('the monthly cap: the check that would pass it is not made, and the History
 
 test('the cap counts what was already bought this month (rank checks included): it stops part way', async () => {
   const pool = fakeDb({
-    sites: [site({ seo_feed_month_cap_usd: 0.0030 })], prompts: [prompt(1), prompt(2)],
+    sites: [site({ seo_feed_month_cap_usd: 0.0044 })], prompts: [prompt(1), prompt(2)],
     costs: [{ cost_id: 1, site_id: SITE, tenant_id: TENANT, purpose: 'rank', usd: 0.0006, checked_at: new Date('2026-10-02T00:00:00Z') }],
   });
   const feed = fakeFeed();
   const s = await runSeoAiTick(pool, deps(feed));
-  assert.equal(s.bought, 2, '0.0006 + 0.0012 + 0.0012 = 0.0030; the third would pass the cap');
+  assert.equal(s.bought, 2, '0.0006 + 0.0026 (AI Overview) + 0.0012 (AI Mode) = 0.0044; the next AI Overview would pass the cap');
   assert.equal(s.skippedCap, 1);
 });
 
@@ -255,4 +287,28 @@ test('a check another run already claimed today (one row per prompt, engine and 
   const s = await runSeoAiTick(pool, deps(feed));
   assert.equal(s.bought, 1, 'only AI Mode');
   assert.deepEqual(feed.calls.map((c) => c.url.replace('https://sandbox.dataforseo.com', '')), ['/v3/serp/google/ai_mode/task_post']);
+});
+
+test('the cap reckons an AI Overview check at its full price (results page plus the AI Overview fee): one that would pass the cap is not made', async () => {
+  assert.equal(AI_OVERVIEW_USD, 0.0026);
+  const pool = fakeDb({
+    sites: [site({ seo_feed_month_cap_usd: 0.0030 })], prompts: [prompt(1, { engines: 'google_ai_overview' })],
+    costs: [{ cost_id: 1, site_id: SITE, tenant_id: TENANT, purpose: 'rank', usd: 0.0006, checked_at: new Date('2026-10-02T00:00:00Z') }],
+  });
+  const feed = fakeFeed();
+  const s = await runSeoAiTick(pool, deps(feed));
+  assert.equal(s.skippedCap, 1, '0.0006 + 0.0026 = 0.0032 would pass the $0.0030 cap');
+  assert.equal(feed.calls.length, 0, 'never made');
+});
+
+test('a live answer whose provider gives no cost is recorded at our estimate, never less', async () => {
+  const body = fixture('llm_live_chatgpt.json');
+  delete body.tasks[0].cost;
+  const feed = fakeFeed({ '/chat_gpt/llm_responses/live': body });
+  const rows = [];
+  const r = await askLive({ engine: 'chatgpt', prompt: 'best plumber in springfield', tenantId: TENANT, siteId: SITE },
+    { env: FEED_ENV, fetchImpl: feed.fetchImpl, recordCost: async (row) => { rows.push(row); return 1; } });
+  assert.equal(r.ok, true);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].usd, LIVE_ESTIMATE_USD);
 });

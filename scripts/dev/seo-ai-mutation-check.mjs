@@ -64,6 +64,13 @@ const MUTATIONS = [
   { id: 'R12', what: 'the cap skip is written on every run', file: RUNNER, find: '  const guard = oncePerDay\n', to: '  const guard = false\n' },
   { id: 'R13', what: 'a queued check never finished is waited on for ever', file: RUNNER, find: '      if (age > QUEUED_EXPIRE_MS) {', to: '      if (false) {' },
   { id: 'R14', what: 'the AI Overview is asked only from the cache', file: FEED, find: 'extra: { load_async_ai_overview: true }', to: 'extra: {}' },
+  // added by the skeptic pass (16 Oct 2026)
+  { id: 'R15', what: 'the AI Overview check is recorded without the AI Overview fee', file: FEED, find: "const usd = aio ? AI_OVERVIEW_USD : priceUsd('ai_page', 1);", to: "const usd = priceUsd('ai_page', 1);" },
+  { id: 'R16', what: 'the cap reckons the AI Overview check at the AI page price', file: RUNNER, find: "  if (engine === 'google_ai_overview') return AI_OVERVIEW_USD;\n", to: '' },
+  { id: 'R17', what: 'a check that may have been bought is asked again the next day', file: RUNNER, find: "  return MAYBE_BOUGHT_CODES.includes(code) ? 'expired' : 'failed';", to: "  return 'failed';" },
+  { id: 'R18', what: 'the cadence SQL forgets checks that may have been bought', file: RUNNER, find: "state IN (N'claimed', N'posted', N'done', N'expired')", to: "state IN (N'claimed', N'posted', N'done')" },
+  { id: 'R19', what: 'a live answer with no provider cost is recorded below our estimate', file: FEED, find: ': LIVE_ESTIMATE_USD;', to: ": priceUsd('ai_page', 1);" },
+  { id: 'D3', what: 'a due day is promised while checks cannot run', file: READ, find: 'nextDue: running ? nextDueDay(', to: 'nextDue: true ? nextDueDay(' },
   // the pages' answers
   { id: 'D1', what: 'nothing checked does not say "No check yet"', file: READ, find: '    noCheckYet: checked ? null : NO_CHECK_YET,', to: '    noCheckYet: null,' },
   { id: 'D2', what: 'nothing checked shows a page score of 0', file: READ, find: '      visibilityScore: checkedEngines.length ? averageVisibility(checkedEngines.map((e) => e.current.visibilityScore)) : null,', to: '      visibilityScore: checkedEngines.length ? averageVisibility(checkedEngines.map((e) => e.current.visibilityScore)) : 0,' },

@@ -121,7 +121,8 @@ test('the runner\'s real SQL: only the switched-on Growth site is bought for; re
   const tasks = (await q('SELECT site_id, engine, state, cost_id FROM arion.seo_ai_task WHERE site_id IN (@on, @off, @st)')).recordset;
   assert.deepEqual(tasks.map((x) => [String(x.site_id).toUpperCase(), x.state, x.cost_id != null]).sort(), [[ON, 'posted', true], [ON, 'posted', true]]);
   const costs = (await q('SELECT purpose, provider, usd FROM arion.seo_feed_cost WHERE site_id IN (@on, @off, @st)')).recordset;
-  assert.deepEqual(costs.map((c) => [c.purpose, c.provider, Number(c.usd)]), [['ai', 'dataforseo', 0.0012], ['ai', 'dataforseo', 0.0012]]);
+  // AI Mode $0.0012; the AI Overview check $0.0006 + the $0.002 load_async_ai_overview fee.
+  assert.deepEqual(costs.map((c) => [c.purpose, c.provider, Number(c.usd)]).sort(), [['ai', 'dataforseo', 0.0012], ['ai', 'dataforseo', 0.0026]]);
   assert.deepEqual((await q('SELECT kind, checks FROM arion.seo_feed_history WHERE site_id = @on')).recordset.map((h) => [h.kind, h.checks]), [['checks_bought', 2]]);
 
   const second = await run();
@@ -134,6 +135,13 @@ test('the runner\'s real SQL: only the switched-on Growth site is bought for; re
   const third = await run();
   assert.equal(third.bought, 0);
   assert.equal(third.notDue, 2);
+
+  // A check that may have been bought with no cost row ('expired') still
+  // counts as the week's check in the real SQL: nothing is bought again.
+  await q("UPDATE arion.seo_ai_task SET state = N'expired', cost_id = NULL WHERE site_id = @on AND engine = N'google_ai_mode'");
+  const maybe = await run();
+  assert.equal(maybe.bought, 0);
+  assert.equal(maybe.notDue, 2);
 
   // The cap: next week's check would pass $0, so it is not made; one History row however many runs.
   await q("UPDATE arion.site SET seo_feed_month_cap_usd = 0 WHERE site_id = @on; UPDATE arion.seo_ai_task SET checked_for = DATEADD(day, -7, checked_for) WHERE site_id = @on");

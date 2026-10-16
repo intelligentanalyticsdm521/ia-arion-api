@@ -237,6 +237,21 @@ test('AI Prompts: each prompt on each engine the add-on includes, its last check
   } finally { await s.close(); }
 });
 
+test('AI Prompts: with the data feed account not set up, or the switch off, no day is said to be due', async () => {
+  for (const [label, opts, row] of [['not set up', { env: {} }, siteRow()], ['switch off', {}, siteRow({ seo_feed_on: 0 })]]) {
+    const s = await serve(routeDb({ site: row, prompts: [PROMPT(1, 'best plumber in springfield')], answers: [ANSWER()] }), opts);
+    try {
+      const r = await s.call('GET', `/seo/ai-prompts/ours?siteId=${SITE}`);
+      assert.equal(r.status, 200, label);
+      const p1 = r.body.prompts.find((p) => p.promptId === '1');
+      assert.equal(p1.engines.google_ai_overview.lastCheckedFor, '2026-10-14', label);
+      assert.equal(p1.engines.google_ai_overview.nextDue, null, label);
+      assert.equal(p1.engines.google_ai_mode.nextDue, null, label);
+      assert.ok(r.body.feed.message, label);
+    } finally { await s.close(); }
+  }
+});
+
 test('AI Prompts: add (trimmed, five at most, no duplicates), remove, and copy the old tracker\'s prompts', async () => {
   const pool = routeDb({ site: siteRow({ se_ranking_project_id: '123' }), prompts: [PROMPT(1, 'a b c'), PROMPT(2, 'd e f'), PROMPT(3, 'g h i')] });
   const old = async () => [{ engine_base_name: 'google_ai_overview', prompts: [{ k2site_llm_id: 9, keyword: 'who fixes water heaters' }, { k2site_llm_id: 10, keyword: 'a b c' }] },
