@@ -58,6 +58,13 @@ const MUTATIONS = [
   { id: 'K6', what: 'a lookup that would pass the cap is made', file: CACHE, find: "        if (wouldPassCap(monthUsd, priceUsd('keyword_volume_task', 1), capUsd)) {", to: '        if (false) {' },
   { id: 'K7', what: 'a keyword with no data is not cached (bought again)', file: CACHE, find: '    const r = byNorm.get(norm) || { keyword: k };', to: '    const r = byNorm.get(norm);\n    if (!r) continue;' },
   { id: 'K8', what: 'the keyword runner buys for a refused plan', file: KRUN, find: "      if (gate.action === 'refuse') { summary.refused += 1; continue; }\n", to: '' },
+  // the skeptic's additions (16 Oct 2026)
+  { id: 'R6', what: 'the link runner trusts its own running total and misses what the other runners spent', file: RUNNER, find: '          monthUsd = Math.max(await monthCostUsd(pool, site.site_id, d.now()), monthUsd);\n', to: '' },
+  { id: 'K9', what: 'a website held after a lookup that may have been charged is bought again', file: CACHE, find: "    else if (hold.held) out.notBought = { code: 'held', message: HELD_MESSAGE };\n", to: '' },
+  { id: 'K10', what: 'a lookup that may have been charged writes no hold', file: CACHE, find: '              await writeMaybeBoughtHold(pool, site, got.message);', to: '              void writeMaybeBoughtHold;' },
+  { id: 'K11', what: 'without the History table keyword data is bought anyway', file: CACHE, find: "    else if (!hold.installed) out.notBought = { code: 'not_installed',", to: "    else if (false) out.notBought = { code: 'not_installed'," },
+  { id: 'K12', what: 'the keyword lookups trust their own running total and miss what the other runners spent', file: CACHE, find: '        if (i > 0) monthUsd = Math.max(await monthCostUsd(pool, site.site_id, now), monthUsd);\n', to: '' },
+  { id: 'O1', what: 'a first link check prints 0 new and 0 lost', file: 'lib/seoLinks/read.js', find: '    newDomains: row.new_referring_domains == null ? null : Number(row.new_referring_domains),', to: '    newDomains: Number(row.new_referring_domains || 0),' },
   // the Content Agent
   { id: 'A1', what: 'the Content Agent reads the earlier tool before ours', file: PROVIDERS, find: "  if (!skip.includes(PROVIDERS.OURS) && feedConfig(env).ok) {", to: '  if (false) {' },
 ];

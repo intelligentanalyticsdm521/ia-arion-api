@@ -23,7 +23,9 @@ export function fakeDb(state = {}) {
     keywordData: state.keywordData || new Map(),
     keywords: state.keywords || [],
     statements: [],
-    installed: state.installed || { switch: 1, cache: 1, keywords: 1 },
+    installed: { history: 1, ...(state.installed || { switch: 1, cache: 1, keywords: 1 }) },
+    // History lines that hold a site after a keyword lookup that may have been charged.
+    holds: state.holds || [],
   };
   const pool = {
     db,
@@ -44,6 +46,11 @@ export function fakeDb(state = {}) {
           if (/seoKeywordData:sites/.test(q)) return { recordset: db.sites.filter((s) => Number(s.seo_feed_on) === 1) };
           if (/seoKeywordData:keywords/.test(q)) return { recordset: db.keywords };
           if (/seoKeywordData:fill_positions/.test(q)) return { rowsAffected: [0] };
+          if (/seoKeywordData:hold_write/.test(q)) { db.holds.push({ siteId: inputs.siteId, detail: inputs.detail, at: new Date() }); return { rowsAffected: [1] }; }
+          if (/seoKeywordData:hold/.test(q)) {
+            const since = Date.now() - inputs.hours * 3600000;
+            return { recordset: [{ has_history: db.installed.history, held: db.holds.some((h) => h.siteId === inputs.siteId && h.at.getTime() >= since) ? 1 : 0 }] };
+          }
           if (/COUNT\(\*\) AS n/.test(q)) return { recordset: [{ n: 0 }] };
           if (/seoKeywordData:read/.test(q)) {
             const out = [];

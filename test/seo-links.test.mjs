@@ -27,6 +27,7 @@ import { readBingOwnLinks } from '../lib/seoLinks/bingLinks.js';
 import { buyLive } from '../lib/seoFeedLive.js';
 import { runSeoLinkTick, LINK_FEATURE_KEY, LINK_NOT_CONFIGURED_MESSAGE } from '../lib/seoLinks/runner.js';
 import { createSeoLinksRouter } from '../routes/arion/seoLinks.js';
+import { readOwnLinks } from '../lib/seoLinks/read.js';
 import { createSeoLinksTickRouter } from '../routes/internal/seoLinksTick.js';
 import { planSaying, entry } from './helpers/feature-fakes.mjs';
 import { fakeDb, fakeStore, fakeFeed, site, summaryResult, refDomainsResult, FEED_ENV, SITE, TENANT } from './helpers/seo-links-fakes.mjs';
@@ -262,6 +263,30 @@ test('runner cap: a check that could pass the month\'s cap is not made; one Hist
   assert.equal(s.skippedCap, 1);
   assert.deepEqual(store.history.map((h) => [h.kind, h.oncePerDay]), [['skipped_cap', true]]);
   assert.match(store.history[0].detail, /past the site's cap of \$0\.05/);
+});
+
+test('runner cap: the monthly bill is read again before every website (the rank and AI runners share the cap)', async () => {
+  const feed = okFeed();
+  const store = fakeStore();
+  const pool = fakeDb({ sites: [site({ bing_connected: 0, seo_feed_month_cap_usd: 1 })], competitors: [{ seo_competitor_id: 9, domain: 'rival.com' }], monthUsd: 0 });
+  // Another runner spends while the first website is checked: the bill is now $0.99.
+  const s = await runSeoLinkTick(pool, deps(feed, store, { recordCost: async () => { pool.db.monthUsd = 0.99; return 1; } }));
+  assert.equal(s.websitesChecked, 1, 'the second website would take the month past $1.00');
+  assert.equal(s.skippedCap, 1);
+  assert.equal(feed.calls.length, 2);
+});
+
+test('own links: new and lost are null (not 0) when there is nothing to compare or the list was cut short', async () => {
+  const pool = { request() { const q = { input() { return q; }, async query(t) {
+    if (/seoLinks:has083/.test(t)) return { recordset: [{ ok: 1 }] };
+    if (/seoLinks:own_latest/.test(t)) return { recordset: [{ tenant_id: TENANT, domain: 'exampleplumbing.com', source: 'bing', checked_for: '2026-10-16', referring_domains: 4, links: 9, new_referring_domains: null, lost_referring_domains: null }] };
+    return { recordset: [] };
+  } }; return q; } };
+  const own = await readOwnLinks(pool, { siteId: SITE });
+  assert.equal(own.referringDomains, 4);
+  assert.equal(own.newDomains, null, 'a first check prints no "0 new"');
+  assert.equal(own.lostDomains, null, 'nothing is called lost when it cannot be known');
+  assert.equal(own.diffKnown, false);
 });
 
 test('runner: a cost row that cannot be written means the check is not used and its claim stays (not bought again tomorrow)', async () => {

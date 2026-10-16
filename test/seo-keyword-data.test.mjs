@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 
 import { keywordDifficulty, DIFFICULTY_WORDS, DIFFICULTY_LABEL } from '../lib/seoKeywordData/difficulty.js';
 import { parseKeywordRow, buyKeywordData, acceptableKeyword, placeFields, KEYWORD_DATA_ENDPOINT } from '../lib/seoKeywordData/keywordFeed.js';
-import { getKeywordData, normKeyword, isFresh, CACHE_DAYS, SWITCH_OFF_MESSAGE } from '../lib/seoKeywordData/cache.js';
+import { getKeywordData, normKeyword, isFresh, CACHE_DAYS, SWITCH_OFF_MESSAGE, HELD_MESSAGE } from '../lib/seoKeywordData/cache.js';
 import { researchFromOurData, groupResearch } from '../lib/seoKeywordData/research.js';
 import { runKeywordDataTick, KEYWORD_DATA_FEATURE_KEY, KEYWORD_DATA_NOT_CONFIGURED_MESSAGE } from '../lib/seoKeywordData/runner.js';
 import { resolveProvider, research as providerResearch, PROVIDERS, CAPABILITIES, UPSELL_LINE } from '../lib/contentAgent/keywordProviders.js';
@@ -137,6 +137,38 @@ test('a failed cost write stores nothing in the cache', async () => {
   assert.equal(r.rows.length, 0);
 });
 
+test('a lookup that may have been charged (no answer) holds the website for 24 hours: the hourly timer does not buy it again', async () => {
+  const pool = fakeDb();
+  const down = fakeFeed(() => ({ throw: true }));
+  const first = await getKeywordData(pool, { keywords: ['roof repair'], site: site(), mayBuy: true, deps: { env: FEED_ENV, fetchImpl: down.fetchImpl, recordCost: async () => 1 } });
+  assert.equal(first.notBought.code, 'feed_unreachable');
+  assert.equal(down.calls.length, 1);
+  assert.equal(pool.db.holds.length, 1, 'one History line holds the website');
+  assert.match(pool.db.holds[0].detail, /^Keyword data:/);
+  const feed = volumeFeed();
+  const again = await getKeywordData(pool, { keywords: ['roof repair'], site: site(), mayBuy: true, deps: { env: FEED_ENV, fetchImpl: feed.fetchImpl, recordCost: async () => 1 } });
+  assert.equal(feed.calls.length, 0, 'not bought again inside the hold');
+  assert.deepEqual(again.notBought, { code: 'held', message: HELD_MESSAGE });
+  // A clean refusal is not charged: no hold.
+  const p2 = fakeDb();
+  await getKeywordData(p2, { keywords: ['roof repair'], site: site(), mayBuy: true, deps: { env: FEED_ENV, fetchImpl: fakeFeed(() => ({ result: [], statusCode: 40501 })).fetchImpl, recordCost: async () => 1 } });
+  assert.equal(p2.db.holds.length, 0);
+  // Without the History table the hold cannot be kept: nothing is bought.
+  const p3 = fakeDb({ installed: { switch: 1, cache: 1, keywords: 1, history: 0 } });
+  const r3 = await getKeywordData(p3, { keywords: ['roof repair'], site: site(), mayBuy: true, deps: { env: FEED_ENV, fetchImpl: feed.fetchImpl, recordCost: async () => 1 } });
+  assert.equal(feed.calls.length, 0);
+  assert.equal(r3.notBought.code, 'not_installed');
+});
+
+test('the cap: the monthly bill is read again before every task (the other runners share the cap)', async () => {
+  const pool = fakeDb({ monthUsd: 0 });
+  const feed = volumeFeed();
+  const many = Array.from({ length: 1001 }, (_, i) => `roof repair ${i}`);
+  const r = await getKeywordData(pool, { keywords: many, site: site({ seo_feed_month_cap_usd: 0.5 }), mayBuy: true, deps: { env: FEED_ENV, fetchImpl: feed.fetchImpl, recordCost: async () => { pool.db.monthUsd = 0.99; return 1; } } });
+  assert.equal(feed.calls.length, 1, 'the second task would pass the cap once the bill is read again');
+  assert.equal(r.notBought.code, 'cap');
+});
+
 // ---- research ------------------------------------------------------------
 test('research: the phrase and Bing\'s related phrases in ONE lookup, in the shape the page reads, difficulty labelled ours', async () => {
   const feed = volumeFeed();
@@ -244,4 +276,12 @@ test('Opportunities: each listed search carries our keyword data from the cache 
   const still = await withKeywordData(broken, lists);
   assert.equal(still.strikingDistance[0].query, 'Roof Repair', 'without the cache the lists stand');
   assert.equal(still.strikingDistance[0].monthlySearches, null);
+});
+
+test('the Content Agent source words name no vendor and never say tenant (they reach the rationale)', async () => {
+  const healthy = await resolveProvider(fakeDb(), TENANT, { env: {}, probe: async () => ({ verdict: 'healthy' }) });
+  const none = await resolveProvider(fakeDb(), TENANT, { env: {}, probe: async () => ({ verdict: 'not_configured' }) });
+  const pinned = await resolveProvider(fakeDb(), TENANT, { configured: 'rankmath' });
+  for (const p of [healthy, none, pinned]) assert.doesNotMatch(p.detail, /SE Ranking|RankMath|tenant/i, p.detail);
+  assert.equal(none.provider, PROVIDERS.NONE);
 });
