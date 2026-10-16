@@ -324,3 +324,38 @@ test('the repository\'s SQL is scoped by business and site, and a recheck is que
   assert.equal(qt.inputs.gap, RECHECK_GAP_MINUTES);
   assert.equal(qt.inputs.userId, USER);
 });
+
+test('a site this business does not own: 404 on every path, and nothing past the site lookup is read or queued', async () => {
+  const repo = fakeRepo({ site: null, runs: [runRow(8, 'finished')], page: { page: pageRowDb(5), issues: [], run: runRow(8, 'finished') }, run: { run: runRow(8, 'finished'), issues: [] } });
+  const s = await serve(repo);
+  try {
+    for (const [m, p] of [['GET', `/seo/audit?siteId=${SITE}`], ['GET', `/seo/audit/page?siteId=${SITE}&pageId=5`], ['POST', '/seo/audit/recheck'], ['GET', `/seo/audit/runs?siteId=${SITE}`], ['GET', `/seo/audit/runs/8?siteId=${SITE}`]]) {
+      const r = await s.call(m, p, m === 'POST' ? { siteId: SITE } : undefined);
+      assert.equal(r.status, 404, `${m} ${p}`);
+      assert.equal(r.json.error.code, 'NOT_FOUND');
+    }
+    assert.deepEqual([...new Set(repo.calls.map((c) => c[0]))], ['site'], 'only the site lookup ran');
+    assert.ok(repo.calls.every((c) => c[1] === TENANT && c[2] === SITE), 'asked with the resolved business and the site');
+  } finally { s.close(); }
+});
+
+test('the site lookup and one audit read are scoped by business and site in SQL (an audit id alone opens nothing)', async () => {
+  const calls = [];
+  const pool = {
+    request() {
+      const inputs = {};
+      const req = {
+        input(n, a, b) { inputs[n] = arguments.length >= 3 ? b : a; return req; },
+        async query(text) { calls.push({ text, inputs: { ...inputs } }); return { recordset: [] }; },
+      };
+      return req;
+    },
+  };
+  const repo = createAuditSeoRepo(async () => pool);
+  assert.equal(await repo.site(TENANT, SITE), null);
+  assert.match(calls[0].text, /FROM arion\.site WHERE tenant_id = @tenantId AND site_id = @siteId/);
+  assert.equal(await repo.run(TENANT, SITE, '8'), null, 'a run of another business or site is not found');
+  assert.match(calls[1].text, /WHERE audit_run_id = @runId AND tenant_id = @tenantId AND site_id = @siteId/);
+  assert.equal(calls.length, 2, 'no issue rows are read for a run that is not this site\'s');
+  assert.deepEqual([calls[1].inputs.tenantId, calls[1].inputs.siteId], [TENANT, SITE]);
+});
