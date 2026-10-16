@@ -8,6 +8,16 @@
 import { runReviewReplyTick, answerReviewRow, JOB_KEY } from '../../lib/gbpReplyRunner.js';
 
 /**
+ * The intake's role-flow seams for a business whose Reviews role flow is on
+ * and whose reviews have no flow run yet (fix round 2, verdict M2: the intake
+ * takes reviews in only while the flow is on). Spread into a test's deps.
+ */
+export const FLOW_ON = Object.freeze({
+  flowOn: async () => ({ ok: true, on: true, flow_id: 'f0000000-0000-4000-8000-000000000001' }),
+  runsFor: async () => ({ ok: true, withRun: new Set() }),
+});
+
+/**
  * @param {object} pool
  * @param {Function} log
  * @param {object} deps  runReviewReplyTick's and answerReviewRow's seams together
@@ -17,7 +27,7 @@ import { runReviewReplyTick, answerReviewRow, JOB_KEY } from '../../lib/gbpReply
  */
 export async function takeInAndAnswer(pool, log = () => {}, deps = {}) {
   const taken = [];
-  const intake = await runReviewReplyTick(pool, log, { ...deps, onTaken: (row) => { taken.push(row); } });
+  const intake = await runReviewReplyTick(pool, log, { ...FLOW_ON, ...deps, onTaken: (row) => { taken.push(row); } });
   const out = { ...intake, intake, drafted: 0, held: 0, posted: 0, failed: 0, answers: [] };
   if (!taken.length) return out;
   const state = await deps.jobsOn([JOB_KEY], deps.tenantFilter ? { tenantId: deps.tenantFilter } : {});
@@ -36,4 +46,4 @@ export async function takeInAndAnswer(pool, log = () => {}, deps = {}) {
   return out;
 }
 
-export default { takeInAndAnswer };
+export default { takeInAndAnswer, FLOW_ON };

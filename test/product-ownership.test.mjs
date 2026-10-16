@@ -29,6 +29,7 @@ const { filterOwned, checkOwnership, clearOwnershipCache } = own;
 const { runTick } = await import('../lib/contentAgent/tick.js');
 const { fakeJobsOn, fakeBriefFor } = await import('./helpers/team-job-fakes.mjs');
 const { runReviewReplyTick } = await import('../lib/gbpReplyRunner.js');
+const { FLOW_ON } = await import('./helpers/review-intake.mjs');
 const { ALLOW_ALL } = await import('./helpers/feature-fakes.mjs');
 
 const ON = '11111111-1111-4111-8111-111111111111';
@@ -209,6 +210,7 @@ async function gbpTick(ownership) {
     jobsOn: fakeJobsOn({ [ON]: ['arion.reviews'], [OFF]: ['arion.reviews'] }),
     briefFor: fakeBriefFor(),
     api: { fetchReviews: async (ref) => { readFor.push(ref); return { reviews: [] }; }, replyToReview: async () => ({}) },
+    ...FLOW_ON,
   });
   return { summary, readFor, logs };
 }

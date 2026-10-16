@@ -27,7 +27,7 @@ import { makeRunHandler, ownRunSummary } from '../routes/arion/agents.js';
 import { normaliseContentRow, normaliseReviewReplyRow } from '../lib/agents/activity.js';
 import { normaliseReviewRunRow } from '../lib/agents/runs.js';
 import { STARTERS, fakeJobsOn, fakeBriefFor, brief } from './helpers/team-job-fakes.mjs';
-import { takeInAndAnswer } from './helpers/review-intake.mjs';
+import { takeInAndAnswer, FLOW_ON } from './helpers/review-intake.mjs';
 import { ALLOW_ALL, planSaying, entry } from './helpers/feature-fakes.mjs';
 
 const C = JSON.parse(fs.readFileSync(new URL('./fixtures/agent-jobs-contract.json', import.meta.url), 'utf8'));
@@ -391,6 +391,7 @@ const reviewDeps = (over = {}) => ({
   jobsOn: fakeJobsOn({ [T1]: ['arion.reviews'] }),
   briefFor: fakeBriefFor(brief({})),
   api: { fetchReviews: async () => ({ reviews: REVIEWS }), replyToReview: async () => ({ reply: {} }) },
+  ...FLOW_ON,
   ...over,
 });
 

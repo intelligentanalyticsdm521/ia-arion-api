@@ -27,7 +27,7 @@ import express from 'express';
 
 import { purchasedArionTier, effectiveArionTier, siteWithPurchasedTier } from '../lib/purchasedArionTier.js';
 import { runReviewReplyTick, REVIEW_RUN_WORDS, REVIEW_REPLY_FEATURE } from '../lib/gbpReplyRunner.js';
-import { takeInAndAnswer } from './helpers/review-intake.mjs';
+import { takeInAndAnswer, FLOW_ON } from './helpers/review-intake.mjs';
 import { planSaying, entry, UNREACHABLE } from './helpers/feature-fakes.mjs';
 import { __test__ as pagesInternals, aiDeps } from '../routes/arion/pages.js';
 import submitRouter, { submitDeps } from '../routes/submit.js';
@@ -117,6 +117,7 @@ function reviewWorld({ siteTier = 'pro', getEntitlements }) {
     briefFor: fakeBriefFor(brief({ brandVoice: 'Warm.' })),
     draft: async ({ review }) => { drafted.push(review.reviewId); return { ok: true, draft: `Thank you, ${review.reviewerName}.` }; },
     getEntitlements,
+    ...FLOW_ON,
   };
   return { pool, deps, posted, drafted };
 }

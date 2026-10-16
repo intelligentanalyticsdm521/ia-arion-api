@@ -36,6 +36,7 @@ const { makeFlowActionHandlers } = await import('../lib/flowActions.js');
 const { makeContentRunner, proposeContentLearning, SKIP_WINDOW } = await import('../lib/roles/contentRoles.js');
 const { fakeJobsOn, fakeBriefFor, brief, jobState } = await import('./helpers/team-job-fakes.mjs');
 const { ALLOW_ALL } = await import('./helpers/feature-fakes.mjs');
+const { FLOW_ON } = await import('./helpers/review-intake.mjs');
 
 const T = 'a0000007-0000-4000-8000-000000000007';
 const RUN = 'b0000007-0000-4000-8000-000000000007';
@@ -76,6 +77,7 @@ test('MUTATION guard: the intake writes the review as new, puts it on the bus, a
     api: { fetchReviews: async () => ({ reviews: [{ reviewId: 'r5', reviewerName: 'Lee', starRating: 5, comment: 'Great.' }] }), replyToReview: async () => { counts.posted += 1; return {}; } },
     draft: async () => { counts.drafted += 1; return { ok: true, draft: 'x' }; },
     fireEvent: async (_p, e) => { events.push(e); return { ok: true }; },
+    ...FLOW_ON,
   });
   const ins = w.statements.find((x) => /INSERT INTO arion\.gbp_reply_draft/.test(x.text));
   assert.match(ins.text, /VALUES \(@run, @t, @s, @rid, @who, @stars, @rtext, N'', N'new'\)/);
@@ -176,7 +178,7 @@ function contentWorld({ decided = [], candidates = [] } = {}) {
           if (/FROM argus\.credit_use u|FROM oliver\.argus_credit_use u/.test(text)) return { recordset: [{ credits: 4 }] };
           if (/SELECT output_id FROM arion\.content_agent_output\s+WHERE tenant_id = @t AND run_id IN/.test(text)) return { recordset: [...db.outputs.values()] };
           if (/FROM arion\.content_agent_output\s+WHERE tenant_id = @t AND output_id IN/.test(text)) return { recordset: [...db.outputs.values()] };
-          if (/SELECT TOP \(@n\) review_status FROM arion\.content_agent_output/.test(text)) return { recordset: decided.map((s) => ({ review_status: s })) };
+          if (/SELECT TOP \(@n\) review_status, created_at FROM arion\.content_agent_output/.test(text)) return { recordset: decided.map((s, n) => ({ review_status: s, created_at: new Date(Date.now() - (n + 1) * 86400e3) })) };
           if (/FROM arion\.content_keyword_candidate/.test(text)) return { recordset: candidates };
           return none;
         },
@@ -194,6 +196,8 @@ function contentHandlers(w, { automatic = false, vars = {} } = {}) {
       return { results: [{ tenantId: T.toUpperCase(), jobKey: 'arion.blog', runId: 'run-blog', status: 'completed', drafted: 1 }], productOff: { skipped: [] }, alerts: [] };
     },
     checkMargin: async () => ({ verdict: 'ok' }), MARGIN: { BREACH: 'x' },
+    // posts_per_week never changed (core.team_job_setting_event has no row).
+    getPlatformPool: async () => ({ request() { const r = { input() { return r; }, async query() { return { recordset: [] }; } }; return r; } }),
   });
   return makeFlowActionHandlers({
     env: {}, getPool: async () => w.pool, getEntitlements: async () => plan,
