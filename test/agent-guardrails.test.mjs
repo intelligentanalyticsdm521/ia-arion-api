@@ -107,7 +107,7 @@ test('no_forbidden_claims: a price is held in public words and allowed in a priv
 });
 
 test('MUTATION guard: no_forbidden_claims holds a ranking promise', () => {
-  const r = checkContent('We guarantee you will rank #1 on Google.', ctx());
+  const r = checkContent('You will be number one on Google within a month.', ctx());
   assert.equal(r.ok, false);
   assert.equal(r.hits[0].rule, 'no_forbidden_claims');
 });

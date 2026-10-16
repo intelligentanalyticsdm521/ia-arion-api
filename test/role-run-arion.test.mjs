@@ -454,3 +454,38 @@ test('parseRoleBody: config.role from platform-api role flows, an old key read a
   assert.deepEqual(p.roleKeys, ['arion.blog']);
   assert.equal(p.flowMode, 'review');
 });
+
+test("MUTATION guard: the review replies' Post this reply is refused by the library; nothing is claimed or posted", async () => {
+  const { makeReviewRepliesRouter } = await import('../routes/arion/reviewReplies.js');
+  const posted = [];
+  const statements = [];
+  const pool = {
+    request() {
+      const i = {};
+      const r = {
+        input(k, _t, v) { i[k] = v; return r; },
+        async query(text) {
+          statements.push(text);
+          if (/FROM arion\.gbp_reply_draft d\s+JOIN arion\.site/.test(text)) {
+            return { recordset: [{ draft_id: D1, site_id: 's1', gbp_review_id: 'r1', reply_text: 'Thank you, Lee! Unlike other contractors, we always call back.', star_rating: 5, review_text: 'Great.', reviewer_name: 'Lee Park', status: 'held', gbp_oauth_token_ref: 'ref', gbp_location_name: 'loc' }] };
+          }
+          return { recordset: [{ affected: 1 }] };
+        },
+      };
+      return r;
+    },
+  };
+  const router = makeReviewRepliesRouter({
+    getPool: async () => pool,
+    api: () => ({ fetchReviews: async () => ({ reviews: [{ reviewId: 'r1', replyComment: null }] }), replyToReview: async (...a) => { posted.push(a); return { reply: {} }; } }),
+    briefFor: briefWith({}), tell: async () => ({}),
+  });
+  const layer = router.stack.find((l) => l.route && l.route.path === '/:id/approve');
+  const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+  await layer.route.stack[0].handle({ tenant: { tenantId: T }, params: { id: D1 }, body: {}, auth: { name: 'Dana Ruiz' } }, res);
+  assert.equal(res.statusCode, 409, JSON.stringify(res.body));
+  assert.equal(res.body.error.code, 'GUARDRAIL');
+  assert.match(res.body.error.message, /negative wording/);
+  assert.equal(posted.length, 0);
+  assert.equal(statements.some((t) => /SET status = 'posting'/.test(t)), false, 'nothing was claimed');
+});
