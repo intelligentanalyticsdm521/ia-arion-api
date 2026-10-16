@@ -25,6 +25,8 @@ import internalRouter from './routes/internal.js';
 // Flow engine phase 3: ARION's steps, called by platform-api's flow engine with
 // PLATFORM_INTERNAL_TOKEN (not ARION_INGEST_KEY). Mounted before /internal.
 import flowActionsRouter from './routes/internal/flowActions.js';
+// The AI answer runner's door (x-arion-ingest-key), rung by arion-func's timer.
+import { createSeoAiTickRouter } from './routes/internal/seoAiTick.js';
 import oauthRouter from './routes/oauth.js';
 import submitRouter from './routes/submit.js';
 import onboardingDomainsRouter from './routes/onboarding/domains.js';
@@ -122,6 +124,7 @@ app.get('/__meta', (req, res) => {
 
 app.use('/health', healthRouter);
 app.use('/internal/flow-actions', flowActionsRouter);
+app.use('/internal/seo-ai', createSeoAiTickRouter());
 app.use('/internal', internalRouter);
 app.use('/oauth', oauthRouter);
 app.use('/', submitRouter);

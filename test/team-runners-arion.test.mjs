@@ -954,6 +954,14 @@ const STREAM_FILES = [
   // The skeptic pass on the free sources (Core Web Vitals field or lab per
   // number, page-change size unknown as null): its mutation check.
   'scripts/dev/seo-skeptic-mutation-check.mjs',
+  // SEO without SE Ranking, run 2 (16 Oct 2026): the AI answer runner (the
+  // finder, the parser, our visibility formula, the cadence, the feed calls),
+  // the AI Search and AI Prompts routes on our tables, the agency's SEO data
+  // cost, the runner's internal door, migration 082 and the mutation check.
+  'lib/seoAi/visibility.js', 'lib/seoAi/mentions.js', 'lib/seoAi/citations.js', 'lib/seoAi/cadence.js',
+  'lib/seoAi/analyze.js', 'lib/seoAi/aiFeed.js', 'lib/seoAi/runner.js', 'lib/seoAi/read.js',
+  'routes/arion/seoAi.js', 'routes/arion/seoDataCost.js', 'routes/internal/seoAiTick.js',
+  'db/migrations/082_seo_ai_tasks.sql', 'scripts/dev/seo-ai-mutation-check.mjs',
   // SEO without SE Ranking, run 2 (16 Oct 2026): the rank routes, competitor
   // analysis, Market Monitor's moves and the monthly rank numbers on our own
   // tables, and their mutation check.

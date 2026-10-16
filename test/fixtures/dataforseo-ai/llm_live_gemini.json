@@ -1,0 +1,63 @@
+{
+ "version": "0.1.20261001",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.0812 sec.",
+ "cost": 0.0019,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "10161000-1111-0066-0000-a10000000006",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.05 sec.",
+   "cost": 0.0019,
+   "result_count": 1,
+   "path": [
+    "v3",
+    "ai_optimization",
+    "llm_responses",
+    "live"
+   ],
+   "data": {
+    "api": "serp"
+   },
+   "result": [
+    {
+     "model_name": "gemini-2.5-flash",
+     "input_tokens": 24,
+     "output_tokens": 310,
+     "reasoning_tokens": 0,
+     "web_search": true,
+     "money_spent": 0.0013,
+     "datetime": "2026-10-16 09:01:00 +00:00",
+     "items": [
+      {
+       "type": "message",
+       "sections": [
+        {
+         "type": "text",
+         "text": "Rival Pipes is often recommended, though some reviews mention slow callbacks. Example Plumbing Co has mixed reviews and some complaints about pricing.",
+         "annotations": [
+          {
+           "title": "rivalpipes.com",
+           "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AbC123",
+           "direct_url": "https://rivalpipes.com/reviews",
+           "start_index": 0,
+           "end_index": 30,
+           "text": null
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "fan_out_queries": [
+      "plumber springfield reviews"
+     ]
+    }
+   ]
+  }
+ ]
+}

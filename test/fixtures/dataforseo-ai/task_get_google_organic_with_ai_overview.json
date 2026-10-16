@@ -1,0 +1,105 @@
+{
+ "version": "0.1.20261001",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.0812 sec.",
+ "cost": 0,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "10161000-1111-0066-0000-a10000000001",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.05 sec.",
+   "cost": 0,
+   "result_count": 1,
+   "path": [
+    "v3"
+   ],
+   "data": {
+    "api": "serp"
+   },
+   "result": [
+    {
+     "keyword": "best plumber in springfield",
+     "type": "organic",
+     "se_domain": "google.com",
+     "location_code": 2840,
+     "language_code": "en",
+     "check_url": "https://www.google.com/search?q=best+plumber+in+springfield",
+     "datetime": "2026-10-16 09:00:00 +00:00",
+     "spell": null,
+     "refinement_chips": null,
+     "item_types": [
+      "ai_overview",
+      "organic"
+     ],
+     "se_results_count": 1000,
+     "items_count": 2,
+     "items": [
+      {
+       "type": "ai_overview",
+       "rank_group": 1,
+       "rank_absolute": 1,
+       "page": 1,
+       "position": "left",
+       "xpath": "/html[1]/body[1]/div[1]",
+       "asynchronous_ai_overview": true,
+       "markdown": "Good choices for a plumber in Springfield include **Rival Pipes**, known for same-day repairs, and **Example Plumbing Co**, a trusted local option with strong reviews. [Example Plumbing Co](https://www.exampleplumbing.com/services)",
+       "items": [
+        {
+         "type": "ai_overview_element",
+         "position": "left",
+         "title": "Plumbers in Springfield",
+         "text": "Good choices include Rival Pipes and Example Plumbing Co.",
+         "markdown": "Good choices include Rival Pipes and Example Plumbing Co.",
+         "links": null,
+         "images": null,
+         "references": [
+          {
+           "type": "ai_overview_reference",
+           "source": "Rival Pipes",
+           "domain": "rivalpipes.com",
+           "url": "https://rivalpipes.com/",
+           "title": "Rival Pipes | Same-day plumbing",
+           "text": "Same-day plumbing repairs."
+          }
+         ]
+        }
+       ],
+       "references": [
+        {
+         "type": "ai_overview_reference",
+         "source": "Example Plumbing Co",
+         "domain": "www.exampleplumbing.com",
+         "url": "https://www.exampleplumbing.com/services",
+         "title": "Services | Example Plumbing Co",
+         "text": "Drain cleaning and water heaters."
+        },
+        {
+         "type": "ai_overview_reference",
+         "source": "Yelp",
+         "domain": "www.yelp.com",
+         "url": "https://www.yelp.com/search?find_desc=plumber",
+         "title": "Top 10 Plumbers",
+         "text": "Top rated plumbers."
+        }
+       ],
+       "rectangle": null
+      },
+      {
+       "type": "organic",
+       "rank_group": 1,
+       "rank_absolute": 2,
+       "page": 1,
+       "domain": "rivalpipes.com",
+       "url": "https://rivalpipes.com/",
+       "title": "Rival Pipes"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

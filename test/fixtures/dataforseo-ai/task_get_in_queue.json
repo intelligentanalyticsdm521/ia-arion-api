@@ -1,0 +1,24 @@
+{
+ "version": "0.1.20261001",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.0812 sec.",
+ "cost": 0,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "10161000-1111-0066-0000-a10000000010",
+   "status_code": 40602,
+   "status_message": "Task In Queue.",
+   "time": "0 sec.",
+   "cost": 0,
+   "result_count": 0,
+   "path": [
+    "v3"
+   ],
+   "data": {},
+   "result": null
+  }
+ ]
+}

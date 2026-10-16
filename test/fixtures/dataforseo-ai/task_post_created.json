@@ -1,0 +1,35 @@
+{
+ "version": "0.1.20261001",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.0812 sec.",
+ "cost": 0.0026,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "10161000-1111-0066-0000-a10000000009",
+   "status_code": 20100,
+   "status_message": "Task Created.",
+   "time": "0.004 sec.",
+   "cost": 0.0026,
+   "result_count": 0,
+   "path": [
+    "v3",
+    "serp",
+    "google",
+    "organic",
+    "task_post"
+   ],
+   "data": {
+    "api": "serp",
+    "function": "task_post",
+    "se": "google",
+    "se_type": "organic",
+    "keyword": "best plumber in springfield",
+    "load_async_ai_overview": true
+   },
+   "result": null
+  }
+ ]
+}

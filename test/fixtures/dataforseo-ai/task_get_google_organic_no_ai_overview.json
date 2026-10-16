@@ -1,0 +1,54 @@
+{
+ "version": "0.1.20261001",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.0812 sec.",
+ "cost": 0,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "10161000-1111-0066-0000-a10000000002",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.05 sec.",
+   "cost": 0,
+   "result_count": 1,
+   "path": [
+    "v3"
+   ],
+   "data": {
+    "api": "serp"
+   },
+   "result": [
+    {
+     "keyword": "best plumber in springfield",
+     "type": "organic",
+     "se_domain": "google.com",
+     "location_code": 2840,
+     "language_code": "en",
+     "check_url": "https://www.google.com/search?q=best+plumber+in+springfield",
+     "datetime": "2026-10-16 09:00:00 +00:00",
+     "spell": null,
+     "refinement_chips": null,
+     "item_types": [
+      "organic"
+     ],
+     "se_results_count": 1000,
+     "items_count": 1,
+     "items": [
+      {
+       "type": "organic",
+       "rank_group": 1,
+       "rank_absolute": 2,
+       "page": 1,
+       "domain": "rivalpipes.com",
+       "url": "https://rivalpipes.com/",
+       "title": "Rival Pipes"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

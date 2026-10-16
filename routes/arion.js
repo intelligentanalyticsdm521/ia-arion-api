@@ -62,6 +62,8 @@ import siteAuditsRouter from './arion/siteAudits.js';
 import seoAuditRouter from './arion/seoAudit.js';
 import seoOwnRouter from './arion/seoOwn.js';
 import seoPageCheckRouter from './arion/seoPageCheck.js';
+import { createSeoAiRouter } from './arion/seoAi.js';
+import { createSeoDataCostRouter } from './arion/seoDataCost.js';
 import seoFeedRouter from './arion/seoFeed.js';
 import { buildSeoRankRouter } from './arion/seoRank.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
@@ -112,6 +114,18 @@ router.use(seoOwnRouter);
 // Behind the SEO gate above, which names it arion_seo_keywords
 // (/keywords/page-check); see routes/arion/seoPageCheck.js.
 router.use('/seo/keywords/page-check', seoPageCheckRouter);
+
+// The AI Search Results and AI Prompts pages on OUR tables (arion.seo_prompt,
+// seo_ai_answer; scope SEO sections 3 and 5.5): /seo/ai-search/ours and
+// /seo/ai-prompts/ours. Behind the SEO gate above (arion_seo_ai_search,
+// arion_seo_ai_prompts) and before the SE Ranking AI routes further down, which
+// keep running for the side by side month. See routes/arion/seoAi.js.
+router.use(createSeoAiRouter());
+
+// The agency's per-client SEO data cost this month (arion.seo_feed_cost; never
+// charged to a client). Not under /seo; agencies only. See
+// routes/arion/seoDataCost.js.
+router.use(createSeoDataCostRouter());
 
 // The rank check switch: whether the rank-check timer may buy checks for a site
 // (scope SEO sections 3, 4, 5.2). Behind the SEO gate above, which names it

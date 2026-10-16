@@ -1,0 +1,54 @@
+{
+ "version": "0.1.20261001",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.0812 sec.",
+ "cost": 0.0042,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "10161000-1111-0066-0000-a10000000007",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.05 sec.",
+   "cost": 0.0042,
+   "result_count": 1,
+   "path": [
+    "v3",
+    "ai_optimization",
+    "llm_responses",
+    "live"
+   ],
+   "data": {
+    "api": "serp"
+   },
+   "result": [
+    {
+     "model_name": "claude-haiku-4-5",
+     "input_tokens": 24,
+     "output_tokens": 310,
+     "reasoning_tokens": 0,
+     "web_search": true,
+     "money_spent": 0.0036,
+     "datetime": "2026-10-16 09:01:00 +00:00",
+     "items": [
+      {
+       "type": "message",
+       "sections": [
+        {
+         "type": "text",
+         "text": "I could not find a clear favorite. City Drain Pros and Rival Pipes both appear in local listings.",
+         "annotations": []
+        }
+       ]
+      }
+     ],
+     "fan_out_queries": [
+      "plumber springfield reviews"
+     ]
+    }
+   ]
+  }
+ ]
+}
