@@ -21,9 +21,10 @@ import { createSeoCompetitorWriteRouter, WORDS, oldTrackerRefusalWords } from '.
 import { cleanCompetitorDomain, sameWebsite, addOurCompetitor } from '../lib/seoOwn/competitorWrite.js';
 import { createSeoAiRouter, AI_SETUP_OURS_WORDS } from '../routes/arion/seoAi.js';
 import { createSeoAuditRouter } from '../routes/arion/seoAudit.js';
+import { createAuditSeoRepo } from '../lib/auditSeoRead.js';
 import { competitorPageSuggestions, oldTrackerOn } from '../lib/seoOwn/competitorPageSuggestions.js';
 import { keywordDataFor, NO_OWN_DATA_YET_WORDS } from '../lib/seoOwn/keywordResearchData.js';
-import { aggregateBacklinksMonthly, ownLinkMonthRows } from '../lib/insightsSnapshot.js';
+import { aggregateBacklinksMonthly, ownLinkMonthRows, dropStaleLinkMonthRows } from '../lib/insightsSnapshot.js';
 import { competitorLimitFor } from '../lib/seoOwn/limits.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -412,4 +413,74 @@ test('Insights backlinks: no check of ours: the old table while not switched off
   const offRow = insightsPool();
   assert.equal(await aggregateBacklinksMonthly(offRow, offSite()), 0, 'the row\'s own flag is read through isSwitchedOff');
   assert.equal(offRow.statements.some((s) => /se_ranking_backlink_snapshot/.test(s)), false);
+});
+
+test('Insights backlinks: a month our check answers keeps only our rows (the old source\'s websites and a website the latest check dropped are removed)', async () => {
+  const pool = insightsPool({ ownMonths: [ownMonth('2026-09'), ownMonth('2026-10', { source: 'bing', links: null, referring_domains_json: null })] });
+  await aggregateBacklinksMonthly(pool, site());
+  const mergeAt = pool.statements.findIndex((s) => /MERGE arion\.metric_monthly/.test(s));
+  const stale = pool.statements.filter((s) => /insights:own_link_stale/.test(s));
+  assert.equal(stale.length, 2, 'one clean-up per month our check answers');
+  assert.ok(pool.statements.findIndex((s) => /insights:own_link_stale/.test(s)) > mergeAt, 'ours is written before anything is dropped');
+  for (const s of stale) {
+    assert.match(s, /m\.tenant_id = @tid AND m\.site_id = @sid AND m\.period_month = @pm/, 'one business, one site, one month');
+    assert.match(s, /metric_key IN \(N'backlinks', N'referring_domains', N'rd_backlinks'\)/, 'only the link metrics');
+    assert.match(s, /NOT \(m\.source = N'ours' AND EXISTS/, 'rows this write made, labelled ours, stay');
+  }
+  assert.equal(pool.statements.some((s) => /se_ranking_backlink_snapshot/.test(s)), false);
+});
+
+test('Insights backlinks: the kept list per month is exactly the rows written (a month without a link count keeps no backlinks row)', async () => {
+  const inputs = [];
+  const pool = { request() { const q = { input(name, _t, v) { inputs.push([name, v]); return q; }, async query() { return { rowsAffected: [2] }; } }; return q; } };
+  const rows = ownLinkMonthRows([ownMonth('2026-09'), ownMonth('2026-10', { source: 'bing', links: null, referring_domains_json: null })]);
+  const n = await dropStaleLinkMonthRows(pool, site(), rows);
+  assert.equal(n, 4);
+  const keeps = inputs.filter(([k]) => k === 'keep').map(([, v]) => JSON.parse(v));
+  assert.deepEqual(keeps[0], [{ k: 'backlinks', d: null }, { k: 'referring_domains', d: null }, { k: 'rd_backlinks', d: 'a.test' }, { k: 'rd_backlinks', d: 'b.test' }]);
+  assert.deepEqual(keeps[1], [{ k: 'referring_domains', d: null }], 'no link count: the backlinks row of that month is dropped, never kept or 0');
+  assert.deepEqual(inputs.filter(([k]) => k === 'pm').map(([, v]) => v), ['2026-09-01', '2026-10-01']);
+  assert.equal(await dropStaleLinkMonthRows(pool, site(), []), 0, 'no rows of ours: nothing is dropped');
+});
+
+test('the older AI paths: a site whose switch-off cannot be read is refused, never passed on to the old handler', async () => {
+  const pool = { request() { const q = { input() { return q; }, async query() { throw new Error('db down'); } }; return q; } };
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => { req.tenant = { tenantId: TENANT }; req.seoFeature = { key: req.path.includes('/seo/ai-search') ? 'arion_seo_ai_search' : 'arion_seo_ai_prompts', met: true }; next(); });
+  const r = express.Router();
+  r.use(createSeoAiRouter({ getPool: async () => pool, env: {} }));
+  const oldReached = [];
+  for (const [m, p] of [['get', '/seo/ai-search'], ['get', '/seo/ai-prompts'], ['post', '/seo/ai-prompts/setup']]) {
+    r[m](p, (req, res) => { oldReached.push(p); res.json({ old: true }); });
+  }
+  app.use('/arion', r);
+  for (const [m, p, b] of [['GET', `/seo/ai-search?siteId=${SITE}`], ['GET', `/seo/ai-prompts?siteId=${SITE}`], ['POST', '/seo/ai-prompts/setup', { siteId: SITE }]]) {
+    const got = await call(app, m, p, b);
+    assert.equal(got.status, 500, p);
+    assert.doesNotMatch(JSON.stringify(got.body), /db down|SE ?Ranking|tenant/i);
+  }
+  assert.deepEqual(oldReached, []);
+});
+
+test('GET /seo/audit ?source=se_ranking: a site whose switch-off cannot be read is refused, never passed on to the old reads', async () => {
+  const repo = { async site() { throw new Error('db down'); }, async runs() { return []; }, async pages() { return []; }, async page() { return null; } };
+  const app = express();
+  app.use((req, _res, next) => { req.tenant = { tenantId: TENANT }; next(); });
+  const r = express.Router();
+  r.use('/seo/audit', createSeoAuditRouter({ repo, log: { error: () => {}, warn: () => {} } }));
+  const oldReached = [];
+  r.get('/seo/audit', (req, res) => { oldReached.push('audit'); res.json({ old: true }); });
+  r.get('/seo/audit/page', (req, res) => { oldReached.push('page'); res.json({ old: true }); });
+  app.use('/arion', r);
+  assert.equal((await call(app, 'GET', `/seo/audit?siteId=${SITE}&source=se_ranking`)).status, 500);
+  assert.equal((await call(app, 'GET', `/seo/audit/page?siteId=${SITE}&pageId=5&source=se_ranking`)).status, 500);
+  assert.deepEqual(oldReached, []);
+});
+
+test('the site audit\'s site row carries the switch-off column (without it every switched-off site would pass on to the old reads)', async () => {
+  const seen = [];
+  const pool = { request() { const q = { input() { return q; }, async query(text) { seen.push(text); return { recordset: [] }; } }; return q; } };
+  await createAuditSeoRepo(async () => pool).site(TENANT, SITE);
+  assert.match(seen[0], /\bseo_se_ranking_off_at\b/);
 });
