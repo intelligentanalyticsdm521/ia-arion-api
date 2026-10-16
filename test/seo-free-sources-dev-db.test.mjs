@@ -171,7 +171,7 @@ test('Core Web Vitals read the stored speed tests with real SQL', async (t) => {
   assert.equal(out.status, 'ok');
   assert.equal(out.headlineStrategy, 'mobile');
   assert.equal(out.source, 'field_page');
-  assert.deepEqual(out.metrics.inp, { p75: 250, rating: 'needs_improvement' });
+  assert.deepEqual(out.metrics.inp, { p75: 250, rating: 'needs_improvement', from: 'field' });
   assert.equal(out.passing, false);
   assert.equal(out.strategies.desktop.source, 'lab');
   assert.equal(out.history.length, 2);

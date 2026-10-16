@@ -951,6 +951,9 @@ const STREAM_FILES = [
   'lib/seoOwn/linkSnapshot.js', 'lib/seoOwn/rankMetricsMonthly.js', 'lib/seoOwn/strikingDistance.js', 'routes/arion/seoOwn.js',
   'lib/bingWebmaster.js', 'lib/googleServices.js', 'lib/serankingParse.js', 'lib/arionMetrics.js', 'lib/devPluginFixtures.js',
   'scripts/dev/seo-free-sources-mutation-check.mjs',
+  // The skeptic pass on the free sources (Core Web Vitals field or lab per
+  // number, page-change size unknown as null): its mutation check.
+  'scripts/dev/seo-skeptic-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
