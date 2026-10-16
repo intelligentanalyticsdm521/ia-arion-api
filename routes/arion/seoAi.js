@@ -26,6 +26,7 @@ import { AI_PROMPT_CAP, ymd } from '../../lib/seoAi/cadence.js';
 import { AI_NOT_CONFIGURED_MESSAGE } from '../../lib/seoAi/runner.js';
 import { AI_PROMPT_MAX } from '../../lib/seoAi/aiFeed.js';
 import { aiEnginesForRung } from '../../lib/seoOwn/engines.js';
+import { isSwitchedOff } from '../../lib/seoOwn/switchOff.js';
 
 export const SEARCH_FEATURE = 'arion_seo_ai_search';
 export const PROMPTS_FEATURE = 'arion_seo_ai_prompts';
@@ -157,7 +158,7 @@ export function createSeoAiRouter(deps = {}) {
       res.json({
         ...buildAiPrompts({ prompts, latest: r.recordset || [], rung, cap, today: ymd(now()), feed: feedStatus(site, env()) }),
         tierGated: gate.met === false,
-        hasOldTracker: !!site.se_ranking_project_id,
+        hasOldTracker: !!site.se_ranking_project_id && !isSwitchedOff(site),
         cadenceWords: WEEKLY_WORDS,
       });
     } catch (e) {
@@ -259,7 +260,7 @@ export function createSeoAiRouter(deps = {}) {
       if (!site) return err(res, 404, 'NOT_FOUND', 'Site not found');
       const rung = String(site.seo_addon_tier || '').trim().toLowerCase();
       if (!aiEnginesForRung(rung).length) return err(res, 403, 'TIER_NOT_AVAILABLE', 'AI prompts come with the SEO add-on at Growth and Authority.');
-      if (!site.se_ranking_project_id) return res.json({ ok: true, added: 0, message: 'There are no earlier prompts to copy for this site.' });
+      if (!site.se_ranking_project_id || isSwitchedOff(site)) return res.json({ ok: true, added: 0, message: 'There are no earlier prompts to copy for this site.' });
       const byEngine = await oldPrompts(site, tenantId);
       const seen = new Map();
       for (const e of Array.isArray(byEngine) ? byEngine : []) {

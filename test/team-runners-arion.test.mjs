@@ -986,6 +986,13 @@ const STREAM_FILES = [
   'lib/seoOwn/keywordWrite.js', 'lib/seoOwn/tracking.js', 'lib/intelligence/ownSeo.js', 'routes/arion/seoTracked.js',
   'lib/seoOnboarding.js', 'lib/intelligence/competitivePresence.js', 'lib/intelligence/seoAuthority.js',
   'lib/intelligence/crawlDepth.js', 'lib/intelligence/schemaCoverage.js',
+  // SEO without SE Ranking, run 3 (16 Oct 2026): SEO > Reports (the report
+  // made from our tables, its schedule and history, the white-label PDF, the
+  // scheduled send and its door) and the per-site switch-off from SE Ranking
+  // that the rank and AI routes read (migration 085).
+  'db/migrations/085_seo_reports_and_switch_off.sql', 'lib/seoReport/build.js', 'lib/seoReport/read.js',
+  'lib/seoReport/paint.js', 'lib/seoReport/send.js', 'lib/seoReport/store.js', 'lib/seoReport/runner.js',
+  'routes/arion/seoReports.js', 'routes/internal/seoReportTick.js', 'lib/seoOwn/switchOff.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

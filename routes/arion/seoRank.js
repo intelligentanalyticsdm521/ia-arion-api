@@ -21,8 +21,10 @@
 // is answered here, the moved history and our checks as one series. A site
 // with only the moved history (copied once, while SE Ranking keeps reading
 // the site), or none, or a request with ?source=se_ranking, passes on (next)
-// to the SE Ranking reads in routes/arion.js, unchanged. Nothing here calls SE Ranking or a paid data
-// provider, and nothing here writes.
+// to the SE Ranking reads in routes/arion.js, unchanged. A site switched off SE
+// Ranking (arion.site.seo_se_ranking_off_at, migration 085) is answered here
+// always, even before a reading of ours, and never passes on. Nothing here
+// calls SE Ranking or a paid data provider, and nothing here writes.
 //
 // Mounted in routes/arion.js after router.use('/seo', requireSeoAddon()), so
 // every path keeps its catalog key (middleware/requireSeoAddon.js
@@ -48,6 +50,7 @@ import {
 import { buildDistributionSeries, toMoverRow } from '../../lib/seoOwn/rankShape.js';
 import { aiEnginesForRung } from '../../lib/seoOwn/engines.js';
 import { competitorLimitFor } from '../../lib/seoOwn/limits.js';
+import { isSwitchedOff } from '../../lib/seoOwn/switchOff.js';
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bad = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
@@ -124,14 +127,20 @@ export function buildSeoRankRouter({
    * @returns {Promise<{ pool, tenantId, siteId, site } | 'next' | null>}
    */
   async function ours(req, res, { want = 'rank' } = {}) {
-    if (String(req.query.source || '').toLowerCase() === 'se_ranking') return 'next';
+    const wantsOld = String(req.query.source || '').toLowerCase() === 'se_ranking';
     const tenantId = req.tenant?.tenantId;
     const siteId = String(req.query.siteId || '');
+    if (wantsOld && (!tenantId || !GUID_RE.test(siteId))) return 'next';
     if (!siteId) { bad(res, 400, 'MISSING_PARAM', 'siteId required'); return null; }
     if (!tenantId || !GUID_RE.test(siteId)) return 'next'; // the old handler answers these as it always did
     const pool = await getPool();
     const site = await loadSite(pool, tenantId, siteId);
     if (!site) { bad(res, 404, 'NOT_FOUND', 'Site not found'); return null; }
+    // SWITCHED OFF (migration 085, scripts/_seo_switch_off_site.mjs --apply):
+    // the site is answered from our tables only, ?source=se_ranking included,
+    // and never passes on to the SE Ranking reads again.
+    if (isSwitchedOff(site)) return { pool, tenantId, siteId, site };
+    if (wantsOld) return 'next';
     const has = want === 'competitors'
       ? await hasOwnCompetitors(pool, { tenantId, siteId })
       : await hasOwnRankRows(pool, { tenantId, siteId });

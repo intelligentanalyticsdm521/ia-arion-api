@@ -66,6 +66,7 @@ import { createSeoAiRouter } from './arion/seoAi.js';
 import { createSeoTrackedRouter } from './arion/seoTracked.js';
 import { createSeoDataCostRouter } from './arion/seoDataCost.js';
 import seoFeedRouter from './arion/seoFeed.js';
+import seoReportsRouter from './arion/seoReports.js';
 import { buildSeoRankRouter } from './arion/seoRank.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
@@ -133,6 +134,12 @@ router.use(createSeoDataCostRouter());
 // arion_seo_rankings (/feed); only the agency may flip it. See
 // routes/arion/seoFeed.js.
 router.use('/seo/feed', seoFeedRouter);
+
+// SEO > Reports (scope SEO sections 3 and 5.7): the site's report schedule,
+// the report history, a report made now from our tables and its white-label
+// PDF. Behind the SEO gate above, which names it arion_seo_reports (/reports).
+// See routes/arion/seoReports.js.
+router.use('/seo/reports', seoReportsRouter);
 
 // The rank routes on OUR tables (arion.seo_keyword, seo_competitor,
 // seo_position; scope SEO sections 3 and 5.3): GET /seo, /seo/rankings,
