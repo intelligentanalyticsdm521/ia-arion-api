@@ -8,6 +8,11 @@
 //   POST /internal/flow-actions/send-inquiry-to-spark
 //   POST /internal/flow-actions/read-form-field
 //   POST /internal/flow-actions/read-review-stars
+//   GET  /internal/flow-actions/content           ARION's latest posts, read only
+//                                                 (lib/contentList.js): how the
+//                                                 platform's other services read
+//                                                 ARION's posts (LUMEN's ARGUS
+//                                                 Research), behind the same token
 //
 // Body and answer: lib/flowActions.js. Mounted in index.js before /internal.
 //
@@ -22,6 +27,7 @@ import crypto from 'node:crypto';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { platformInternalToken } from '../../lib/platformEnv.js';
 import { makeFlowActionHandlers, WORDS } from '../../lib/flowActions.js';
+import { contentList } from '../../lib/contentList.js';
 
 function sameSecret(given, expected) {
   const a = Buffer.from(String(given || ''), 'utf8');
@@ -51,6 +57,15 @@ export function makeFlowActionsRouter(deps = {}) {
   const router = express.Router();
   const handlers = makeFlowActionHandlers({ getPool: getServicesPool, ...deps, env });
   router.use(flowActionGuard(env));
+  router.get('/content', async (req, res) => {
+    try {
+      const out = await contentList({ getPool: deps.getPool || getServicesPool, query: req.query || {} });
+      res.status(out.status).json(out.body);
+    } catch (err) {
+      console.error('[flow-actions content]', err);
+      res.status(500).json({ ok: false, error: 'read_failed', message: "ARION's posts could not be read just now.", retry: true });
+    }
+  });
   for (const [name, handler] of Object.entries(handlers)) {
     router.post(`/${name}`, async (req, res) => {
       try {

@@ -928,6 +928,9 @@ const STREAM_FILES = [
   // Phase B fix round (16 Oct 2026): the review tick is the intake only; the
   // Reviews role writes and decides each reply (review rows may be 'new').
   'db/migrations/078_review_intake_rows.sql',
+  // Phase B fix round 2 (16 Oct 2026): ARION's latest posts, read only, behind
+  // the flow door's token (LUMEN's ARGUS Research reads them here).
+  'lib/contentList.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
