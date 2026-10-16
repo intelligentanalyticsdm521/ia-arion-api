@@ -917,6 +917,10 @@ const STREAM_FILES = [
   // Phase A fix round (verdict M5): a role set to Automatic asks the plan
   // answer before it goes out by itself.
   'lib/team/agentGate.js',
+  // Platform agents phase B (16 Oct 2026): ARION's roles as one flow action
+  // (run-role), their holds, and the guardrail library at every ARION door.
+  'db/migrations/077_flow_role_holds.sql', 'lib/roles/runRole.js', 'lib/roles/holds.js',
+  'lib/roles/contentRoles.js', 'lib/roles/reviewsRole.js', 'lib/roles/seoRole.js', 'lib/team/guardrails.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
