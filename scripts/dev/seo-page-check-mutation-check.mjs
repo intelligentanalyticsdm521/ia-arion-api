@@ -25,8 +25,8 @@ const MUTATIONS = [
   { id: 'M3', what: 'a website that throws crashes the whole report', file: LIB,
     find: "    return { state: 'missing', line: SOURCE_WORDS.pluginUnreachable(err?.message || 'it did not answer'), page: null };", to: '    throw err;' },
   { id: 'M4', what: 'a check with no website answer is guessed as a pass', file: LIB,
-    find: "  if (!p) out.push(check('keyword_in_title', 'Keyword in the title', STATUS.UNKNOWN, UNREAD_SITE));",
-    to: "  if (!p) out.push(check('keyword_in_title', 'Keyword in the title', STATUS.PASS, UNREAD_SITE));" },
+    find: "  if (!title) out.push(check('keyword_in_title', 'Keyword in the title', STATUS.UNKNOWN, UNREAD_BOTH));",
+    to: "  if (!title) out.push(check('keyword_in_title', 'Keyword in the title', STATUS.PASS, UNREAD_BOTH));" },
   { id: 'M5', what: 'unreadable crawl results crash the report', file: LIB,
     find: "    return { state: 'missing', line: SOURCE_WORDS.crawlFailed, run: null, issues: [] };\n  }\n}", to: '    throw new Error(\'crawl\');\n  }\n}' },
   { id: 'M6', what: 'a speed test that fails or hangs crashes the report', file: LIB,
@@ -44,6 +44,12 @@ const MUTATIONS = [
   { id: 'M12', what: 'a failed speed test is kept and served for 30 minutes', file: LIB,
     find: "    if (!r || !r.scores) return { state: 'missing', line: SOURCE_WORDS.speedMissing, speed: null };",
     to: "    if (!r || !r.scores) { const v = { state: 'missing', line: SOURCE_WORDS.speedMissing, speed: null }; _psiCache.set(url, { at: now(), value: v }); return v; }" },
+  { id: 'M13', what: 'a noindex the crawler was served is ignored', file: LIB,
+    find: '  if (p?.noindex || sv?.noindex || noindexIssue) {', to: '  if (p?.noindex || noindexIssue) {' },
+  { id: 'M14', what: 'a database before migration 080 is read as "the crawl did not reach the page"', file: LIB,
+    find: "  if (rows.length === 1 && rows[0] && Object.prototype.hasOwnProperty.call(rows[0], 'no_table')) return undefined;\n", to: '' },
+  { id: 'M15', what: 'a page still queued in the crawl is reported as read', file: LIB,
+    find: '      reached = Boolean(served && served.fetched);', to: '      reached = Boolean(served);' },
 ];
 
 function runTest() {

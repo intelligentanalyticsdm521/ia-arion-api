@@ -36,6 +36,13 @@ const SITE_ID = '11111111-2222-4333-8444-555555555555';
 const SITE = { site_id: SITE_ID, tenant_id: TENANT, domain: 'example.com', gsc_site_url: 'sc-domain:example.com', site_token_raw: 'tok', seo_addon_tier: 'growth' };
 const PAGE = 'https://example.com/drain-cleaning/';
 const KW = 'drain cleaning des moines';
+const SERVED_TITLE = 'Drain Cleaning Des Moines, Same-Day | Example Co';
+const SERVED = {
+  url: PAGE, fetch_state: 'fetched', http_status: 200, final_url: PAGE, final_status: 200,
+  title: SERVED_TITLE,
+  description: 'Fast, clean drain cleaning Des Moines homes trust, by licensed plumbers. Same-day visits, fair flat prices, and every job guaranteed for a full year.',
+  h1_count: 1, word_count: 1310, canonical_url: PAGE, noindex: false, load_ms: 420,
+};
 
 function fullDeps(over = {}) {
   const calls = { plugin: 0, seoMeta: 0, psi: [], gscBodies: [], queries: [] };
@@ -46,6 +53,7 @@ function fullDeps(over = {}) {
       calls.queries.push({ text, params });
       if (/FROM arion\.seo_audit_run/.test(text)) return [{ audit_run_id: 7, finished_at: new Date('2026-10-14T03:00:00Z'), score: 81, summary_json: JSON.stringify({ pages: [PAGE] }) }];
       if (/FROM arion\.seo_audit_issue/.test(text)) return [{ url: PAGE, issue_key: 'image_alt_missing', category: 'images', severity: 'warning', http_status: 200, detail_plain: '2 images have no alt text.' }];
+      if (/FROM arion\.seo_audit_page/.test(text)) return Object.values(params).includes(PAGE) ? [SERVED] : [];
       if (/FROM arion\.seo_keyword/.test(text)) return [{ search_intent: 'local', intended_url: null }];
       return [];
     },
@@ -156,7 +164,13 @@ test('every source present: one report joining the website, our crawl, the speed
     const c = byKey(r.checks);
     assert.equal(c.keyword_in_title.status, 'pass');
     assert.equal(c.title_length.status, 'pass');
-    assert.match(c.title_length.detail, /not counting your site name/);
+    assert.equal(c.title_length.detail, `${SERVED_TITLE.length} characters. Google shows about 60.`, 'the title as served, site name and all, is the one measured');
+    assert.equal(c.answers.status, 'pass');
+    assert.equal(c.main_address.status, 'pass');
+    assert.equal(r.crawl.served.title, SERVED_TITLE);
+    assert.equal(r.crawl.served.words, 1310);
+    assert.equal(r.page.words, 820);
+    assert.match(c.word_count.detail, /^820 words/, 'the website\'s own count of the copy is preferred');
     assert.equal(c.keyword_in_description.status, 'pass');
     assert.equal(c.description_length.status, 'pass');
     assert.equal(c.focus_keyword.status, 'pass');
@@ -172,7 +186,9 @@ test('every source present: one report joining the website, our crawl, the speed
     assert.equal(c.crawl_problems.status, 'warn');
     assert.equal(r.counts.unknown, 0);
     assert.equal(r.ourScore.label, OUR_SCORE_LABEL);
-    assert.equal(r.ourScore.value, Math.round(100 * (11 + 0.5 * 2) / 13));
+    assert.equal(r.ourScore.value, Math.round(100 * (13 + 0.5 * 2) / 15));
+    const pageQ = deps.calls.queries.find((q) => /seo_audit_page/.test(q.text));
+    assert.match(pageQ.text, /IF OBJECT_ID\(N'arion\.seo_audit_page', N'U'\) IS NULL/, 'a database before migration 080 answers no_table, never an error');
 
     const text = JSON.stringify(body);
     for (const re of FORBIDDEN) assert.doesNotMatch(text, re);
@@ -267,14 +283,16 @@ test('the website answers but the page is not among its pages, or its descriptio
     assert.equal(r.page.titleFrom, 'page_title');
     assert.equal(r.page.description, null);
     assert.equal(r.page.descriptionLength, 140, 'the length the page list reported');
-    assert.equal(byKey(r.checks).keyword_in_description.status, 'unknown');
+    assert.equal(byKey(r.checks).keyword_in_description.status, 'pass', 'the description as served is used when the settings cannot be read');
   });
 });
 
 test('our crawl: none yet, did not reach the page, or no list of pages (said as unsure)', async () => {
-  const run = (summary, issues = []) => async (text) => {
-    if (/seo_audit_run/.test(text)) return summary === 'none' ? [] : [{ audit_run_id: 9, finished_at: '2026-10-10T00:00:00Z', score: 70, summary_json: summary }];
+  const NO_TABLE = [{ no_table: null }];
+  const run = (summary, issues = [], pageRows = NO_TABLE) => async (text) => {
+    if (/FROM arion\.seo_audit_run/.test(text)) return summary === 'none' ? [] : [{ audit_run_id: 9, finished_at: '2026-10-10T00:00:00Z', score: 70, summary_json: summary }];
     if (/seo_audit_issue/.test(text)) return issues;
+    if (/seo_audit_page/.test(text)) return pageRows;
     return [];
   };
   _clearPsiCache();
@@ -301,6 +319,41 @@ test('our crawl: none yet, did not reach the page, or no list of pages (said as 
     const c = byKey((await get(Q())).body.data.checks);
     assert.equal(c.crawl_problems.status, 'fail');
     assert.equal(c.indexable.status, 'fail', 'a noindex the crawler saw in the headers fails the page even when the settings say index');
+  });
+  // After migration 080: the crawler's own row for the page decides "reached"
+  await withApp(fullDeps({ query: run(null, [], []) }), async (get) => {
+    const r = (await get(Q())).body.data;
+    assert.equal(r.sources.crawl.state, 'not_reached', 'no row for the page in this crawl');
+    assert.equal(r.crawl.served, null);
+  });
+  await withApp(fullDeps({ query: run(null, [], [{ ...SERVED, fetch_state: 'queued' }]) }), async (get) => {
+    assert.equal((await get(Q())).body.data.sources.crawl.state, 'not_reached', 'a page still queued was not read');
+  });
+  await withApp(fullDeps({ query: run(null, [], [{ ...SERVED, http_status: 404, title: null, description: null, h1_count: 0 }]) }), async (get) => {
+    const r = (await get(Q())).body.data;
+    const c = byKey(r.checks);
+    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlOk('October 10, 2026'));
+    assert.equal(c.answers.status, 'fail');
+    assert.match(c.answers.detail, /error \(404\)/);
+    assert.equal(c.keyword_in_title.status, 'pass', 'no served title: the website\'s title is used');
+    assert.equal(c.one_main_heading.status, 'fail', 'the served page has no main heading');
+  });
+  await withApp(fullDeps({ query: run(null, [], [{ ...SERVED, http_status: 301, final_url: 'https://example.com/drains/', canonical_url: 'https://example.com/drains/', noindex: true }]) }), async (get) => {
+    const c = byKey((await get(Q())).body.data.checks);
+    assert.equal(c.answers.status, 'warn');
+    assert.match(c.answers.detail, /on to https:\/\/example\.com\/drains\//);
+    assert.equal(c.main_address.status, 'warn');
+    assert.equal(c.indexable.status, 'fail', 'a noindex the crawler was served fails the page');
+  });
+  // the crawl alone (website unreachable): the as-served title still checks
+  const deps = fullDeps({ query: run(null, [], [SERVED]) });
+  deps.plugin.contentSeoDetail = async () => ({ ok: false, pluginStatus: 'unreachable' });
+  await withApp(deps, async (get) => {
+    const c = byKey((await get(Q())).body.data.checks);
+    assert.equal(c.keyword_in_title.status, 'pass');
+    assert.equal(c.word_count.status, 'pass');
+    assert.match(c.word_count.detail, /^1,310 words/);
+    assert.equal(c.focus_keyword.status, 'unknown');
   });
 });
 
