@@ -104,7 +104,7 @@ function world() {
 
 const plan = { decided: true, agents: { arion: { bought: true, roles: { 'arion.social': { allowed: true, automatic_allowed: true }, 'arion.blog': { allowed: true, automatic_allowed: true } } } }, usage_plan: { decided: true, credits_left: 50 } };
 
-function setup(w, { mode = 'review', review = 'pending', gate = { ok: true }, contentType = 'social_post' } = {}) {
+function setup(w, { mode = 'review', review = 'pending', gate = { ok: true }, contentType = 'social_post', over = {} } = {}) {
   const seams = backgroundSeams();
   const ticks = [];
   const sent = [];
@@ -132,11 +132,11 @@ function setup(w, { mode = 'review', review = 'pending', gate = { ok: true }, co
       Object.assign(o, { review_status: 'approved', reviewed_by: a.actor });
       return { review_status: 'approved' };
     },
-    handoffSocial: async (_pool, a) => {
+    handoffSocial: over.handoffSocial || (async (_pool, a) => {
       handoffs.push(a);
       Object.assign(w.db.outputs.get(a.outputId), { scheduled_social_post_id: 'post-9' });
       return { ok: true, post_id: 'post-9', words: 'Scheduled for Fri 17 Oct, 10:00.' };
-    },
+    }),
     // The website door (lib/contentAgent/publisher.js publishApproved), stood in for.
     publishApproved: async (a) => { published.push(a); Object.assign(w.db.outputs.get(a.outputId), { published_at: '2026-10-16T12:00:00Z' }); return { ok: true }; },
     businessTimeZone: async () => 'America/Chicago',
@@ -354,4 +354,54 @@ test('the owner\'s words lead the drafting prompt; the tick writes ONE piece wit
     assert.equal(calls[0].slots, slots);
     assert.equal(calls[0].ownerAsk, ownerAsk ?? undefined);
   }
+});
+
+// Round 4 (minors M1 and M2, 16 Oct; each mutation made once, the named test red, restored):
+//   lib/roles/contentRoles.js yes(): the `if (s.state !== 'pending') { ...alreadyOf(s)... continue; }` branch -> `if (s.state !== 'pending') continue;`
+//     -> "a yes on a draft decided earlier ..." RED
+//   lib/roles/contentRoles.js yes(): the hand-off failure pushed as done -> `hold(YES_WORDS.socialNotScheduled(sent?.words), ...)` again
+//     -> "approved but not handed to Social Content ..." RED
+test('a yes on a draft decided earlier approves nothing again and answers what already happened: in Social Content, approved for the website click, or said no to', async () => {
+  const w = world();
+  const { h, approvals, handoffs } = await drafted(w, { mode: 'review' });
+  Object.assign(w.db.outputs.get(O1), { review_status: 'approved', scheduled_social_post_id: 'post-3' });
+  const out = await h['run-role'](yes);
+  assert.equal(approvals.length, 0, 'not approved a second time');
+  assert.equal(handoffs.length, 0);
+  assert.deepEqual(out.body.detail.yes, { ok: true, outcome: 'already_scheduled', words: 'Already in Social Content.', approved_by: 'Dana Ruiz in Ask ARGUS' });
+
+  const w2 = world();
+  const b = await drafted(w2, { mode: 'review', contentType: 'blog_post' });
+  Object.assign(w2.db.outputs.get(O1), { review_status: 'approved' });
+  const out2 = await b.h['run-role'](blogYes);
+  assert.equal(b.approvals.length, 0);
+  assert.equal(out2.body.detail.yes.outcome, 'already_approved');
+  assert.equal(out2.body.detail.yes.words, 'Already approved. It goes on your website when you press "Put it on your website".');
+
+  const w3 = world();
+  const r = await drafted(w3, { mode: 'review' });
+  Object.assign(w3.db.outputs.get(O1), { review_status: 'rejected' });
+  const out3 = await r.h['run-role'](yes);
+  assert.equal(r.approvals.length, 0);
+  assert.equal(out3.body.detail.yes.outcome, 'already_rejected');
+  assert.equal(out3.body.detail.yes.words, 'You said no to this draft in Needs you, so it stays there and nothing more was done.');
+
+  const w4 = world();
+  const a = await drafted(w4, { mode: 'review' });
+  Object.assign(w4.db.outputs.get(O1), { review_status: 'approved' });
+  const out4 = await a.h['run-role'](yes);
+  assert.equal(a.approvals.length, 0);
+  assert.equal(out4.body.detail.yes.outcome, 'already_approved');
+  assert.equal(out4.body.detail.yes.words, 'Already approved, but it is not in Social Content yet. Try again from Needs you.');
+});
+
+test('approved but not handed to Social Content: the approval stands and the words say so in one piece, never "not approved" in front of "Approved, but"', async () => {
+  const w = world();
+  const { h, approvals } = await drafted(w, { mode: 'review', over: { handoffSocial: async () => ({ ok: false, words: 'The scheduler could not be reached.' }) } });
+  const out = await h['run-role'](yes);
+  assert.equal(approvals.length, 1, 'approved as the person');
+  assert.equal(w.db.outputs.get(O1).review_status, 'approved');
+  assert.equal(out.body.detail.yes.ok, true);
+  assert.equal(out.body.detail.yes.outcome, 'approved');
+  assert.equal(out.body.detail.yes.words, 'Approved, but it is not in Social Content yet: The scheduler could not be reached. Try again from Needs you.');
 });
