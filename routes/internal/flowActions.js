@@ -8,6 +8,8 @@
 //   POST /internal/flow-actions/send-inquiry-to-spark
 //   POST /internal/flow-actions/read-form-field
 //   POST /internal/flow-actions/read-review-stars
+//   POST /internal/flow-actions/read-record       a start's record fields (the Power
+//                                                 Automate model, phase 2, 19 Oct 2026)
 //   GET  /internal/flow-actions/content           ARION's latest posts, read only
 //                                                 (lib/contentList.js): how the
 //                                                 platform's other services read
