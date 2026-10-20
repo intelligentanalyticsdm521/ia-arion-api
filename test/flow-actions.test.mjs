@@ -204,6 +204,20 @@ test('send-inquiry-to-spark: SPARK in the plan and the form set up -> the lead g
   assert.ok(pool.statements.some((s) => /UPDATE arion\.site_form_submission SET processed = 1/.test(s.text)));
 });
 
+test('MUTATION guard: SPARK made the person a Prospect on arrival (20 Oct 2026) -> the History sentence says so and the contact rides along', async () => {
+  const { h } = inquiryHandlers({ post: async () => ({ ok: true, body: { result: 'lead_created', lead_id: 41, contact_id: 501, promoted_on_arrival: true, lifecycle_stage: 'prospect' } }) });
+  const out = await h['send-inquiry-to-spark'](inquiry());
+  assert.equal(out.body.ok, true);
+  assert.equal(out.body.message, 'The inquiry is in SPARK, and the person is a Prospect in your contacts.');
+  assert.equal(out.body.detail.contact_id, 501);
+  assert.equal(out.body.detail.promoted_on_arrival, true);
+  // Kept in the Lead Inbox (the business switched the rule off): the old sentence.
+  const { h: kept } = inquiryHandlers();
+  const k = await kept['send-inquiry-to-spark'](inquiry());
+  assert.equal(k.body.message, 'The inquiry is in the SPARK Lead Inbox.');
+  assert.equal(k.body.detail.contact_id, null);
+});
+
 test('a form not set up is never sent to SPARK (MUTATION 3)', async () => {
   const { h, posted } = inquiryHandlers({ formSetUp: false });
   const out = await h['send-inquiry-to-spark'](inquiry());
