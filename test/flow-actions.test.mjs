@@ -204,13 +204,17 @@ test('send-inquiry-to-spark: SPARK in the plan and the form set up -> the lead g
   assert.ok(pool.statements.some((s) => /UPDATE arion\.site_form_submission SET processed = 1/.test(s.text)));
 });
 
-test('MUTATION guard: SPARK made the person a Prospect on arrival (20 Oct 2026) -> the History sentence says so and the contact rides along', async () => {
-  const { h } = inquiryHandlers({ post: async () => ({ ok: true, body: { result: 'lead_created', lead_id: 41, contact_id: 501, promoted_on_arrival: true, lifecycle_stage: 'prospect' } }) });
+test('MUTATION guard: SPARK keeps the person in the Lead Inbox as a Prospect (20 Oct 2026) -> History says so; a person already in contacts is a Prospect there', async () => {
+  const { h } = inquiryHandlers({ post: async () => ({ ok: true, body: { result: 'lead_created', lead_id: 41, contact_id: null, in_lead_inbox: true, lifecycle_stage: 'prospect' } }) });
   const out = await h['send-inquiry-to-spark'](inquiry());
   assert.equal(out.body.ok, true);
-  assert.equal(out.body.message, 'The inquiry is in SPARK, and the person is a Prospect in your contacts.');
-  assert.equal(out.body.detail.contact_id, 501);
-  assert.equal(out.body.detail.promoted_on_arrival, true);
+  assert.equal(out.body.message, 'The inquiry is in the SPARK Lead Inbox, and the person is a Prospect.');
+  assert.deepEqual([out.body.detail.contact_id, out.body.detail.in_lead_inbox, out.body.detail.stage], [null, true, 'prospect']);
+  assert.doesNotMatch(out.body.message, /in your contacts/, 'no contact is made for an inquiry');
+  const { h: known } = inquiryHandlers({ post: async () => ({ ok: true, body: { result: 'attached_to_contact', lead_id: 42, contact_id: 501, in_lead_inbox: false, lifecycle_stage: 'prospect' } }) });
+  const kn = await known['send-inquiry-to-spark'](inquiry());
+  assert.equal(kn.body.message, 'The inquiry is in SPARK, and the person, already in your contacts, is a Prospect.');
+  assert.deepEqual([kn.body.detail.contact_id, kn.body.detail.in_lead_inbox], [501, false]);
   // Kept in the Lead Inbox (the business switched the rule off): the old sentence.
   const { h: kept } = inquiryHandlers();
   const k = await kept['send-inquiry-to-spark'](inquiry());
