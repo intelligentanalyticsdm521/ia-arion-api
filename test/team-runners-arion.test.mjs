@@ -882,6 +882,8 @@ test('no code reads or writes the switches that moved to the jobs', () => {
 // listed file that is missing FAILS (a guard that skips what it cannot find
 // fails open). The cross-check below compares this list with git.
 const STREAM_FILES = [
+  // 21 Oct 2026 (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON): the automatic top-up routes deleted.
+  'routes/argus.js',
   'db/migrations/069_review_replies_and_citations.sql', 'db/migrations/later/070_drop_moved_agent_switches.sql',
   'db/migrations/071_review_reply_posting_and_held_reasons.sql',
   'db/migrations/072_plain_words_for_credit_prices.sql',
@@ -1097,7 +1099,8 @@ test('the words an owner reads from these runners and routes never say tenant, a
   ];
   assert.ok(sentences.length > 50);
   for (const s of sentences) {
-    assert.doesNotMatch(s, /\btenant\b|\bagent\b|playbook|guardrail|\bJSON\b|claude|anthropic|openai|haiku|sonnet/i, s);
+    // "AI and agent usage" is the page's own name (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON_2026-10-21 section 4); nothing else may say agent.
+    assert.doesNotMatch(s.replace(/AI and agent usage/g, "AI usage"), /\btenant\b|\bagent\b|playbook|guardrail|\bJSON\b|claude|anthropic|openai|haiku|sonnet/i, s);
     assert.doesNotMatch(s, /\b(?:arion|spark|oliver)\.[a-z_]+/, `a job key on screen: ${s}`);
     assert.doesNotMatch(s, /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/, `a setting's name on screen: ${s}`);
   }

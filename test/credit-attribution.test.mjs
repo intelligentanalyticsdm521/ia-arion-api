@@ -14,7 +14,8 @@ import { meterAndAudit, spendAttribution, clearAttributionProbe, OUT_OF_CREDITS 
 import { _resetArgusTablesProbe } from '../lib/argus/tables.js';
 
 const TID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
-const SENTENCE = 'Out of credits. Add credits under Settings -> Usage plan.';
+// 21 Oct 2026: customers never see credits (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON section 2).
+const SENTENCE = "This month's AI and agent usage is used up, so this waits until the month starts again. Nothing was charged. Add a boost or a bigger plan under Settings -> AI and agent usage.";
 
 function mockPool({ balance = 100, credits = 4, hasColumns = true } = {}) {
   const ops = { uses: [], useSql: [], audits: [] };
@@ -91,4 +92,13 @@ test('the review-reply job spends as ARION\'s Reviews role; the content agent as
   assert.match(read('lib/gbpReplyRunner.js'), /actionType: REVIEW_REPLY_ACTION, roleKey: JOB_KEY,/);
   assert.match(read('lib/gbpAiReply.js'), /\n {4}roleKey,\n/);
   assert.match(read('lib/contentAgent/drafting.js'), /agentKey: 'arion', roleKey: jobForContentType\(contentType\)/);
+});
+
+test("the refusal at the balance: no pool at all (below Pro) says AI comes with Pro; a used-up pool says it waits (21 Oct 2026)", async () => {
+  const cw = await import("../lib/argus/callWrapper.js");
+  assert.equal(cw.refusalWords({ balance: 0, plan_credits: 0, carry_credits: 0 }), cw.NO_AI_IN_PLAN);
+  assert.equal(cw.refusalWords({ balance: 0, plan_credits: 400, carry_credits: 0 }), cw.OUT_OF_CREDITS);
+  assert.equal(cw.refusalWords({ balance: 0, plan_credits: 0, carry_credits: 8000 }), cw.OUT_OF_CREDITS, "a boost is a pool");
+  assert.equal(cw.refusalWords({ balance: 0 }), cw.OUT_OF_CREDITS, "a balance rule before 205 says nothing about the pool: the old sentence");
+  assert.doesNotMatch(cw.OUT_OF_CREDITS + cw.NO_AI_IN_PLAN, /credit/i, "customers never see credits");
 });
