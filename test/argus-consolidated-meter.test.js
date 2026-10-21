@@ -51,7 +51,9 @@ test("arion callWrapper — consolidated mode", async (t) => {
     assert.match(all, /FROM argus\.action_pricing/);
     assert.match(all, /INSERT INTO argus\.ai_call_audit/);
     assert.equal(pool.ops.uses.length, 1);
-    assert.equal(pool.ops.uses[0].credits, 4);
+    // The real cost is the charge (the usage model, 21 Oct 2026): Haiku 1,000 in
+    // + 500 out = $0.0035 -> 1 credit at $0.004; the row's 4 is never read.
+    assert.equal(pool.ops.uses[0].credits, 1);
   });
 
   await t.test("spend gate not 'true' → argus_spend_disabled, provider never runs", async () => {
@@ -74,11 +76,15 @@ test("arion callWrapper — consolidated mode", async (t) => {
     assert.doesNotMatch(pool.ops.sql.join("\n"), /INSERT INTO \S*credit_grant/); // no refund grant minted
   });
 
-  await t.test("zero-credit action: no gate, no balance call, no debit", async () => {
-    const pool = mockPool({ pricing: { credits_per_call: 0, outlier_cap_usd: 0.5, is_active: true } });
-    const r = await meterAndAudit({ pool, tenantId: TID, actionType: "free", provider: "anthropic", model: "claude-haiku-4-5", runCall: okCall });
-    assert.equal(r.ok, true);
-    assert.doesNotMatch(pool.ops.sql.join("\n"), /sp_balance|platform_config/);
-    assert.equal(pool.ops.uses.length, 0);
+  await t.test("a free call (the Intelligence Layer, or no outside model): no gate, no balance call, no debit", async () => {
+    for (const [actionType, provider, model] of [["il.judge", "anthropic", "claude-haiku-4-5"], ["arion.site_assemble_page", "internal", null]]) {
+      _resetArgusTablesProbe();
+      const pool = mockPool({ pricing: { credits_per_call: 9, outlier_cap_usd: 0.5, is_active: true }, balance: 0 });
+      const r = await meterAndAudit({ pool, tenantId: TID, actionType, provider, model, runCall: okCall });
+      assert.equal(r.ok, true, actionType);
+      assert.equal(r.audit.credits_charged, 0, actionType);
+      assert.doesNotMatch(pool.ops.sql.join("\n"), /sp_balance|platform_config/);
+      assert.equal(pool.ops.uses.length, 0);
+    }
   });
 });

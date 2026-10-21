@@ -884,6 +884,8 @@ test('no code reads or writes the switches that moved to the jobs', () => {
 const STREAM_FILES = [
   // 21 Oct 2026 (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON): the automatic top-up routes deleted.
   'routes/argus.js',
+  // 21 Oct 2026 (the AI usage model): credits pegged to real cost, the builder's share of the month.
+  'lib/argus/usageModel.js', 'lib/websiteBuilder/aiEdit.js', 'lib/websiteBuilder/builderMeter.js',
   'db/migrations/069_review_replies_and_citations.sql', 'db/migrations/later/070_drop_moved_agent_switches.sql',
   'db/migrations/071_review_reply_posting_and_held_reasons.sql',
   'db/migrations/072_plain_words_for_credit_prices.sql',

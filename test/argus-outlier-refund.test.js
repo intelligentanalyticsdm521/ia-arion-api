@@ -117,12 +117,13 @@ test("normal call (under cap): debits exactly `credits`, writes no grant row", a
 
   assert.equal(res.ok, true);
   assert.equal(res.audit.outlier_refunded, false);
-  assert.equal(res.audit.credits_charged, 15);
+  // The real cost is the charge (21 Oct 2026): $0.006 -> 2 credits at $0.004.
+  assert.equal(res.audit.credits_charged, 2);
   assert.equal(auditInserts(pool.ops).length, 1);
   assert.equal(grantInserts(pool.ops).length, 0, "wrapper must never write a grant row");
 
   const after = balanceFromView(pool.ops, START);
-  assert.equal(after, before - 15, "a normal call debits exactly `credits`");
+  assert.equal(after, before - 2, "a normal call debits exactly `credits`");
 });
 
 test("outlier call (over cap): balance is FLAT, not higher — no credit minting", async () => {
@@ -139,7 +140,8 @@ test("outlier call (over cap): balance is FLAT, not higher — no credit minting
   assert.equal(res.audit.outlier_refunded, true);
 
   // The refund lives in the audit row: charge stays visible, flag flips.
-  assert.equal(res.audit.credits_charged, 15, "credits_charged must NOT be zeroed (spend stays visible)");
+  // $25 of real cost -> 6,250 credits: kept visible on the row, never debited.
+  assert.equal(res.audit.credits_charged, 6250, "credits_charged must NOT be zeroed (spend stays visible)");
 
   // Exactly one audit row and — the crux — ZERO grant rows. A second refund
   // channel is what minted credits.

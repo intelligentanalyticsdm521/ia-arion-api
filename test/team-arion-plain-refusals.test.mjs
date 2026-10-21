@@ -50,6 +50,9 @@ function recordingPool(answer = () => null) {
           if (got) return { recordset: got };
           return { recordset: [] };
         },
+        // The usage model (21 Oct 2026): every outside-model call is charged its
+        // real cost, so the stand-in has a pool with something left.
+        async execute() { return { recordset: [{ balance: 1000, plan_credits: 1000, carry_credits: 0 }] }; },
       };
       return req;
     },

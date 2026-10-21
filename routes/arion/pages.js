@@ -122,7 +122,6 @@ import {
   libraryPickerRows, buildLibrarySection, neutraliseSampleWords,
 } from '../../lib/websiteBuilder/libraryCatalog.js';
 import { maybeDevModel } from '../../lib/websiteBuilder/aiDevStub.js';
-import { getActionPricing } from '../../lib/argus/callWrapper.js';
 import { siteWithPurchasedTier } from '../../lib/purchasedArionTier.js';
 
 // The collaborators the AI routes call, in one object so a test can run the
@@ -130,7 +129,7 @@ import { siteWithPurchasedTier } from '../../lib/purchasedArionTier.js';
 // changes these.
 export const aiDeps = { getServicesPool, siteWithPurchasedTier, loadBrandContext };
 import {
-  ACTION_GENERATE_SECTION, ACTION_ASSEMBLE_PAGE,
+  ACTION_GENERATE_SECTION, ACTION_ASSEMBLE_PAGE, builderActionPrice,
 } from '../../lib/websiteBuilder/builderMeter.js';
 
 const router = Router({ mergeParams: true });
@@ -2469,16 +2468,18 @@ router.get('/ai-pricing', async (req, res) => {
       ['generate', ACTION_GENERATE_SECTION],
       ['assemble', ACTION_ASSEMBLE_PAGE],
     ]) {
-      let row = null;
-      try {
-        row = await getActionPricing(pool, actionType);
-      } catch (err) {
-        console.warn(`[arion/pages:ai-pricing] ${actionType} unreadable:`, err?.message);
-      }
+      // The usage model (21 Oct 2026): no per-action price. Whether it may run,
+      // and the share of this business's monthly AI usage one typically takes
+      // (from the real cost of past runs; null with no history). `credits` is
+      // 0 for free work (no outside model), else null: never a number to show.
+      // eslint-disable-next-line no-await-in-loop
+      const p = await builderActionPrice(pool, actionType, tenantId);
       actions[key] = {
         actionType,
-        credits: row && row.is_active ? Number(row.credits_per_call) : null,
-        available: !!(row && row.is_active),
+        credits: p.available ? (key === 'assemble' ? 0 : null) : null,
+        available: p.available,
+        share_percent: p.share_percent,
+        share_basis: p.share_basis,
       };
     }
 

@@ -189,8 +189,8 @@ test('the section edit is metered as its own ARGUS action, on the cheap model', 
   assert.equal(ACTION_PAGE_EDIT, 'arion.site_edit_page');
 });
 
-test('no credits, no call — and the client is told the number', async () => {
-  const pool = fakePool({ credits: 6, balance: 2 });
+test('nothing left, no call — and the client is told in the usage words, never a credit count', async () => {
+  const pool = fakePool({ credits: 6, balance: 0 });
   const model = fakeModel({ data: { fields: { headline: 'x' } } });
 
   const out = await proposeSectionEdit({
@@ -200,7 +200,8 @@ test('no credits, no call — and the client is told the number', async () => {
 
   assert.equal(out.ok, false);
   assert.equal(out.error.status, 402);
-  assert.match(out.error.message, /6 ARGUS credits and you have 2/);
+  assert.match(out.error.message, /AI and agent usage is used up/);
+  assert.doesNotMatch(out.error.message, /credit/i);
   assert.equal(model.calls.length, 0, 'a balance check that runs after the call is not a balance check');
 });
 

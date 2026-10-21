@@ -398,7 +398,7 @@ router.post('/assemble', async (req, res) => {
     // The price list decides, not this file. The row ships at 0 credits -
     // publishing sections you have already accepted makes no model call - and
     // if that row ever changes, this charges what it says (P18).
-    const afford = await assertBuilderCredits({ pool, tenantId, actionType: ACTION_ASSEMBLE_PAGE });
+    const afford = await assertBuilderCredits({ pool, tenantId, actionType: ACTION_ASSEMBLE_PAGE, provider: 'internal' });
     if (!afford.ok) {
       return res.status(afford.status).json({
         error: { code: afford.code, message: afford.message, status: afford.status },

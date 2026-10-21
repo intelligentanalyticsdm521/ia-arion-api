@@ -73,7 +73,8 @@ test('a ledger migration 198 has not reached still takes the debit, without the 
 });
 
 test('no credits left: refused with the sentence, the model is never called, nothing is spent', async () => {
-  for (const balance of [0, 3, -2]) {
+  // Nothing left. With anything left the call runs: its real charge is known only after it.
+  for (const balance of [0, -2]) {
     fresh();
     let called = false;
     const pool = mockPool({ balance, credits: 4 });

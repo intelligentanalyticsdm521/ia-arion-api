@@ -419,28 +419,37 @@ test('an UNPRICED action is dead, not free', async () => {
   assert.match(out.message, /Nothing was charged/);
 });
 
-test('a 0-credit row is allowed and charges nothing — the ZERO is a row, not a word', async () => {
+test('work that calls no outside model is free whatever the row says, and needs nothing left', async () => {
   _resetArgusTablesProbe();
   const out = await assertBuilderCredits({
-    pool: fakePool({ pricing: { credits_per_call: 0, outlier_cap_usd: 0.05, is_active: true } }),
+    pool: fakePool({ pricing: { credits_per_call: 7, outlier_cap_usd: 0.05, is_active: true }, balance: 0 }),
     tenantId: 't1',
     actionType: ACTION_ASSEMBLE_PAGE,
+    provider: 'internal',
   });
   assert.deepEqual(out, { ok: true, credits: 0 });
 });
 
-test('a client short of credits is refused BEFORE the work, with the numbers', async () => {
+test('a client with nothing left is refused BEFORE the work, in the usage words (never credits)', async () => {
   _resetArgusTablesProbe();
   const out = await assertBuilderCredits({
-    pool: fakePool({ pricing: { credits_per_call: 2, outlier_cap_usd: 0.05, is_active: true }, balance: 1 }),
+    pool: fakePool({ pricing: { credits_per_call: 2, outlier_cap_usd: 0.05, is_active: true }, balance: 0 }),
     tenantId: 't1',
     actionType: ACTION_GENERATE_SECTION,
   });
   assert.equal(out.ok, false);
   assert.equal(out.status, 402);
-  assert.equal(out.required, 2);
-  assert.equal(out.balance, 1);
-  assert.match(out.message, /2 credits and you have 1/);
+  assert.equal(out.required, 1);
+  assert.equal(out.balance, 0);
+  assert.doesNotMatch(out.message, /credit/i);
+  // Anything left lets the work run: its real charge is known only after it.
+  _resetArgusTablesProbe();
+  const some = await assertBuilderCredits({
+    pool: fakePool({ pricing: { credits_per_call: 2, outlier_cap_usd: 0.05, is_active: true }, balance: 1 }),
+    tenantId: 't1',
+    actionType: ACTION_GENERATE_SECTION,
+  });
+  assert.equal(some.ok, true);
 });
 
 test('an inactive pricing row refuses too — is_active is a switch, not decoration', async () => {
@@ -465,17 +474,18 @@ test('the platform kill switch stops a paid builder action', async () => {
   assert.equal(out.code, 'AI_SPEND_PAUSED');
 });
 
-test('the price the Portal shows is the row, or null — never a guess', async () => {
+test('what the Portal shows is whether it may run and a share of the month, or null; never a credit count', async () => {
   _resetArgusTablesProbe();
   const priced = await builderActionPrice(
     fakePool({ pricing: { credits_per_call: 2, outlier_cap_usd: 0.05, is_active: true } }),
     ACTION_GENERATE_SECTION,
   );
-  assert.deepEqual(priced, { actionType: ACTION_GENERATE_SECTION, credits: 2, available: true });
+  assert.deepEqual(priced, { actionType: ACTION_GENERATE_SECTION, available: true, share_percent: null, share_basis: 'no_history' });
+  assert.equal('credits' in priced, false);
 
   _resetArgusTablesProbe();
   const missing = await builderActionPrice(fakePool({ pricing: null }), ACTION_GENERATE_SECTION);
-  assert.deepEqual(missing, { actionType: ACTION_GENERATE_SECTION, credits: null, available: false });
+  assert.deepEqual(missing, { actionType: ACTION_GENERATE_SECTION, available: false, share_percent: null, share_basis: 'no_history' });
 });
 
 test('the two action types are spelled the same here as in migration 065', () => {

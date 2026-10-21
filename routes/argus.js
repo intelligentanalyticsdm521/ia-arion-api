@@ -6,7 +6,8 @@
 //   GET    /argus/balance                  current balance + monthly allocation
 //   GET    /argus/usage?days=30            usage rollup by action_type
 //   POST   /argus/grant                    founder-only: issue a credit grant
-//   GET    /argus/pricing                  current per-action credit pricing
+//   GET    /argus/pricing                  the actions, with what each typically uses (real cost)
+//   GET    /argus/expected-share?action=X  the share of this month's usage one job of X typically uses
 //   PATCH  /argus/pricing/:action_type     founder-only: edit pricing
 //   GET    /argus/margin?days=30           founder-only: per-action margin dashboard data
 
@@ -15,7 +16,7 @@ import sql from "mssql";
 import { getServicesPool } from "../db/servicesPool.js";
 import { getPlatformPool } from "../db/platformPool.js";
 import { calculatePool } from "../lib/argus/poolCalculator.js";
-import { getBalance } from "../lib/argus/callWrapper.js";
+import { getBalance, typicalCredits, expectedShare } from "../lib/argus/callWrapper.js";
 import { argusTables } from "../lib/argus/tables.js";
 import { isFounderTenantId } from "../lib/agency.js";
 
@@ -150,8 +151,12 @@ router.post("/grant", async (req, res) => {
 });
 
 // ─── GET /argus/pricing ────────────────────────────────────────────────
-// Returns current per-action credit pricing. Available to any auth user
-// (they need to know the cost to show "this action costs 25 credits" in UI).
+// The actions that may run, each with what it typically uses (the usage
+// model, 21 Oct 2026): typical_credits is the average REAL cost of its calls
+// in the last 90 days through the peg (lib/argus/usageModel.js), null with no
+// history. Internal numbers: the Portal turns them into "about N blog posts a
+// month" and shares of the pool, never a credit count. credits_per_call is
+// kept for the founder's margin page only; nothing charges it.
 router.get("/pricing", async (_req, res) => {
   try {
     const pool = await getServicesPool();
@@ -160,12 +165,39 @@ router.get("/pricing", async (_req, res) => {
       SELECT action_type, credits_per_call, description, outlier_cap_usd, is_active, updated_at
         FROM ${T.ACTION_PRICING}
        WHERE is_active = 1
-       ORDER BY credits_per_call ASC
+       ORDER BY action_type ASC
     `);
-    res.json({ data: r.recordset });
+    let typical = new Map();
+    try { typical = await typicalCredits(pool, r.recordset.map((x) => x.action_type)); } catch (err) {
+      console.warn("[argus/pricing] typical use unreadable:", err?.message);
+    }
+    res.json({ data: r.recordset.map((row) => ({
+      ...row,
+      typical_credits: typical.get(row.action_type)?.credits ?? null,
+      typical_calls: typical.get(row.action_type)?.calls ?? 0,
+    })) });
   } catch (err) {
     console.error("[argus/pricing]", err);
     res.status(500).json({ error: { code: "pricing_error", message: err.message } });
+  }
+});
+
+// ─── GET /argus/expected-share?action=site_initial_build ──────────────
+// Before a big job: the share of this business's monthly AI usage one job of
+// this kind typically uses, from the real cost of past jobs of the kind.
+// { action_type, percent, basis: history | no_history | no_pool, calls }.
+// Never a credit count.
+const ACTION_RE = /^[a-z0-9_.]{1,64}$/;
+router.get("/expected-share", async (req, res) => {
+  try {
+    const action = String(req.query.action || "");
+    if (!ACTION_RE.test(action)) return res.status(400).json({ error: { code: "bad_action", message: "Which kind of job?" } });
+    const pool = await getServicesPool();
+    const share = await expectedShare(pool, req.tenant.tenantId, action);
+    res.json({ data: share });
+  } catch (err) {
+    console.error("[argus/expected-share]", err);
+    res.status(500).json({ error: { code: "share_error", message: err.message } });
   }
 });
 
