@@ -281,3 +281,11 @@ test('publisher: the pictures the platform keeps go with every publish; library 
   assert.ok([...out.keys()].some((p) => /^media\/[0-9a-f]{16}\.png$/.test(p) && out.get(p).toString() === 'LIB'));
   assert.deepEqual(r.media, { copied: 1, failed: 0 });
 });
+
+test('publisher: a kept picture wins at its own path over anything a page sent there', async () => {
+  const store = { ...fakeStore({ production: { kind: 'sftp', secret_ref: 'env:PW' } }), loadSiteMedia: async () => new Map([['media/0123456789abcdef.png', Buffer.from('REAL')]]) };
+  const seen = [];
+  const deps = { store, resolveSecret: async () => ({}), env: {}, targets: { sftp: async (p) => { seen.push(p); return { uploaded: 1, removed: 0, skipped: 0 }; } } };
+  await publishSite({ pool: {}, site: SITE, env: 'production', files: files({ 'index.html': PAGE, 'media/0123456789abcdef.png': '<!doctype html>' }) }, deps);
+  assert.equal(seen[0].files.get('media/0123456789abcdef.png').toString(), 'REAL');
+});

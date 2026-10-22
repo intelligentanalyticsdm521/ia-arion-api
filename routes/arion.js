@@ -77,6 +77,7 @@ import sitePublishRouter from './arion/publish.js';
 import siteDesignRouter from './arion/siteDesign.js';
 import spamSummaryRouter from './arion/spamSummary.js';
 import sitePostsRouter from './arion/sitePosts.js';
+import seoRedirectsRouter from './arion/seoRedirects.js';
 import { isManagedRecord } from '../lib/hosting/checks.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
@@ -196,6 +197,8 @@ router.use('/sites/:siteId', siteDesignRouter);
 router.use('/sites/:siteId/spam-summary', spamSummaryRouter);
 // A website's posts on the platform (piece 5; lib/sitePosts/*).
 router.use('/sites/:siteId/site-posts', sitePostsRouter);
+// ARION SEO > Redirects and the addresses people could not find (piece 6; lib/siteRedirects/store.js).
+router.use('/sites/:siteId/seo-redirects', seoRedirectsRouter);
 router.use('/sites/:siteId', integrationsRouter);
 // ARION IL Website Builder — block-emitter generation + draft persistence.
 // See lib/websiteBuilder/ + db/migrations/024_ai_website_builder.sql.

@@ -21,6 +21,8 @@ import * as W from '../../lib/sitePosts/wordpressImport.js';
 import { highestBaseTier } from '../../lib/tierCheck.js';
 import { fetchImage, mediaPath, isSignedStorageUrl } from '../../lib/sitePublish/media.js';
 import { saveSiteMedia } from '../../lib/sitePublish/store.js';
+import { postMoves, landingMoves, termMoves } from '../../lib/sitePosts/moves.js';
+import { addAuto } from '../../lib/siteRedirects/store.js';
 
 export const postsDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
@@ -32,6 +34,8 @@ export const postsDeps = {
     return highestBaseTier(r.recordset.map((x) => x.t));
   },
   store: S,
+  /** An address a change moved redirects to the new one (ARION SEO > Redirects, piece 6). */
+  redirect: (pool, siteId, from, to, by) => addAuto(pool, siteId, from, to, by),
   readWordPress: (base) => W.readWordPressPosts(base),
   /** How an import keeps the WordPress site's pictures on the platform (arion.site_media). */
   pictureDeps: (pool, siteId) => ({
@@ -88,7 +92,8 @@ const idOk = (v) => GUID.test(String(v || ''));
 router.get('/', async (req, res) => {
   const { pool, site } = req.postsCtx;
   try {
-    const [all, tier] = await Promise.all([postsDeps.store.readAll(pool, site.site_id), postsDeps.tierOf(pool, req.tenant.tenantId)]);
+    // With the bodies: the Posts list shows each post's SEO score (the Portal's seoCheck.ts).
+    const [all, tier] = await Promise.all([postsDeps.store.readAll(pool, site.site_id, { withBody: true }), postsDeps.tierOf(pool, req.tenant.tenantId)]);
     res.json({ data: { ...all, landingLimit: S.landingLimit(tier) } });
   } catch (e) { answer(res, e, 'GET'); }
 });
@@ -113,8 +118,15 @@ async function save(req, res, postId) {
     const checked = S.checkPost(req.body || {}, { now: postsDeps.now() });
     // A picture from the library has a signed address that expires in an hour: keep it on the platform now.
     const { fields } = await W.keepPictures(checked, null, { ...postsDeps.pictureDeps(pool, site.site_id), accept: (u) => isSignedStorageUrl(u, postsDeps.env) });
+    const before = postId ? await postsDeps.store.readAll(pool, site.site_id) : null;
     const id = await postsDeps.store.savePost(pool, site.site_id, fields, { postId, by: who(req) });
-    res.status(postId ? 200 : 201).json({ data: await postsDeps.store.getPost(pool, site.site_id, id) });
+    const saved = await postsDeps.store.getPost(pool, site.site_id, id);
+    if (before) {
+      const was = before.posts.find((x) => String(x.postId).toLowerCase() === String(postId).toLowerCase());
+      const landing = (lid) => before.landings.find((l) => String(l.landingId).toLowerCase() === String(lid).toLowerCase());
+      for (const m of postMoves(was, was && landing(was.landingId), saved, landing(saved.landingId), postsDeps.now())) await postsDeps.redirect(pool, site.site_id, m.from, m.to, who(req));
+    }
+    res.status(postId ? 200 : 201).json({ data: saved });
   } catch (e) { answer(res, e, postId ? 'PUT post' : 'POST post'); }
 }
 router.post('/posts', (req, res) => save(req, res, null));
@@ -146,8 +158,12 @@ router.put('/landings/:landingId', async (req, res) => {
   const { pool, site } = req.postsCtx;
   try {
     const input = S.checkLanding(req.body || {});
+    const before = await postsDeps.store.readAll(pool, site.site_id);
     const ok = await postsDeps.store.updateLanding(pool, site.site_id, req.params.landingId, input);
-    return ok ? res.json({ data: { landingId: req.params.landingId, ...input } }) : err(res, 404, 'NOT_FOUND', 'Landing page not found');
+    if (!ok) return err(res, 404, 'NOT_FOUND', 'Landing page not found');
+    const old = before.landings.find((l) => String(l.landingId).toLowerCase() === String(req.params.landingId).toLowerCase());
+    for (const m of landingMoves(old?.slug, input.slug, before.posts, req.params.landingId, postsDeps.now())) await postsDeps.redirect(pool, site.site_id, m.from, m.to, who(req));
+    return res.json({ data: { landingId: req.params.landingId, ...input } });
   } catch (e) { return answer(res, e, 'PUT landing'); }
 });
 
@@ -173,8 +189,13 @@ router.put('/terms/:termId', async (req, res) => {
   const { pool, site } = req.postsCtx;
   try {
     const t = S.checkTerm(req.body || {});
+    const before = await postsDeps.store.readAll(pool, site.site_id);
     const ok = await postsDeps.store.updateTerm(pool, site.site_id, req.params.termId, t);
-    return ok ? res.json({ data: { termId: req.params.termId, ...t } }) : err(res, 404, 'NOT_FOUND', 'Not found');
+    if (!ok) return err(res, 404, 'NOT_FOUND', 'Not found');
+    const old = before.terms.find((x) => String(x.termId).toLowerCase() === String(req.params.termId).toLowerCase());
+    // Only a category or tag a live post uses has a page to move.
+    if (old && old.posts > 0) for (const m of termMoves(old.kind, old.slug, t.slug)) await postsDeps.redirect(pool, site.site_id, m.from, m.to, who(req));
+    return res.json({ data: { termId: req.params.termId, ...t } });
   } catch (e) { return answer(res, e, 'PUT term'); }
 });
 

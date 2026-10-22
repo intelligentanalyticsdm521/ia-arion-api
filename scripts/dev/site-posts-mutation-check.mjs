@@ -47,7 +47,8 @@ const MUTATIONS = [
   { id: 'S22', what: "a saved post's library pictures are left to expire", file: ROUTE, find: 'accept: (u) => isSignedStorageUrl(u, postsDeps.env)', to: 'accept: () => false' },
   { id: 'S23', what: "the import takes another site's landing page", file: ROUTE, find: '    if (!all.landings.some((l) => String(l.landingId).toLowerCase() === String(landingId).toLowerCase())) {', to: '    if (false) {' },
   { id: 'S24', what: 'the publisher leaves library pictures to expire', file: PUB, find: '    out = copied.files;', to: '' },
-  { id: 'S25', what: 'kept pictures do not go with a publish', file: PUB, find: '    if (kept.size) { out = new Map(out); for (const [p, b] of kept) if (!out.has(p)) out.set(p, b); }', to: '' },
+  { id: 'S25', what: 'kept pictures do not go with a publish', file: PUB, find: '    if (kept.size) { out = new Map(out); for (const [p, b] of kept) out.set(p, b); }', to: '' },
+  { id: 'S27', what: "a page can send something else at a kept picture's path", file: PUB, find: '    if (kept.size) { out = new Map(out); for (const [p, b] of kept) out.set(p, b); }', to: '    if (kept.size) { out = new Map(out); for (const [p, b] of kept) if (!out.has(p)) out.set(p, b); }' },
   { id: 'S26', what: 'a folder with files left in it is counted as empty', file: MANIFEST, find: '    .filter((d) => !kept.some((k) => k.startsWith(`${d}/`)))', to: '' },
 ];
 

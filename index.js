@@ -34,6 +34,7 @@ import { createSeoMentionsTickRouter } from './routes/internal/seoMentionsTick.j
 import { createHostingTickRouter } from './routes/internal/hostingTick.js';
 import publicFormsRouter from './routes/publicForms.js';
 import publicSiteMediaRouter from './routes/publicSiteMedia.js';
+import publicSite404Router from './routes/publicSite404.js';
 import adminSpamMonitorRouter from './routes/admin/spamMonitor.js';
 import { createSpamMonitorTickRouter } from './routes/internal/spamMonitorTick.js';
 import { createSeoKeywordDataTickRouter } from './routes/internal/seoKeywordDataTick.js';
@@ -102,6 +103,8 @@ const corsOptions = {
 app.use('/public/forms', publicFormsRouter);
 // A website's kept pictures (routes/publicSiteMedia.js): the post editor shows them.
 app.use('/public/site-media', publicSiteMediaRouter);
+// A published website's 404 page tells us what was not found (routes/publicSite404.js).
+app.use('/public/site-404', publicSite404Router);
 
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));

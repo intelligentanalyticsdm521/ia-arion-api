@@ -1061,6 +1061,11 @@ const STREAM_FILES = [
   // library pictures in every publish, the public kept-picture route.
   'db/migrations/094_site_posts.sql', 'lib/sitePosts/html.js', 'lib/sitePosts/store.js', 'lib/sitePosts/wordpressImport.js',
   'lib/sitePublish/media.js', 'routes/arion/sitePosts.js', 'routes/publicSiteMedia.js', 'scripts/dev/site-posts-mutation-check.mjs',
+  // 22 Oct 2026 (piece 6): the in-house SEO checker's server side: redirects and
+  // the addresses people could not find (migration 095), automatic redirects
+  // when an address changes, the 404 beacon, structured data.
+  'db/migrations/095_site_redirects_404.sql', 'lib/siteRedirects/store.js', 'lib/sitePosts/moves.js', 'lib/sitePublish/structuredData.js',
+  'routes/arion/seoRedirects.js', 'routes/publicSite404.js', 'scripts/dev/site-seo-mutation-check.mjs',
   // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 3, commit 674cc75): the SEO pages' extras.
   'db/migrations/093_seo_extras.sql', 'lib/seoExtras/auditFix.js', 'lib/seoExtras/bingCrawlIssues.js',
   'lib/seoExtras/contentGap.js', 'lib/seoExtras/nextSteps.js', 'lib/seoExtras/oldPages.js',
