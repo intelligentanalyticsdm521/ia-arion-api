@@ -71,6 +71,7 @@ import seoFeedRouter from './arion/seoFeed.js';
 import seoReportsRouter from './arion/seoReports.js';
 import { buildSeoRankRouter } from './arion/seoRank.js';
 import { createSeoLinksRouter } from './arion/seoLinks.js';
+import { createSeoExtrasRouter } from './arion/seoExtras.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
 import { loadCapConfig, upsertCapConfig, DEFAULT_SURFACE as AI_CAP_SURFACE } from '../lib/websiteBuilder/costGuard.js';
@@ -126,6 +127,14 @@ router.use('/seo/keywords/page-check', seoPageCheckRouter);
 // arion_seo_ai_prompts) and before the SE Ranking AI routes further down, which
 // keep running for the side by side month. See routes/arion/seoAi.js.
 router.use(createSeoAiRouter());
+
+// The SEO pages in the new shape (SCOPE_ARION_REDESIGN step 3): What to do
+// next, the Map grid, the mention finder, the competitor content gap, the
+// audit's Fix it / Approve / How to, and Search Performance's searches that
+// brought leads and old pages that earned clicks, plus Bing crawl issues.
+// After the SEO gate above (each /seo path keeps its catalog key). Reads and
+// owner actions only; the paid pulls are the timers'. See routes/arion/seoExtras.js.
+router.use(createSeoExtrasRouter({ loadSite: getSiteForTenant }));
 
 // The agency's per-client SEO data cost this month (arion.seo_feed_cost; never
 // charged to a client). Not under /seo; agencies only. See

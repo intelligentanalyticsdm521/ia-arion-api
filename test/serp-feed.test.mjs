@@ -178,7 +178,7 @@ test('a finished map check: the listing is matched by its Google place id, else 
 });
 
 test('prices are scope section 4: $0.0006 a page of ten, three pages for top 30, one map page; the AI page $0.0012', () => {
-  assert.deepEqual({ ...FEED_PRICES_USD }, { serp_page: 0.0006, ai_page: 0.0012, maps_page: 0.0006, backlinks_request: 0.024, keyword_volume_task: 0.06 });
+  assert.deepEqual({ ...FEED_PRICES_USD }, { serp_page: 0.0006, ai_page: 0.0012, maps_page: 0.0006, backlinks_request: 0.024, keyword_volume_task: 0.06, web_search_request: 0.024 });
   assert.equal(checkPriceUsd('google_desktop', 10), 0.0006);
   assert.equal(checkPriceUsd('bing_mobile', 30), 0.0018);
   assert.equal(checkPriceUsd('google_local', 30), 0.0006);
