@@ -21,11 +21,12 @@ const MUTATIONS = [
   { id: 'M2', what: 'one the checks held and the owner released counts as passed', file: MON, find: '    const heldByChecks = Number(r.spam_score) >= THRESHOLD;', to: "    const heldByChecks = r.spam_verdict === 'spam';" },
   { id: 'M3', what: 'submissions from before the checks are counted', file: MON, find: '    if (r.spam_score == null) continue;', to: '' },
   { id: 'M4', what: 'the leak count threshold is ignored', file: MON, find: '  return month.leaked > t.maxLeaksPerMonth ||', to: '  return false ||' },
-  { id: 'M5', what: 'the leak rate threshold is ignored', file: MON, find: ' || (month.leakRate != null && month.leakRate > t.maxLeakRate);', to: ';' },
+  { id: 'M5', what: 'the leak rate threshold is ignored', file: MON, find: ' || (rateCounts && month.leakRate != null && month.leakRate > t.maxLeakRate);', to: ';' },
   { id: 'M6', what: 'the thresholds are not settings', file: MON, find: '    maxLeaksPerMonth: Number.isFinite(n) && n >= 0 ? n : 3,', to: '    maxLeaksPerMonth: 3,' },
   { id: 'M7', what: 'the weekly summary ignores its kill switch', file: TICK, find: "  if (env.SPAM_MONITOR_WEEKLY_DISABLED === 'true')", to: '  if (false)' },
   { id: 'M8', what: 'the weekly summary can go out twice in a week', file: TICK, find: 'dedupeKey: `once:spam-weekly:${week}`', to: 'dedupeKey: null' },
   { id: 'M9', what: 'the robot check is not the first reason counted', file: MON, find: "  if (codes.some((c) => ROBOT_CODES.has(c))) return 'robot';", to: '' },
+  { id: 'M10', what: 'a leak rate on a handful of messages flags the site', file: 'lib/spamMonitor.js', find: '  const rateCounts = (month.passed ?? 0) >= (t.minPassedForRate ?? 0);', to: '  const rateCounts = true;' },
 ];
 
 function runTests() {

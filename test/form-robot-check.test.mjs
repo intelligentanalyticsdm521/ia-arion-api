@@ -169,3 +169,18 @@ test('an expired answer alone is not spam (a slow visitor), but it counts with a
   assert.equal(slow.verdict, 'clean');
   assert.ok(slow.reasons.some((r) => r.code === 'altcha_expired' && r.points < 5));
 });
+
+test('a form on the staging copy works but keeps and sends nothing; the mark can only stop a message', async () => {
+  const pool = { request: () => ({ input() { return this; }, query: async () => ({ recordset: [{ site_id: SITE, tenant_id: TENANT, domain: 'x.org', site_token_raw: 'raw-token' }] }) }) };
+  const seen = [];
+  Object.assign(publicFormDeps, { getPool: async () => pool, submit: async (req, res) => { seen.push(req.body); res.json({ data: {} }); } });
+  const form = new URLSearchParams({ name: 'Pat', email: 'pat@example.org', _page: '/contact/', ia_env: 'staging' }).toString();
+  const r = await call('POST', `/public/forms/site/${SITE}`, { body: form, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('location'), '/contact/?sent=1&staging=1');
+  const j = await call('POST', `/public/forms/site/${SITE}`, { body: JSON.stringify({ email: 'a@b.org', ia_env: 'staging' }), headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
+  assert.deepEqual(JSON.parse(j.text), { ok: true, staging: true });
+  assert.equal(seen.length, 0, 'nothing reached /forms/submit');
+  await call('POST', `/public/forms/site/${SITE}`, { body: JSON.stringify({ email: 'a@b.org', ia_env: 'production' }), headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
+  assert.equal(seen.length, 1, 'any other value is a real message');
+});

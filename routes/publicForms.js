@@ -152,6 +152,15 @@ router.post('/site/:siteId', express.urlencoded({ extended: false, limit: '200kb
     return wantsJson ? res.status(404).json({ error: 'not_found' }) : sitePage(res, 404, 'Not found', 'This form is not connected to a website we know.', null);
   }
 
+  // A form on the STAGING copy of the website (the publish marks it, transforms.js
+  // forStaging) works, but nothing is kept or sent: staging is for trying things,
+  // and its messages must not land in the inbox or the spam counts as real ones.
+  // The mark can only stop a message being kept, never send one anywhere.
+  if (String(req.body?.ia_env || '') === 'staging') {
+    if (wantsJson) return res.json({ ok: true, staging: true });
+    return res.redirect(303, `${back}${back.includes('?') ? '&' : '?'}sent=1&staging=1`);
+  }
+
   // Hand the post to POST /forms/submit with the site's own token, as the plugin does.
   req.body = toSubmission(String(site.site_id), req.body);
   req.headers['x-arion-site-token'] = site.site_token_raw;

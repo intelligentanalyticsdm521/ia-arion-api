@@ -172,3 +172,8 @@ test('the 404 page: served as 404.html at any address (base /), noindex, the bea
   assert.doesNotMatch(withNotFoundPage(files, { siteId: SITE, base: '' }).get('404.html').toString(), /sendBeacon/, 'no API address, no beacon');
   assert.equal(withNotFoundPage(new Map([['index.html', Buffer.from('x')]]), { siteId: SITE, base: 'https://a' }).has('404.html'), false, 'no 404 page, nothing made up');
 });
+
+test("staging's forms carry the staging mark (they work, nothing is kept)", () => {
+  const out = forStaging(new Map([['contact/index.html', Buffer.from('<html><head></head><body><form class="ds-form x" method="post" action="/a"><input name="email"></form></body></html>')]]));
+  assert.match(out.get('contact/index.html').toString(), /<form class="ds-form x" method="post" action="\/a"><input type="hidden" name="ia_env" value="staging">/);
+});

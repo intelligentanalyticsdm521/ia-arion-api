@@ -35,17 +35,20 @@ test('received, stopped by reason, passed, got through, leak rate', () => {
   assert.equal(groupOf([{ code: 'altcha_replayed' }, { code: 'trap' }]), 'robot', 'the robot check counts first');
 });
 
-test('the flag: more than 3 got through in a month, or a leak rate over 5%; both are settings', () => {
+test('the flag: more than 3 got through in a month, or a leak rate over 5% once 20 have passed; all are settings', () => {
   const t = thresholds({});
-  assert.deepEqual(t, { maxLeaksPerMonth: 3, maxLeakRate: 0.05 });
-  assert.equal(flagged({ leaked: 3, leakRate: 0.03 }, t), false);
-  assert.equal(flagged({ leaked: 4, leakRate: 0.01 }, t), true);
-  assert.equal(flagged({ leaked: 1, leakRate: 0.06 }, t), true);
-  assert.equal(flagged({ leaked: 1, leakRate: 0.05 }, t), false, 'at the line is not over it');
-  const strict = thresholds({ SPAM_LEAK_MAX_PER_MONTH: '0', SPAM_LEAK_RATE_MAX: '0.01' });
-  assert.equal(flagged({ leaked: 1, leakRate: 0.02 }, strict), true);
-  assert.equal(flagged({ leaked: 1, leakRate: 0.001 }, thresholds({ SPAM_LEAK_MAX_PER_MONTH: '0' })), true, 'the count is a setting on its own');
-  assert.deepEqual(thresholds({ SPAM_LEAK_MAX_PER_MONTH: 'x', SPAM_LEAK_RATE_MAX: '7' }), { maxLeaksPerMonth: 3, maxLeakRate: 0.05 }, 'a bad setting falls back');
+  assert.deepEqual(t, { maxLeaksPerMonth: 3, maxLeakRate: 0.05, minPassedForRate: 20 });
+  assert.equal(flagged({ leaked: 3, leakRate: 0.03, passed: 100 }, t), false);
+  assert.equal(flagged({ leaked: 4, leakRate: 0.01, passed: 400 }, t), true);
+  assert.equal(flagged({ leaked: 4, leakRate: 0.5, passed: 8 }, t), true, 'the count counts at any volume');
+  assert.equal(flagged({ leaked: 2, leakRate: 0.08, passed: 25 }, t), true);
+  assert.equal(flagged({ leaked: 1, leakRate: 0.5, passed: 2 }, t), false, '1 of 2 is not a rate worth a flag');
+  assert.equal(flagged({ leaked: 1, leakRate: 0.05, passed: 20 }, t), false, 'at the line is not over it');
+  const strict = thresholds({ SPAM_LEAK_MAX_PER_MONTH: '0', SPAM_LEAK_RATE_MAX: '0.01', SPAM_LEAK_RATE_MIN_PASSED: '0' });
+  assert.equal(flagged({ leaked: 0, leakRate: 0.02, passed: 1 }, strict), true);
+  assert.equal(flagged({ leaked: 1, leakRate: 0.001, passed: 1000 }, thresholds({ SPAM_LEAK_MAX_PER_MONTH: '0' })), true, 'the count is a setting on its own');
+  assert.equal(flagged({ leaked: 1, leakRate: 0.5, passed: 2 }, thresholds({ SPAM_LEAK_RATE_MIN_PASSED: '2' })), true, 'the minimum is a setting');
+  assert.deepEqual(thresholds({ SPAM_LEAK_MAX_PER_MONTH: 'x', SPAM_LEAK_RATE_MAX: '7', SPAM_LEAK_RATE_MIN_PASSED: '-1' }), { maxLeaksPerMonth: 3, maxLeakRate: 0.05, minPassedForRate: 20 }, 'a bad setting falls back');
 });
 
 test('every site and overall; flagged sites first', async () => {
