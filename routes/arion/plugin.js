@@ -13,7 +13,7 @@ import { Router } from 'express';
 import sql from 'mssql';
 import { getServicesPool } from '../../db/servicesPool.js';
 
-import { resolveSiteHost } from '../../lib/pluginClient.js';
+import { resolveSiteHost, isLoopbackHost } from '../../lib/pluginClient.js';
 import { composePostFromHtml } from '../../lib/websiteBuilder/postComposer.js';
 
 const router = Router();
@@ -83,7 +83,10 @@ async function pickPrimarySite(pool, tenantId, explicitSiteId) {
  */
 async function wpGet(host, path, query = {}) {
   const qs = new URLSearchParams(query).toString();
-  const url = `https://${host}/wp-json/wp/v2${path}${qs ? '?' + qs : ''}`;
+  // The dev stack's WordPress answers on plain http at a loopback host (lib/pluginClient.js isLoopbackHost:
+  // presence-gated, so a typo'd client domain never drops to cleartext). Found 22 Oct 2026 clicking Newsletter
+  // Studio's "From a website post" on dev: the list always asked https and answered "fetch failed".
+  const url = `${isLoopbackHost(host) ? 'http' : 'https'}://${host}/wp-json/wp/v2${path}${qs ? '?' + qs : ''}`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15_000);
   try {
