@@ -1024,6 +1024,11 @@ const STREAM_FILES = [
   // (the rules shared with LUMEN, the verdict, the owner's mark, sending on).
   'db/migrations/086_form_spam_guard.sql', 'lib/formSpamRules.mjs', 'lib/formSpamGuard.js',
   'lib/formSpamMark.js', 'lib/formDelivery.js', 'middleware/requireSiteToken.js',
+  // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 1 defects): the builder's empty model
+  // reply (every text block, thinking off, a failed call's real cost) and the
+  // full site build metered at its real cost (migration 087 words).
+  'lib/websiteBuilder/anthropicClient.js', 'lib/websiteBuilder/siteBuildMeter.js',
+  'routes/onboarding/submit.js', 'db/migrations/087_site_build_real_cost_words.sql',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
@@ -1058,6 +1063,9 @@ const PRE_EXISTING = [
   // lib/devPluginFixtures.js's dev plugin list names our own plugin by its
   // product name (older than the 16 Oct 2026 SEO run that put the file on the list).
   "['Intelligent Analytics', 'intelligent-analytics/intelligent-analytics.php', '1.4.0', '1.4.0', true],",
+  // routes/onboarding/submit.js's older staff-alert fallback address (the file
+  // went on the list on 22 Oct 2026 for the site build meter).
+  "const adminEmail = process.env.IA_STAFF_ADMIN_EMAIL || 'info@intelligentanalyticsdm.com';",
 ];
 const DEFECT = [/Intelligent Analytics/i, /intelligentanalyticsdm/i, /ia-dm\.com/i,
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,

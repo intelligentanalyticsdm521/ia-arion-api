@@ -22,6 +22,7 @@ import { Router } from 'express';
 import sql from 'mssql';
 import { webcrypto as crypto } from 'node:crypto';
 import { getServicesPool } from '../../db/servicesPool.js';
+import { meterSiteBuild } from '../../lib/websiteBuilder/siteBuildMeter.js';
 import { verifyHostingerNameservers } from '../../lib/dnsVerifier.js';
 import {
   purchaseDomain,
@@ -662,6 +663,9 @@ async function runProvisioningBackground({ pool, session, domain, answers, hosti
     //     re-write the actual page sections from scratch but copyBundle gives
     //     a fallback if any emitter fails.
     await updatePhase(pool, session.site_id, 'generating_copy');
+    // The full build is metered at its real cost when it ends (22 Oct 2026):
+    // every model call from here to the published pages is added up.
+    const buildStartedAt = new Date();
     // Telemetry ctx (2026-07-22): the Opus copy call now logs to
     // lumen.ai_usage — it was the only cost-invisible LLM call in the stack.
     const copyBundle = await generateSiteCopy(answers, { pool, tenantId: session.tenant_id });
@@ -866,6 +870,12 @@ async function runProvisioningBackground({ pool, session, domain, answers, hosti
         phaseErrors.push({ phase: 'publishing_pages', slug: pr.slug, error: (pr.error || 'unknown').slice(0, 200) });
       }
     }
+
+    // 21b. Meter the build at its real cost (copy + pictures + every section),
+    //      as ONE AI call 'site_initial_build' through the usage peg. Never
+    //      fails the build. lib/websiteBuilder/siteBuildMeter.js.
+    const buildMeter = await meterSiteBuild({ pool, tenantId: session.tenant_id, siteId: session.site_id, since: buildStartedAt });
+    console.log(`[onboarding/submit] site build metered: ${JSON.stringify(buildMeter)}`);
 
     await updatePhase(pool, session.site_id, 'finishing_up');
 
