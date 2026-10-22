@@ -1039,6 +1039,13 @@ const STREAM_FILES = [
   'db/migrations/088_site_hosting_checks.sql', 'lib/notifyQueue.js',
   'lib/hosting/checks.js', 'lib/hosting/alerts.js', 'lib/hosting/store.js', 'lib/hosting/runner.js',
   'routes/internal/hostingTick.js', 'routes/arion/hosting.js', 'scripts/dev/hosting-mutation-check.mjs',
+  // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5, piece 2): publish targets behind one
+  // interface (static over SFTP, WordPress through the IA plugin, the dev folder),
+  // releases and restore, Settings > ARION's Publishing and Tracking & scripts (migration 090).
+  'db/migrations/090_site_publishing.sql', 'lib/sitePublish/manifest.js', 'lib/sitePublish/secretRef.js',
+  'lib/sitePublish/transforms.js', 'lib/sitePublish/store.js', 'lib/sitePublish/publisher.js',
+  'lib/sitePublish/targets/sftp.js', 'lib/sitePublish/targets/wordpress.js', 'lib/sitePublish/targets/folder.js',
+  'routes/arion/publish.js', 'scripts/dev/site-publish-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

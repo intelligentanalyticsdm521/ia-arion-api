@@ -73,6 +73,7 @@ import { buildSeoRankRouter } from './arion/seoRank.js';
 import { createSeoLinksRouter } from './arion/seoLinks.js';
 import { createSeoExtrasRouter } from './arion/seoExtras.js';
 import siteHostingRouter from './arion/hosting.js';
+import sitePublishRouter from './arion/publish.js';
 import { isManagedRecord } from '../lib/hosting/checks.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
@@ -183,6 +184,9 @@ router.use('/sites/:siteId/gbp', gbpRouter);
 // Hosting health (SCOPE_ARION_REDESIGN step 5): uptime, certificate, domain
 // renewal, DNS health. See routes/arion/hosting.js and lib/hosting/.
 router.use('/sites/:siteId/hosting', siteHostingRouter);
+// Publishing (piece 2): one publish interface over the static (SFTP), WordPress
+// and dev folder targets; Settings > ARION's Publishing and Tracking & scripts.
+router.use('/sites/:siteId', sitePublishRouter);
 router.use('/sites/:siteId', integrationsRouter);
 // ARION IL Website Builder — block-emitter generation + draft persistence.
 // See lib/websiteBuilder/ + db/migrations/024_ai_website_builder.sql.
@@ -362,7 +366,11 @@ function toSiteSummary(row) {
     // active site. Frontend renders this as "Last activity".
     lastContentChangeAt: row.last_content_change_at || row.plugin_last_status_at || row.updated_at,
     arionTier: row.arion_tier,
-    seoAddonTier: row.seo_addon_tier || null
+    seoAddonTier: row.seo_addon_tier || null,
+    // 'static' once the site publishes static files (Settings > ARION >
+    // Publishing); every site before that is WordPress. The Portal drops the
+    // WordPress-only tabs (Plugins, Vulnerabilities) on a static site.
+    platform: row.publish_mode === 'static' ? 'static' : 'wordpress'
   };
 }
 
