@@ -85,6 +85,8 @@ export const ROUTE_FEATURES = Object.freeze([
   { re: /\/site-posts\b/i, key: 'arion_website_posts' },
   // ARION SEO > Redirects & 404s (routes/arion/seoRedirects.js, 22 Oct 2026).
   { re: /\/seo-redirects\b/i, key: 'arion_seo_redirects' },
+  // Take your website with you (routes/arion/siteExport.js, 22 Oct 2026): with Publishing.
+  { re: /\/sites\/[^/]+\/export\b/i, key: 'arion_publishing' },
   { re: /\/hosting\/dns\b/i, key: 'arion_hosting_domain_dns' },
   // POST /hosting/pagespeed runs the test the Portal's Hosting Performance page shows.
   { re: /\/hosting\/pagespeed\b/i, key: 'arion_hosting_performance' },

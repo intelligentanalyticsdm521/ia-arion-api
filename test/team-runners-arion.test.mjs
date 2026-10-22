@@ -1066,6 +1066,8 @@ const STREAM_FILES = [
   // when an address changes, the 404 beacon, structured data.
   'db/migrations/095_site_redirects_404.sql', 'lib/siteRedirects/store.js', 'lib/sitePosts/moves.js', 'lib/sitePublish/structuredData.js',
   'routes/arion/seoRedirects.js', 'routes/publicSite404.js', 'scripts/dev/site-seo-mutation-check.mjs',
+  // 22 Oct 2026 (piece 7): take your website with you (the zip, WordPress's import file).
+  'lib/sitePublish/zip.js', 'lib/sitePosts/wxr.js', 'routes/arion/siteExport.js',
   // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 3, commit 674cc75): the SEO pages' extras.
   'db/migrations/093_seo_extras.sql', 'lib/seoExtras/auditFix.js', 'lib/seoExtras/bingCrawlIssues.js',
   'lib/seoExtras/contentGap.js', 'lib/seoExtras/nextSteps.js', 'lib/seoExtras/oldPages.js',

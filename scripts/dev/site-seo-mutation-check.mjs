@@ -15,7 +15,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const TESTS = ['site-redirects.test.mjs', 'site-structured-data.test.mjs'].map((f) => path.join(REPO, 'test', f));
+const TESTS = ['site-redirects.test.mjs', 'site-structured-data.test.mjs', 'site-export.test.mjs'].map((f) => path.join(REPO, 'test', f));
+const WXR = 'lib/sitePosts/wxr.js';
+const EXP = 'routes/arion/siteExport.js';
+const ZIP = 'lib/sitePublish/zip.js';
 const RS = 'lib/siteRedirects/store.js';
 const MOVES = 'lib/sitePosts/moves.js';
 const RR = 'routes/arion/seoRedirects.js';
@@ -44,6 +47,13 @@ const MUTATIONS = [
   { id: 'E17', what: 'the 404 page never reports', file: T, find: '  if (siteId && base) {\n    const url = JSON.stringify(`${base}/public/site-404/${siteId}`);', to: '  if (false) {\n    const url = JSON.stringify(`${base}/public/site-404/${siteId}`);' },
   { id: 'E18', what: 'structured data can break out of its script tag', file: SD, find: ".replace(/</g, '\\\\u003c')", to: '' },
   { id: 'E19', what: 'a business with no recorded name gets one made up', file: SD, find: "  const name = brand.business_name_status === 'not_set' ? '' : String(brand.business_name || '').trim();", to: "  const name = String(brand.business_name || '').trim();" },
+  // Piece 7: take your website with you.
+  { id: 'X1', what: 'a post in the trash is exported to WordPress', file: WXR, find: '  const live = posts.filter((p) => !p.trashed);', to: '  const live = posts;' },
+  { id: 'X2', what: 'words can end the CDATA block early', file: WXR, find: ".replace(/]]>/g, ']]]]><![CDATA[>')", to: '' },
+  { id: 'X3', what: 'a draft is exported as published', file: WXR, find: "(p.status === 'published' ? (p.publishedAt && new Date(p.publishedAt) > now ? 'future' : 'publish') : 'draft')", to: "'publish'" },
+  { id: 'X4', what: 'pictures keep their site-relative address (the importer cannot fetch them)', file: WXR, find: String.raw`    const body = String(p.bodyHtml || '').replace(/(<img[^>]*\bsrc=")(\/[^"]*)"/g, (m, a, src) => ` + '`${a}${esc(absolute(o, src))}"`);', to: "    const body = String(p.bodyHtml || '');" },
+  { id: 'X5', what: 'nothing published sends an empty zip', file: EXP, find: "    if (!live) return err(res, 404, 'NOTHING_PUBLISHED',", to: "    if (false) return err(res, 404, 'NOTHING_PUBLISHED'," },
+  { id: 'X6', what: 'a stored file is written with the wrong checksum', file: ZIP, find: '    const crc = crc32(data);', to: '    const crc = 0;' },
 ];
 
 function runTests() {
