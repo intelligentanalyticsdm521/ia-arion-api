@@ -366,3 +366,16 @@ test('DKIM: a wildcard answer is not a confirmed key; an empty key means unsigne
   assert.deepEqual(real.dkimSelectors, ['google']);
   assert.equal(C.judgeDns(real, {}).email[1].state, 'ok');
 });
+
+test("HOSTING_ALERTS_IA_ONLY=1: only IA is told, the owner's copy is held (the first week after release)", async () => {
+  const { sendHostingAlert } = await import("../lib/hosting/alerts.js");
+  const sent = [];
+  const queue = async (m) => { sent.push(m.to); return { status: "queued" }; };
+  const alert = { kind: "site_down", domain: "example.test", detail: "no answer" };
+  const held = await sendHostingAlert({ pool: null, tenantId: "t", siteId: "s", alertKey: "k1", alert, ownerEmail: "owner@example.test", businessName: "B", env: { HOSTING_ALERTS_IA_ONLY: "1", HOSTING_ALERT_IA_EMAIL: "ia@example.test" }, queue });
+  assert.deepEqual(sent, ["ia@example.test"]);
+  assert.equal(held.owner, "held_ia_only");
+  sent.length = 0;
+  await sendHostingAlert({ pool: null, tenantId: "t", siteId: "s", alertKey: "k2", alert, ownerEmail: "owner@example.test", businessName: "B", env: { HOSTING_ALERT_IA_EMAIL: "ia@example.test" }, queue });
+  assert.deepEqual(sent.sort(), ["ia@example.test", "owner@example.test"]);
+});
