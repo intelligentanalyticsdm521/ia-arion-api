@@ -882,6 +882,8 @@ test('no code reads or writes the switches that moved to the jobs', () => {
 // listed file that is missing FAILS (a guard that skips what it cannot find
 // fails open). The cross-check below compares this list with git.
 const STREAM_FILES = [
+  // 21 Oct 2026 (OLIVER Payments): OLIVER's lite plan is free and named Payments in the fallback copy.
+  'lib/pricing.js',
   // 21 Oct 2026 (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON): the automatic top-up routes deleted.
   'routes/argus.js',
   // 21 Oct 2026 (the AI usage model): credits pegged to real cost, the builder's share of the month.
