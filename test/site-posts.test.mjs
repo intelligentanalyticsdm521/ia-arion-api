@@ -1,0 +1,371 @@
+// test/site-posts.test.mjs — posts on the platform (piece 5; lib/sitePosts/*,
+// routes/arion/sitePosts.js): the body is cleaned (nothing that runs, no unsafe
+// links or pictures), addresses, the landing page limit per plan, what is live,
+// the WordPress import (from the site's own address only, never twice, renamed
+// on a clash) and the routes (read-only members look, never change).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { cleanPostHtml, excerptOf, slugify, safeHref, safeSrc } from '../lib/sitePosts/html.js';
+import { checkLanding, checkPost, checkTerm, landingLimit, landingLimitRefusal, isLive, publishView } from '../lib/sitePosts/store.js';
+import { importBase, mapWordPressPost, importWordPressPosts, readWordPressPosts, isOwnPicture, keepPictures } from '../lib/sitePosts/wordpressImport.js';
+import { isSignedStorageUrl, mediaPath, fetchImage, copySignedMedia, MAX_MEDIA_BYTES } from '../lib/sitePublish/media.js';
+import router, { postsDeps } from '../routes/arion/sitePosts.js';
+
+const SITE = '11111111-2222-4333-8444-555555555555';
+const LANDING = '22222222-3333-4444-8555-666666666666';
+const POST = '33333333-4444-4555-8666-777777777777';
+
+test('a post body keeps words, links and pictures, and nothing that runs', () => {
+  const dirty = '<h1 onclick="x()">Title</h1><p style="color:red">Hi <a href="javascript:alert(1)">bad</a> <a href="https://ok.example/x" target="_blank">ok</a></p>'
+    + '<script>alert(1)</script><iframe src="https://evil.example"></iframe><img src="data:image/png;base64,AAA" alt="no"><img src="https://cdn.example/a.jpg" alt="A &quot;b&quot;" width="800" height="600" onerror="x()">'
+    + '<div><p>kept text</p></div><p> </p><img src="//proto.example/x.png"><a href="mailto:a@b.example">mail</a><svg><script>1</script></svg>';
+  const clean = cleanPostHtml(dirty);
+  assert.match(clean, /^<h2>Title<\/h2>/, 'h1 becomes h2, attributes gone');
+  assert.doesNotMatch(clean, /script|iframe|onclick|onerror|style=|javascript:|data:image|svg|\/\/proto/);
+  assert.match(clean, /<a href="#">bad<\/a>/);
+  assert.match(clean, /<a href="https:\/\/ok\.example\/x" target="_blank" rel="noopener">ok<\/a>/);
+  assert.match(clean, /<img src="https:\/\/cdn\.example\/a\.jpg" alt="A &quot;b&quot;" width="800" height="600">/);
+  assert.match(clean, /<p>kept text<\/p>/);
+  assert.doesNotMatch(clean, /<\/?div>/, 'a tag outside the list goes; its words stay');
+  assert.doesNotMatch(clean, /<p>\s*<\/p>/);
+  assert.match(clean, /href="mailto:a@b\.example"/);
+  assert.equal(safeHref('JaVa\nScript:alert(1)'), null);
+  assert.equal(safeHref('ftp://x'), null);
+  assert.equal(safeSrc('/media/a.png'), '/media/a.png');
+  assert.equal(safeSrc('javascript:x'), null);
+});
+
+test('addresses and summaries', () => {
+  assert.equal(slugify('  Spring Lawn Care & Mulch — 2026! '), 'spring-lawn-care-and-mulch-2026');
+  assert.equal(slugify('Café déjà vu'), 'cafe-deja-vu');
+  assert.equal(slugify('!!!'), '');
+  const long = `<p>${Array.from({ length: 40 }, (_, i) => `w${i}`).join(' ')}</p>`;
+  assert.equal(excerptOf(long).split(' ').length, 30);
+  assert.match(excerptOf(long), /\.\.\.$/);
+  assert.equal(excerptOf('<p>Short &amp; sweet</p>'), 'Short & sweet');
+});
+
+test('landing pages: a name, an address the website does not keep for itself, a kind', () => {
+  assert.throws(() => checkLanding({}), /name/);
+  assert.deepEqual(checkLanding({ name: 'Lawn Tips' }), { name: 'Lawn Tips', slug: 'lawn-tips', kind: 'blog', intro: null });
+  assert.throws(() => checkLanding({ name: 'x', slug: 'assets' }), (e) => e.code === 'RESERVED_ADDRESS');
+  assert.throws(() => checkLanding({ name: 'x', slug: 'Category' }), (e) => e.code === 'RESERVED_ADDRESS');
+  assert.equal(checkLanding({ name: 'N', kind: 'newsletter' }).kind, 'newsletter');
+  assert.equal(checkLanding({ name: 'N', kind: 'weird' }).kind, 'blog');
+});
+
+test('the landing page limit per plan (IA Posts: Lite 0, Standard 1, Pro 3, Business 5); an unknown plan is not capped', () => {
+  assert.equal(landingLimit('lite'), 0);
+  assert.equal(landingLimit('Standard'), 1);
+  assert.equal(landingLimit('pro'), 3);
+  assert.equal(landingLimit('business'), 5);
+  assert.equal(landingLimit('enterprise'), null);
+  assert.equal(landingLimit(null), null);
+  assert.equal(landingLimit('mystery'), null);
+  assert.match(landingLimitRefusal(0, 0).message, /Standard and up/);
+  assert.equal(landingLimitRefusal(0, 1), null);
+  assert.equal(landingLimitRefusal(1, 1).code, 'LANDING_LIMIT');
+  assert.equal(landingLimitRefusal(1, 1).status, 403);
+  assert.equal(landingLimitRefusal(2, 3), null);
+  assert.equal(landingLimitRefusal(3, 3).code, 'LANDING_LIMIT');
+  assert.equal(landingLimitRefusal(99, null), null);
+});
+
+test('a post: title and landing page needed; a published post gets a date; pictures checked; names once', () => {
+  const now = new Date('2026-10-22T12:00:00Z');
+  assert.throws(() => checkPost({ landingId: LANDING }), (e) => e.code === 'TITLE_REQUIRED');
+  assert.throws(() => checkPost({ title: 'T' }), (e) => e.code === 'LANDING_REQUIRED');
+  const p = checkPost({ title: 'Fall Cleanup', landingId: LANDING, status: 'published', bodyHtml: '<p onclick="x">Hi</p>', categories: ['Tips', 'tips ', 'Tips'], tags: ['a', ''] }, { now });
+  assert.equal(p.slug, 'fall-cleanup');
+  assert.equal(p.publishedAt.toISOString(), now.toISOString());
+  assert.equal(p.bodyHtml, '<p>Hi</p>');
+  assert.deepEqual(p.categories, ['Tips', 'tips']);
+  assert.deepEqual(p.tags, ['a']);
+  assert.equal(checkPost({ title: 'D', landingId: LANDING }, { now }).publishedAt, null, 'a draft has no date unless given');
+  assert.equal(checkPost({ title: 'D', landingId: LANDING, status: 'bogus' }).status, 'draft');
+  assert.throws(() => checkPost({ title: 'T', landingId: LANDING, image: { src: 'javascript:x' } }), (e) => e.code === 'BAD_IMAGE');
+  assert.throws(() => checkPost({ title: 'T', landingId: LANDING, image: { src: '//x.example/a.png' } }), (e) => e.code === 'BAD_IMAGE');
+  assert.throws(() => checkPost({ title: 'T', landingId: LANDING, publishedAt: 'not a date' }), (e) => e.code === 'BAD_DATE');
+  assert.deepEqual(checkPost({ title: 'T', landingId: LANDING, image: { src: 'https://c.example/a.jpg', alt: 'A', width: '800' } }).image, { src: 'https://c.example/a.jpg', alt: 'A', width: 800 });
+  assert.equal(checkTerm({ kind: 'tag', name: 'Spring Care' }).slug, 'spring-care');
+  assert.throws(() => checkTerm({ kind: 'folder', name: 'x' }), (e) => e.code === 'BAD_KIND');
+});
+
+test('only a published post, out of the trash, whose date has come, is on the website', () => {
+  const now = new Date('2026-10-22T12:00:00Z');
+  assert.equal(isLive({ status: 'published', published_at: '2026-10-01T00:00:00Z' }, now), true);
+  assert.equal(isLive({ status: 'published', published_at: '2026-11-01T00:00:00Z' }, now), false, 'a future date waits');
+  assert.equal(isLive({ status: 'draft', published_at: '2026-10-01T00:00:00Z' }, now), false);
+  assert.equal(isLive({ status: 'published', published_at: '2026-10-01T00:00:00Z', trashed_at: '2026-10-02T00:00:00Z' }, now), false);
+  const all = {
+    landings: [{ landingId: LANDING, name: 'Tips', slug: 'tips', kind: 'blog', intro: null, posts: 2 }],
+    terms: [{ termId: 'C1', kind: 'category', name: 'Lawn', slug: 'lawn', posts: 1 }, { termId: 'T9', kind: 'tag', name: 'Unused', slug: 'unused', posts: 0 }],
+    posts: [
+      { postId: 'P1', landingId: LANDING, title: 'Live', slug: 'live', excerpt: null, bodyHtml: '<p>Words here</p>', status: 'published', publishedAt: '2026-10-01T00:00:00Z', trashed: false, trashedAt: null, termIds: ['c1'], updatedBy: 'x' },
+      { postId: 'P2', landingId: LANDING, title: 'Draft', slug: 'draft', bodyHtml: '', status: 'draft', publishedAt: null, trashed: false, trashedAt: null, termIds: [] },
+    ],
+  };
+  const v = publishView(all, now);
+  assert.deepEqual(v.posts.map((p) => p.slug), ['live']);
+  assert.equal(v.posts[0].excerpt, 'Words here', 'a summary from the body');
+  assert.deepEqual(v.posts[0].categories, [{ name: 'Lawn', slug: 'lawn' }]);
+  assert.equal('updatedBy' in v.posts[0], false, 'who edited never reaches the website');
+  assert.deepEqual(v.terms.map((t) => t.slug), ['lawn'], 'only terms a live post uses get a page');
+  assert.equal('posts' in v.landings[0], false);
+});
+
+test('the import reads the site\'s own address only (a loopback host only with the dev setting)', () => {
+  const site = { domain: 'example.org' };
+  assert.equal(importBase(site, null, {}), 'https://example.org');
+  assert.equal(importBase(site, 'https://www.example.org/blog', {}), 'https://www.example.org');
+  assert.throws(() => importBase(site, 'http://example.org', {}), (e) => e.code === 'ADDRESS_NOT_ALLOWED', 'never in the clear');
+  assert.throws(() => importBase(site, 'https://169.254.169.254/latest', {}), (e) => e.code === 'ADDRESS_NOT_ALLOWED');
+  assert.throws(() => importBase(site, 'https://10.0.0.5', {}), (e) => e.code === 'ADDRESS_NOT_ALLOWED');
+  assert.throws(() => importBase(site, 'https://other.example', {}), (e) => e.code === 'ADDRESS_NOT_ALLOWED');
+  assert.throws(() => importBase(site, 'http://localhost:8084', {}), (e) => e.code === 'ADDRESS_NOT_ALLOWED');
+  assert.throws(() => importBase(site, 'http://localhost:8084', { SITE_POSTS_IMPORT_ALLOW_LOOPBACK: '1' }), (e) => e.code === 'ADDRESS_NOT_ALLOWED', 'only the exact word true');
+  assert.equal(importBase(site, 'http://localhost:8084', { SITE_POSTS_IMPORT_ALLOW_LOOPBACK: 'true' }), 'http://localhost:8084');
+  assert.throws(() => importBase({}, null, {}), (e) => e.code === 'NO_ADDRESS');
+  assert.throws(() => importBase(site, 'not a url', {}), (e) => e.code === 'BAD_ADDRESS');
+});
+
+const wp = (id, slug, extra = {}) => ({
+  id, slug, status: 'publish', date_gmt: '2026-03-04T05:06:07',
+  title: { rendered: `Post &#8220;${id}&#8221;` }, excerpt: { rendered: '<p>Short summary [&hellip;]</p>' },
+  content: { rendered: '<p>Body</p><script>x</script><img src="https://wp.example/up/a.jpg" alt="A">' },
+  _embedded: {
+    author: [{ name: 'Avery' }],
+    'wp:featuredmedia': [{ source_url: 'https://wp.example/up/f.jpg', alt_text: 'F', media_details: { width: 1200, height: 800 } }],
+    'wp:term': [[{ taxonomy: 'category', name: 'Lawn &amp; Garden', slug: 'lawn' }, { taxonomy: 'category', name: 'Uncategorized', slug: 'uncategorized' }], [{ taxonomy: 'post_tag', name: 'spring', slug: 'spring' }]],
+  },
+  ...extra,
+});
+
+test('a WordPress post becomes ours: words decoded, body cleaned, date in UTC, categories and tags, the picture', () => {
+  const { sourceRef, fields } = mapWordPressPost(wp(7, 'hello'), { landingId: LANDING });
+  assert.equal(sourceRef, '7');
+  assert.equal(fields.title, 'Post "7"');
+  assert.equal(fields.excerpt, 'Short summary');
+  assert.equal(fields.bodyHtml, '<p>Body</p><img src="https://wp.example/up/a.jpg" alt="A">');
+  assert.equal(fields.publishedAt, '2026-03-04T05:06:07Z');
+  assert.equal(fields.status, 'published');
+  assert.deepEqual(fields.categories, ['Lawn & Garden'], 'Uncategorized is not brought over');
+  assert.deepEqual(fields.tags, ['spring']);
+  assert.deepEqual(fields.image, { src: 'https://wp.example/up/f.jpg', alt: 'F', width: 1200, height: 800 });
+  assert.equal(fields.authorName, 'Avery');
+});
+
+test('importing twice brings nothing twice; a clashing address is renamed', async () => {
+  const saved = [];
+  const deps = {
+    read: async () => [wp(3, 'same'), wp(2, 'same'), wp(1, 'first')],
+    existing: async () => new Set(['1']),
+    takenSlugs: async () => new Set(['same']),
+    save: async (f, ref) => saved.push([ref, f.slug]),
+  };
+  const r = await importWordPressPosts({ siteId: SITE, landingId: LANDING, base: 'https://example.org' }, deps);
+  assert.deepEqual(r, { found: 3, imported: 2, skipped: 1, renamed: 2, pictures: 0, picturesMissed: 0 });
+  assert.deepEqual(saved, [['2', 'same-2'], ['3', 'same-3']]);
+});
+
+test('reading WordPress: page by page to the last; not WordPress or no answer is said plainly', async () => {
+  const urls = [];
+  const fetchImpl = async (u) => {
+    urls.push(u);
+    const page = Number(new URL(u).searchParams.get('page'));
+    return new Response(JSON.stringify([{ id: page }]), { status: 200, headers: { 'x-wp-totalpages': '2' } });
+  };
+  const rows = await readWordPressPosts('https://example.org', { fetchImpl });
+  assert.equal(rows.length, 2);
+  assert.match(urls[0], /^https:\/\/example\.org\/wp-json\/wp\/v2\/posts\?per_page=100&page=1&_embed=1/);
+  await assert.rejects(readWordPressPosts('https://example.org', { fetchImpl: async () => new Response('nope', { status: 404 }) }), (e) => e.code === 'NOT_WORDPRESS');
+  await assert.rejects(readWordPressPosts('https://example.org', { fetchImpl: async () => { throw new TypeError('fetch failed'); } }), (e) => e.code === 'WORDPRESS_UNREACHABLE' && e.status === 502);
+});
+
+/* ── routes ── */
+
+function app({ role = 'admin' } = {}) {
+  const a = express();
+  a.use(express.json());
+  a.use((req, res, next) => { req.tenant = { tenantId: 'T1' }; req.tenantRole = role; next(); });
+  a.use('/arion/sites/:siteId/site-posts', router);
+  return a;
+}
+async function call(a, method, url, body) {
+  const server = a.listen(0);
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}${url}`, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    return { status: res.status, body: await res.json() };
+  } finally { server.close(); }
+}
+const keep = { ...postsDeps };
+test.afterEach(() => Object.assign(postsDeps, keep));
+
+function fakes({ tier = 'standard', site = { site_id: SITE, domain: 'example.org' }, store = {} } = {}) {
+  const calls = [];
+  Object.assign(postsDeps, {
+    getPool: async () => ({}),
+    loadSite: async () => site,
+    tierOf: async () => tier,
+    now: () => new Date('2026-10-22T12:00:00Z'),
+    env: {},
+    store: {
+      readAll: async () => ({ landings: [{ landingId: LANDING, name: 'Tips', slug: 'tips', posts: 0 }], posts: [], terms: [] }),
+      getPost: async () => ({ postId: POST, title: 'T' }),
+      savePost: async (pool, siteId, f, o) => { calls.push(['save', f.title, o.postId]); return POST; },
+      setTrashed: async (pool, siteId, id, t) => { calls.push(['trash', t]); return true; },
+      createLanding: async (pool, siteId, input, o) => { calls.push(['landing', input.slug, o.limit]); return LANDING; },
+      deleteLanding: async () => true,
+      createTerm: async () => 'TERM',
+      forPublish: async () => ({ landings: [], posts: [], terms: [] }),
+      ...store,
+    },
+    readWordPress: async () => [],
+    importedRefs: async () => new Set(),
+    pictureDeps: () => ({ fetchImage: async () => null, mediaPath: () => null, save: async () => {} }),
+  });
+  return calls;
+}
+
+test('GET says the plan\'s landing page limit; a missing site is 404; ids are checked', async () => {
+  fakes({ tier: 'pro' });
+  const r = await call(app(), 'GET', `/arion/sites/${SITE}/site-posts`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.landingLimit, 3);
+  fakes({ site: null });
+  assert.equal((await call(app(), 'GET', `/arion/sites/${SITE}/site-posts`)).status, 404);
+  fakes();
+  assert.equal((await call(app(), 'GET', '/arion/sites/not-a-guid/site-posts')).status, 400);
+  assert.equal((await call(app(), 'GET', `/arion/sites/${SITE}/site-posts/posts/nope`)).status, 400);
+});
+
+test('a read-only member looks and never changes; anyone else writes', async () => {
+  const calls = fakes();
+  const ro = app({ role: 'read_only' });
+  assert.equal((await call(ro, 'GET', `/arion/sites/${SITE}/site-posts`)).status, 200);
+  for (const [m, u, b] of [['POST', '/posts', { title: 'T', landingId: LANDING }], ['PUT', `/posts/${POST}`, { title: 'T', landingId: LANDING }], ['POST', `/posts/${POST}/trash`], ['POST', '/landings', { name: 'N' }], ['POST', '/terms', { kind: 'tag', name: 'x' }], ['POST', '/import-wordpress', { landingId: LANDING }]]) {
+    const r = await call(ro, m, `/arion/sites/${SITE}/site-posts${u}`, b);
+    assert.equal(r.status, 403, `${m} ${u}`);
+    assert.equal(r.body.error.code, 'READ_ONLY');
+  }
+  assert.equal(calls.length, 0, 'nothing was changed');
+  const user = app({ role: 'user' });
+  assert.equal((await call(user, 'POST', `/arion/sites/${SITE}/site-posts/posts`, { title: 'New', landingId: LANDING })).status, 201);
+  assert.equal((await call(user, 'PUT', `/arion/sites/${SITE}/site-posts/posts/${POST}`, { title: 'Again', landingId: LANDING })).status, 200);
+  assert.equal((await call(user, 'POST', `/arion/sites/${SITE}/site-posts/posts/${POST}/trash`)).status, 200);
+  assert.deepEqual(calls, [['save', 'New', null], ['save', 'Again', POST], ['trash', true]]);
+});
+
+test('a new landing page carries the plan\'s limit to the store; a bad post is 400 in plain words', async () => {
+  const calls = fakes({ tier: 'lite' });
+  await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/landings`, { name: 'Lawn Tips' });
+  assert.deepEqual(calls[0], ['landing', 'lawn-tips', 0]);
+  const r = await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/posts`, { landingId: LANDING });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.error.message, 'Give the post a title.');
+});
+
+test('the import needs a landing page of this site and the site\'s own address', async () => {
+  fakes();
+  assert.equal((await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/import-wordpress`, {})).body.error.code, 'LANDING_REQUIRED');
+  assert.equal((await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/import-wordpress`, { landingId: POST })).body.error.code, 'LANDING_NOT_FOUND');
+  const r = await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/import-wordpress`, { landingId: LANDING, address: 'https://evil.example' });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.error.code, 'ADDRESS_NOT_ALLOWED');
+  const ok = await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/import-wordpress`, { landingId: LANDING });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.data.from, 'https://example.org');
+});
+
+test("an import keeps the WordPress site's own pictures on the platform; other hosts are left alone", async () => {
+  assert.equal(isOwnPicture('https://example.org/wp-content/uploads/a.jpg', 'https://example.org'), true);
+  assert.equal(isOwnPicture('https://www.example.org/wp-content/uploads/a.jpg', 'https://example.org'), true);
+  assert.equal(isOwnPicture('https://i2.wp.com/example.org/a.jpg', 'https://example.org'), true, "WordPress's picture service");
+  assert.equal(isOwnPicture('https://169.254.169.254/a.jpg', 'https://example.org'), false);
+  assert.equal(isOwnPicture('https://cdn.other.example/a.jpg', 'https://example.org'), false);
+  assert.equal(isOwnPicture('http://localhost:8084/wp-content/uploads/a.jpg', 'http://localhost:8084'), true);
+  assert.equal(isOwnPicture('http://localhost:9999/a.jpg', 'http://localhost:8084'), false, 'another port is another host');
+  const saved = [];
+  const fetched = [];
+  const deps = {
+    fetchImage: async (u) => { fetched.push(u); return u.includes('broken') ? null : { bytes: Buffer.from(u), type: 'image/jpeg' }; },
+    mediaPath: (b) => `media/${b.toString().length}.jpg`,
+    save: async (path, bytes, type, url) => saved.push([path, url]),
+  };
+  const fields = {
+    image: { src: 'https://example.org/f.jpg', alt: 'F' },
+    bodyHtml: '<p>x</p><img src="https://example.org/a.jpg?w=1&amp;h=2" alt=""><img src="https://example.org/a.jpg?w=1&amp;h=2" alt=""><img src="https://cdn.other.example/b.jpg" alt=""><img src="https://example.org/broken.jpg" alt="">',
+  };
+  const r = await keepPictures(fields, 'https://example.org', deps);
+  assert.equal(r.fields.image.src, '/media/25.jpg');
+  assert.doesNotMatch(r.fields.bodyHtml, /example\.org\/a\.jpg/);
+  assert.match(r.fields.bodyHtml, /src="https:\/\/cdn\.other\.example\/b\.jpg"/, 'another host is left as it is');
+  assert.match(r.fields.bodyHtml, /src="https:\/\/example\.org\/broken\.jpg"/, 'a picture that did not come keeps its address');
+  assert.equal(r.kept, 2);
+  assert.equal(r.missed, 1);
+  assert.equal(fetched.filter((u) => u.includes('a.jpg')).length, 1, 'each picture fetched once');
+  assert.equal(fetched.find((u) => u.includes('a.jpg')), 'https://example.org/a.jpg?w=1&h=2', 'fetched as the address, not as HTML');
+});
+
+test('library pictures (signed addresses that expire) are kept in the site at publish; nothing else is fetched', async () => {
+  const sas = 'https://acct123.blob.core.windows.net/mybrand/t/a.png?sv=1&se=2026&sig=abc';
+  assert.equal(isSignedStorageUrl(sas, {}), true);
+  assert.equal(isSignedStorageUrl(sas.replace(/&/g, '&amp;'), {}), true);
+  assert.equal(isSignedStorageUrl('https://acct123.blob.core.windows.net/mybrand/a.png', {}), false, 'unsigned: does not expire');
+  assert.equal(isSignedStorageUrl('http://acct123.blob.core.windows.net/a.png?sig=x', {}), false);
+  assert.equal(isSignedStorageUrl('https://evil.example/a.png?sig=x', {}), false);
+  assert.equal(isSignedStorageUrl('https://x.blob.core.windows.net.evil.example/a.png?sig=x', {}), false);
+  assert.equal(isSignedStorageUrl('http://127.0.0.1:10000/devstoreaccount1/a.png?sig=x', {}), false);
+  assert.equal(isSignedStorageUrl('http://127.0.0.1:10000/devstoreaccount1/a.png?sig=x', { SITE_MEDIA_COPY_ALLOW_LOOPBACK: 'true' }), true);
+  assert.match(mediaPath(Buffer.from('x'), 'image/png'), /^media\/[0-9a-f]{16}\.png$/);
+  assert.equal(mediaPath(Buffer.from('x'), 'text/html'), null);
+  const html = `<img src="${sas.replace(/&/g, '&amp;')}"><img src="https://cdn.example/b.png?sig=1">`;
+  const css = `.h{background:url(${sas})}`;
+  const asked = [];
+  const fetchImpl = async (u) => { asked.push(u); return new Response(Buffer.from('PNGDATA'), { status: 200, headers: { 'content-type': 'image/png' } }); };
+  const r = await copySignedMedia(new Map([['index.html', Buffer.from(html)], ['assets/p.css', Buffer.from(css)]]), { fetchImpl, env: {} });
+  assert.deepEqual(asked, [sas], 'one fetch, the real address, only the signed storage one');
+  const path = mediaPath(Buffer.from('PNGDATA'), 'image/png');
+  assert.equal(r.copied, 1);
+  assert.equal(r.files.get(path).toString(), 'PNGDATA');
+  assert.match(r.files.get('index.html').toString(), new RegExp(`src="/${path}"`));
+  assert.match(r.files.get('index.html').toString(), /cdn\.example\/b\.png/);
+  assert.ok(r.files.get('assets/p.css').toString().includes(`url(/${path})`));
+  const none = await copySignedMedia(new Map([['index.html', Buffer.from(html)]]), { fetchImpl: async () => new Response('x', { status: 403 }), env: {} });
+  assert.equal(none.failed, 1);
+  assert.match(none.files.get('index.html').toString(), /sig=abc/, 'a picture that did not come keeps its address; the publish goes on');
+});
+
+test('only pictures, never too big, never followed elsewhere', async () => {
+  const ok = (type, body = 'x', headers = {}) => async () => new Response(body, { status: 200, headers: { 'content-type': type, ...headers } });
+  assert.equal(await fetchImage('https://a.example/x', { fetchImpl: ok('text/html') }), null);
+  assert.equal(await fetchImage('https://a.example/x', { fetchImpl: ok('image/svg+xml'), allowSvg: false }), null);
+  assert.ok(await fetchImage('https://a.example/x', { fetchImpl: ok('image/svg+xml') }));
+  assert.equal(await fetchImage('https://a.example/x', { fetchImpl: ok('image/png', 'x', { 'content-length': String(MAX_MEDIA_BYTES + 1) }) }), null);
+  let opts;
+  await fetchImage('https://a.example/x', { fetchImpl: async (u, o) => { opts = o; return new Response('', { status: 200, headers: { 'content-type': 'image/png' } }); } });
+  assert.equal(opts.redirect, 'error', 'a redirect is not followed (it could point inside our network)');
+});
+
+test('saving a post keeps its library pictures (signed addresses) on the platform; other pictures are left alone', async () => {
+  const saved = [];
+  const kept = [];
+  fakes({ store: { savePost: async (pool, siteId, f) => { saved.push(f); return POST; } } });
+  postsDeps.pictureDeps = () => ({
+    fetchImage: async () => ({ bytes: Buffer.from('IMG'), type: 'image/png' }),
+    mediaPath: () => 'media/0123456789abcdef.png',
+    save: async (path, bytes, type, url) => kept.push([path, url]),
+  });
+  const signed = 'https://acct123.blob.core.windows.net/mybrand/a.png?sv=1&sig=abc';
+  const r = await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/posts`, {
+    title: 'With pictures', landingId: LANDING, image: { src: signed, alt: 'A' },
+    bodyHtml: `<p>x</p><img src="${signed.replace(/&/g, '&amp;')}" alt=""><img src="https://cdn.example.org/b.png" alt="">`,
+  });
+  assert.equal(r.status, 201);
+  assert.equal(saved[0].image.src, '/media/0123456789abcdef.png');
+  assert.match(saved[0].bodyHtml, /src="\/media\/0123456789abcdef\.png"/);
+  assert.match(saved[0].bodyHtml, /src="https:\/\/cdn\.example\.org\/b\.png"/);
+  assert.equal(kept.length, 1, 'the same picture kept once');
+  assert.equal(kept[0][1], signed);
+});

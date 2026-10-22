@@ -1056,6 +1056,11 @@ const STREAM_FILES = [
   'routes/publicForms.js', 'routes/arion/spamSummary.js', 'routes/admin/spamMonitor.js',
   'routes/internal/spamMonitorTick.js', 'scripts/dev/form-robot-check-mutation-check.mjs',
   'scripts/dev/spam-monitor-mutation-check.mjs',
+  // 22 Oct 2026 (piece 5): posts on the platform (landing pages, posts, categories
+  // and tags, the WordPress import with its pictures; migration 094), kept and
+  // library pictures in every publish, the public kept-picture route.
+  'db/migrations/094_site_posts.sql', 'lib/sitePosts/html.js', 'lib/sitePosts/store.js', 'lib/sitePosts/wordpressImport.js',
+  'lib/sitePublish/media.js', 'routes/arion/sitePosts.js', 'routes/publicSiteMedia.js', 'scripts/dev/site-posts-mutation-check.mjs',
   // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 3, commit 674cc75): the SEO pages' extras.
   'db/migrations/093_seo_extras.sql', 'lib/seoExtras/auditFix.js', 'lib/seoExtras/bingCrawlIssues.js',
   'lib/seoExtras/contentGap.js', 'lib/seoExtras/nextSteps.js', 'lib/seoExtras/oldPages.js',

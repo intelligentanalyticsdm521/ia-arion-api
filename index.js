@@ -33,6 +33,7 @@ import { createSeoGridTickRouter } from './routes/internal/seoGridTick.js';
 import { createSeoMentionsTickRouter } from './routes/internal/seoMentionsTick.js';
 import { createHostingTickRouter } from './routes/internal/hostingTick.js';
 import publicFormsRouter from './routes/publicForms.js';
+import publicSiteMediaRouter from './routes/publicSiteMedia.js';
 import adminSpamMonitorRouter from './routes/admin/spamMonitor.js';
 import { createSpamMonitorTickRouter } from './routes/internal/spamMonitorTick.js';
 import { createSeoKeywordDataTickRouter } from './routes/internal/seoKeywordDataTick.js';
@@ -99,6 +100,8 @@ const corsOptions = {
 // a fresh form stamp and a static site's form post. Before the Portal's CORS
 // rule on purpose; see routes/publicForms.js.
 app.use('/public/forms', publicFormsRouter);
+// A website's kept pictures (routes/publicSiteMedia.js): the post editor shows them.
+app.use('/public/site-media', publicSiteMediaRouter);
 
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));

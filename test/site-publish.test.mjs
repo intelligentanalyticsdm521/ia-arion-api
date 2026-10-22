@@ -257,3 +257,27 @@ test('restore: the stored bytes of an older release go live again as a new relea
   await assert.rejects(() => restoreRelease({ pool: {}, site: SITE, releaseId: 'R2' }, deps), /went live/);
   await assert.rejects(() => restoreRelease({ pool: {}, site: SITE, releaseId: 'nope' }, deps), /not in this website/);
 });
+
+test('folders a publish leaves empty are removed (an empty folder answers Forbidden, not the 404 page)', async () => {
+  const { emptiedDirs } = await import('../lib/sitePublish/manifest.js');
+  const kept = { 'index.html': {}, 'tips/index.html': {}, 'tips/b/index.html': {}, 'category/lawn/index.html': {} };
+  assert.deepEqual(emptiedDirs(['tips/a/index.html', 'category/old/index.html', 'tag/x/index.html', 'top.html'], kept), ['category/old', 'tag/x', 'tips/a', 'tag']);
+  assert.deepEqual(emptiedDirs([], kept), []);
+});
+
+test('publisher: the pictures the platform keeps go with every publish; library pictures (signed, they expire) are kept in the site', async () => {
+  const store = { ...fakeStore({ production: { kind: 'sftp', secret_ref: 'env:PW' } }), loadSiteMedia: async () => new Map([['media/0123456789abcdef.png', Buffer.from('KEPT')]]) };
+  const seen = [];
+  const sas = 'https://acct123.blob.core.windows.net/mybrand/a.png?sv=1&sig=abc';
+  const deps = {
+    store, resolveSecret: async () => ({}), env: {},
+    mediaFetch: async () => new Response(Buffer.from('LIB'), { status: 200, headers: { 'content-type': 'image/png' } }),
+    targets: { sftp: async (p) => { seen.push(p); return { uploaded: p.files.size, removed: 0, skipped: 0 }; } },
+  };
+  const r = await publishSite({ pool: {}, site: SITE, env: 'production', files: files({ 'index.html': `<html><body><img src="${sas.replace(/&/g, '&amp;')}"></body></html>` }) }, deps);
+  const out = seen[0].files;
+  assert.equal(out.get('media/0123456789abcdef.png').toString(), 'KEPT');
+  assert.doesNotMatch(out.get('index.html').toString(), /sig=abc/);
+  assert.ok([...out.keys()].some((p) => /^media\/[0-9a-f]{16}\.png$/.test(p) && out.get(p).toString() === 'LIB'));
+  assert.deepEqual(r.media, { copied: 1, failed: 0 });
+});
