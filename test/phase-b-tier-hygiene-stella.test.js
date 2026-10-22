@@ -89,16 +89,18 @@ test('STELLA copy: Standard names everything live today with no "rolling out"; P
   assert.doesNotMatch(std, /rolling out/i);
 
   assert.ok(c.pro.features.includes('Everything in Standard'));
-  assert.ok(c.pro.features.some((f) => /SQL editor \(rolling out\)/.test(f)));
+  // 22 Oct 2026: the SQL editor and the Database Manager are retired; no plan sells them.
+  assert.ok(!c.pro.features.some((f) => /SQL editor|Database Manager/.test(f)), 'no plan sells the retired SQL editor or Database Manager');
+  assert.ok(c.pro.features.some((f) => /Excel or CSV/.test(f)), 'raw data leaves as an Excel or CSV export');
   assert.ok(c.pro.features.some((f) => /Custom Reporting.*\(rolling out\)/.test(f)));
-  assert.ok(c.pro.features.some((f) => /Database Manager.*\(rolling out\)/.test(f)), 'Database Manager is Pro+ (Brandon 2026-08-23)');
+  assert.ok(c.pro.features.some((f) => /Document Library.*\(rolling out\)/.test(f)), 'the Document Library is Pro+ (Brandon 22 Oct 2026)');
   for (const f of c.pro.features.filter((x) => !/^Everything in/.test(x))) {
     assert.match(f, /\(rolling out\)$/, `Pro bullet must be marked rolling out: ${f}`);
   }
 
   assert.ok(c.business.features.includes('Everything in Pro'));
   assert.ok(c.business.features.some((f) => /Multi-entity.*\(rolling out\)/.test(f)));
-  assert.ok(!c.business.features.some((f) => /Database Manager/.test(f)), 'Database Manager is Pro+ (Brandon 2026-08-23), not a Business bullet');
+  assert.ok(!c.business.features.some((f) => /Database Manager|Document Library/.test(f)), 'the Document Library is Pro+, not a Business bullet');
   for (const f of c.business.features.filter((x) => !/^Everything in/.test(x))) {
     assert.match(f, /\(rolling out\)$/, `Business bullet must be marked rolling out: ${f}`);
   }
