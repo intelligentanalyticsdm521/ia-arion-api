@@ -19,7 +19,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { callAnthropic, answerText } from '../lib/websiteBuilder/anthropicClient.js';
+import { callAnthropic, answerText, parseJsonAnswer } from '../lib/websiteBuilder/anthropicClient.js';
 import { meterAndAudit, computeCostBasis } from '../lib/argus/callWrapper.js';
 
 process.env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || 'test-key';
@@ -138,4 +138,16 @@ test('a call that never reached the model still records $0 (nothing was spent)',
   });
   const audit = pool.ops.find((o) => /INSERT INTO .*ai_call_audit/i.test(o.text));
   assert.equal(Number(audit.inputs.cost_basis_usd ?? audit.inputs.costBasisUsd ?? 0), 0);
+});
+
+test('a sentence before the JSON (seen on dev with thinking off) is read past; a broken answer still fails', async () => {
+  const said = 'All sections on the page are locked, so I will add a new section.\n\n{"edits":[],"add_sections":[{"kind":"cta"}],"summary":"Added"}';
+  assert.deepEqual(parseJsonAnswer(said).add_sections, [{ kind: 'cta' }]);
+  assert.throws(() => parseJsonAnswer('no json here'));
+  assert.throws(() => parseJsonAnswer('{"edits": [ broken'));
+  await withFetch({ model: 'claude-sonnet-5', stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 20 }, content: [{ type: 'text', text: said }] }, async () => {
+    const out = await callAnthropic({ model: 'claude-sonnet-5', system: 's', user: 'u', responseFormat: 'json' });
+    assert.equal(out.ok, true);
+    assert.equal(out.data.summary, 'Added');
+  });
 });
