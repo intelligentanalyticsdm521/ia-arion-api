@@ -14,6 +14,9 @@ import { getEntitlements } from '../lib/entitlements.js';
 import { requireSiteArion } from '../middleware/requireSiteArion.js';
 import { entitlementsFor, loadFormConfig, productState, sparkCaptureDecision } from '../lib/siteCaptureGate.js';
 import { purchasedArionTier, effectiveArionTier } from '../lib/purchasedArionTier.js';
+import { judgeWebsiteSubmission, turnstileKeys } from '../lib/formSpamGuard.js';
+import { withoutGuardFields, MIN_SECONDS, TRAP_FIELDS, STAMP_FIELD } from '../lib/formSpamRules.mjs';
+import { deliverFormSubmission } from '../lib/formDelivery.js';
 
 const router = Router();
 
@@ -28,6 +31,7 @@ export const submitDeps = {
   firePlatformEvent,
   resolveBookingTarget,
   redeemProvisionCode,
+  judgeWebsiteSubmission,
 };
 
 // requireSiteToken first (it finds the site and its business), then the ARION
@@ -78,6 +82,23 @@ function extractContactFieldsFromMap(fieldsMap) {
 
   return out;
 }
+
+// GET /forms/guard-config — what the IA plugin puts on the forms it shows
+// (22 Oct 2026, the spam lockdown): the Turnstile SITE key (public by design;
+// empty when Brandon's keys are not set, and then the plugin shows no widget)
+// and the rule numbers it should use. The secret never leaves this server.
+router.get('/forms/guard-config', siteToken, (req, res) => {
+  const { siteKey, secret } = turnstileKeys();
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    data: {
+      turnstile_site_key: siteKey && secret ? siteKey : '',
+      min_seconds: MIN_SECONDS,
+      trap_field: TRAP_FIELDS[0],
+      stamp_field: STAMP_FIELD,
+    },
+  });
+});
 
 router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
   const tenantId = req.tenant.tenantId;
@@ -149,11 +170,25 @@ router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
       const existing = await pool.request()
         .input('tenantId', sql.UniqueIdentifier, tenantId)
         .input('submissionKey', sql.NVarChar(200), submission_key)
-        .query('SELECT submission_id FROM arion.site_form_submission WHERE tenant_id = @tenantId AND submission_key = @submissionKey');
+        .query('SELECT submission_id, spam_verdict FROM arion.site_form_submission WHERE tenant_id = @tenantId AND submission_key = @submissionKey');
       if (existing.recordset.length > 0) {
-        return res.json({ data: { submission_id: existing.recordset[0].submission_id, duplicate: true }, meta: { tenant_id: tenantId, timestamp: new Date().toISOString() } });
+        const prior = existing.recordset[0];
+        return res.json({ data: { submission_id: prior.submission_id, duplicate: true, verdict: prior.spam_verdict || 'clean' }, meta: { tenant_id: tenantId, timestamp: new Date().toISOString() } });
       }
     }
+
+    // THE SPAM VERDICT (22 Oct 2026). Judged before anything is written; a
+    // spam submission is stored and marked, and nothing is sent on.
+    const judged = await submitDeps.judgeWebsiteSubmission({
+      pool, req, body: req.body, tenantId, siteId, siteToken: req.siteTokenRaw,
+      email, phone, message, fields: raw_fields, table: 'form',
+    });
+    if (judged.hardBlock) {
+      res.set('Retry-After', String(judged.retryAfter || 600));
+      return res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many submissions from this address', status: 429 } });
+    }
+    const isSpam = judged.verdict === 'spam';
+    const storedFields = raw_fields && typeof raw_fields === 'object' ? withoutGuardFields(raw_fields) : raw_fields;
 
     const submissionId = crypto.randomUUID();
     const transaction = pool.transaction();
@@ -172,157 +207,39 @@ router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
         .input('email', sql.NVarChar(254), email || null)
         .input('phone', sql.NVarChar(30), phone || null)
         .input('message', sql.NVarChar(sql.MAX), message || null)
-        .input('rawFields', sql.NVarChar(sql.MAX), raw_fields ? JSON.stringify(raw_fields) : null)
+        .input('rawFields', sql.NVarChar(sql.MAX), storedFields ? JSON.stringify(storedFields) : null)
         .input('utmSource', sql.NVarChar(100), utm_source || null)
         .input('utmMedium', sql.NVarChar(100), utm_medium || null)
         .input('utmCampaign', sql.NVarChar(100), utm_campaign || null)
+        .input('spamVerdict', sql.NVarChar(10), judged.verdict)
+        .input('spamScore', sql.Int, judged.score)
+        .input('spamReasons', sql.NVarChar(sql.MAX), JSON.stringify(judged.reasons))
+        .input('contentHash', sql.Char(64), judged.contentHash)
+        .input('clientIp', sql.NVarChar(45), judged.clientIp || null)
         .query(`
           INSERT INTO arion.site_form_submission
             (submission_id, tenant_id, site_id, form_id, form_type, submission_key,
              first_name, last_name, email, phone, message, raw_fields,
-             utm_source, utm_medium, utm_campaign, processed, submitted_at, created_at)
+             utm_source, utm_medium, utm_campaign, processed, submitted_at, created_at,
+             spam_verdict, spam_score, spam_reasons, spam_by, content_hash, client_ip)
           VALUES
             (@submissionId, @tenantId, @siteId, @formId, @formType, @submissionKey,
              @firstName, @lastName, @email, @phone, @message, @rawFields,
-             @utmSource, @utmMedium, @utmCampaign, 0, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
+             @utmSource, @utmMedium, @utmCampaign, 0, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET(),
+             @spamVerdict, @spamScore, @spamReasons, 'auto', @contentHash, @clientIp)
         `);
 
-      // SPARK CONTACT WRITE — ONLY BY SUBSCRIPTION AND ONLY FOR A FORM THAT IS
-      // SET UP FOR IT (Brandon, 11 Oct 2026). This OVERRIDES the founder
-      // decision of 2026-05-25 that every form submission also lands in
-      // lumen.contact: a business without SPARK, or whose form is not switched
-      // on (no active arion.site_form_config row), gets no SPARK row of any
-      // kind — no contact, no activity, no tags, no list, no opt-in. The ARION
-      // record above and the event below are written either way.
-      // Idempotent when it does run — won't duplicate by (tenant_id, email).
-      // F-128: upsertSparkContact ALSO applies lifecycle:lead + source:web_form
-      // tags + writes a contact.created entry to lumen.contact_activity
-      // when it creates a NEW contact.
-      const contactUuid = capture.write
-        ? await submitDeps.upsertSparkContact(transaction, {
-          tenantId,
-          firstName: first_name, lastName: last_name,
-          email, phone,
-          source: 'arion_form',
-        })
-        : null;
-
-      // F-128 — write a form.submitted activity row regardless of whether
-      // the contact is new or existing (returning visitors get the timeline
-      // entry too). Best-effort inside the same tx — if it fails the form
-      // submission still succeeds.
-      if (contactUuid && (email || phone)) {
-        try {
-          const tenantLower = String(tenantId).toLowerCase();
-          await new sql.Request(transaction)
-            .input('tid', sql.NVarChar, tenantLower)
-            .input('uuid', sql.UniqueIdentifier, contactUuid)
-            .input('subId', sql.NVarChar, submissionId)
-            .input('summary', sql.NVarChar,
-              `Submitted ${form_type || 'contact'} form${form_id ? ` (${form_id})` : ''}`)
-            .input('meta', sql.NVarChar,
-              JSON.stringify({ form_id, form_type, utm_source, utm_medium, utm_campaign }))
-            .query(`
-              IF NOT EXISTS (
-                SELECT 1 FROM lumen.contact_activity
-                WHERE LOWER(tenant_id) = @tid
-                  AND activity_type = 'form.submitted'
-                  AND ref_id = @subId
-              )
-              BEGIN
-                INSERT INTO lumen.contact_activity
-                  (tenant_id, contact_id, product, activity_type, summary,
-                   ref_type, ref_id, metadata_json, occurred_at)
-                SELECT @tid, c.id, 'arion', 'form.submitted', @summary,
-                       'form_submission', @subId, @meta, SYSUTCDATETIME()
-                FROM lumen.contact c
-                WHERE LOWER(c.tenant_id) = @tid
-                  AND c.legacy_oliver_uuid = @uuid;
-              END`);
-        } catch (actErr) {
-          console.warn('[submit:form] activity write failed (non-fatal):', actErr.message);
-        }
+      // Clean: sent on (SPARK by subscription and switch, the event that
+      // reaches the inbox, flows and notifications). Spam: kept, sent nowhere.
+      if (!isSpam) {
+        await deliverFormSubmission(transaction, submitDeps, {
+          tenantId, siteId, submissionId, form_id, form_type,
+          email, first_name, last_name, phone, utm_source, utm_medium, utm_campaign,
+          formOutcomeCfg, capture,
+        });
+      } else {
+        console.log(`[forms/submit] ${submissionId} kept as spam (score ${judged.score}: ${judged.reasons.map((r) => r.code).join(', ')})`);
       }
-
-      // Do what this form is CONFIGURED to do with the person.
-      //
-      // upsertSparkContact already applies lifecycle:lead and source:web_form,
-      // which say how the contact arrived. It cannot know what the form MEANS —
-      // that a "join our newsletter" form should make somebody a newsletter
-      // subscriber. Without this, a newsletter sign-up produced a contact
-      // indistinguishable from a quote request and there was nothing to send
-      // the newsletter to.
-      //
-      // Behaviour matches LUMEN-API lib/formOutcomes.js, which does the same
-      // job for SPARK-hosted forms. Two services, one meaning: tags by NAME so
-      // the config survives a tag being merged, and best-effort throughout,
-      // because a tag that will not apply must never cost a captured lead.
-      if (contactUuid && formOutcomeCfg) {
-        try {
-          let cfgTags = [];
-          try {
-            const parsed = JSON.parse(formOutcomeCfg.apply_tags || '[]');
-            if (Array.isArray(parsed)) cfgTags = parsed.map(String).map(t => t.trim()).filter(Boolean);
-          } catch { /* malformed config must not cost the lead */ }
-
-          const tenantLower = String(tenantId).toLowerCase();
-          for (const tagName of cfgTags) {
-            await new sql.Request(transaction)
-              .input('tid', sql.NVarChar, tenantLower)
-              .input('name', sql.NVarChar, tagName)
-              .input('uuid', sql.UniqueIdentifier, contactUuid)
-              .query(`
-                MERGE lumen.tag AS t
-                USING (SELECT @tid AS tenant_id, @name AS name) AS s
-                  ON LOWER(t.tenant_id) = s.tenant_id AND t.name = s.name
-                WHEN NOT MATCHED THEN INSERT (tenant_id, name) VALUES (s.tenant_id, s.name);
-
-                INSERT INTO lumen.contact_tag (contact_id, tag_id)
-                SELECT c.id, t.id
-                  FROM lumen.contact c
-                  JOIN lumen.tag t ON LOWER(t.tenant_id) = @tid AND t.name = @name
-                 WHERE LOWER(c.tenant_id) = @tid AND c.legacy_oliver_uuid = @uuid
-                   AND NOT EXISTS (SELECT 1 FROM lumen.contact_tag ct
-                                    WHERE ct.contact_id = c.id AND ct.tag_id = t.id);`);
-          }
-
-          // Number(null) is 0, so a config with no list would otherwise fire a
-          // pointless insert against list zero on every submission.
-          const cfgListId = formOutcomeCfg.add_to_list_id;
-          if (cfgListId !== null && cfgListId !== undefined && Number(cfgListId) > 0) {
-            await new sql.Request(transaction)
-              .input('tid', sql.NVarChar, tenantLower)
-              .input('listId', sql.Int, Number(cfgListId))
-              .input('uuid', sql.UniqueIdentifier, contactUuid)
-              .query(`
-                INSERT INTO lumen.list_contact (list_id, contact_id)
-                SELECT @listId, c.id
-                  FROM lumen.contact c
-                  JOIN lumen.list l ON l.id = @listId AND LOWER(l.tenant_id) = @tid
-                 WHERE LOWER(c.tenant_id) = @tid AND c.legacy_oliver_uuid = @uuid
-                   AND NOT EXISTS (SELECT 1 FROM lumen.list_contact lc
-                                    WHERE lc.list_id = @listId AND lc.contact_id = c.id);`);
-          }
-
-          if (formOutcomeCfg.marketing_optin) {
-            await new sql.Request(transaction)
-              .input('tid', sql.NVarChar, tenantLower)
-              .input('uuid', sql.UniqueIdentifier, contactUuid)
-              .query(`UPDATE c SET c.marketing_optin = 1, c.updated_at = GETUTCDATE()
-                        FROM lumen.contact c
-                       WHERE LOWER(c.tenant_id) = @tid AND c.legacy_oliver_uuid = @uuid`);
-          }
-        } catch (outErr) {
-          console.warn('[submit:form] form outcomes skipped (non-fatal):', outErr.message);
-        }
-      }
-
-      await submitDeps.firePlatformEvent(transaction, {
-        tenantId,
-        eventType: 'arion.form.submitted',
-        eventRefId: submissionId,
-        payload: { submission_id: submissionId, site_id: siteId, form_type, form_id, email, first_name, last_name, phone, utm_source, spark_capture: capture.capture }
-      });
 
       await transaction.commit();
     } catch (txErr) {
@@ -330,7 +247,10 @@ router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
       throw txErr;
     }
 
-    res.json({ data: { submission_id: submissionId, duplicate: false, spark_capture: capture.capture }, meta: { tenant_id: tenantId, timestamp: new Date().toISOString() } });
+    // `verdict` and `robot` are for the IA plugin, which stops a form builder's
+    // own e-mail when the verdict is spam. A robot is never told which check.
+    const robot = judged.reasons.some((r) => ['trap', 'too_fast', 'turnstile_failed', 'turnstile_missing'].includes(r.code));
+    res.json({ data: { submission_id: submissionId, duplicate: false, spark_capture: isSpam ? 'held_spam' : capture.capture, verdict: judged.verdict, robot }, meta: { tenant_id: tenantId, timestamp: new Date().toISOString() } });
   } catch (err) {
     console.error('[submit:form]', err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
@@ -369,6 +289,18 @@ router.post('/bookings/submit', siteToken, siteArion, async (req, res) => {
     const bookingCfg = await loadFormConfig(pool, { tenantId, siteId, formId: form_id });
     const capture = sparkCaptureDecision({ payload: req.entitlements, formConfig: bookingCfg, tenantId, where: 'booking request' });
 
+    // The spam verdict, as for /forms/submit: kept and marked, sent nowhere.
+    const judged = await submitDeps.judgeWebsiteSubmission({
+      pool, req, body: req.body, tenantId, siteId, siteToken: req.siteTokenRaw,
+      email, phone, message, fields: raw_fields, table: 'booking',
+    });
+    if (judged.hardBlock) {
+      res.set('Retry-After', String(judged.retryAfter || 600));
+      return res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many submissions from this address', status: 429 } });
+    }
+    const isSpam = judged.verdict === 'spam';
+    const storedFields = raw_fields && typeof raw_fields === 'object' ? withoutGuardFields(raw_fields) : raw_fields;
+
     const bookingId = crypto.randomUUID();
     const transaction = pool.transaction();
     await transaction.begin();
@@ -392,10 +324,15 @@ router.post('/bookings/submit', siteToken, siteArion, async (req, res) => {
         .input('state', sql.NVarChar(50), state || null)
         .input('postalCode', sql.NVarChar(20), postal_code || null)
         .input('message', sql.NVarChar(sql.MAX), message || null)
-        .input('rawFields', sql.NVarChar(sql.MAX), raw_fields ? JSON.stringify(raw_fields) : null)
+        .input('rawFields', sql.NVarChar(sql.MAX), storedFields ? JSON.stringify(storedFields) : null)
         .input('utmSource', sql.NVarChar(100), utm_source || null)
         .input('utmMedium', sql.NVarChar(100), utm_medium || null)
         .input('utmCampaign', sql.NVarChar(100), utm_campaign || null)
+        .input('spamVerdict', sql.NVarChar(10), judged.verdict)
+        .input('spamScore', sql.Int, judged.score)
+        .input('spamReasons', sql.NVarChar(sql.MAX), JSON.stringify(judged.reasons))
+        .input('contentHash', sql.Char(64), judged.contentHash)
+        .input('clientIp', sql.NVarChar(45), judged.clientIp || null)
         .query(`
           INSERT INTO arion.site_booking_request
             (booking_request_id, tenant_id, site_id, form_id, submission_key,
@@ -403,21 +340,27 @@ router.post('/bookings/submit', siteToken, siteArion, async (req, res) => {
              service_type, preferred_date, preferred_time,
              address_line_1, city, state, postal_code,
              message, raw_fields, utm_source, utm_medium, utm_campaign,
-             status, processed, submitted_at, created_at)
+             status, processed, submitted_at, created_at,
+             spam_verdict, spam_score, spam_reasons, spam_by, content_hash, client_ip, delivered_at)
           VALUES
             (@bookingId, @tenantId, @siteId, @formId, @submissionKey,
              @firstName, @lastName, @email, @phone,
              @serviceType, @preferredDate, @preferredTime,
              @addressLine1, @city, @state, @postalCode,
              @message, @rawFields, @utmSource, @utmMedium, @utmCampaign,
-             'new', 0, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
+             'new', 0, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET(),
+             @spamVerdict, @spamScore, @spamReasons, 'auto', @contentHash, @clientIp,
+             CASE WHEN @spamVerdict = N'spam' THEN NULL ELSE SYSDATETIMEOFFSET() END)
         `);
 
       // SPARK contact write — pairs with the same gate in /forms/submit (and
       // overrides the 2026-05-25 "every submission lands in lumen.contact"
       // rule the same way). Booking forms additionally carry an address so we
       // backfill the structured address fields on lumen.contact.
-      if (capture.write) {
+      if (isSpam) {
+        console.log(`[bookings/submit] ${bookingId} kept as spam (score ${judged.score}: ${judged.reasons.map((r) => r.code).join(', ')})`);
+      }
+      if (capture.write && !isSpam) {
         await submitDeps.upsertSparkContact(transaction, {
           tenantId,
           firstName: first_name, lastName: last_name,
@@ -430,7 +373,7 @@ router.post('/bookings/submit', siteToken, siteArion, async (req, res) => {
         });
       }
 
-      await submitDeps.firePlatformEvent(transaction, {
+      if (!isSpam) await submitDeps.firePlatformEvent(transaction, {
         tenantId,
         eventType: 'arion.booking.requested',
         eventRefId: bookingId,
@@ -449,7 +392,7 @@ router.post('/bookings/submit', siteToken, siteArion, async (req, res) => {
       throw txErr;
     }
 
-    res.json({ data: { booking_request_id: bookingId, duplicate: false, spark_capture: capture.capture }, meta: { tenant_id: tenantId, timestamp: new Date().toISOString() } });
+    res.json({ data: { booking_request_id: bookingId, duplicate: false, spark_capture: isSpam ? 'held_spam' : capture.capture, verdict: judged.verdict }, meta: { tenant_id: tenantId, timestamp: new Date().toISOString() } });
   } catch (err) {
     console.error('[submit:booking]', err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
@@ -491,6 +434,21 @@ router.post('/webhooks/site-event', siteToken, siteArion, async (req, res) => {
       })
       : null;
 
+    // A form event carrying a person is judged like /forms/submit; a spam one
+    // is kept and marked, and fires no event (nothing downstream hears it).
+    const judged = isFormEvent
+      ? await submitDeps.judgeWebsiteSubmission({
+        pool, req, body: payload, tenantId, siteId, siteToken: req.siteTokenRaw,
+        email: payload.email, phone: payload.phone, message: payload.message,
+        fields: payload.raw_fields || payload.fields, table: 'form',
+      })
+      : null;
+    if (judged?.hardBlock) {
+      res.set('Retry-After', String(judged.retryAfter || 600));
+      return res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many submissions from this address', status: 429 } });
+    }
+    const spamEvent = judged?.verdict === 'spam';
+
     const transaction = pool.transaction();
     await transaction.begin();
 
@@ -510,24 +468,32 @@ router.post('/webhooks/site-event', siteToken, siteArion, async (req, res) => {
           .input('email', sql.NVarChar(254), payload.email || null)
           .input('phone', sql.NVarChar(30), payload.phone || null)
           .input('message', sql.NVarChar(sql.MAX), payload.message || null)
-          .input('rawFields', sql.NVarChar(sql.MAX), payload.raw_fields ? JSON.stringify(payload.raw_fields) : null)
+          .input('rawFields', sql.NVarChar(sql.MAX), payload.raw_fields ? JSON.stringify(withoutGuardFields(payload.raw_fields)) : null)
           .input('utmSource', sql.NVarChar(100), payload.utm_source || null)
           .input('utmMedium', sql.NVarChar(100), payload.utm_medium || null)
           .input('utmCampaign', sql.NVarChar(100), payload.utm_campaign || null)
+          .input('spamVerdict', sql.NVarChar(10), judged.verdict)
+          .input('spamScore', sql.Int, judged.score)
+          .input('spamReasons', sql.NVarChar(sql.MAX), JSON.stringify(judged.reasons))
+          .input('contentHash', sql.Char(64), judged.contentHash)
+          .input('clientIp', sql.NVarChar(45), judged.clientIp || null)
           .query(`
             INSERT INTO arion.site_form_submission
               (submission_id, tenant_id, site_id, form_id, form_type, submission_key,
                first_name, last_name, email, phone, message, raw_fields,
-               utm_source, utm_medium, utm_campaign, processed, submitted_at, created_at)
+               utm_source, utm_medium, utm_campaign, processed, submitted_at, created_at,
+               spam_verdict, spam_score, spam_reasons, spam_by, content_hash, client_ip, delivered_at)
             VALUES
               (@submissionId, @tenantId, @siteId, @formId, @formType, @submissionKey,
                @firstName, @lastName, @email, @phone, @message, @rawFields,
-               @utmSource, @utmMedium, @utmCampaign, 0, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
+               @utmSource, @utmMedium, @utmCampaign, 0, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET(),
+               @spamVerdict, @spamScore, @spamReasons, 'auto', @contentHash, @clientIp,
+               CASE WHEN @spamVerdict = N'spam' THEN NULL ELSE SYSDATETIMEOFFSET() END)
           `);
 
         // SPARK contact write only when SPARK is owned and the form is set up
         // for it (overrides the founder decision of 2026-05-25; see /forms/submit).
-        if (capture.write) {
+        if (capture.write && !spamEvent) {
           await submitDeps.upsertSparkContact(transaction, {
             tenantId,
             firstName: payload.first_name, lastName: payload.last_name,
@@ -664,7 +630,7 @@ router.post('/webhooks/site-event', siteToken, siteArion, async (req, res) => {
           `);
       }
 
-      const eventId = await submitDeps.firePlatformEvent(transaction, {
+      const eventId = spamEvent ? null : await submitDeps.firePlatformEvent(transaction, {
         tenantId,
         eventType: `arion.${event_type}`,
         sourceProduct: 'ia-plugin',
@@ -674,7 +640,7 @@ router.post('/webhooks/site-event', siteToken, siteArion, async (req, res) => {
 
       await transaction.commit();
 
-      res.json({ data: { event_id: eventId }, meta: { tenant_id: tenantId, timestamp: new Date().toISOString() } });
+      res.json({ data: { event_id: eventId, ...(judged ? { verdict: judged.verdict } : {}) }, meta: { tenant_id: tenantId, timestamp: new Date().toISOString() } });
     } catch (txErr) {
       await transaction.rollback();
       throw txErr;

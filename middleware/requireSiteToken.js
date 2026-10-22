@@ -57,6 +57,10 @@ export async function requireSiteToken(req, res, next) {
     }
 
     req.site = site;
+    // The raw token signs the time stamp a form carries (lib/formSpamRules.mjs
+    // signStamp): the website signs with the token it holds, we check with the
+    // token it just proved it holds. Never logged, never stored from here.
+    req.siteTokenRaw = token;
     req.tenant = { tenantId: site.tenant_id };
     next();
   } catch (err) {

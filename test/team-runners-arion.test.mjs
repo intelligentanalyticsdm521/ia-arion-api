@@ -1020,6 +1020,10 @@ const STREAM_FILES = [
   'lib/seoOwn/competitorWrite.js', 'routes/arion/seoCompetitorWrite.js',
   'lib/seoOwn/competitorPageSuggestions.js', 'lib/seoOwn/keywordResearchData.js',
   'scripts/dev/seo-old-tracker-mutation-check.mjs',
+  // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 1): the spam lockdown on website forms
+  // (the rules shared with LUMEN, the verdict, the owner's mark, sending on).
+  'db/migrations/086_form_spam_guard.sql', 'lib/formSpamRules.mjs', 'lib/formSpamGuard.js',
+  'lib/formSpamMark.js', 'lib/formDelivery.js', 'middleware/requireSiteToken.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

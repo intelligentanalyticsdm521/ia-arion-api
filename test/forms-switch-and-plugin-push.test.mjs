@@ -376,7 +376,8 @@ test('GET /forms (submissions) and GET /config still answer as before', async ()
   wire(db);
   const a = await fetch(`${base}/arion/sites/${SITE}/forms`);
   assert.equal(a.status, 200);
-  assert.deepEqual((await a.json()).meta, { total: 0, page: 1, per_page: 25 });
+  // 22 Oct 2026: the list is the inbox view (spam listed on its own) and says how much spam there is.
+  assert.deepEqual((await a.json()).meta, { total: 0, spam_total: 0, page: 1, per_page: 25, view: 'inbox' });
   const b = await fetch(`${base}/arion/sites/${SITE}/forms/config`);
   assert.equal(b.status, 200);
 });

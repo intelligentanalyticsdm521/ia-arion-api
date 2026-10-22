@@ -19,12 +19,14 @@ import express from 'express';
 import sql from 'mssql';
 
 import submitRouter, { submitDeps } from '../routes/submit.js';
+import { guardDeps } from '../lib/formSpamGuard.js';
 
 const TENANT = '11111111-2222-3333-4444-555555555555';
 const SITE = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const CONTACT_UUID = '99999999-8888-7777-6666-555555555555';
 
 const real = { ...submitDeps };
+const realGuard = { ...guardDeps };
 let server;
 let base;
 let state;
@@ -72,6 +74,9 @@ const fakePool = {
 const realQuery = sql.Request.prototype.query;
 
 before(async () => {
+  // Every request here comes from 127.0.0.1: the spam guard's per-address
+  // limit is not what this file tests (test/form-spam-guard.test.mjs does).
+  guardDeps.checkRate = () => ({ ok: true, retryAfter: 0 });
   sql.Request.prototype.query = async function query(text) {
     state.sql.push({ kind: 'sqlRequest', text: String(text) });
     return { recordset: [], rowsAffected: [1] };
@@ -96,6 +101,7 @@ before(async () => {
 after(async () => {
   sql.Request.prototype.query = realQuery;
   Object.assign(submitDeps, real);
+  Object.assign(guardDeps, realGuard);
   await new Promise((resolve) => server.close(resolve));
 });
 

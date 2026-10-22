@@ -3,18 +3,28 @@ import sql from 'mssql';
 import crypto from 'node:crypto';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { pushSiteSubscriptionConfig } from '../../lib/websiteBuilder/subscriptionConfig.js';
+import { markSubmission } from '../../lib/formSpamMark.js';
 
 const router = Router({ mergeParams: true });
 
 // The collaborators these routes call, in one object so a test can run the
 // real routes with the database and the website stubbed. Production never
 // changes these.
-export const formsDeps = { getServicesPool, pushSiteSubscriptionConfig };
+export const formsDeps = { getServicesPool, pushSiteSubscriptionConfig, markSubmission };
+
+// ?view=inbox (the default: everything not marked spam) | spam | all.
+// 22 Oct 2026, the spam lockdown: spam is kept and listed on its own.
+export function viewWhere(view) {
+  if (view === 'spam') return "AND spam_verdict = N'spam'";
+  if (view === 'all') return '';
+  return "AND (spam_verdict IS NULL OR spam_verdict <> N'spam')";
+}
 
 // GET /arion/sites/:siteId/forms - list form submissions
 router.get('/', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const { siteId } = req.params;
+  const where = viewWhere(String(req.query.view || 'inbox'));
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const perPage = Math.min(100, Math.max(1, parseInt(req.query.per_page) || 25));
   const offset = (page - 1) * perPage;
@@ -29,20 +39,31 @@ router.get('/', async (req, res) => {
         .query(`
           SELECT submission_id, site_id, form_id, form_type, first_name, last_name,
                  email, phone, message, raw_fields, utm_source, utm_medium, utm_campaign,
-                 contact_id, lead_id, processed, submitted_at, created_at
+                 contact_id, lead_id, processed, submitted_at, created_at,
+                 spam_verdict, spam_score, spam_reasons, spam_by, spam_marked_by, spam_marked_at, delivered_at
           FROM arion.site_form_submission
-          WHERE tenant_id = @tenantId AND site_id = @siteId
+          WHERE tenant_id = @tenantId AND site_id = @siteId ${where}
           ORDER BY submitted_at DESC
           OFFSET @offset ROWS FETCH NEXT @perPage ROWS ONLY
         `),
       pool.request()
         .input('tenantId', sql.UniqueIdentifier, tenantId)
         .input('siteId', sql.UniqueIdentifier, siteId)
-        .query('SELECT COUNT(*) AS total FROM arion.site_form_submission WHERE tenant_id = @tenantId AND site_id = @siteId')
+        .query(`SELECT COUNT(*) AS total,
+                       SUM(CASE WHEN spam_verdict = N'spam' THEN 1 ELSE 0 END) AS spam_total
+                  FROM arion.site_form_submission WHERE tenant_id = @tenantId AND site_id = @siteId`)
     ]);
+    const counts = countRes.recordset[0] || {};
+    const spamTotal = Number(counts.spam_total) || 0;
+    const allTotal = Number(counts.total) || 0;
+    const view = String(req.query.view || 'inbox');
     res.json({
       data: dataRes.recordset,
-      meta: { total: countRes.recordset[0].total, page, per_page: perPage }
+      meta: {
+        total: view === 'spam' ? spamTotal : view === 'all' ? allTotal : allTotal - spamTotal,
+        spam_total: spamTotal,
+        page, per_page: perPage, view,
+      }
     });
   } catch (err) {
     console.error('[forms:list]', err);
@@ -356,6 +377,39 @@ router.post('/config', async (req, res) => {
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
   }
 });
+
+// POST /arion/sites/:siteId/forms/submissions/:submissionId/spam — body { spam: true|false }
+// "Mark as spam" / "Not spam" (22 Oct 2026). See lib/formSpamMark.js: the
+// owner's verdict, the patterns it teaches, and a held-back submission sent on.
+export async function markSpamHandler(req, res) {
+  const tenantId = req.tenant?.tenantId;
+  if (!tenantId) return res.status(401).json({ error: { code: 'BUSINESS_NOT_RESOLVED', message: "We couldn't tell which business you're working in. Reload the page, or sign out and sign in again." } });
+  if (typeof req.body?.spam !== 'boolean') {
+    return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'spam must be true or false', status: 400 } });
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(String(req.params.submissionId || ''))) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'submission not found' } });
+  }
+  if (req.isFounderActingOnClient || req.actingAsConsultant) {
+    return res.status(403).json({ error: { code: 'WRITE_NOT_ALLOWED_AS_CONSULTANT', message: "Switch to your own business to teach this one's spam filter." } });
+  }
+  try {
+    const pool = await formsDeps.getServicesPool();
+    const out = await formsDeps.markSubmission(pool, {
+      tenantId,
+      siteId: req.params.siteId || null,
+      submissionId: req.params.submissionId,
+      spam: req.body.spam,
+      actor: req.user?.email || req.auth?.email || req.user?.oid || null,
+    });
+    if (!out.ok) return res.status(out.status).json({ error: { code: out.code, message: 'submission not found' } });
+    res.json({ data: { submission_id: req.params.submissionId, verdict: out.verdict, delivered: out.delivered, patterns_learned: out.learned } });
+  } catch (err) {
+    console.error('[forms:submission:spam]', err);
+    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
+  }
+}
+router.post('/submissions/:submissionId/spam', markSpamHandler);
 
 // DELETE /arion/sites/:siteId/forms/submissions/:submissionId — delete a single
 // form submission (spam cleanup). Per Brandon 2026-06-18: tenants need to

@@ -46,7 +46,7 @@ import { AI_PROMPT_TIER_LIMITS, AI_PROMPT_ENGINES_BY_TIER, AIRT_ENGINE_BASE_NAME
 import { getKeywordPositions, getProjectCompetitors, getAuditSummary, getProjectKeywords, getSiteOverview, getPositionsHistory, addCompetitor as seRankingAddCompetitor, rawRequest as seRankingRaw } from '../lib/seranking.js';
 import { getKeywordData as seRankingKeywordData } from '../lib/serankingData.js';
 import { parsePositions, computeAggregateStats, resolveRange, buildEngineMetaMap, computeDecayingKeywords } from '../lib/serankingParse.js';
-import formsRouter from './arion/forms.js';
+import formsRouter, { markSpamHandler } from './arion/forms.js';
 import bookingsRouter from './arion/bookings.js';
 import gbpRouter from './arion/gbp.js';
 import integrationsRouter from './arion/integrations.js';
@@ -164,6 +164,9 @@ router.use(createSeoLinksRouter({ loadSite: getSiteForTenant }));
 
 // Sub-routers for site-scoped data (blueprint routes)
 router.use('/sites/:siteId/forms', formsRouter);
+// The same mark by submission id alone, for SPARK's lead window (a website
+// lead carries the submission id as its external_ref, not the site id).
+router.post('/forms/submissions/:submissionId/spam', markSpamHandler);
 router.use('/sites/:siteId/bookings', bookingsRouter);
 router.use('/sites/:siteId/gbp', gbpRouter);
 router.use('/sites/:siteId', integrationsRouter);
