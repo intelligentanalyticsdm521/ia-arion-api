@@ -89,7 +89,8 @@ export const SEO_ROUTE_FEATURES = Object.freeze([
   { re: /^\/(rankings|decay)\b/i, key: 'arion_seo_rankings' },
   { re: /^\/feed\b/i, key: 'arion_seo_rankings' }, // the rank check switch (routes/arion/seoFeed.js)
   { re: /^\/grid\b/i, key: 'arion_seo_rankings' }, // the map grid (routes/arion/seoExtras.js; Growth and up in code)
-  { re: /^\/mentions\b/i, key: 'arion_seo_links_mentions' }, // the mention finder (routes/arion/seoExtras.js)
+  { re: /^\/mentions\b/i, key: 'arion_seo_mention_finder' }, // the mention finder, Links & Mentions' Mentions tab (Authority; routes/arion/seoExtras.js)
+  { re: /^\/links-watch\b/i, key: 'arion_seo_links_mentions' }, // Links & Mentions' Links tab: the backlink half of Market Monitor (Growth and up; routes/arion.js)
   { re: /^\/content-gap\b/i, key: 'arion_seo_site_audit' }, // the competitor content gap (routes/arion/seoExtras.js)
   { re: /^\/audit\b/i, key: 'arion_seo_site_audit' },
   { re: /^\/competitors\b/i, key: 'arion_seo_competitors' },

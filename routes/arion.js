@@ -3464,7 +3464,12 @@ router.get('/seo/audit/page', async (req, res) => {
 // All four sub-feeds are returned in a single response so the UI only makes
 // one request. Empty arrays + jobStatus tells the UI to show "awaiting first
 // run" instead of an error.
-router.get('/seo/market-monitor', async (req, res) => {
+// Also /seo/links-watch: Links & Mentions' Links tab (Brandon, 22 Oct 2026: the
+// backlinks open on Growth). The same answer with only the backlink half: the
+// competitor moves and page changes stay Market Monitor's (Authority), and the
+// path is gated on arion_seo_links_mentions (middleware/requireSeoAddon.js).
+router.get(['/seo/market-monitor', '/seo/links-watch'], async (req, res) => {
+  const linksOnly = req.path === '/seo/links-watch';
   const tenantId = req.tenant.tenantId;
   const siteId = req.query.siteId;
   const windowDays = Math.max(1, Math.min(180, Number(req.query.windowDays || 30)));
@@ -3483,7 +3488,7 @@ router.get('/seo/market-monitor', async (req, res) => {
         connected: true,
         authorityGated: true,
         tier,
-        message: `Market Monitor needs ${req.seoFeature?.needs || 'a higher SEO add-on'}.`,
+        message: `${linksOnly ? 'Links' : 'Market Monitor'} needs ${req.seoFeature?.needs || 'a higher SEO add-on'}.`,
         moves: [], backlinks: { new: [], lost: [], totals: { active: 0, newThisPeriod: 0, lostThisPeriod: 0 } },
         pageChanges: [],
         jobStatus: { moves: null, backlinks: null, page_changes: null },
@@ -3494,7 +3499,7 @@ router.get('/seo/market-monitor', async (req, res) => {
     // Earliest vs latest reading per keyword x competitor x engine, from OUR
     // readings (arion.seo_position) when the site has competitor readings
     // there, else from the old history table (lib/seoOwn/rankRead.js).
-    const movesRead = await readCompetitorMoves(pool, { tenantId, siteId, windowDays });
+    const movesRead = linksOnly ? { moves: [], source: null } : await readCompetitorMoves(pool, { tenantId, siteId, windowDays });
     const moves = movesRead.moves;
 
     // ── 2. Backlinks: new + lost within window, plus totals. From OUR link
@@ -3541,7 +3546,7 @@ router.get('/seo/market-monitor', async (req, res) => {
     }
 
     // ── 3. Page Changes: most recent diffs within window.
-    const pcRes = await pool.request()
+    const pcRes = linksOnly ? { recordset: [] } : await pool.request()
       .input('siteId', sql.UniqueIdentifier, siteId)
       .input('windowDays', sql.Int, windowDays)
       .query(`

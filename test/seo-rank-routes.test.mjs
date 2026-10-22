@@ -409,6 +409,17 @@ test('routes/arion.js mounts the rank router after the SEO gate and before the S
   assert.ok(mount < oldRankings && mount < oldCompetitors, 'before the old handlers');
   assert.doesNotMatch(src, /function buildDistributionSeries\(/, 'moved to lib/seoOwn/rankShape.js');
   assert.doesNotMatch(src, /function toMoverRow\(/, 'moved to lib/seoOwn/rankShape.js');
-  assert.match(src, /const movesRead = await readCompetitorMoves\(pool, \{ tenantId, siteId, windowDays \}\);/);
-  assert.doesNotMatch(src.slice(src.indexOf("router.get('/seo/market-monitor'"), src.indexOf('// ── 2. Backlinks')), /se_ranking_position_history/, 'the moves SQL moved into the reader');
+  assert.match(src, /const movesRead = linksOnly \? \{ moves: \[\], source: null \} : await readCompetitorMoves\(pool, \{ tenantId, siteId, windowDays \}\);/);
+  const start = src.indexOf("router.get(['/seo/market-monitor', '/seo/links-watch']");
+  assert.ok(start > 0, 'one handler answers Market Monitor and the Links tab');
+  assert.doesNotMatch(src.slice(start, src.indexOf('// ── 2. Backlinks')), /se_ranking_position_history/, 'the moves SQL moved into the reader');
+});
+
+test('the Links tab of Links & Mentions (/seo/links-watch, Growth; Brandon 22 Oct 2026) never carries the Authority half of Market Monitor', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'routes', 'arion.js'), 'utf8');
+  const start = src.indexOf("router.get(['/seo/market-monitor', '/seo/links-watch']");
+  const body = src.slice(start, src.indexOf('// Market Monitor — Watchlist management', start));
+  assert.match(body, /const linksOnly = req\.path === '\/seo\/links-watch';/);
+  assert.match(body, /const movesRead = linksOnly \? \{ moves: \[\], source: null \} :/, 'no competitor moves on the Links tab');
+  assert.match(body, /const pcRes = linksOnly \? \{ recordset: \[\] \} :/, 'no page changes on the Links tab');
 });

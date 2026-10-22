@@ -41,7 +41,10 @@ const MUTATIONS = [
   { id: 'G9', what: 'a grid is bought again before it is due', file: GRUN, find: "if (!resuming && (seen.todayClaims >= grid.points.length || !isGridDue(seen.lastBefore, days, today))) { summary.notDue += 1; continue; }", to: 'if (false) { continue; }' },
   { id: 'G10', what: 'a point not answered in 72 hours is never given up', file: GRUN, find: '        if (ageHours > GRID_EXPIRE_HOURS) {', to: '        if (false) {' },
   // the mention finder
-  { id: 'M1', what: 'Growth searches competitors\' names', file: MPLAN, find: '  growth: Object.freeze({ own: 30, gap: null, ai: 30 }),', to: '  growth: Object.freeze({ own: 30, gap: 30, ai: 30 }),' },
+  { id: 'M1', what: 'Growth runs the mention finder (Brandon, 22 Oct 2026: Authority only)', file: MPLAN, find: 'export const MENTION_TIERS = Object.freeze({\n  authority:', to: 'export const MENTION_TIERS = Object.freeze({\n  growth: Object.freeze({ own: 30, gap: null, ai: 30 }),\n  authority:' },
+  { id: 'M10', what: 'the mention finder asks for the page key (Growth) instead of its own (Authority)', file: MRUN, find: "export const MENTION_FEATURE_KEY = 'arion_seo_mention_finder';", to: "export const MENTION_FEATURE_KEY = 'arion_seo_links_mentions';" },
+  { id: 'M11', what: 'the Mentions routes are gated on the page key', file: 'middleware/requireSeoAddon.js', find: "key: 'arion_seo_mention_finder' }", to: "key: 'arion_seo_links_mentions' }" },
+  { id: 'M12', what: 'the Links tab is gated on Market Monitor (Authority)', file: 'middleware/requireSeoAddon.js', find: "links-watch\\b/i, key: 'arion_seo_links_mentions' }", to: "links-watch\\b/i, key: 'arion_seo_market_monitor' }" },
   { id: 'M2', what: 'the mention floor is gone', file: MPLAN, find: '  return Math.max(MENTION_FLOOR_DAYS, n);\n}', to: '  return n;\n}' },
   { id: 'M3', what: 'a search that could pass the cap is made', file: MRUN, find: '        if (wouldPassCap(monthUsd, maxSearchUsd(), capUsd)) {', to: '        if (false) {' },
   { id: 'M4', what: 'the neutral name is searched for', file: MRUN, find: "      const brandName = id && !id.neutral && id.display_name ? String(id.display_name) : null;", to: "      const brandName = id && id.display_name ? String(id.display_name) : null;" },

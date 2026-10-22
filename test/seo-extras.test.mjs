@@ -164,7 +164,7 @@ function mapsFeed(over = {}) {
   };
   return { calls, fetchImpl };
 }
-const allow = async () => ({ features: { arion_seo_rankings: { allowed: true, addon: 'seo', addon_min_tier: null }, arion_seo_links_mentions: { allowed: true, addon: 'seo', addon_min_tier: 'growth' } } });
+const allow = async () => ({ features: { arion_seo_rankings: { allowed: true, addon: 'seo', addon_min_tier: null }, arion_seo_links_mentions: { allowed: true, addon: 'seo', addon_min_tier: 'growth' }, arion_seo_mention_finder: { allowed: true, addon: 'seo', addon_min_tier: 'authority' } } });
 const gridDeps = (feed, store, over = {}) => ({ env: ENV_ON, now: () => NOW, fetchImpl: feed.fetchImpl, store, getEntitlements: allow, log: () => {}, recordCost: async () => 7, ...over });
 
 test('grid runner: a switched-on Growth site buys its 25 points, each claimed first, the cost row before the task id is kept', async () => {
@@ -265,8 +265,9 @@ test('grid runner: bought pulls are read back free; one not answered in 72 hours
 });
 
 // ---- the mention finder ---------------------------------------------------
-test('mention plan: own Growth monthly / Authority weekly, gap Authority only, never under 7 days, a search priced with its rows', () => {
-  assert.equal(mentionDays('growth', 'own'), 30);
+test('mention plan: Authority only (Brandon, 22 Oct 2026): own and AI weekly, gap monthly, never under 7 days, a search priced with its rows', () => {
+  assert.equal(mentionDays('growth', 'own'), null, 'Growth has the Links tab, not the mention finder');
+  assert.equal(mentionDays('growth', 'ai'), null);
   assert.equal(mentionDays('authority', 'own'), 7);
   assert.equal(mentionDays('growth', 'gap'), null);
   assert.equal(mentionDays('authority', 'gap'), 30);
@@ -393,7 +394,7 @@ test('mention runner: no search without the account, for a neutral name, past th
     ['no account', mentionStore({ cited }), { env: {} }, 1],
     ['neutral name', mentionStore({ cited, compRows: [] }), { identity: async () => ({ display_name: 'Your Service Provider', neutral: true }) }, 1],
     ['cap', mentionStore({ cited, siteRows: [{ site_id: SITE, tenant_id: TENANT, domain: 'exampleplumbing.com', seo_addon_tier: 'authority', seo_feed_on: 1, seo_feed_month_cap_usd: 0.02 }] }), {}, 1],
-    ['rung', mentionStore({ cited, siteRows: [{ site_id: SITE, tenant_id: TENANT, domain: 'exampleplumbing.com', seo_addon_tier: 'growth', seo_feed_on: 1 }] }), { getEntitlements: async () => ({ features: { arion_seo_links_mentions: { allowed: true, addon: 'seo', addon_min_tier: 'authority' } } }) }, 0],
+    ['rung', mentionStore({ cited, siteRows: [{ site_id: SITE, tenant_id: TENANT, domain: 'exampleplumbing.com', seo_addon_tier: 'growth', seo_feed_on: 1 }] }), { getEntitlements: async () => ({ features: { arion_seo_mention_finder: { allowed: true, addon: 'seo', addon_min_tier: 'authority' } } }) }, 0],
   ];
   for (const [name, store, over, aiRows] of cases) {
     const feed = searchFeed();
@@ -401,6 +402,7 @@ test('mention runner: no search without the account, for a neutral name, past th
     assert.equal(feed.calls.length, 0, `${name}: no search bought`);
     assert.equal(s.searches, 0);
     assert.equal(store.rows.filter((r) => r.kind === 'ai_source_skip').length, aiRows, `${name}: the AI scope ${aiRows ? 'still runs' : 'does not run below the rung'}`);
+    if (name === 'rung') { assert.equal(s.refused, 1, 'rung: below the catalog rung the site is refused, never run'); assert.equal(s.sites, 0); }
     if (name === 'cap') { assert.equal(s.skippedCap >= 1, true); assert.equal(store.history[0].kind, 'skipped_cap'); assert.equal(store.dropped.length >= 1, true, 'the claim is dropped when nothing was bought'); }
   }
 });
@@ -600,7 +602,10 @@ test('Bing crawl issues: plain words, worst first', () => {
 
 test('the new /seo paths keep their catalog keys; Search Performance\'s extras need Essentials', () => {
   assert.equal(seoFeatureFor('/grid').key, 'arion_seo_rankings');
-  assert.equal(seoFeatureFor('/mentions/4/ask', 'POST').key, 'arion_seo_links_mentions');
+  assert.equal(seoFeatureFor('/mentions/4/ask', 'POST').key, 'arion_seo_mention_finder', 'the Mentions tab is its own catalog key (Authority)');
+  assert.equal(seoFeatureFor('/mentions').key, 'arion_seo_mention_finder');
+  assert.equal(seoFeatureFor('/links-watch').key, 'arion_seo_links_mentions', 'the Links tab is the page key (Growth and up)');
+  assert.equal(seoFeatureFor('/market-monitor').key, 'arion_seo_market_monitor', 'competitor moves stay Market Monitor (Authority)');
   assert.equal(seoFeatureFor('/content-gap').key, 'arion_seo_site_audit');
   assert.equal(seoFeatureFor('/audit-fixes/apply', 'POST').key, 'arion_seo_site_audit');
   assert.equal(seoFeatureFor('/next-steps').key, 'arion_seo_overview');
@@ -672,4 +677,19 @@ test('Fix it: a value the plugin holds but the live page does not print is said 
   assert.equal(r.ok, true);
   assert.equal(r.liveShows, false);
   assert.match(r.message, /live page does not show it yet/);
+});
+
+test('mention runner: a Growth site runs no mention finder even when its plan answers allowed (Authority only, in code)', async () => {
+  const feed = searchFeed();
+  const cited = [{ url: 'https://guide.com/top', title: 'Top', times: 1, engines: ['gemini'], prompts: ['p'] }];
+  const store = mentionStore({ cited, siteRows: [{ site_id: SITE, tenant_id: TENANT, domain: 'exampleplumbing.com', seo_addon_tier: 'growth', seo_feed_on: 1 }] });
+  const s = await runSeoMentionTick(costDb(), mentionDeps(feed, store, { getEntitlements: async () => ({ features: { arion_seo_mention_finder: { allowed: true, addon: 'seo', addon_min_tier: null } } }) }));
+  assert.equal(feed.calls.length, 0);
+  assert.equal(store.claims.length, 0);
+  assert.equal(s.searches, 0);
+});
+
+test('the mention finder asks the catalog for its own key, not the page key', async () => {
+  const { MENTION_FEATURE_KEY } = await import('../lib/seoMentions/runner.js');
+  assert.equal(MENTION_FEATURE_KEY, 'arion_seo_mention_finder');
 });

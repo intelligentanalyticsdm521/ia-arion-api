@@ -36,6 +36,8 @@ const MUTATIONS = [
   { id: 'D2', what: 'a first check calls every website new', file: DIFF, find: '  if (!prev) return { newDomains: null, lostDomains: null, newCount: null, lostCount: null };', to: '  if (!prev) prev = { domains: [], complete: true };' },
   // the cadence
   { id: 'C1', what: 'Essentials buys link checks', file: PLAN, find: 'export const LINK_FEED_DAYS = Object.freeze({ growth: 90, authority: 30 });', to: 'export const LINK_FEED_DAYS = Object.freeze({ essentials: 30, growth: 90, authority: 30 });' },
+  { id: 'C4', what: 'Growth buys link checks monthly (Brandon, 22 Oct 2026: quarterly on Growth)', file: PLAN, find: 'export const LINK_FEED_DAYS = Object.freeze({ growth: 90, authority: 30 });', to: 'export const LINK_FEED_DAYS = Object.freeze({ growth: 30, authority: 30 });' },
+  { id: 'C5', what: 'Authority buys link checks quarterly (Brandon, 22 Oct 2026: monthly on Authority)', file: PLAN, find: 'export const LINK_FEED_DAYS = Object.freeze({ growth: 90, authority: 30 });', to: 'export const LINK_FEED_DAYS = Object.freeze({ growth: 90, authority: 90 });' },
   { id: 'C2', what: 'the 30-day floor is gone', file: PLAN, find: '  return Math.max(LINK_FEED_FLOOR_DAYS, n);', to: '  return n;' },
   { id: 'C3', what: 'a check is bought again before it is due', file: RUNNER, find: '          if (!isLinkCheckDue(lastDays.get(w.domain) || null, days, today)) { summary.notDue += 1; continue; }', to: '          if (false) { continue; }' },
   // the runner

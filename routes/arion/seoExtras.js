@@ -20,7 +20,7 @@
 //
 // The /seo paths are mounted after router.use('/seo', requireSeoAddon()), so
 // each keeps its catalog key (SEO_ROUTE_FEATURES): /grid -> arion_seo_rankings,
-// /mentions -> arion_seo_links_mentions, /content-gap and /audit-fixes ->
+// /mentions -> arion_seo_mention_finder (Authority), /content-gap and /audit-fixes ->
 // arion_seo_site_audit, /next-steps -> arion_seo_overview. A read below the
 // key's rung answers { locked: true, needs } for the page's own card. Nothing
 // here buys from the data feed; the timers do that (routes/internal/seoGridTick.js,
