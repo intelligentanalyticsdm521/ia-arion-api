@@ -1029,6 +1029,8 @@ const STREAM_FILES = [
   // full site build metered at its real cost (migration 087 words).
   'lib/websiteBuilder/anthropicClient.js', 'lib/websiteBuilder/siteBuildMeter.js',
   'routes/onboarding/submit.js', 'db/migrations/087_site_build_real_cost_words.sql',
+  // and the founder margin page under the peg (real cost per call type, margin by plan).
+  'lib/argus/marginModel.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

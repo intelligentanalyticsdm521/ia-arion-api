@@ -8,8 +8,8 @@
 //   POST   /argus/grant                    founder-only: issue a credit grant
 //   GET    /argus/pricing                  the actions, with what each typically uses (real cost)
 //   GET    /argus/expected-share?action=X  the share of this month's usage one job of X typically uses
-//   PATCH  /argus/pricing/:action_type     founder-only: edit pricing
-//   GET    /argus/margin?days=30           founder-only: per-action margin dashboard data
+//   PATCH  /argus/pricing/:action_type     founder-only: outlier cap, on/off, words (credits_per_call is retired)
+//   GET    /argus/margin?days=30           founder-only: real cost per call type, margin by plan (the peg)
 
 import express from "express";
 import sql from "mssql";
@@ -19,6 +19,7 @@ import { calculatePool } from "../lib/argus/poolCalculator.js";
 import { getBalance, typicalCredits, expectedShare } from "../lib/argus/callWrapper.js";
 import { argusTables } from "../lib/argus/tables.js";
 import { isFounderTenantId } from "../lib/agency.js";
+import { marginReport } from "../lib/argus/marginModel.js";
 
 const router = express.Router();
 
@@ -208,12 +209,17 @@ router.patch("/pricing/:action_type", async (req, res) => {
     if (!isFounderTenant(req)) return res.status(403).json({ error: { code: "forbidden" } });
     const { action_type } = req.params;
     const { credits_per_call, outlier_cap_usd, description, is_active } = req.body || {};
+    // 22 Oct 2026: a call's credits are its real cost through the peg
+    // (lib/argus/usageModel.js); nothing reads credits_per_call to charge.
+    // Editing it changed nothing, so it is refused rather than silently kept.
+    if (credits_per_call !== undefined) {
+      return res.status(400).json({ error: { code: "credits_per_call_retired", message: "Credits follow real cost now; there is no per-call price to edit." } });
+    }
     const pool = await getServicesPool();
     const T = await argusTables(pool);
 
     const sets = [];
     const rq = pool.request().input("at", sql.NVarChar(64), action_type);
-    if (credits_per_call !== undefined) { sets.push("credits_per_call=@cpc"); rq.input("cpc", sql.Int, Number(credits_per_call)); }
     if (outlier_cap_usd !== undefined)  { sets.push("outlier_cap_usd=@ocu");  rq.input("ocu", sql.Decimal(10,4), Number(outlier_cap_usd)); }
     if (description !== undefined)       { sets.push("description=@d");        rq.input("d",   sql.NVarChar(500), description); }
     if (is_active !== undefined)         { sets.push("is_active=@ia");          rq.input("ia",  sql.Bit, is_active ? 1 : 0); }
@@ -232,41 +238,35 @@ router.patch("/pricing/:action_type", async (req, res) => {
 });
 
 // ─── GET /argus/margin ──────────────────────────────────────────────────
-// Founder-only: per-action margin dashboard data.
+// Founder-only. 22 Oct 2026: under the real-cost peg (1 credit = $0.004 of
+// real cost) the margin belongs to the plan the credits were sold in, not to
+// an action. Answers the real cost per call type (every call, the ones that
+// charged nothing included) and the margin by plan if the month is used in
+// full (lib/argus/marginModel.js). It used to price every credit at $0.10.
+export const MARGIN_SQL = (T) => `
+  SELECT
+    a.action_type,
+    COUNT(*) AS call_count,
+    SUM(CASE WHEN a.outlier_refunded = 1 THEN 0 ELSE a.credits_charged END) AS credits_charged,
+    SUM(ISNULL(a.cost_basis_usd, 0)) AS cost_basis_total,
+    -- What we paid for and charged nothing for: a failed answer, a free job,
+    -- an outlier refunded.
+    SUM(CASE WHEN a.credits_charged = 0 OR a.outlier_refunded = 1 THEN ISNULL(a.cost_basis_usd, 0) ELSE 0 END) AS unbilled_cost,
+    SUM(CASE WHEN a.outlier_refunded = 1 THEN 1 ELSE 0 END) AS outlier_count
+  FROM ${T.AI_CALL_AUDIT} a
+  WHERE a.created_at > DATEADD(day, -@days, SYSUTCDATETIME())
+  GROUP BY a.action_type`;
+export const marginDeps = { getServicesPool };
 router.get("/margin", async (req, res) => {
   try {
     if (!isFounderTenant(req)) return res.status(403).json({ error: { code: "forbidden" } });
     const days = Math.max(1, Math.min(365, Number(req.query.days || 30)));
-    const pool = await getServicesPool();
+    const pool = await marginDeps.getServicesPool();
     const T = await argusTables(pool);
     const r = await pool.request()
       .input("days", sql.Int, days)
-      .query(`
-        SELECT
-          a.action_type,
-          COUNT(*) AS call_count,
-          -- Net credits actually kept as revenue. An outlier-refunded row keeps
-          -- credits_charged (so the spend + provider cost stay visible) but
-          -- contributes ZERO revenue — otherwise the refunded credits inflate
-          -- the margin. credits_refunded surfaces the offset explicitly.
-          SUM(CASE WHEN a.outlier_refunded = 1 THEN 0 ELSE a.credits_charged END) AS credits_sold,
-          SUM(CASE WHEN a.outlier_refunded = 1 THEN a.credits_charged ELSE 0 END) AS credits_refunded,
-          SUM(a.cost_basis_usd) AS cost_basis_total,
-          AVG(a.cost_basis_usd) AS avg_cost_basis,
-          -- Margin math runs on NET (non-refunded) credits at $0.10/credit, so an
-          -- outlier correctly reads as pure cost with no offsetting revenue.
-          SUM(a.cost_basis_usd)
-            / NULLIF(SUM(CASE WHEN a.outlier_refunded = 1 THEN 0 ELSE CAST(a.credits_charged AS DECIMAL(18,4)) END) * 0.10, 0) AS cost_ratio,
-          1.0 - (SUM(a.cost_basis_usd)
-            / NULLIF(SUM(CASE WHEN a.outlier_refunded = 1 THEN 0 ELSE CAST(a.credits_charged AS DECIMAL(18,4)) END) * 0.10, 0)) AS margin_ratio,
-          SUM(CASE WHEN a.outlier_refunded = 1 THEN 1 ELSE 0 END) AS outlier_count
-        FROM ${T.AI_CALL_AUDIT} a
-       WHERE a.created_at > DATEADD(day, -@days, SYSUTCDATETIME())
-         AND a.credits_charged > 0
-       GROUP BY a.action_type
-       ORDER BY cost_basis_total DESC
-      `);
-    res.json({ data: { days, by_action: r.recordset } });
+      .query(MARGIN_SQL(T));
+    res.json({ data: marginReport(r.recordset, days) });
   } catch (err) {
     console.error("[argus/margin]", err);
     res.status(500).json({ error: { code: "margin_error", message: err.message } });
