@@ -12,7 +12,9 @@
 
 import 'dotenv/config';
 import { getServicesPool } from '../db/servicesPool.js';
+import sql from 'mssql';
 import { upsertTarget, setPublishMode, listTargets } from '../lib/sitePublish/store.js';
+import { generateSiteToken, hashSiteToken } from '../lib/siteToken.js';
 
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
@@ -41,5 +43,17 @@ console.log('target:', { ...t, secretRef: t.secretRef ? `${t.secretRef.split(':'
 if (!apply) { console.log('dry run (add --apply to write)'); process.exit(0); }
 await upsertTarget(pool, t);
 if (mode) await setPublishMode(pool, t.siteId, mode);
+// A static site's forms post to our public route, which signs their stamp and
+// attaches the site's token server side: a site without one gets one now (a
+// WordPress site's plugin already holds its own).
+if (t.kind !== 'wordpress') {
+  const r = await pool.request().input('siteId', sql.UniqueIdentifier, t.siteId).query('SELECT site_token_raw FROM arion.site WHERE site_id = @siteId');
+  if (r.recordset[0] && !r.recordset[0].site_token_raw) {
+    const raw = generateSiteToken();
+    await pool.request().input('siteId', sql.UniqueIdentifier, t.siteId).input('raw', sql.NVarChar(200), raw).input('hash', sql.NVarChar(64), hashSiteToken(raw))
+      .query('UPDATE arion.site SET site_token_raw = @raw, site_token_hash = @hash, site_token_last_rotated = SYSDATETIMEOFFSET() WHERE site_id = @siteId AND site_token_raw IS NULL');
+    console.log('the site had no token for its forms; one was made');
+  }
+}
 console.log('written:', (await listTargets(pool, t.siteId)).map((r) => `${r.env}:${r.kind}@${r.host || r.root_path}`).join(', '));
 process.exit(0);

@@ -75,6 +75,7 @@ import { createSeoExtrasRouter } from './arion/seoExtras.js';
 import siteHostingRouter from './arion/hosting.js';
 import sitePublishRouter from './arion/publish.js';
 import siteDesignRouter from './arion/siteDesign.js';
+import spamSummaryRouter from './arion/spamSummary.js';
 import { isManagedRecord } from '../lib/hosting/checks.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
@@ -190,6 +191,8 @@ router.use('/sites/:siteId/hosting', siteHostingRouter);
 router.use('/sites/:siteId', sitePublishRouter);
 // Staging on our own data (piece 3): the design per environment; create, sync, push.
 router.use('/sites/:siteId', siteDesignRouter);
+// Is the robot check enough? Website > Overview's inquiries line (lib/spamMonitor.js).
+router.use('/sites/:siteId/spam-summary', spamSummaryRouter);
 router.use('/sites/:siteId', integrationsRouter);
 // ARION IL Website Builder — block-emitter generation + draft persistence.
 // See lib/websiteBuilder/ + db/migrations/024_ai_website_builder.sql.

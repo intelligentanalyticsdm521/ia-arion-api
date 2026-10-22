@@ -14,8 +14,9 @@ import { getEntitlements } from '../lib/entitlements.js';
 import { requireSiteArion } from '../middleware/requireSiteArion.js';
 import { entitlementsFor, loadFormConfig, productState, sparkCaptureDecision } from '../lib/siteCaptureGate.js';
 import { purchasedArionTier, effectiveArionTier } from '../lib/purchasedArionTier.js';
-import { judgeWebsiteSubmission, turnstileKeys } from '../lib/formSpamGuard.js';
-import { withoutGuardFields, MIN_SECONDS, TRAP_FIELDS, STAMP_FIELD } from '../lib/formSpamRules.mjs';
+import { judgeWebsiteSubmission, siteTurnstile } from '../lib/formSpamGuard.js';
+import { hmacKey as altchaKey } from '../lib/formRobotCheck.js';
+import { withoutGuardFields, MIN_SECONDS, TRAP_FIELDS, STAMP_FIELD, ALTCHA_FIELD, ALTCHA_SHOWN_FIELD } from '../lib/formSpamRules.mjs';
 import { deliverFormSubmission } from '../lib/formDelivery.js';
 
 const router = Router();
@@ -84,15 +85,22 @@ function extractContactFieldsFromMap(fieldsMap) {
 }
 
 // GET /forms/guard-config — what the IA plugin puts on the forms it shows
-// (22 Oct 2026, the spam lockdown): the Turnstile SITE key (public by design;
-// empty when Brandon's keys are not set, and then the plugin shows no widget)
-// and the rule numbers it should use. The secret never leaves this server.
-router.get('/forms/guard-config', siteToken, (req, res) => {
-  const { siteKey, secret } = turnstileKeys();
+// (22 Oct 2026, the spam lockdown; ALTCHA the same day): the address of the
+// ALTCHA challenge (empty when no key is set here, and then the plugin shows
+// no robot check), this site's own Turnstile SITE key only when the site has
+// both its keys (an optional extra, off by default), and the rule numbers.
+// No secret ever leaves this server.
+router.get('/forms/guard-config', siteToken, async (req, res) => {
+  const base = String(process.env.ARION_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+  let ts = null;
+  try { ts = await siteTurnstile(await submitDeps.getServicesPool(), req.site.site_id); } catch { ts = null; }
   res.set('Cache-Control', 'no-store');
   res.json({
     data: {
-      turnstile_site_key: siteKey && secret ? siteKey : '',
+      altcha_challenge_url: altchaKey() && base ? `${base}/public/forms/challenge?scope=site:${String(req.site.site_id).toLowerCase()}` : '',
+      altcha_field: ALTCHA_FIELD,
+      altcha_shown_field: ALTCHA_SHOWN_FIELD,
+      turnstile_site_key: ts?.siteKey || '',
       min_seconds: MIN_SECONDS,
       trap_field: TRAP_FIELDS[0],
       stamp_field: STAMP_FIELD,

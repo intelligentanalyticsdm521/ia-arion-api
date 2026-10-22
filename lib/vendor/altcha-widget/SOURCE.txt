@@ -1,0 +1,1 @@
+altcha 3.3.0 (MIT, https://github.com/altcha-org/altcha), the browser widget: dist/main/altcha.min.js, unchanged. Vendored 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5) for the forms we draw. Replace the file to update.

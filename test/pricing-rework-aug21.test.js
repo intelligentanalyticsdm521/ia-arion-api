@@ -132,6 +132,9 @@ test('highestBaseTier: picks the highest known base tier, ignores SEO-ladder wor
 
 // ─── requireSeoAddon ───────────────────────────────────────────────────────
 const SITE = '11111111-2222-4333-8444-555555555555';
+// The plan lookup undecided (platform-api not asked): these tests are about the
+// site's add-on, and must not depend on a dev platform-api answering for a made-up business.
+const UNDECIDED = async () => null;
 
 function fakeRes() {
   const r = { statusCode: 200, body: null };
@@ -184,7 +187,7 @@ test('gate: site with no SEO add-on → 403 SEO_ADDON_REQUIRED, route never runs
 });
 
 test('gate: paid add-on (any tier) → next(), tier attached; siteId accepted from body too', async () => {
-  const gate = requireSeoAddon({ loadSite: async () => ({ seo_addon_tier: 'starter' }) });
+  const gate = requireSeoAddon({ loadSite: async () => ({ seo_addon_tier: 'starter' }), getEntitlements: UNDECIDED });
   const a = await run(gate, { query: { siteId: SITE } });
   assert.equal(a.nexted, true);
   assert.equal(a.req.seoAddonTier, 'starter');
@@ -223,7 +226,7 @@ test('gate: FAIL OPEN — lookup error or unknown tier value allows and logs; ne
   assert.equal(a.nexted, true);
   assert.ok(la.some((l) => /allowing/.test(l)));
 
-  const odd = requireSeoAddon({ loadSite: async () => ({ seo_addon_tier: 'pro' }) });
+  const odd = requireSeoAddon({ loadSite: async () => ({ seo_addon_tier: 'pro' }), getEntitlements: UNDECIDED });
   const { out: b, logged: lb } = await quiet(() => run(odd, { query: { siteId: SITE } }));
   assert.equal(b.nexted, true);
   assert.ok(lb.some((l) => /unknown seo_addon_tier/.test(l)));

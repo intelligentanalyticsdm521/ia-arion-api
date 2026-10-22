@@ -1049,9 +1049,27 @@ const STREAM_FILES = [
   // 22 Oct 2026 (piece 3): staging on our own data (the design per environment; migration 091).
   'db/migrations/091_site_design_staging.sql', 'lib/siteDesign/store.js', 'routes/arion/siteDesign.js',
   'scripts/dev/site-design-mutation-check.mjs',
+  // 22 Oct 2026 (piece 4): forms on static sites post to our API; the self-hosted
+  // ALTCHA robot check (migration 092; the library under lib/vendor/ is third-party
+  // and left out of these checks); the spam monitor and its weekly summary to IA.
+  'db/migrations/092_form_robot_check_altcha.sql', 'lib/formRobotCheck.js', 'lib/spamMonitor.js',
+  'routes/publicForms.js', 'routes/arion/spamSummary.js', 'routes/admin/spamMonitor.js',
+  'routes/internal/spamMonitorTick.js', 'scripts/dev/form-robot-check-mutation-check.mjs',
+  'scripts/dev/spam-monitor-mutation-check.mjs',
+  // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 3, commit 674cc75): the SEO pages' extras.
+  'db/migrations/093_seo_extras.sql', 'lib/seoExtras/auditFix.js', 'lib/seoExtras/bingCrawlIssues.js',
+  'lib/seoExtras/contentGap.js', 'lib/seoExtras/nextSteps.js', 'lib/seoExtras/oldPages.js',
+  'lib/seoExtras/searchLeads.js', 'lib/seoExtras/services.js', 'lib/seoExtras/words.js',
+  'lib/seoGrid/parse.js', 'lib/seoGrid/plan.js', 'lib/seoGrid/read.js', 'lib/seoGrid/runner.js', 'lib/seoGrid/store.js',
+  'lib/seoMentions/classify.js', 'lib/seoMentions/pageRead.js', 'lib/seoMentions/plan.js', 'lib/seoMentions/read.js',
+  'lib/seoMentions/runner.js', 'lib/seoMentions/store.js', 'lib/seoMentions/webSearch.js',
+  'routes/arion/seoExtras.js', 'routes/internal/seoGridTick.js', 'routes/internal/seoMentionsTick.js',
+  'scripts/dev/seo-extras-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
+/** Dev-only seeds that write the dev database's own fixtures (ids, a dev address): never run live, so not scanned. */
+const DEV_SEEDS = ['scripts/dev/seed-seo-extras-dev.mjs'];
 /** The commit before phase 1's first arion commit (c604526): the build's base. */
 const PHASE1_BASE = '84df57c';
 // Pre-existing lines (finding F7 and routes/arion.js's older product words),
@@ -1106,7 +1124,8 @@ test('the list holds every file git says the build changed (when git can answer)
   }
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)
     .filter((f) => /^(lib|routes|workers|db)\//.test(f) || /^scripts\/dev\//.test(f) || f === 'index.js')
-    .filter((f) => !DELETED_FILES.includes(f));
+    .filter((f) => !DELETED_FILES.includes(f))
+    .filter((f) => !f.startsWith('lib/vendor/') && !DEV_SEEDS.includes(f)); // third-party code, copied as published (SOURCE.txt beside it)
   const missing = changed.filter((f) => !STREAM_FILES.includes(f));
   assert.deepEqual(missing, [], `changed but not on STREAM_FILES: ${missing.join(', ')}`);
 });

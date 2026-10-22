@@ -32,6 +32,9 @@ import { createSeoLinksTickRouter } from './routes/internal/seoLinksTick.js';
 import { createSeoGridTickRouter } from './routes/internal/seoGridTick.js';
 import { createSeoMentionsTickRouter } from './routes/internal/seoMentionsTick.js';
 import { createHostingTickRouter } from './routes/internal/hostingTick.js';
+import publicFormsRouter from './routes/publicForms.js';
+import adminSpamMonitorRouter from './routes/admin/spamMonitor.js';
+import { createSpamMonitorTickRouter } from './routes/internal/spamMonitorTick.js';
 import { createSeoKeywordDataTickRouter } from './routes/internal/seoKeywordDataTick.js';
 // The scheduled SEO reports' door (x-arion-ingest-key), rung daily by arion-func's timer.
 import { createSeoReportTickRouter } from './routes/internal/seoReportTick.js';
@@ -92,6 +95,11 @@ const corsOptions = {
   credentials: false
 };
 
+// A website's own pages (any domain) call these: the robot check's challenge,
+// a fresh form stamp and a static site's form post. Before the Portal's CORS
+// rule on purpose; see routes/publicForms.js.
+app.use('/public/forms', publicFormsRouter);
+
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
 app.use((req, res, next) => (req.method === 'OPTIONS' ? res.sendStatus(204) : next()));
@@ -144,6 +152,7 @@ app.use('/internal/seo-links', createSeoLinksTickRouter());
 app.use('/internal/seo-grid', createSeoGridTickRouter());
 app.use('/internal/seo-mentions', createSeoMentionsTickRouter());
 app.use('/internal/hosting', createHostingTickRouter());
+app.use('/internal/spam-monitor', createSpamMonitorTickRouter());
 app.use('/internal/seo-keyword-data', createSeoKeywordDataTickRouter());
 app.use('/internal/seo-reports', createSeoReportTickRouter());
 app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
@@ -206,6 +215,8 @@ app.use('/admin', adminOnboardExistingRouter);
 // requireFounder: the same static token OR a founder-role Portal sign-in, so
 // the Portal admin page can reach it without shipping the secret to a browser.
 app.use('/admin', adminSiteRequestsRouter);
+// IA's spam monitor (founder only; routes/admin/spamMonitor.js).
+app.use('/admin', adminSpamMonitorRouter);
 // Provisioning endpoints (no JWT auth — authenticated via single-use provisioning code in body
 // or the PROVISIONER_SHARED_SECRET header for worker callbacks).
 // Called by the IA Plugin's bootstrap class on a freshly-provisioned client site.

@@ -1,0 +1,2 @@
+altcha-lib 2.6.0 (MIT, https://github.com/altcha-org/altcha-lib), the v2 server library: dist/esm/v2, without type declarations, the web algorithms, the workers and the framework adapters other than shared.js.
+Vendored 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5, ALTCHA in the form guard) because npm install failed on this tree ("Cannot read properties of null (reading edgesOut)"). Unchanged files; replace the folder to update.

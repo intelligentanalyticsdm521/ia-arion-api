@@ -23,6 +23,7 @@ import sql from 'mssql';
 
 import * as R from '../lib/formSpamRules.mjs';
 import { guardDeps, judgeWebsiteSubmission, _resetGuardLogOnce, learnFromMark } from '../lib/formSpamGuard.js';
+import { _resetRobotLogOnce } from '../lib/formRobotCheck.js';
 import submitRouter, { submitDeps } from '../routes/submit.js';
 import { markSubmission, markDeps } from '../lib/formSpamMark.js';
 
@@ -127,23 +128,24 @@ function quietGuard(overrides = {}) {
   return () => Object.assign(guardDeps, saved);
 }
 
-test('no TURNSTILE_SECRET_KEY: the robot check is skipped and said ONCE; nothing else changes', async () => {
+test('no ALTCHA key: the robot check is skipped and said ONCE; nothing else changes', async () => {
   const lines = [];
-  _resetGuardLogOnce();
-  const restore = quietGuard({ log: (...a) => lines.push(a.join(' ')) });
+  _resetRobotLogOnce();
+  const restore = quietGuard({ log: (...a) => lines.push(a.join(' ')), siteTurnstile: async () => null });
   try {
-    const body = { ia_turnstile: '1', 'cf-turnstile-response': '' };
+    const body = { ia_altcha: '1', altcha: '' };
     const a = await judgeWebsiteSubmission({ req: {}, body, tenantId: TENANT, siteId: SITE, siteToken: TOKEN, email: 'p@x.com', message: 'hi' });
     await judgeWebsiteSubmission({ req: {}, body, tenantId: TENANT, siteId: SITE, siteToken: TOKEN, email: 'p@x.com', message: 'hi' });
     assert.equal(a.verdict, 'clean');
-    assert.equal(a.turnstile, 'skipped');
-    assert.equal(lines.filter((l) => /TURNSTILE_SECRET_KEY is not set/.test(l)).length, 1);
+    assert.equal(a.altcha, 'skipped');
+    assert.equal(a.turnstile, 'off', 'Turnstile is off unless the site has its own keys');
+    assert.equal(lines.filter((l) => /ALTCHA_HMAC_KEY is not set/.test(l)).length, 1);
   } finally { restore(); }
 });
 
-test('with the secret: a shown widget with no answer is spam; Cloudflare failing is spam; Cloudflare down is not', async () => {
+test('Turnstile only on a site with its own keys: a shown widget with no answer is spam; Cloudflare failing is spam; Cloudflare down is not', async () => {
   const run = async (fetchImpl, body) => {
-    const restore = quietGuard({ env: { TURNSTILE_SECRET_KEY: 's' }, fetch: fetchImpl });
+    const restore = quietGuard({ fetch: fetchImpl, siteTurnstile: async () => ({ siteKey: 'k', secret: 's' }) });
     try { return await judgeWebsiteSubmission({ req: {}, body, tenantId: TENANT, siteId: SITE, siteToken: TOKEN, email: 'p@x.com', message: 'hi' }); }
     finally { restore(); }
   };
@@ -151,6 +153,13 @@ test('with the secret: a shown widget with no answer is spam; Cloudflare failing
   assert.equal((await run(async () => ({ json: async () => ({ success: false }) }), { 'cf-turnstile-response': 't' })).verdict, 'spam');
   assert.equal((await run(async () => { throw new Error('down'); }, { 'cf-turnstile-response': 't' })).verdict, 'clean');
   assert.equal((await run(async () => ({ json: async () => ({ success: true }) }), { 'cf-turnstile-response': 't' })).verdict, 'clean');
+  let called = 0;
+  const restore = quietGuard({ fetch: async () => { called += 1; return { json: async () => ({ success: false }) }; }, siteTurnstile: async () => null });
+  try {
+    const off = await judgeWebsiteSubmission({ req: {}, body: { ia_turnstile: '1', 'cf-turnstile-response': 't' }, tenantId: TENANT, siteId: SITE, siteToken: TOKEN, email: 'p@x.com', message: 'hi' });
+    assert.equal(off.verdict, 'clean');
+    assert.equal(called, 0, 'a site without its own keys never calls Cloudflare');
+  } finally { restore(); }
 });
 
 test('rates: over 5 from one address in 10 minutes is a spam reason; over 30 is refused; the visitor address comes from the site', async () => {
