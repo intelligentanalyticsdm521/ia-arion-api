@@ -3,7 +3,8 @@
 // A green guard proves nothing until it is made to fail on purpose
 // (feedback_mutation_test_your_guards). Each mutation BREAKS one guard of the
 // SEO pages in the new shape (the map grid's and the mention finder's
-// cadence, switch, account, plan, cap and cost-row-first rules; Fix it's own
+// cadence, switch, account, plan, cap and cost-row-first rules; the fallback
+// page reader's (P: switch, key, cap, 10 a request, cost row first); Fix it's own
 // rule; the length checks; the model-words check; the singular words), runs
 // test/seo-extras.test.mjs, and expects RED. The file is put back byte for
 // byte in a finally block, and the restore is checked.
@@ -16,7 +17,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const TESTS = [path.join(REPO, 'test', 'seo-extras.test.mjs')];
+const TESTS = [path.join(REPO, 'test', 'seo-extras.test.mjs'), path.join(REPO, 'test', 'seo-page-fallback.test.mjs')];
+const YOU = 'lib/youContents.js';
+const FB = 'lib/seoPageFallback.js';
 const GPLAN = 'lib/seoGrid/plan.js';
 const GRUN = 'lib/seoGrid/runner.js';
 const MPLAN = 'lib/seoMentions/plan.js';
@@ -28,6 +31,17 @@ const GAP = 'lib/seoExtras/contentGap.js';
 const OLD = 'lib/seoExtras/oldPages.js';
 
 const MUTATIONS = [
+  // the fallback page reader (Brandon, 22 Oct 2026)
+  { id: 'P1', what: 'a page that is gone (404) is bought from the fallback', file: FB, find: '  if (page.status === 404 || page.status === 410) return false;', to: '' },
+  { id: 'P2', what: 'a page our reader read in full is bought again', file: FB, find: '  if (page.ok) return Number.isFinite(page.textChars) && page.textChars < JS_ONLY_TEXT_CHARS;', to: '  if (page.ok) return true;' },
+  { id: 'P3', what: 'the fallback runs for a site switched off', file: FB, find: '  if (!isOn(site?.seo_feed_on)) { counts.switchedOff = list.length; return { pages, counts, notes }; }', to: '' },
+  { id: 'P4', what: 'the fallback ignores the month cap', file: FB, find: '    if (wouldPassCap(monthUsd, contentsUsd(chunk.length), capUsd)) {', to: '    if (false) {' },
+  { id: 'P5', what: 'more than 10 addresses a request', file: YOU, find: 'export const CONTENTS_MAX_URLS = 10;', to: 'export const CONTENTS_MAX_URLS = 50;' },
+  { id: 'P6', what: 'a call without the key', file: YOU, find: "  if (!cfg.ok) return { ok: false, code: 'not_configured', message: 'The fallback page reader is not set up (YOU_CONTENTS_API_KEY).' };", to: '' },
+  { id: 'P7', what: 'pages used though their cost row was not written', file: YOU, find: "    return { ok: false, code: 'cost_not_recorded', maybeBilled: true, message: `The pages were read but their cost could not be recorded, so they will not be used (${err.message}).` };", to: '    costId = null;' },
+  { id: 'P8', what: 'every page our reader tried goes to the fallback', file: MRUN, find: '        const failedOurs = tried.filter((t) => wantsFallback(t.page));', to: '        const failedOurs = tried;' },
+  { id: 'P9', what: 'the fallback is priced at the wrong rate', file: YOU, find: 'export const CONTENTS_USD_PER_PAGE = 0.001;', to: 'export const CONTENTS_USD_PER_PAGE = 0.0001;' },
+  { id: 'P10', what: 'the content gap sends competitors whose sitemap was read', file: GAP, find: '    const unread = read.filter((c) => !c.urls.length && c.domain);', to: '    const unread = read.filter((c) => c.domain);' },
   // the map grid: cadence and plan
   { id: 'G1', what: 'Essentials buys a map grid', file: GPLAN, find: '  growth: Object.freeze({ keywords: 5, size: 5, days: 30 }),', to: "  essentials: Object.freeze({ keywords: 5, size: 5, days: 30 }),\n  growth: Object.freeze({ keywords: 5, size: 5, days: 30 })," },
   { id: 'G2', what: 'the 7-day floor is gone', file: GPLAN, find: '  return Math.max(GRID_FLOOR_DAYS, n);', to: '  return n;' },

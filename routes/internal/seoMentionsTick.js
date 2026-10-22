@@ -15,7 +15,7 @@ const GAP_BUDGET_MS = 60_000;
 export async function runContentGapTick(pool, { runGap, log = () => {}, budgetMs = GAP_BUDGET_MS } = {}) {
   const started = Date.now();
   const r = await pool.request().query(`/* contentGap:sites */
-    SELECT site_id, tenant_id, domain, seo_addon_tier FROM arion.site
+    SELECT site_id, tenant_id, domain, seo_addon_tier, seo_feed_on, seo_feed_month_cap_usd FROM arion.site
      WHERE domain IS NOT NULL AND LEN(domain) > 0 AND LOWER(LTRIM(RTRIM(seo_addon_tier))) IN (N'growth', N'authority')`);
   const out = { checked: 0, notDue: 0, failed: 0, more: false };
   for (const site of r.recordset || []) {
