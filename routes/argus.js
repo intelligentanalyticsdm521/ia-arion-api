@@ -238,8 +238,8 @@ router.patch("/pricing/:action_type", async (req, res) => {
 });
 
 // ─── GET /argus/margin ──────────────────────────────────────────────────
-// Founder-only. 22 Oct 2026: under the real-cost peg (1 credit = $0.004 of
-// real cost) the margin belongs to the plan the credits were sold in, not to
+// Founder-only. 22 Oct 2026: under the real-cost peg (lib/argus/usageModel.js:
+// credits are real cost) the margin belongs to the plan the credits were sold in, not to
 // an action. Answers the real cost per call type (every call, the ones that
 // charged nothing included) and the margin by plan if the month is used in
 // full (lib/argus/marginModel.js). It used to price every credit at $0.10.
