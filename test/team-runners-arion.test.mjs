@@ -1046,6 +1046,9 @@ const STREAM_FILES = [
   'lib/sitePublish/transforms.js', 'lib/sitePublish/store.js', 'lib/sitePublish/publisher.js',
   'lib/sitePublish/targets/sftp.js', 'lib/sitePublish/targets/wordpress.js', 'lib/sitePublish/targets/folder.js',
   'routes/arion/publish.js', 'scripts/dev/site-publish-mutation-check.mjs',
+  // 22 Oct 2026 (piece 3): staging on our own data (the design per environment; migration 091).
+  'db/migrations/091_site_design_staging.sql', 'lib/siteDesign/store.js', 'routes/arion/siteDesign.js',
+  'scripts/dev/site-design-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

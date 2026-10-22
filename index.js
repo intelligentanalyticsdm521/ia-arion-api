@@ -105,9 +105,10 @@ app.use('/onboarding/webhook', onboardingWebhookRouter);
 // the router applies express.raw itself. GET /audit/files/:runId is keyed.
 app.use('/audit', auditRouter);
 
-// A publish carries the files of a whole site (routes/arion/publish.js); it is
+// A publish carries the files of a whole site (routes/arion/publish.js), and a
+// design the whole Design Builder site (routes/arion/siteDesign.js); they are
 // parsed here, before the 2 MB parser below, which then leaves it alone.
-app.use(/^\/arion\/sites\/[^/]+\/publish$/, express.json({ limit: '40mb' }));
+app.use(/^\/arion\/sites\/[^/]+\/(publish|design)$/, express.json({ limit: '40mb' }));
 app.use(express.json({ limit: '2mb' }));
 
 // Sept-A F7: passive >=400 observer -> core.error_log.

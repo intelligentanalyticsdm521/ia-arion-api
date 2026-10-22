@@ -74,6 +74,7 @@ import { createSeoLinksRouter } from './arion/seoLinks.js';
 import { createSeoExtrasRouter } from './arion/seoExtras.js';
 import siteHostingRouter from './arion/hosting.js';
 import sitePublishRouter from './arion/publish.js';
+import siteDesignRouter from './arion/siteDesign.js';
 import { isManagedRecord } from '../lib/hosting/checks.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
@@ -187,6 +188,8 @@ router.use('/sites/:siteId/hosting', siteHostingRouter);
 // Publishing (piece 2): one publish interface over the static (SFTP), WordPress
 // and dev folder targets; Settings > ARION's Publishing and Tracking & scripts.
 router.use('/sites/:siteId', sitePublishRouter);
+// Staging on our own data (piece 3): the design per environment; create, sync, push.
+router.use('/sites/:siteId', siteDesignRouter);
 router.use('/sites/:siteId', integrationsRouter);
 // ARION IL Website Builder — block-emitter generation + draft persistence.
 // See lib/websiteBuilder/ + db/migrations/024_ai_website_builder.sql.
