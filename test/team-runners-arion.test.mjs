@@ -1033,6 +1033,12 @@ const STREAM_FILES = [
   'routes/onboarding/submit.js', 'db/migrations/087_site_build_real_cost_words.sql',
   // and the founder margin page under the peg (real cost per call type, margin by plan).
   'lib/argus/marginModel.js',
+  // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5, piece 1): hosting checks (uptime,
+  // certificate, domain renewal, DNS health), their alerts through the outbox,
+  // the timer's door and the health route (migration 088).
+  'db/migrations/088_site_hosting_checks.sql', 'lib/notifyQueue.js',
+  'lib/hosting/checks.js', 'lib/hosting/alerts.js', 'lib/hosting/store.js', 'lib/hosting/runner.js',
+  'routes/internal/hostingTick.js', 'routes/arion/hosting.js', 'scripts/dev/hosting-mutation-check.mjs',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

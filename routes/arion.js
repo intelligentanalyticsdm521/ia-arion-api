@@ -72,6 +72,8 @@ import seoReportsRouter from './arion/seoReports.js';
 import { buildSeoRankRouter } from './arion/seoRank.js';
 import { createSeoLinksRouter } from './arion/seoLinks.js';
 import { createSeoExtrasRouter } from './arion/seoExtras.js';
+import siteHostingRouter from './arion/hosting.js';
+import { isManagedRecord } from '../lib/hosting/checks.js';
 import { buildDistributionSeries, toMoverRow } from '../lib/seoOwn/rankShape.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
 import { loadCapConfig, upsertCapConfig, DEFAULT_SURFACE as AI_CAP_SURFACE } from '../lib/websiteBuilder/costGuard.js';
@@ -178,6 +180,9 @@ router.use('/sites/:siteId/forms', formsRouter);
 router.post('/forms/submissions/:submissionId/spam', markSpamHandler);
 router.use('/sites/:siteId/bookings', bookingsRouter);
 router.use('/sites/:siteId/gbp', gbpRouter);
+// Hosting health (SCOPE_ARION_REDESIGN step 5): uptime, certificate, domain
+// renewal, DNS health. See routes/arion/hosting.js and lib/hosting/.
+router.use('/sites/:siteId/hosting', siteHostingRouter);
 router.use('/sites/:siteId', integrationsRouter);
 // ARION IL Website Builder — block-emitter generation + draft persistence.
 // See lib/websiteBuilder/ + db/migrations/024_ai_website_builder.sql.
@@ -1048,7 +1053,9 @@ router.get('/hosting', async (req, res) => {
           return zone.records.map(r => ({ type: zone.type, name: zone.name, content: r.content, ttl: zone.ttl, priority: zone.priority || 0 }));
         }
         return [{ type: zone.type, name: zone.name, content: zone.content || zone.value || null, ttl: zone.ttl, priority: zone.priority || 0 }];
-      }) : [],
+      // The records we manage (the website's A/www and the mail-authentication
+      // records) are shown locked on Domain & DNS (lib/hosting/checks.js).
+      }).map(r => ({ ...r, managed: isManagedRecord(r, site.domain) })) : [],
       ssl: sslInfo || null,
       wordpress: wpInfo ? {
         version: wpInfo.version || null,
@@ -6351,6 +6358,11 @@ router.post('/hosting/dns', async (req, res) => {
     const site = await getSiteForTenant(pool, tenantId, siteId);
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
     if (!site.domain) return res.status(400).json({ error: { code: 'NO_DOMAIN', message: 'Site has no domain configured', status: 400 } });
+    // A record we manage (the website's A/www, SPF, DKIM, DMARC) is locked:
+    // adding a second one or changing it could take the website or mail down.
+    if (records.some((r) => isManagedRecord(r, site.domain))) {
+      return res.status(409).json({ error: { code: 'MANAGED_RECORD', message: 'IA manages this record so your website and email keep working. Ask IA to change it.', status: 409 } });
+    }
 
     const result = await createDnsRecords(site.domain, records, !!overwrite);
     if (!result.ok) {
@@ -6377,6 +6389,9 @@ router.delete('/hosting/dns', async (req, res) => {
     const site = await getSiteForTenant(pool, tenantId, siteId);
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
     if (!site.domain) return res.status(400).json({ error: { code: 'NO_DOMAIN', message: 'Site has no domain configured', status: 400 } });
+    if (records.some((r) => isManagedRecord(r, site.domain))) {
+      return res.status(409).json({ error: { code: 'MANAGED_RECORD', message: 'IA manages this record so your website and email keep working. Ask IA to change it.', status: 409 } });
+    }
 
     const result = await deleteDnsRecords(site.domain, records);
     if (!result.ok) {
