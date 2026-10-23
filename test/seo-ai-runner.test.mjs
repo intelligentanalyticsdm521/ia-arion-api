@@ -312,3 +312,14 @@ test('a live answer whose provider gives no cost is recorded at our estimate, ne
   assert.equal(rows.length, 1);
   assert.equal(rows[0].usd, LIVE_ESTIMATE_USD);
 });
+
+test('Gemini is asked without the country field it refuses; ChatGPT and Claude keep it (production 23 Oct 2026)', async () => {
+  for (const [engine, wantsCountry] of [['gemini', false], ['chatgpt', true], ['claude', true]]) {
+    const feed = fakeFeed();
+    const r = await askLive({ engine, prompt: 'best plumber in springfield', tenantId: TENANT, siteId: SITE },
+      { env: FEED_ENV, fetchImpl: feed.fetchImpl, recordCost: async () => 1 });
+    assert.equal(r.ok, true, engine);
+    const sent = feed.calls.find((c) => /llm_responses\/live$/.test(c.url)).body[0];
+    assert.equal('web_search_country_iso_code' in sent, wantsCountry, `${engine} country field`);
+  }
+});
