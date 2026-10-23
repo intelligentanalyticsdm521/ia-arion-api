@@ -85,7 +85,9 @@ test('GET while the data feed account is not set up: off, the plain sentence, no
     const r = await s.call('GET', `/seo/feed/switch?siteId=${SITE}`);
     assert.equal(r.status, 200);
     assert.equal(r.json.on, false);
-    assert.equal(r.json.label, 'Rank checks: off');
+    assert.equal(r.json.label, 'Checks are off for this website');
+    assert.equal(r.json.paused, false);
+    assert.equal(r.json.button, null, "a client's own team gets no button");
     assert.equal(r.json.configured, false);
     assert.equal(r.json.notConfiguredMessage, 'Rank checks are not switched on yet: the data feed account is not set up.');
     assert.equal(r.json.explained, 'Rank checks are not switched on yet: the data feed account is not set up.');
@@ -105,7 +107,10 @@ test('GET as the agency with the account set up and the switch on: this month\'s
     const r = await s.call('GET', `/seo/feed/switch?siteId=${SITE}`);
     assert.equal(r.status, 200);
     assert.equal(r.json.on, true);
-    assert.equal(r.json.label, 'Rank checks: on');
+    assert.equal(r.json.label, 'Checks are on with your plan');
+    assert.equal(r.json.explained, "Rankings, AI mentions, the map grid, keyword data and backlinks are checked on your plan's schedule, inside its monthly limit.");
+    assert.equal(r.json.button, 'Pause checks for this website');
+    assert.equal(r.json.paused, false);
     assert.equal(r.json.configured, true);
     assert.equal(r.json.notConfiguredMessage, null);
     assert.equal(r.json.nextPullDay, '2026-10-19');
@@ -126,7 +131,7 @@ test('PUT from a client\'s own team is refused and changes nothing', async () =>
   try {
     const r = await s.call('PUT', '/seo/feed/switch', { siteId: SITE, on: true });
     assert.equal(r.status, 403);
-    assert.match(r.json.error.message, /Only your agency can switch rank checks on or off/);
+    assert.match(r.json.error.message, /Only your agency can pause or turn back on the checks/);
     assert.ok(!repo.calls.some((c) => c[0] === 'setSwitch'));
   } finally { s.close(); }
 });
@@ -143,13 +148,13 @@ test('PUT by the agency acting for a client: switched on, recorded as "<agency> 
     assert.equal(set[3], true);
     assert.equal(set[4].byUserId, USER);
     assert.equal(set[4].byLabel, 'Bright Agency — Pat Person');
-    assert.equal(set[4].detail, 'Rank checks switched on for rolling-shine.test by Bright Agency — Pat Person.');
+    assert.equal(set[4].detail, 'Checks turned back on for rolling-shine.test by Bright Agency — Pat Person.');
     assert.equal(r.json.switchedBy, 'Bright Agency — Pat Person');
     const again = await s.call('PUT', '/seo/feed/switch', { siteId: SITE, on: true });
     assert.equal(again.json.changed, false, 'switching on what is on changes nothing');
     const off = await s.call('PUT', '/seo/feed/switch', { siteId: SITE, on: false });
     assert.equal(off.json.on, false);
-    assert.match(repo.calls.filter((c) => c[0] === 'setSwitch').pop()[4].detail, /switched off .* Nothing more is bought for it until they are switched on again\./);
+    assert.match(repo.calls.filter((c) => c[0] === 'setSwitch').pop()[4].detail, /Checks paused for .* Nothing more is bought for it until they are turned back on\./);
   } finally { s.close(); }
 });
 
@@ -203,4 +208,48 @@ test('routes/arion.js mounts the switch after the SEO gate', () => {
   const mount = src.indexOf("router.use('/seo/feed', seoFeedRouter);");
   assert.ok(gate > 0 && mount > gate, 'mounted, and after the gate');
   assert.match(src, /import seoFeedRouter from '\.\/arion\/seoFeed\.js';/);
+});
+
+// ── On with the plan; the agency's switch is a stop switch (Brandon, 23 Oct 2026) ──
+
+const onSite = (over = {}) => ({ site_id: SITE, tenant_id: TENANT, domain: 'rolling-shine.test', seo_addon_tier: 'growth', seo_feed_on: true, seo_feed_month_cap_usd: null, seo_feed_switched_at: null, seo_feed_switched_by: null, ...over });
+
+test('on with the plan by default: no one switched it, the server says "Checks are on with your plan" and the agency\'s button pauses', async () => {
+  const s = await serve(fakeRepo({ site: onSite() }), { who: 'agency', env: CONFIGURED });
+  try {
+    const r = await s.call('GET', `/seo/feed/switch?siteId=${SITE}`);
+    assert.equal(r.json.on, true);
+    assert.equal(r.json.paused, false);
+    assert.equal(r.json.label, 'Checks are on with your plan');
+    assert.equal(r.json.button, 'Pause checks for this website');
+    assert.equal(r.json.switchedBy, null);
+    assert.equal(typeof r.json.monthCostUsd, 'number', 'the agency still sees the bill line');
+    assert.equal(r.json.capUsd, 10.75);
+  } finally { s.close(); }
+});
+
+test('pause by hand, then turn back on: the pause is the server\'s words, and turning back on ends it', async () => {
+  const repo = fakeRepo({ site: onSite() });
+  const s = await serve(repo, { who: 'agency', env: CONFIGURED });
+  try {
+    const off = await s.call('PUT', '/seo/feed/switch', { siteId: SITE, on: false });
+    assert.equal(off.json.on, false);
+    assert.equal(off.json.paused, true);
+    assert.equal(off.json.label, 'Checks are paused for this website');
+    assert.equal(off.json.explained, 'Your agency paused the checks for this website. Nothing is checked or bought until they are turned back on.');
+    assert.equal(off.json.button, 'Turn checks back on');
+    assert.equal(off.json.nextPullDay, null);
+    const back = await s.call('PUT', '/seo/feed/switch', { siteId: SITE, on: true });
+    assert.equal(back.json.on, true);
+    assert.equal(back.json.paused, false);
+    assert.equal(back.json.button, 'Pause checks for this website');
+  } finally { s.close(); }
+});
+
+test('shapeSwitch: a site with no SEO tier is never on, whatever the column says, and gets no button', () => {
+  const body = shapeSwitch({ site: onSite({ seo_addon_tier: null, seo_feed_on: 1 }), configured: { ok: true }, lastPostedAt: null, history: [], canSeeBill: true, monthUsd: 0, now: NOW.getTime() });
+  assert.equal(body.on, false);
+  assert.equal(body.label, 'Checks come with an SEO plan');
+  assert.equal(body.button, null);
+  assert.equal(body.capUsd, 0, 'no tier, no cap: nothing can be bought');
 });

@@ -45,7 +45,7 @@ export const PROMPT_MIN = 3;
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const AI_SETUP_OURS_WORDS = 'There is nothing to set up: our own AI checks ask the prompts on the AI Prompts page, on each AI engine your plan includes.';
-export const SWITCH_OFF_MESSAGE = 'Checks are switched off for this site (Rank checks: off, on the Rankings page), so no AI answers are being checked.';
+export const SWITCH_OFF_MESSAGE = 'Checks are paused for this website (on the Rankings page), so no AI answers are being checked.';
 export const WEEKLY_WORDS = 'Each prompt is asked on each engine once a week.';
 
 const err = (res, status, code, message, extra = {}) => res.status(status).json({ error: { code, message, status, ...extra } });

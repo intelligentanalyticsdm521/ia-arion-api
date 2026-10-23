@@ -18,8 +18,12 @@
 // a client (the same rule as the AI spend cap in routes/arion.js). A client's
 // own team sees the switch and the next pull day, not the bill.
 //
-// Production sites start OFF (migration 081). Nothing is bought here: the
-// switch only lets the rank-check timer (arion-func) buy checks for the site.
+// ON WITH THE PLAN (Brandon, 23 Oct 2026; lib/seoFeedAuto.js): a site with an
+// SEO add-on tier has its checks on at its plan's schedule and inside its
+// plan's monthly cap (migration 097, lib/purchaseTierSync.js). This switch is a
+// STOP switch: "Pause checks for this website" writes a hand-made off
+// (seo_feed_on 0, seo_feed_switched_at set) that nothing automatic overrides;
+// "Turn checks back on" ends it. Nothing is bought here.
 import { Router } from 'express';
 import sql from 'mssql';
 import { getServicesPool } from '../../db/servicesPool.js';
@@ -28,17 +32,24 @@ import { businessDisplayName } from '../../lib/businessIdentityClient.js';
 import { feedConfig, FEED_NOT_CONFIGURED_MESSAGE } from '../../lib/serpFeed.js';
 import { monthCapFor, monthCostUsd } from '../../lib/seoFeedCost.js';
 import { nextPullDay, tierFeed, intervalDaysFor } from '../../lib/seoFeedPlan.js';
+import { checksOn, isHandMadeOff } from '../../lib/seoFeedAuto.js';
 
 export const FEED_FEATURE = 'arion_seo_rankings';
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bad = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
 
-/** The words the switch shows. */
+/** The words the switch shows. Every sentence is said here; the Portal shows them as given. */
 export const SWITCH_WORDS = Object.freeze({
-  off: 'Rank checks: off',
-  on: 'Rank checks: on',
-  offExplained: 'Rank checks are off for this website. Nothing is checked until they are switched on.',
-  onExplained: "Rank checks are on. Each check buys data at the add-on's price.",
+  on: 'Checks are on with your plan',
+  onExplained: "Rankings, AI mentions, the map grid, keyword data and backlinks are checked on your plan's schedule, inside its monthly limit.",
+  paused: 'Checks are paused for this website',
+  pausedExplained: 'Your agency paused the checks for this website. Nothing is checked or bought until they are turned back on.',
+  noPlan: 'Checks come with an SEO plan',
+  noPlanExplained: 'This website has no SEO plan, so nothing is checked.',
+  off: 'Checks are off for this website',
+  offExplained: "Checks are off for this website. Turn them back on to check it on your plan's schedule.",
+  pauseButton: 'Pause checks for this website',
+  resumeButton: 'Turn checks back on',
 });
 
 /** The real database reads and writes; tests hand in a fake. */
@@ -140,14 +151,22 @@ const money = (n) => Math.round(Number(n || 0) * 100) / 100;
 
 /** The GET body. Pure (given what the repo read). */
 export function shapeSwitch({ site, configured, lastPostedAt, history, canSeeBill, monthUsd, now }) {
-  const on = !!(site.seo_feed_on === true || site.seo_feed_on === 1);
+  const on = checksOn(site);
+  const paused = isHandMadeOff(site);
   const plan = tierFeed(site.seo_addon_tier);
   const cfg = configured;
+  // on: the plan's checks are running. paused: the agency paused them by hand.
+  // noPlan: no SEO tier. off: a tier, not paused by hand, and not on (only
+  // before migration 097 has run on that database).
+  const state = on ? 'on' : paused ? 'paused' : !plan ? 'noPlan' : 'off';
+  const label = SWITCH_WORDS[state];
+  const explained = !cfg.ok ? FEED_NOT_CONFIGURED_MESSAGE : SWITCH_WORDS[`${state}Explained`];
   const body = {
     siteId: site.site_id,
     on,
-    label: on ? SWITCH_WORDS.on : SWITCH_WORDS.off,
-    explained: !cfg.ok ? FEED_NOT_CONFIGURED_MESSAGE : on ? SWITCH_WORDS.onExplained : SWITCH_WORDS.offExplained,
+    paused,
+    label,
+    explained,
     configured: cfg.ok,
     notConfiguredMessage: cfg.ok ? null : FEED_NOT_CONFIGURED_MESSAGE,
     tier: plan ? String(site.seo_addon_tier).toLowerCase() : null,
@@ -160,6 +179,7 @@ export function shapeSwitch({ site, configured, lastPostedAt, history, canSeeBil
     switchedAt: site.seo_feed_switched_at ? new Date(site.seo_feed_switched_at).toISOString() : null,
     switchedBy: site.seo_feed_switched_by || null,
     canSwitch: canSeeBill,
+    button: canSeeBill && plan ? (on ? SWITCH_WORDS.pauseButton : SWITCH_WORDS.resumeButton) : null,
     history: (history || []).map((h) => ({
       kind: h.kind, detail: h.detail_plain, checks: h.checks ?? null,
       ...(canSeeBill ? { usd: h.usd === null || h.usd === undefined ? null : Number(h.usd) } : {}),
@@ -230,13 +250,13 @@ export function createSeoFeedRouter(deps = {}) {
       const site = await load(req, res, siteId);
       if (!site) return undefined;
       if (!mayFlip(req)) {
-        return bad(res, 403, 'FORBIDDEN', 'Only your agency can switch rank checks on or off for this website.');
+        return bad(res, 403, 'FORBIDDEN', 'Only your agency can pause or turn back on the checks for this website.');
       }
       const byLabel = await flippedByLabel(req, { agencyName: deps.agencyName });
       const domain = site.domain || 'this website';
       const detail = on
-        ? `Rank checks switched on for ${domain} by ${byLabel}.`
-        : `Rank checks switched off for ${domain} by ${byLabel}. Nothing more is bought for it until they are switched on again.`;
+        ? `Checks turned back on for ${domain} by ${byLabel}.`
+        : `Checks paused for ${domain} by ${byLabel}. Nothing more is bought for it until they are turned back on.`;
       const userId = GUID_RE.test(String(req.platformUser?.userId || '')) ? req.platformUser.userId : null;
       const { changed } = await repo.setSwitch(req.tenant.tenantId, site.site_id, on, { byUserId: userId, byLabel, detail });
       const fresh = (await repo.site(req.tenant.tenantId, site.site_id)) || site;

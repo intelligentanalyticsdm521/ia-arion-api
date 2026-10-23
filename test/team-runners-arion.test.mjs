@@ -1079,6 +1079,10 @@ const STREAM_FILES = [
   'lib/seoMentions/runner.js', 'lib/seoMentions/store.js', 'lib/seoMentions/webSearch.js',
   'routes/arion/seoExtras.js', 'routes/internal/seoGridTick.js', 'routes/internal/seoMentionsTick.js',
   'scripts/dev/seo-extras-mutation-check.mjs',
+  // 22 Oct 2026 (commit ed74b08): the fallback page reader.
+  'db/migrations/096_seo_feed_cost_page_read.sql', 'lib/seoPageFallback.js', 'lib/youContents.js',
+  // 23 Oct 2026: our own SEO checks come on with the plan; the agency's switch is a stop switch.
+  'db/migrations/097_seo_feed_on_with_plan.sql', 'lib/seoFeedAuto.js', 'lib/purchaseTierSync.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

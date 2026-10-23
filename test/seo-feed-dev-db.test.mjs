@@ -82,20 +82,24 @@ test('migration 081 applies on the dev database twice in a row, and every column
   const by = Object.fromEntries(cols.map((c) => [c.name, c]));
   for (const name of ['seo_feed_on', 'seo_feed_month_cap_usd', 'seo_feed_switched_at', 'seo_feed_switched_by', 'seo_feed_switched_by_user_id']) assert.ok(by[name], `arion.site.${name}`);
   assert.equal(by.seo_feed_on.is_nullable, false);
-  assert.equal(by.seo_feed_on.dflt, '((0))');
+  // 081 added DEFAULT 0; migration 097 (on with the plan, 23 Oct 2026) moves it
+  // to 1 and a re-run of 081 leaves whichever is there.
+  assert.ok(['((0))', '((1))'].includes(by.seo_feed_on.dflt), `seo_feed_on default ${by.seo_feed_on.dflt}`);
   const tables = (await pool.request().query(`SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID('arion') AND name IN ('seo_feed_task','seo_feed_history')`)).recordset.map((r) => r.name).sort();
   assert.deepEqual(tables, ['seo_feed_history', 'seo_feed_task']);
   const on = (await pool.request().query('SELECT COUNT(*) AS n FROM arion.site WHERE seo_feed_on = 1')).recordset[0].n;
   t.diagnostic(`sites switched on in the dev database: ${on}`);
 });
 
-test('the switch starts at 0 for a new site; the widened CHECKs take google_local, rank and ai and still refuse the rest', async (t) => {
+test('a new site takes the switch default; the widened CHECKs take google_local, rank and ai and still refuse the rest', async (t) => {
   if (skipReason) return t.skip(skipReason);
   await pool.request().input('sid', sql.UniqueIdentifier, SITE).input('tid', sql.UniqueIdentifier, TENANT).query(`
     INSERT INTO arion.site (site_id, tenant_id, domain, seo_addon_tier) VALUES (@sid, @tid, N'feed-dev-test.invalid', N'growth')`);
   siteSeeded = true;
   const s = (await pool.request().input('sid', sql.UniqueIdentifier, SITE).query('SELECT seo_feed_on, seo_feed_month_cap_usd FROM arion.site WHERE site_id = @sid')).recordset[0];
-  assert.equal(s.seo_feed_on, false);
+  const dflt = (await pool.request().query(`SELECT definition FROM sys.default_constraints WHERE name = 'DF_site_seo_feed_on' AND parent_object_id = OBJECT_ID('arion.site')`)).recordset[0]?.definition;
+  assert.equal(s.seo_feed_on, dflt === '((1))', 'a new site takes the column default (0 before migration 097, 1 after)');
+  if (s.seo_feed_on) await pool.request().input('sid', sql.UniqueIdentifier, SITE).query('UPDATE arion.site SET seo_feed_on = 0 WHERE site_id = @sid');
   assert.equal(s.seo_feed_month_cap_usd, null);
   await refuses('UPDATE arion.site SET seo_feed_month_cap_usd = -1 WHERE site_id = @sid', /CK_site_seo_feed_month_cap/);
 
