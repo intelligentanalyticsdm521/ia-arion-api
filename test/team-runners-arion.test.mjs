@@ -882,6 +882,8 @@ test('no code reads or writes the switches that moved to the jobs', () => {
 // listed file that is missing FAILS (a guard that skips what it cannot find
 // fails open). The cross-check below compares this list with git.
 const STREAM_FILES = [
+  // 23 Oct 2026: SEO Links & Mentions split and the You.com fallback reader.
+  "db/migrations/096_seo_feed_cost_page_read.sql","lib/seoPageFallback.js","lib/youContents.js",
   // 22 Oct 2026: the SEO pages in the new shape (What to do next, Map grid, mention finder, content gap, audit fixes).
   "db/migrations/093_seo_extras.sql", "lib/seoExtras/auditFix.js", "lib/seoExtras/bingCrawlIssues.js", "lib/seoExtras/contentGap.js", "lib/seoExtras/nextSteps.js", "lib/seoExtras/oldPages.js", "lib/seoExtras/searchLeads.js", "lib/seoExtras/services.js", "lib/seoExtras/words.js", "lib/seoGrid/parse.js", "lib/seoGrid/plan.js", "lib/seoGrid/read.js", "lib/seoGrid/runner.js", "lib/seoGrid/store.js", "lib/seoMentions/classify.js", "lib/seoMentions/pageRead.js", "lib/seoMentions/plan.js", "lib/seoMentions/read.js", "lib/seoMentions/runner.js", "lib/seoMentions/store.js", "lib/seoMentions/webSearch.js", "routes/arion/seoExtras.js", "routes/internal/seoGridTick.js", "routes/internal/seoMentionsTick.js", "scripts/dev/seo-extras-mutation-check.mjs",
   // 21 Oct 2026 (OLIVER Payments): OLIVER's lite plan is free and named Payments in the fallback copy.
