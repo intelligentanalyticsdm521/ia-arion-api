@@ -40,6 +40,7 @@ import {
   isBingMasterConfigured,
 } from '../../lib/iaMasterBing.js';
 import { firePlatformEvent } from '../../lib/platformEvents.js';
+import { reportSkip } from '../../lib/configHealth.js';
 
 const router = Router();
 
@@ -174,6 +175,7 @@ router.post('/auto-provision', async (req, res) => {
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
     const configured = await isBingMasterConfigured();
     if (!configured) {
+      reportSkip(['BING_WMT_API_KEY', 'BING-WMT-API-KEY'], 'a Bing IA-managed connect was refused (503 BING_MASTER_NOT_CONFIGURED)');
       return res.status(503).json({
         error: { code: 'BING_MASTER_NOT_CONFIGURED', message: 'BING_WMT_API_KEY not set', status: 503 },
       });

@@ -1087,6 +1087,12 @@ const STREAM_FILES = [
   'routes/onboarding/webhook.js',
   // 23 Oct 2026: a location's coordinates from its place id (the map grid), on create and place id change.
   'db/migrations/098_location_coords.sql', 'lib/seoOwn/locationCoords.js', 'lib/integrations/gbpSync.js',
+  // Config health and the config watch (23 Oct 2026): the module, the watch, its
+  // door and table, and the readers whose quiet "not configured" skips now log.
+  'lib/configHealth.js', 'lib/configWatch.js', 'routes/internal/configWatchTick.js', 'db/migrations/099_config_watch.sql',
+  'lib/brandKitClient.js', 'lib/businessIdentityClient.js', 'lib/entitlements.js', 'lib/founderClient.js',
+  'lib/hostinger.js', 'lib/iaMasterBing.js', 'lib/notificationGate.js', 'lib/oauthState.js', 'lib/platformEnv.js',
+  'lib/secrets.js', 'routes/health.js', 'routes/onboarding/bing-oauth.js', 'routes/onboarding/google-oauth.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
@@ -1132,6 +1138,15 @@ const PRE_EXISTING = [
   "|| 'https://portal.intelligentanalyticsdm.com').replace(/\\/+$/, '');",
   "import { seedDefaultTasksForTenant } from '../../lib/walkthroughClient.js';",
   "console.warn('[webhook] walkthrough seed failed (non-blocking):', seedErr?.message || seedErr);",
+  // lib/hostinger.js's older plugin list (the file went on the list on 23 Oct
+  // 2026 for its config-health skip line).
+  "{ plugin: 'intelligent-analytics/intelligent-analytics', name: 'Intelligent Analytics', status: 'active', version: '1.4.0' },",
+  // NOT pre-existing, named on purpose (config watch, 23 Oct 2026): the setting
+  // NAMES LUMEN's token is still read under (never shown to an owner), and the
+  // watch's default recipient, in code so that alerting needs no setting and no
+  // Key Vault (CONFIG_WATCH_ALERT_TO overrides it).
+  `{ names: ["LUMEN_INTERNAL_SERVICE_TOKEN", "LUMEN_INTERNAL_TOKEN", "LUMEN_WALKTHROUGH_SEED_TOKEN", "WALKTHROUGH_SEED_INTERNAL_TOKEN"], why: "the token LUMEN's internal routes accept" },`,
+  "export const DEFAULT_ALERT_TO = 'brandon.sheriff@intelligentanalyticsdm.com';",
 ];
 const DEFECT = [/Intelligent Analytics/i, /intelligentanalyticsdm/i, /ia-dm\.com/i,
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,

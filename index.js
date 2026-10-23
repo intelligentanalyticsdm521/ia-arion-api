@@ -18,6 +18,7 @@ import { requireArionSubscription } from './middleware/requireArionSubscription.
 import { enforceEmergencyReadOnly } from './middleware/enforceEmergencyReadOnly.js';
 import { enforceViewAsReadOnly } from './middleware/enforceViewAsReadOnly.js';
 
+import { logConfigHealthAtStartup } from './lib/configHealth.js';
 import healthRouter from './routes/health.js';
 import arionRouter from './routes/arion.js';
 import ssoRouter from './routes/sso.js';
@@ -37,6 +38,7 @@ import publicSiteMediaRouter from './routes/publicSiteMedia.js';
 import publicSite404Router from './routes/publicSite404.js';
 import adminSpamMonitorRouter from './routes/admin/spamMonitor.js';
 import { createSpamMonitorTickRouter } from './routes/internal/spamMonitorTick.js';
+import { createConfigWatchRouter } from './routes/internal/configWatchTick.js';
 import { createSeoKeywordDataTickRouter } from './routes/internal/seoKeywordDataTick.js';
 // The scheduled SEO reports' door (x-arion-ingest-key), rung daily by arion-func's timer.
 import { createSeoReportTickRouter } from './routes/internal/seoReportTick.js';
@@ -159,6 +161,8 @@ app.use('/internal/seo-grid', createSeoGridTickRouter());
 app.use('/internal/seo-mentions', createSeoMentionsTickRouter());
 app.use('/internal/hosting', createHostingTickRouter());
 app.use('/internal/spam-monitor', createSpamMonitorTickRouter());
+// The config watch (23 Oct 2026): every app's /health config block, hourly.
+app.use('/internal/config-watch', createConfigWatchRouter());
 app.use('/internal/seo-keyword-data', createSeoKeywordDataTickRouter());
 app.use('/internal/seo-reports', createSeoReportTickRouter());
 app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
@@ -289,6 +293,9 @@ app.use((err, req, res, next) => {
 
 app.listen(port, () => {
   console.log('ARION API listening on http://localhost:' + port);
+  // Config health (23 Oct 2026): one [config-health] error line per required
+  // setting that is missing or still an unresolved Key Vault reference.
+  logConfigHealthAtStartup();
   console.log('[CORS] allowedOrigins: ' + allowedOrigins.join(', '));
   startAuditSweep(); // website checks a restart dropped are started again
   // Once: every feature key this app gates on must be in the catalog.

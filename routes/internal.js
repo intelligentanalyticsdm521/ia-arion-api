@@ -4,6 +4,7 @@ import { getServicesPool } from '../db/servicesPool.js';
 import { completeProvisioning } from '../lib/provisioner.js';
 import { firePlatformEvent } from '../lib/platformEvents.js';
 import { createProvisionCode } from '../lib/provisionCodes.js';
+import { reportSkip, usableValue } from '../lib/configHealth.js';
 
 const router = Router();
 
@@ -719,8 +720,9 @@ router.post('/runner/advance/bing-auto-connect', requireIngestKey, async (req, r
     const site = await loadSiteRow(site_id, tenant_id);
     if (!site) return res.status(404).json({ ok: false, error: { message: 'site not found' }, retryable: false });
 
-    const masterKey = process.env.BING_WMT_API_KEY || process.env['BING-WMT-API-KEY'];
+    const masterKey = usableValue(process.env.BING_WMT_API_KEY) || usableValue(process.env['BING-WMT-API-KEY']);
     if (!masterKey) {
+      reportSkip(['BING_WMT_API_KEY', 'BING-WMT-API-KEY'], `Bing auto-connect soft-skipped for site ${site_id}`);
       // Founder hasn't pasted the IA master Bing key yet — non-retryable.
       // Worker should mark as failed_user_action so founder sees the gap.
       return res.status(503).json({ ok: false, error: { message: 'BING-WMT-API-KEY not configured in KV' }, retryable: false });

@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { withPlatformPool } from "../db/platformPool.js";
 import { withServicesPool } from "../db/servicesPool.js";
+import { healthBlock } from "../lib/configHealth.js";
 
 const router = express.Router();
 
@@ -60,7 +61,7 @@ export async function probe(withPool) {
  * Turn two probe verdicts into the response. Pure — the status code and every
  * field are decided here, so they can be pinned without a database.
  */
-export function buildHealthBody(platform, services, now = new Date()) {
+export function buildHealthBody(platform, services, now = new Date(), env = process.env) {
   const healthy = Boolean(platform.ok && services.ok);
   const body = {
     status: healthy ? "ok" : "error",
@@ -74,6 +75,11 @@ export function buildHealthBody(platform, services, now = new Date()) {
     ...(services.ok ? {} : { servicesDbCode: services.code, servicesDbError: services.message }),
     // Deployed build identity — so we can curl /health and KNOW exactly which
     // commit is live instead of guessing. Stated whether or not SQL answers.
+    // Config health (23 Oct 2026): the NAMES of required settings that are
+    // missing or still unresolved Key Vault references (lib/configHealth.js),
+    // never a value. Read hourly by lib/configWatch.js; it does not change the
+    // HTTP status.
+    config: healthBlock(env),
     ...BUILD,
     timestampUtc: now.toISOString(),
   };

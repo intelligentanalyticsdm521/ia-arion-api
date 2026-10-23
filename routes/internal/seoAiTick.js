@@ -7,10 +7,13 @@
 // closed, as routes/internal.js since D-49).
 
 import { Router } from 'express';
+import { reportSkip, usableValue } from '../../lib/configHealth.js';
 
 export function requireIngestKey(req, res, next) {
-  const key = process.env.ARION_INGEST_KEY;
+  // usableValue: an unresolved Key Vault reference is not the key (configHealth.js).
+  const key = usableValue(process.env.ARION_INGEST_KEY);
   if (!key) {
+    reportSkip('ARION_INGEST_KEY', `an /internal call was refused (${req.method} ${req.originalUrl || req.url})`);
     return res.status(503).json({ error: { code: 'internal_key_not_configured', message: 'ARION_INGEST_KEY is not set on this service; every /internal route is refused until it is.', status: 503 } });
   }
   if (req.headers['x-arion-ingest-key'] !== key) {

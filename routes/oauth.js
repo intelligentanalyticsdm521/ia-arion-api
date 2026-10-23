@@ -9,6 +9,7 @@ import { getPlatformPool } from '../db/platformPool.js';
 import { completeWalkthroughTaskByKindFor } from '../lib/walkthroughClient.js';
 import { verifyOAuthState, decodeGoogleIdTokenEmail } from '../lib/oauthState.js';
 import { storeGoogleRefreshToken } from '../lib/gbpTokenAtRest.js';
+import { reportSkip, usableValue } from '../lib/configHealth.js';
 
 const router = Router();
 
@@ -118,11 +119,12 @@ router.get('/google/callback', async (req, res) => {
   }
 
   // Exchange authorization code for tokens
-  const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+  const clientId = usableValue(process.env.GOOGLE_OAUTH_CLIENT_ID);
+  const clientSecret = usableValue(process.env.GOOGLE_OAUTH_CLIENT_SECRET);
   const redirectUri = process.env.GOOGLE_OAUTH_REDIRECT_URI || '';
 
   if (!clientId || !clientSecret) {
+    reportSkip(!clientId ? 'GOOGLE_OAUTH_CLIENT_ID' : 'GOOGLE_OAUTH_CLIENT_SECRET', 'a Google sign-in callback was refused');
     console.error('[oauth/google/callback] Missing GOOGLE_OAUTH_CLIENT_ID or GOOGLE_OAUTH_CLIENT_SECRET');
     return res.status(503).send(`
       <html><body>

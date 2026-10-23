@@ -88,6 +88,7 @@ import { signOAuthState } from '../lib/oauthState.js';
 import { attachAgencyContext, isAgencyCaller } from '../lib/agency.js';
 import { createSiteRequest, listSiteRequests, notifyFounderOfSiteRequest } from '../lib/siteRequests.js';
 import { hasSiteToken, siteRefreshToken, siteSearchToken, GbpTokenUnreadable, tokenColumnsSql, hasSiteTokenSql } from '../lib/gbpTokenAtRest.js';
+import { reportSkip, usableValue } from '../lib/configHealth.js';
 
 const router = Router();
 
@@ -2118,10 +2119,11 @@ router.get('/sites/:siteId/gbp/verification-status', async (req, res) => {
 router.post('/integrations/google/connect', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const { siteId, setupMode, returnUrl } = req.body;
-  const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
-  const redirectUri = process.env.GOOGLE_OAUTH_REDIRECT_URI || '';
+  const clientId = usableValue(process.env.GOOGLE_OAUTH_CLIENT_ID);
+  const redirectUri = usableValue(process.env.GOOGLE_OAUTH_REDIRECT_URI);
   const scope = process.env.GOOGLE_OAUTH_SCOPE || 'openid profile email';
   if (!clientId || !redirectUri) {
+    reportSkip(!clientId ? 'GOOGLE_OAUTH_CLIENT_ID' : 'GOOGLE_OAUTH_REDIRECT_URI', 'a Google connect was refused (503 NOT_CONFIGURED)');
     return res.status(503).json({ error: { code: 'NOT_CONFIGURED', message: 'Google OAuth not configured', status: 503 } });
   }
   // 2026-06-27 — Sign state via HMAC + embed initiator email so the
