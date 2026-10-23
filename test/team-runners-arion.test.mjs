@@ -1085,6 +1085,8 @@ const STREAM_FILES = [
   'db/migrations/097_seo_feed_on_with_plan.sql', 'lib/seoFeedAuto.js', 'lib/purchaseTierSync.js',
   // 23 Oct 2026: the SEO tier follows the subscription (cancel, downgrade) on arion-api's webhook door.
   'routes/onboarding/webhook.js',
+  // 23 Oct 2026: a location's coordinates from its place id (the map grid), on create and place id change.
+  'db/migrations/098_location_coords.sql', 'lib/seoOwn/locationCoords.js', 'lib/integrations/gbpSync.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];

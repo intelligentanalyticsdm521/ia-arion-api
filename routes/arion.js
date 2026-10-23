@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import sql from 'mssql';
+import { queueLocationCoords } from '../lib/seoOwn/locationCoords.js';
 import { demoDataEnabled, demoShouldServe, demoAnalytics, demoSearchPerformance, demoGbp, demoGbpReviews } from '../lib/demoData.js';
 import { getArionMetrics } from '../lib/arionMetrics.js';
 import crypto from 'node:crypto';
@@ -1926,6 +1927,8 @@ router.post('/sites/:siteId/gbp/create-listing', async (req, res) => {
                  @phone, @website, @primaryCategory, @placeId, @reviewUri,
                  0, @isPrimary, SYSDATETIMEOFFSET())
             `);
+          // Its coordinates from the place id, in the background (lib/seoOwn/locationCoords.js).
+          if (placeId) queueLocationCoords(pool, tenantId);
         }
         // Migration 042 marker: nothing requested yet, but the flow has begun.
         await persistGbpVerificationColumns(pool, tenantId, fullLocationName, { state: 'UNVERIFIED' });
