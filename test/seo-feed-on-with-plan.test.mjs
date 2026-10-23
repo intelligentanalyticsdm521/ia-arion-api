@@ -263,7 +263,7 @@ test('the cap still stops a pull for a site that is on by plan (never switched b
   const r = await fallbackRead({}, site, urls, { env: { YOU_CONTENTS_API_KEY: 'test-key' }, now: () => T, fetchImpl, recordCost: async () => { throw new Error('nothing bought'); }, monthCostUsd: async () => atCap });
   assert.equal(fetched.length, 0, 'nothing bought past the plan\'s cap');
   assert.equal(r.counts.skippedCap, 10);
-  assert.match(r.notes[0], /past the site's cap of \$0\.09/);
+  assert.match(r.notes[0], /past the site's cap of \$0\.25/);
 });
 
 // ── The SEO tier follows the subscription: cancel, downgrade, re-purchase ───

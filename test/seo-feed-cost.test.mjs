@@ -55,7 +55,7 @@ test('the month\'s bill is summed over the UTC calendar month the moment falls i
 });
 
 test('the cap: the site\'s own, else the rung\'s default (scope section 4 per client per year, over twelve, rounded up)', () => {
-  assert.deepEqual({ ...TIER_MONTH_CAP_USD }, { starter: 0.09, essentials: 0.67, growth: 10.75, authority: 29.42 });
+  assert.deepEqual({ ...TIER_MONTH_CAP_USD }, { starter: 0.25, essentials: 0.67, growth: 10.75, authority: 29.42 });
   assert.deepEqual(monthCapFor({ seo_addon_tier: 'growth', seo_feed_month_cap_usd: null }), { capUsd: 10.75, source: 'tier' });
   assert.deepEqual(monthCapFor({ seo_addon_tier: 'growth', seo_feed_month_cap_usd: 2.5 }), { capUsd: 2.5, source: 'site' });
   assert.deepEqual(monthCapFor({ seo_addon_tier: 'growth', seo_feed_month_cap_usd: 0 }), { capUsd: 0, source: 'site' }, 'a cap of zero buys nothing');
@@ -63,4 +63,10 @@ test('the cap: the site\'s own, else the rung\'s default (scope section 4 per cl
   assert.equal(wouldPassCap(10.70, 0.05, 10.75), false, 'exactly at the cap is allowed');
   assert.equal(wouldPassCap(10.70, 0.0501, 10.75), true);
   assert.equal(wouldPassCap(0, 0.0006, 0), true);
+});
+
+test("Starter's cap holds its normal month (Brandon, 23 Oct 2026): about $0.10 of keyword data fits under $0.25", () => {
+  assert.equal(TIER_MONTH_CAP_USD.starter, 0.25);
+  assert.equal(wouldPassCap(0, 0.10, monthCapFor({ seo_addon_tier: 'starter' }).capUsd), false);
+  assert.equal(wouldPassCap(0.2, 0.10, monthCapFor({ seo_addon_tier: 'starter' }).capUsd), true, 'and still stops a pull that would pass it');
 });
