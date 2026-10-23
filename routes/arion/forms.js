@@ -103,9 +103,9 @@ router.get('/config', async (req, res) => {
 //
 // A form shows up here once it has sent a submission OR once it has a config
 // row (set up before anybody filled it in). The switch is the config row's
-// is_active; a form with no config row is OFF (config_id null, is_active false)
-// until the business turns it on, exactly as iadm-webhooks and the submit
-// route read it. form_name is the configured name when there is one, else a
+// is_active; a form with no config row is ON (config_id null, is_active true)
+// until the business turns it off (23 Oct 2026), exactly as iadm-webhooks and
+// the submit route read it. Only a row stored as is_active = 0 is off. form_name is the configured name when there is one, else a
 // form_name field in the latest submission's raw_fields when there is one (the
 // submit route keeps the plugin's fields there, not its form_name, today).
 export const SEEN_FORMS_SQL = `
@@ -149,8 +149,9 @@ export function publicSeenForm(row) {
     submissions: Number(r.submissions) || 0,
     last_submitted_at: r.last_submitted_at || null,
     config_id: r.config_id || null,
-    // OFF until the business turns it on: no config row is false, not null.
-    is_active: r.config_id ? r.is_active === true || r.is_active === 1 : false,
+    // ON until the business turns it off: no config row is true, not null;
+    // only a row stored as 0 / false is off.
+    is_active: !(r.config_id && (r.is_active === false || r.is_active === 0)),
     // A submission with no form id cannot be matched to a switch, so the
     // Portal shows it without one.
     can_switch: formId !== null,
@@ -185,9 +186,10 @@ router.get('/seen', async (req, res) => {
 // existing row, so flipping the switch erased the form's tags, list and
 // field map. Now a key that is absent keeps the stored value; a key that is
 // present (even as null) is written. A new row is form_type 'contact' and
-// OFF unless the body says is_active true: the row's is_active IS "Send this
-// form to my SPARK inbox", which stays off until the business turns it on, so
-// saving a form's outcomes first never switches its SPARK delivery on.
+// ON unless the body says is_active false: the row's is_active IS "Send this
+// form to my SPARK inbox", which is on until the business turns it off
+// (23 Oct 2026: no row is on), so saving a form's outcomes first never
+// switches its SPARK delivery off.
 //
 // A body may send field_map and apply_tags back exactly as GET /config gave
 // them (JSON text) or parsed (an object, an array). Both are stored the same
@@ -254,8 +256,9 @@ export function configWrite(body) {
     setFieldMap: has(b, 'field_map'),
     fieldMap: fieldMap.value,
     setIsActive: active !== null,
-    // A new row is OFF unless the body turns it on (see the note above).
-    isActive: active === true ? 1 : 0,
+    // A new row is ON unless the body turns it off (see the note above): it
+    // must read the same as no row did.
+    isActive: active === false ? 0 : 1,
     // What should HAPPEN to whoever fills this form in. Tags are stored by
     // NAME so the config survives a tag being merged or recreated, and reads
     // as what it means rather than as an id nobody can interpret.

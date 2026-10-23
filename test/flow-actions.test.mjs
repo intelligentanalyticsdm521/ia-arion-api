@@ -20,6 +20,7 @@ import {
 } from '../lib/flowActions.js';
 import { flowActionGuard } from '../routes/internal/flowActions.js';
 import { postWebsiteLead } from '../lib/sparkIntake.js';
+import { formTurnedOff } from '../lib/siteCaptureGate.js';
 import { reviewReceived, REVIEW_RECEIVED_EVENT } from '../lib/gbpReplyRunner.js';
 
 const T = 'a0000001-0000-4000-8000-000000000001';
@@ -174,14 +175,18 @@ test('publish-post: nothing approved is a skip; the oldest approved post goes th
 
 const INQUIRY = { id: SUB, site_id: SITE, form_id: 'contact', form_type: 'contact', first_name: 'Dana', last_name: 'Ruiz', email: 'dana@example.com', phone: null, message: 'Need a quote', raw_fields: '{"service":"Roof repair"}', utm_source: null, utm_medium: null, utm_campaign: null };
 
-function inquiryHandlers({ spark = 'owned', formSetUp = true, post = null } = {}) {
+// formCfg: the form's site_form_config row as loadFormConfig answers it. null
+// (no row) is ON by default (23 Oct 2026); { is_active: 0 } is turned off;
+// { unreadable: true } is a lookup that broke.
+function inquiryHandlers({ spark = 'owned', formCfg = null, post = null } = {}) {
   const pool = fakePool({ 'FROM arion\\.site_form_submission': [INQUIRY] });
   const posted = [];
   const gate = {
-    CAPTURE_WORDS: { SPARK_OFF: 'SPARK is not in the plan.', SPARK_HELD: 'Could not confirm SPARK.', FORM_OFF: 'This form is not set up to send to the SPARK inbox.' },
+    CAPTURE_WORDS: { SPARK_OFF: 'SPARK is not in the plan.', SPARK_HELD: 'Could not confirm SPARK.', FORM_OFF: 'Sending to the SPARK inbox is turned off for this form.', FORM_HELD: 'Could not read the form setting.' },
     entitlementsFor: async () => ({}),
     productState: () => spark,
-    loadFormConfig: async () => (formSetUp ? { form_type: 'contact' } : null),
+    loadFormConfig: async () => formCfg,
+    formTurnedOff,
   };
   const h = makeFlowActionHandlers({
     env: {}, getPool: async () => pool, captureGate: gate,
@@ -191,7 +196,7 @@ function inquiryHandlers({ spark = 'owned', formSetUp = true, post = null } = {}
 }
 const inquiry = (extra = {}) => body({ record: { type: 'form_submission', id: SUB }, ...extra });
 
-test('send-inquiry-to-spark: SPARK in the plan and the form set up -> the lead goes to the intake, the row is marked processed', async () => {
+test('send-inquiry-to-spark: SPARK in the plan and NO config row (on by default) -> the lead goes to the intake, the row is marked processed', async () => {
   const { h, pool, posted } = inquiryHandlers();
   const out = await h['send-inquiry-to-spark'](inquiry());
   assert.equal(out.body.ok, true);
@@ -222,11 +227,24 @@ test('MUTATION guard: SPARK keeps the person in the Lead Inbox as a Prospect (20
   assert.equal(k.body.detail.contact_id, null);
 });
 
-test('a form not set up is never sent to SPARK (MUTATION 3)', async () => {
-  const { h, posted } = inquiryHandlers({ formSetUp: false });
+test('a form the business turned off (is_active 0) is never sent to SPARK (MUTATION 3)', async () => {
+  for (const flag of [0, false]) {
+    const { h, posted } = inquiryHandlers({ formCfg: { form_type: 'contact', is_active: flag } });
+    const out = await h['send-inquiry-to-spark'](inquiry());
+    assert.equal(out.body.skipped, true);
+    assert.equal(out.body.outcome, 'form_turned_off');
+    assert.equal(posted.length, 0);
+  }
+  const on = inquiryHandlers({ formCfg: { form_type: 'contact', is_active: 1 } });
+  assert.equal((await on.h['send-inquiry-to-spark'](inquiry())).body.outcome, 'sent', 'a row switched on sends');
+  assert.equal(on.posted.length, 1);
+});
+
+test('a form setting that could not be read is retried, never read as "no row" (which would send)', async () => {
+  const { h, posted } = inquiryHandlers({ formCfg: { unreadable: true } });
   const out = await h['send-inquiry-to-spark'](inquiry());
-  assert.equal(out.body.skipped, true);
-  assert.equal(out.body.outcome, 'form_not_set_up');
+  assert.equal(out.body.ok, false);
+  assert.equal(out.body.retry, true);
   assert.equal(posted.length, 0);
 });
 

@@ -9,9 +9,13 @@
  *                               (the beacon answers ok and stores nothing)
  *   SPARK decided not owned  -> ARION record + event written, NO SPARK row
  *   SPARK undecided          -> ARION record + event written, NO SPARK row (held)
- *   SPARK owned, form not set up (no active site_form_config row) -> NO SPARK row
- *   SPARK owned + form set up -> works as before: contact, activity, tags,
+ *   SPARK owned, form turned off (a site_form_config row with is_active 0)
+ *                            -> NO SPARK row
+ *   SPARK owned, no config row (ON by default, 23 Oct 2026) -> the SPARK contact
+ *   SPARK owned + form switched on -> works as before: contact, activity, tags,
  *                               list and opt-in written
+ *   the form setting could not be read -> held, NO SPARK row (never read as
+ *                               "no row", which would send)
  */
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,7 +54,10 @@ function recorder(kind) {
     input() { return r; },
     async query(text) {
       state.sql.push({ kind, text: String(text) });
-      if (/FROM arion\.site_form_config/.test(text)) return { recordset: state.formConfig ? [state.formConfig] : [] };
+      if (/FROM arion\.site_form_config/.test(text)) {
+        if (state.formConfigThrows) throw new Error('lookup broke');
+        return { recordset: state.formConfig ? [state.formConfig] : [] };
+      }
       if (/SELECT tenant_id FROM arion\.site WHERE site_id/.test(text)) return { recordset: [{ tenant_id: TENANT }] };
       return { recordset: [], rowsAffected: [1] };
     },
@@ -109,7 +116,8 @@ beforeEach(() => {
   state = { payload: payloadFor(), formConfig: null, sql: [], tx: [], upserts: [], events: [] };
 });
 
-const ACTIVE_CONFIG = { form_type: 'quote', apply_tags: '["Quote request"]', add_to_list_id: 7, marketing_optin: 1 };
+const ACTIVE_CONFIG = { form_type: 'quote', apply_tags: '["Quote request"]', add_to_list_id: 7, marketing_optin: 1, is_active: 1 };
+const OFF_CONFIG = { ...ACTIVE_CONFIG, is_active: 0 };
 
 async function post(path, body) {
   const res = await fetch(`${base}${path}`, {
@@ -178,14 +186,38 @@ test('forms: platform-api unreachable -> ARION collects as before, SPARK held', 
   assert.ok(wrote(/INSERT INTO arion\.site_form_submission/));
 });
 
-test('forms: SPARK owned but this form is not set up (no active config row) -> no SPARK row', async () => {
-  state.formConfig = null;
+test('forms: SPARK owned but the business turned this form off (is_active 0) -> no SPARK row', async () => {
+  state.formConfig = OFF_CONFIG;
   const r = await post('/forms/submit', FORM);
   assert.equal(r.status, 200);
-  assert.equal(r.body.data.spark_capture, 'form_not_set_up');
+  assert.equal(r.body.data.spark_capture, 'form_turned_off');
   assert.equal(state.upserts.length, 0);
   assert.deepEqual(sparkSql(), []);
   assert.ok(wrote(/INSERT INTO arion\.site_form_submission/));
+  assert.equal(state.events.length, 1, 'the event still queues; the processor keeps it on the website record');
+});
+
+test('forms: SPARK owned and NO config row (on by default, 23 Oct 2026) -> the SPARK contact is written', async () => {
+  state.formConfig = null;
+  const r = await post('/forms/submit', FORM);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.spark_capture, 'on');
+  assert.equal(state.upserts.length, 1);
+  assert.equal(state.events[0].payload.spark_capture, 'on');
+  assert.equal(state.events[0].payload.form_type, 'contact', 'no row: the last-resort type');
+  const cfgRead = state.sql.find((x) => /FROM arion\.site_form_config/.test(x.text));
+  assert.ok(cfgRead, 'the setting was read');
+  assert.doesNotMatch(cfgRead.text, /is_active\s*=\s*1/, 'the lookup reads the row whatever its is_active, so off can be told from none');
+});
+
+test('forms: the form setting could not be read -> held, no SPARK row, the ARION record and event still written', async () => {
+  state.formConfigThrows = true;
+  const r = await post('/forms/submit', FORM);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.spark_capture, 'held');
+  assert.equal(state.upserts.length, 0);
+  assert.ok(wrote(/INSERT INTO arion\.site_form_submission/));
+  assert.equal(state.events.length, 1);
 });
 
 test('forms: SPARK owned and the form set up -> works as before (contact, activity, tags, list, opt-in)', async () => {
@@ -237,11 +269,20 @@ test('bookings: SPARK undecided -> held, no SPARK contact', async () => {
   assert.equal(state.events.length, 1);
 });
 
-test('bookings: SPARK owned, booking form not set up -> no SPARK contact', async () => {
+test('bookings: SPARK owned, booking form turned off -> no SPARK contact', async () => {
+  state.formConfig = OFF_CONFIG;
   const r = await post('/bookings/submit', BOOKING);
   assert.equal(r.status, 200);
-  assert.equal(r.body.data.spark_capture, 'form_not_set_up');
+  assert.equal(r.body.data.spark_capture, 'form_turned_off');
   assert.equal(state.upserts.length, 0);
+});
+
+test('bookings: SPARK owned, no config row for the booking form (on by default) -> the SPARK contact', async () => {
+  const r = await post('/bookings/submit', BOOKING);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.spark_capture, 'on');
+  assert.equal(state.upserts.length, 1);
+  assert.equal(state.upserts[0].source, 'arion_booking');
 });
 
 test('bookings: SPARK owned and the booking form set up -> the SPARK contact with the address, as before', async () => {

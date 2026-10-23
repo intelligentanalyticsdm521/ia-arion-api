@@ -10,9 +10,10 @@
  *
  *   - POST /config with only { form_id, is_active } flips the switch and keeps
  *     the form's tags, list, field map, opt-in, name and type.
- *   - GET /seen: one row per form, its switch OFF until a config row says on.
- *   - every save pushes ia_spark_capture (true only for SPARK decided owned AND
- *     at least one form switched on) and ia_tier (the ARION tier the business
+ *   - GET /seen: one row per form, its switch ON unless a config row says off
+ *     (on by default since 23 Oct 2026).
+ *   - every save pushes ia_spark_capture (true only for SPARK decided owned)
+ *     and ia_tier (the ARION tier the business
  *     pays for; absent when the subscription names none).
  *   - the daily tick asks the subscription once per business.
  */
@@ -338,7 +339,7 @@ test('pluginTierFrom / sparkCaptureFrom / subscriptionConfigBody', () => {
 
 /* ── GET /seen ─────────────────────────────────────────────────────────── */
 
-test('GET /seen: one row per form, the switch OFF until a config row says on', async () => {
+test('GET /seen: one row per form, the switch ON unless a config row says off (23 Oct 2026)', async () => {
   const seenRows = [
     { form_id: 'contact-7', form_type: 'contact', form_name: 'Contact us', submissions: 12, last_submitted_at: '2026-10-10T12:00:00Z', config_id: 'cfg-1', is_active: true },
     { form_id: 'wpforms-12', form_type: 'quote', form_name: null, submissions: 3, last_submitted_at: '2026-10-09T12:00:00Z', config_id: null, is_active: null },
@@ -351,7 +352,7 @@ test('GET /seen: one row per form, the switch OFF until a config row says on', a
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.data.length, 4);
-  assert.deepEqual(body.data.map((f) => f.is_active), [true, false, false, false]);
+  assert.deepEqual(body.data.map((f) => f.is_active), [true, true, true, false], 'no row is on; only a row stored off is off');
   assert.deepEqual(body.data.map((f) => f.can_switch), [true, true, false, true]);
   assert.equal(body.data[0].submissions, 12);
   assert.equal(body.data[3].config_id, 'cfg-2');
@@ -363,6 +364,8 @@ test('GET /seen: one row per form, the switch OFF until a config row says on', a
   assert.match(SEEN_FORMS_SQL, /tenant_id = @tenantId AND site_id = @siteId[\s\S]*tenant_id = @tenantId AND site_id = @siteId/,
     'both sources are read for this business and this site only');
   assert.deepEqual(publicSeenForm({ form_id: 'x', config_id: 'c', is_active: 1 }).is_active, true);
+  assert.deepEqual(publicSeenForm({ form_id: 'x', config_id: 'c', is_active: 0 }).is_active, false);
+  assert.deepEqual(publicSeenForm({ form_id: 'x', config_id: null, is_active: null }).is_active, true);
 });
 
 test('GET /forms (submissions) and GET /config still answer as before', async () => {
@@ -430,17 +433,18 @@ test('pushSubscriptionConfig posts both options to the plugin route with the sit
 
 /* ── skeptic pass (11 Oct 2026): holes found after 09bcbdc ─────────────── */
 
-test('a NEW form saved with outcomes only (no is_active) is OFF: saving outcomes never turns SPARK delivery on', async () => {
+test('a NEW form saved with outcomes only (no is_active) is ON, the same as no row: saving outcomes never turns SPARK delivery off (23 Oct 2026)', async () => {
   const db = fakeDb();
   wire(db);
   const r = await post({ form_id: 'wpforms-30', apply_tags: ['Quote'], add_to_list_id: 7 });
   assert.equal(r.status, 200);
   assert.equal(db.configs.length, 1);
-  assert.equal(Number(db.configs[0].is_active), 0, 'off until the business turns it on');
+  assert.equal(Number(db.configs[0].is_active), 1, 'on until the business turns it off');
   assert.equal(db.configs[0].apply_tags, '["Quote"]');
-  assert.equal(r.body.data.is_active, false);
-  assert.equal(pushes[0].body.ia_spark_capture, true, 'the site keeps its SPARK features (SPARK is owned); this form stays off for delivery because its row is off');
-  assert.equal(configWrite({ form_id: 'x' }).isActive, 0);
+  assert.equal(r.body.data.is_active, true);
+  assert.equal(pushes[0].body.ia_spark_capture, true, 'the site keeps its SPARK features (SPARK is owned)');
+  assert.equal(configWrite({ form_id: 'x' }).isActive, 1);
+  assert.equal(configWrite({ form_id: 'x', is_active: false }).isActive, 0, 'turning it off writes is_active = 0');
 });
 
 test('the row read from GET /config, posted back with is_active flipped, keeps the field map and tags exactly', async () => {

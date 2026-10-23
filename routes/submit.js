@@ -141,9 +141,10 @@ router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
   // best); the config fills the gap for everything else; 'contact' remains the
   // last resort, which is what every submission used to be regardless.
   //
-  // The same row is also the form's "send to my SPARK inbox" switch (below).
+  // The same row is also the form's "send to my SPARK inbox" switch (below),
+  // ON unless the row says is_active = 0 (no row is on, 23 Oct 2026).
   // loadFormConfig never throws: a broken lookup must not cost the ARION
-  // record, and "no row" already means "not sent to SPARK".
+  // record; it answers FORM_CONFIG_UNREADABLE and the SPARK write is held.
   let formOutcomeCfg = null;
   if (form_id) {
     try {
@@ -160,7 +161,7 @@ router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
   if (!form_type) form_type = 'contact';
 
   // May this submission be written into SPARK? SPARK decided owned AND this
-  // form switched on (an active site_form_config row). See lib/siteCaptureGate.js.
+  // form not turned off (no row, or is_active = 1). See lib/siteCaptureGate.js.
   const capture = sparkCaptureDecision({ payload: req.entitlements, formConfig: formOutcomeCfg, tenantId, where: 'form submission' });
 
   // Store the full submission either way so we don't lose data the
@@ -293,7 +294,7 @@ router.post('/bookings/submit', siteToken, siteArion, async (req, res) => {
       }
     }
 
-    // Same rule as /forms/submit: SPARK owned AND this booking form switched on.
+    // Same rule as /forms/submit: SPARK owned AND this booking form not turned off.
     const bookingCfg = await loadFormConfig(pool, { tenantId, siteId, formId: form_id });
     const capture = sparkCaptureDecision({ payload: req.entitlements, formConfig: bookingCfg, tenantId, where: 'booking request' });
 
