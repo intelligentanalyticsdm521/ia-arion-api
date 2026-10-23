@@ -36,7 +36,7 @@ import { getPlan } from '../../lib/pricing.js';
 import { getPlatformPool } from '../../db/platformPool.js';
 import { resolveTenantForBuyer, enableServiceForTenant } from '../../lib/coreTenants.js';
 import { seedDefaultTasksForTenant } from '../../lib/walkthroughClient.js';
-import { syncSiteTiersFromPurchase, syncTenantBySubscription, seoAddonTierFromMetadata, baseTierFromMetadata } from '../../lib/purchaseTierSync.js';
+import { syncSiteTiersFromPurchase, syncTenantBySubscription, followSeoTierFromSubscription, seoAddonTierFromMetadata, baseTierFromMetadata } from '../../lib/purchaseTierSync.js';
 
 const router = Router();
 
@@ -364,6 +364,9 @@ async function handleSubscriptionDeleted(pool, sub) {
       WHERE stripe_subscription_id = @subId
     `);
   const row = r.recordset[0];
+  // The SEO add-on ended with it: the tier is cleared and the checks go off
+  // (a hand pause stays). Best effort, never throws.
+  await followSeoTierFromSubscription(pool, { subscriptionId: sub.id, ended: true, source: 'subscription.deleted' });
   await mirrorCancellationToLumen(row?.tenant_id, row?.primary_email);
 }
 
@@ -374,7 +377,14 @@ async function handleSubscriptionUpdated(pool, sub) {
   // without a Stripe call when no arion.tenant owns the subscription.
   if (['active', 'trialing'].includes(sub.status)) {
     await syncTenantBySubscription(pool, { subscriptionId: sub.id, source: 'subscription.updated' });
+    // The SEO tier follows the subscription down too (the base plan stays
+    // raise only): a lower SEO line lowers it, no SEO line left drops it.
+    await followSeoTierFromSubscription(pool, { subscriptionId: sub.id, source: 'subscription.updated' });
     return;
+  }
+  // Ended for good: the SEO add-on goes with it. past_due is the retry window.
+  if (['canceled', 'unpaid', 'incomplete_expired'].includes(sub.status)) {
+    await followSeoTierFromSubscription(pool, { subscriptionId: sub.id, ended: true, source: `subscription.updated(${sub.status})` });
   }
   // Inactive transitions below; other statuses are ignored.
   if (['canceled', 'unpaid', 'incomplete_expired', 'past_due'].includes(sub.status)) {

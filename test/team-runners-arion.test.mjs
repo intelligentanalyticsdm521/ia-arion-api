@@ -1083,6 +1083,8 @@ const STREAM_FILES = [
   'db/migrations/096_seo_feed_cost_page_read.sql', 'lib/seoPageFallback.js', 'lib/youContents.js',
   // 23 Oct 2026: our own SEO checks come on with the plan; the agency's switch is a stop switch.
   'db/migrations/097_seo_feed_on_with_plan.sql', 'lib/seoFeedAuto.js', 'lib/purchaseTierSync.js',
+  // 23 Oct 2026: the SEO tier follows the subscription (cancel, downgrade) on arion-api's webhook door.
+  'routes/onboarding/webhook.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
@@ -1122,6 +1124,12 @@ const PRE_EXISTING = [
   // routes/onboarding/submit.js's older staff-alert fallback address (the file
   // went on the list on 22 Oct 2026 for the site build meter).
   "const adminEmail = process.env.IA_STAFF_ADMIN_EMAIL || 'info@intelligentanalyticsdm.com';",
+  // routes/onboarding/webhook.js's older Portal address fallback for the
+  // questionnaire link (the file went on the list on 23 Oct 2026 for the SEO
+  // tier following the subscription).
+  "|| 'https://portal.intelligentanalyticsdm.com').replace(/\\/+$/, '');",
+  "import { seedDefaultTasksForTenant } from '../../lib/walkthroughClient.js';",
+  "console.warn('[webhook] walkthrough seed failed (non-blocking):', seedErr?.message || seedErr);",
 ];
 const DEFECT = [/Intelligent Analytics/i, /intelligentanalyticsdm/i, /ia-dm\.com/i,
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,
