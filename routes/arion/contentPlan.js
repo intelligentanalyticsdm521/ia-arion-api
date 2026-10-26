@@ -1,0 +1,191 @@
+// routes/arion/contentPlan.js — Set up ARION and the month plan
+// (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2; the Portal's Agents & Automations > ARION).
+//
+//   POST  /arion/agent-setup/read        { text, filename?, answers? }  -> a PROPOSAL, nothing written
+//   POST  /arion/content-plan/propose    { roleKey, month? }            -> the month planned, rows saved 'proposed'
+//   GET   /arion/content-plan?month=YYYY-MM&roleKey=                    -> the rows and the progress
+//   PATCH /arion/content-plan/:id        { topic?, keyword?, planned_at?, label?, brief?, remove? }
+//   POST  /arion/content-plan/write      { itemIds }                    -> 202; drafted in the background, one at a time
+//
+// Mounted under /arion (requireAuth -> tenantResolution -> requireArionAccess
+// -> arionRouteFeatures) and, for the writes, requireArionTenantAdmin
+// (routes/arion.js). The business is req.tenant.tenantId, never a body field.
+// Every refusal is a plain sentence.
+
+import { Router } from 'express';
+import { getServicesPool } from '../../db/servicesPool.js';
+import { readSetup } from '../../lib/contentPlan/setupRead.js';
+import { proposePlan, nextMonth } from '../../lib/contentPlan/planner.js';
+import { PlanError } from '../../lib/contentPlan/modelCall.js';
+import { listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady } from '../../lib/contentPlan/store.js';
+import { writeItems } from '../../lib/contentPlan/writer.js';
+import { ROLE_TYPES, timeZoneFor } from '../../lib/contentPlan/layers.js';
+import { briefFor as seamBriefFor } from '../../lib/teamSeam.js';
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const MIN_LEAD_MS = 30 * 60 * 1000;
+
+export const ROUTE_WORDS = Object.freeze({
+  server: 'Something went wrong on our side. Nothing was changed. Try again in a minute.',
+  notReady: "The month plan isn't switched on for your account yet.",
+  badMonth: 'Choose the month as YYYY-MM.',
+  badRole: 'Choose Blog Posts or Social Media.',
+  notFound: "That row isn't on your plan.",
+  noIds: 'Choose the rows to write first.',
+  tooMany: 'Choose 40 rows or fewer at a time.',
+  badTime: 'Pick a date and time that is still ahead.',
+  empty: (f) => `The ${f} can't be empty.`,
+  tooLong: (f, n) => `Keep the ${f} under ${n} characters.`,
+  nothing: 'Nothing was sent to change.',
+  written: "Its draft is already written, so only its date can change. Change the words in Needs you.",
+  scheduled: 'It is already scheduled in Social Studio, so change its time there.',
+  published: 'It is already on your website.',
+  cantRemove: "Its draft is already written. Skip the draft in Needs you instead.",
+  moved: 'That row changed somewhere else just now, so nothing was changed. Look again.',
+  writing: (n) => `Writing ${n} ${n === 1 ? 'draft' : 'drafts'}, one at a time. Each one waits for you in Needs you.`,
+});
+
+const fail = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
+
+function planFail(res, err, where) {
+  if (err instanceof PlanError) return fail(res, err.status || 502, String(err.code || 'plan_failed').toUpperCase(), err.message);
+  console.error(`[arion/content-plan:${where}]`, err);
+  return fail(res, 500, 'INTERNAL_ERROR', ROUTE_WORDS.server);
+}
+
+const userIdOf = (req) => req.auth?.oid || req.user?.oid || null;
+
+/** The fields a PATCH may change, checked. PURE. @returns {{ fields } | { error }} */
+export function readPatch(body, now = Date.now()) {
+  const b = body && typeof body === 'object' ? body : {};
+  const fields = {};
+  for (const [name, max, required] of [['topic', 300, true], ['keyword', 200, true], ['label', 120, false], ['brief', 4000, false]]) {
+    if (b[name] === undefined) continue;
+    const v = b[name] == null ? '' : String(b[name]).trim();
+    if (required && !v) return { error: ROUTE_WORDS.empty(name) };
+    if (v.length > max) return { error: ROUTE_WORDS.tooLong(name, max) };
+    fields[name] = v || null;
+  }
+  if (b.planned_at !== undefined) {
+    const at = new Date(b.planned_at);
+    if (Number.isNaN(at.getTime()) || at.getTime() < now + MIN_LEAD_MS) return { error: ROUTE_WORDS.badTime };
+    fields.planned_at = at.toISOString();
+  }
+  return { fields, remove: b.remove === true };
+}
+
+export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = seamBriefFor, deps = {} } = {}) {
+  const router = Router();
+  const ready = async (res, pool) => {
+    if (await (deps.planSchemaReady || planSchemaReady)(pool)) return true;
+    fail(res, 503, 'PLAN_NOT_READY', ROUTE_WORDS.notReady);
+    return false;
+  };
+
+  // ── Set up ARION: read and propose. Writes nothing. ──────────────────────
+  router.post('/agent-setup/read', async (req, res) => {
+    try {
+      const pool = await getPool();
+      const proposal = await (deps.readSetup || readSetup)({
+        pool, tenantId: req.tenant.tenantId, userId: userIdOf(req),
+        text: typeof req.body?.text === 'string' ? req.body.text : '',
+        filename: req.body?.filename ? String(req.body.filename).slice(0, 260) : null,
+        answers: req.body?.answers ?? null,
+      });
+      return res.json({ data: proposal });
+    } catch (err) { return planFail(res, err, 'setup-read'); }
+  });
+
+  // ── The month plan ───────────────────────────────────────────────────────
+  router.post('/content-plan/propose', async (req, res) => {
+    const roleKey = String(req.body?.roleKey || '');
+    if (!ROLE_TYPES[roleKey]) return fail(res, 400, 'BAD_ROLE', ROUTE_WORDS.badRole);
+    const month = req.body?.month ? String(req.body.month) : null;
+    if (month && !MONTH.test(month)) return fail(res, 400, 'BAD_MONTH', ROUTE_WORDS.badMonth);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const plan = await (deps.proposePlan || proposePlan)({ pool, tenantId: req.tenant.tenantId, userId: userIdOf(req), roleKey, month });
+      return res.json({
+        data: {
+          month: plan.month, roleKey: plan.roleKey, time_zone: plan.timeZone,
+          items: plan.items, dropped: plan.dropped, notes: plan.notes, progress: progressOf(plan.items),
+        },
+      });
+    } catch (err) { return planFail(res, err, 'propose'); }
+  });
+
+  router.get('/content-plan', async (req, res) => {
+    const roleKey = req.query.roleKey ? String(req.query.roleKey) : null;
+    if (roleKey && !ROLE_TYPES[roleKey]) return fail(res, 400, 'BAD_ROLE', ROUTE_WORDS.badRole);
+    let month = req.query.month ? String(req.query.month) : null;
+    if (month && !MONTH.test(month)) return fail(res, 400, 'BAD_MONTH', ROUTE_WORDS.badMonth);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const read = await briefFor(req.tenant.tenantId).catch(() => null);
+      const tz = await (deps.timeZoneFor || timeZoneFor)(pool, req.tenant.tenantId, read?.ok ? read.brief : null);
+      if (!month) month = nextMonth(tz);
+      const items = await (deps.listPlan || listPlan)(pool, { tenantId: req.tenant.tenantId, month, roleKey });
+      return res.json({ data: { month, roleKey, time_zone: tz, items, progress: progressOf(items) } });
+    } catch (err) { return planFail(res, err, 'list'); }
+  });
+
+  router.patch('/content-plan/:id', async (req, res) => {
+    const { id } = req.params;
+    if (!GUID.test(id)) return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.notFound);
+    const patch = readPatch(req.body);
+    if (patch.error) return fail(res, 400, 'BAD_REQUEST', patch.error);
+    if (!patch.remove && !Object.keys(patch.fields).length) return fail(res, 400, 'NOTHING_TO_CHANGE', ROUTE_WORDS.nothing);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const tenantId = req.tenant.tenantId;
+      const row = await (deps.getItem || getItem)(pool, tenantId, id);
+      if (!row || row.status === 'removed') return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.notFound);
+      const before = ['proposed', 'approved', 'failed'].includes(row.status);
+      if (row.published_at || row.output_published_at) return fail(res, 409, 'PUBLISHED', ROUTE_WORDS.published);
+
+      let fields;
+      if (patch.remove) {
+        if (!before) return fail(res, 409, 'ALREADY_WRITTEN', ROUTE_WORDS.cantRemove);
+        fields = { status: 'removed' };
+      } else {
+        fields = patch.fields;
+        const wordsChange = ['topic', 'keyword', 'label', 'brief'].some((k) => k in fields);
+        if (wordsChange && !before) return fail(res, 409, 'ALREADY_WRITTEN', ROUTE_WORDS.written);
+        if ('planned_at' in fields && row.scheduled_social_post_id && !String(row.scheduled_social_post_id).startsWith('claim:')) {
+          return fail(res, 409, 'ALREADY_SCHEDULED', ROUTE_WORDS.scheduled);
+        }
+      }
+      const changed = await (deps.updateItem || updateItem)(pool, { tenantId, itemId: id, expectedStatus: row.status, fields });
+      if (!changed) return fail(res, 409, 'MOVED', ROUTE_WORDS.moved);
+      const after = await (deps.getItem || getItem)(pool, tenantId, id);
+      return res.json({ data: { item: publicItem(after) } });
+    } catch (err) { return planFail(res, err, 'patch'); }
+  });
+
+  router.post('/content-plan/write', async (req, res) => {
+    const ids = Array.isArray(req.body?.itemIds) ? req.body.itemIds.map(String).filter((x) => GUID.test(x)) : [];
+    if (!ids.length) return fail(res, 400, 'NO_ITEMS', ROUTE_WORDS.noIds);
+    if (ids.length > 40) return fail(res, 400, 'TOO_MANY', ROUTE_WORDS.tooMany);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const out = await (deps.writeItems || writeItems)({ pool, tenantId: req.tenant.tenantId, itemIds: ids });
+      // The writing goes on after this answer; GET /arion/content-plan shows its progress.
+      out.done?.catch?.((e) => console.error(`[arion/content-plan:write] ${e.message}`));
+      return res.status(202).json({
+        data: {
+          accepted: out.accepted, refused: out.refused,
+          words: out.accepted.length ? ROUTE_WORDS.writing(out.accepted.length) : (out.refused[0]?.words || ROUTE_WORDS.noIds),
+        },
+      });
+    } catch (err) { return planFail(res, err, 'write'); }
+  });
+
+  return router;
+}
+
+export default makeContentPlanRouter();

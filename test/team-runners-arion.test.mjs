@@ -882,6 +882,14 @@ test('no code reads or writes the switches that moved to the jobs', () => {
 // listed file that is missing FAILS (a guard that skips what it cannot find
 // fails open). The cross-check below compares this list with git.
 const STREAM_FILES = [
+  // 26 Oct 2026 (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2): the role's five layers, the month plan,
+  // the timed publisher, the featured image, the learning review, Set up ARION.
+  'db/migrations/100_content_plan.sql', 'lib/team/knowledge.js',
+  'lib/contentPlan/layers.js', 'lib/contentPlan/sitePosts.js', 'lib/contentPlan/store.js', 'lib/contentPlan/modelCall.js',
+  'lib/contentPlan/setupRead.js', 'lib/contentPlan/planner.js', 'lib/contentPlan/writer.js', 'lib/contentPlan/featuredImage.js',
+  'lib/contentPlan/imageLink.js', 'lib/contentPlan/scheduledPublisher.js', 'lib/contentPlan/learningReview.js',
+  'lib/contentAgent/assetStore.js', 'lib/websiteBuilder/postComposer.js',
+  'routes/arion/contentPlan.js', 'routes/internal/contentPlanTick.js', 'routes/publicContentImage.js',
   // 23 Oct 2026: SEO Links & Mentions split and the You.com fallback reader.
   "db/migrations/096_seo_feed_cost_page_read.sql","lib/seoPageFallback.js","lib/youContents.js",
   // 22 Oct 2026: the SEO pages in the new shape (What to do next, Map grid, mention finder, content gap, audit fixes).

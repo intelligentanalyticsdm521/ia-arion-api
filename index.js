@@ -36,6 +36,8 @@ import { createHostingTickRouter } from './routes/internal/hostingTick.js';
 import publicFormsRouter from './routes/publicForms.js';
 import publicSiteMediaRouter from './routes/publicSiteMedia.js';
 import publicSite404Router from './routes/publicSite404.js';
+import publicContentImageRouter from './routes/publicContentImage.js';
+import { createContentPlanTickRouter } from './routes/internal/contentPlanTick.js';
 import adminSpamMonitorRouter from './routes/admin/spamMonitor.js';
 import { createSpamMonitorTickRouter } from './routes/internal/spamMonitorTick.js';
 import { createConfigWatchRouter } from './routes/internal/configWatchTick.js';
@@ -107,6 +109,8 @@ app.use('/public/forms', publicFormsRouter);
 app.use('/public/site-media', publicSiteMediaRouter);
 // A published website's 404 page tells us what was not found (routes/publicSite404.js).
 app.use('/public/site-404', publicSite404Router);
+// A planned blog draft's featured image, by its signed address (routes/publicContentImage.js).
+app.use('/public/content-image', publicContentImageRouter);
 
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
@@ -166,6 +170,8 @@ app.use('/internal/config-watch', createConfigWatchRouter());
 app.use('/internal/seo-keyword-data', createSeoKeywordDataTickRouter());
 app.use('/internal/seo-reports', createSeoReportTickRouter());
 app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
+// The month plan's timed publisher and the weekly learning review (arion-func timers).
+app.use('/internal/content-plan', createContentPlanTickRouter());
 app.use('/internal', internalRouter);
 app.use('/oauth', oauthRouter);
 app.use('/', submitRouter);

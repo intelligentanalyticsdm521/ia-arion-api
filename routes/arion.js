@@ -57,6 +57,7 @@ import sitePagesRouter from './arion/pages.js';
 import siteWebsiteRouter from './arion/website.js';
 import intelligenceRouter from './arion/intelligence.js';
 import contentAgentRouter from './arion/contentAgent.js';
+import contentPlanRouter from './arion/contentPlan.js';
 import arionAgentsRouter from './arion/agents.js';
 import reviewRepliesRouter from './arion/reviewReplies.js';
 import siteAuditsRouter from './arion/siteAudits.js';
@@ -232,6 +233,14 @@ router.use('/sites/:siteId/intelligence', intelligenceRouter);
 // propose-only code queue. See lib/contentAgent/ + db/migrations/063_content_agent.sql.
 // Tenant-scoped from req.tenant.tenantId only; never from a route param.
 router.use('/content-agent', contentAgentRouter);
+
+// Set up ARION and the month plan (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2):
+// POST /agent-setup/read, POST /content-plan/propose, GET /content-plan,
+// PATCH /content-plan/:id, POST /content-plan/write. The writes spend AI
+// credits and change the plan, so they need a business admin.
+router.use('/agent-setup', requireArionTenantAdmin);
+router.use('/content-plan', requireArionTenantAdmin);
+router.use(contentPlanRouter);
 
 // ARGUS pack 1 — Settings -> ARION -> Agents. The activity/runs/settings read
 // models and, crucially, the PUT that can switch the agent on for a business:

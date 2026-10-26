@@ -41,6 +41,25 @@ import { checkCycleBudget } from '../../lib/contentAgent/costBreaker.js';
 import { publishApproved, PublishRefused } from '../../lib/contentAgent/publisher.js';
 import { tellWaitingFlows } from '../../lib/roles/holds.js';
 import { notifyTenantAlerts } from '../../lib/contentAgent/alerts.js';
+import { itemForOutput } from '../../lib/contentPlan/store.js';
+import { whenWords } from '../../lib/businessTimeZone.js';
+import { timeZoneFor } from '../../lib/contentPlan/layers.js';
+
+/**
+ * When an approved PLANNED social post goes to the scheduler: its planned
+ * moment, or (approved after that moment passed) two minutes from now. PURE.
+ */
+export function plannedSocialTime(plannedAt, now = Date.now()) {
+  const at = new Date(plannedAt).getTime();
+  return new Date(Math.max(at, now + 2 * 60 * 1000)).toISOString();
+}
+
+/** A planned post's channels for the scheduler (the website is not one). PURE. */
+export function plannedChannels(json) {
+  let list = [];
+  try { list = JSON.parse(json || '[]'); } catch { list = []; }
+  return (Array.isArray(list) ? list : []).map((c) => String(c).toLowerCase()).filter((c) => c && c !== 'website');
+}
 
 const router = Router({ mergeParams: true });
 
@@ -162,7 +181,11 @@ router.post('/queue/:id/approve', async (req, res) => {
       .query('SELECT content_type FROM arion.content_agent_output WHERE tenant_id = @tenantId AND output_id = @id');
     const contentType = kind.recordset[0]?.content_type || null;
     const isSocial = contentType === 'social_post' || contentType === 'social_carousel';
-    const when = req.body?.scheduled_for ? new Date(req.body.scheduled_for) : null;
+    // A draft from the month plan goes out at its planned moment, on its own
+    // channels (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2); no time is picked.
+    const planItem = contentType ? await itemForOutput(pool, tenantId, id) : null;
+    let when = req.body?.scheduled_for ? new Date(req.body.scheduled_for) : null;
+    if (planItem && isSocial) when = new Date(plannedSocialTime(planItem.planned_at));
     if (isSocial && (!when || Number.isNaN(when.getTime()))) {
       return fail(res, 400, 'SCHEDULE_REQUIRED', 'Pick when it should go out.');
     }
@@ -185,9 +208,15 @@ router.post('/queue/:id/approve', async (req, res) => {
 
     let handoff = null;
     if (isSocial) {
-      handoff = await handoffSocial(pool, { tenantId, outputId: id, scheduledFor: when.toISOString(), approvedBy: actor });
+      handoff = await handoffSocial(pool, {
+        tenantId, outputId: id, scheduledFor: when.toISOString(), approvedBy: actor,
+        ...(planItem ? { channels: plannedChannels(planItem.channels_json) } : {}),
+      });
     }
     tellFlows(pool, tenantId, id);
+    const plannedWords = planItem && !isSocial
+      ? `Approved. It goes on your website on ${whenWords(planItem.planned_at, await timeZoneFor(pool, tenantId, await briefFor(tenantId).then((r) => (r?.ok ? r.brief : null)).catch(() => null))) || 'its planned date'}.`
+      : null;
 
     res.json({
       data: {
@@ -197,7 +226,8 @@ router.post('/queue/:id/approve', async (req, res) => {
         published: false,
         ...(isSocial
           ? { scheduled: !!handoff?.ok, scheduled_social_post_id: handoff?.post_id || null, words: handoff?.words || null }
-          : { words: 'Approved. It goes on your website when you press "Put it on your website".' }),
+          : { words: plannedWords || 'Approved. It goes on your website when you press "Put it on your website".' }),
+        ...(planItem ? { planned_at: new Date(planItem.planned_at).toISOString() } : {}),
       },
     });
   } catch (err) {
