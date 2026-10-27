@@ -57,6 +57,7 @@ import sitePagesRouter from './arion/pages.js';
 import siteWebsiteRouter from './arion/website.js';
 import intelligenceRouter from './arion/intelligence.js';
 import contentAgentRouter from './arion/contentAgent.js';
+import contentAgentEditRouter from './arion/contentAgentEdit.js';
 import contentPlanRouter from './arion/contentPlan.js';
 import arionAgentsRouter from './arion/agents.js';
 import reviewRepliesRouter from './arion/reviewReplies.js';
@@ -233,6 +234,9 @@ router.use('/sites/:siteId/intelligence', intelligenceRouter);
 // propose-only code queue. See lib/contentAgent/ + db/migrations/063_content_agent.sql.
 // Tenant-scoped from req.tenant.tenantId only; never from a route param.
 router.use('/content-agent', contentAgentRouter);
+// The owner's edit of a waiting draft, without approving it (PATCH /output/:id,
+// 27 Oct 2026): its own router on the same path and chain (see the file).
+router.use('/content-agent', contentAgentEditRouter);
 
 // Set up ARION and the month plan (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2):
 // POST /agent-setup/read, POST /content-plan/propose, GET /content-plan,

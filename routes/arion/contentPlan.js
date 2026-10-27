@@ -9,6 +9,7 @@
 //   POST  /arion/content-plan/output/:outputId/image                    -> makes a planned blog draft's picture again
 //   POST  /arion/content-plan/:id/answers  { answers: [string|null] }     -> the owner's answers; written with them
 //   POST  /arion/content-plan/:id/rewrite  { topic?, keyword?, brief?, owner_input? } -> the draft set aside, written again
+//   POST  /arion/content-plan/output/:outputId/preview                  -> a blog draft on the website's own look
 //
 // Mounted under /arion (requireAuth -> tenantResolution -> requireArionAccess
 // -> arionRouteFeatures) and, for the writes, requireArionTenantAdmin
@@ -28,6 +29,7 @@ import { ROLE_TYPES, timeZoneFor } from '../../lib/contentPlan/layers.js';
 import { briefFor as seamBriefFor } from '../../lib/teamSeam.js';
 import { makeFeaturedImage } from '../../lib/contentPlan/featuredImage.js';
 import { loadLayers } from '../../lib/contentPlan/layers.js';
+import { previewBlogDraft, PREVIEW_WORDS } from '../../lib/contentAgent/blogPreview.js';
 import sql from 'mssql';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -290,6 +292,21 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       if (!made?.ok) return fail(res, 502, String(made?.code || 'image_failed').toUpperCase(), made?.words || ROUTE_WORDS.server);
       return res.json({ data: { done: true, words: ROUTE_WORDS.imageDone, alt: made.alt } });
     } catch (err) { return planFail(res, err, 'image'); }
+  });
+
+  // A blog draft on the business's own website (SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT
+  // section 4): the plugin keeps it as one draft post and answers a signed link.
+  // { data: { ok: true, url, expires_at, post_id } } or, when the website can't,
+  // { data: { ok: false, code, html, words } } for a close preview in the Portal.
+  router.post('/content-plan/output/:outputId/preview', async (req, res) => {
+    const outputId = String(req.params.outputId || '');
+    if (!GUID.test(outputId)) return fail(res, 404, 'NOT_FOUND', PREVIEW_WORDS.notFound);
+    try {
+      const pool = await getPool();
+      const out = await (deps.previewBlogDraft || previewBlogDraft)({ pool, tenantId: req.tenant.tenantId, outputId });
+      if (!out.ok && out.status) return fail(res, out.status, String(out.error || 'preview').toUpperCase(), out.message);
+      return res.json({ data: out });
+    } catch (err) { return planFail(res, err, 'preview'); }
   });
 
   return router;

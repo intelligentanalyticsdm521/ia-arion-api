@@ -148,7 +148,9 @@ function tellFlows(pool, tenantId, outputId) {
 // ---------------------------------------------------------------------------
 // POST /arion/content-agent/queue/:id/approve
 // ---------------------------------------------------------------------------
-// Body: { body_markdown?, title?, meta_description?, note?, scheduled_for? }
+// Body: { body_markdown?, title?, meta_description?, body_html?, captions?, note?, scheduled_for? }
+// (body_html: a blog post as edited in the post editor; captions: a social
+// post's caption per channel, { facebook?, instagram?, linkedin? }.)
 // Supplying edited text marks this 'edited' rather than 'approved'; the edited
 // text is what will publish (AC3) and the delta becomes a style signal.
 //
@@ -167,6 +169,8 @@ router.post('/queue/:id/approve', async (req, res) => {
     body_markdown: req.body?.body_markdown ?? null,
     title: req.body?.title ?? null,
     meta_description: req.body?.meta_description ?? null,
+    body_html: req.body?.body_html ?? null,
+    captions: req.body?.captions === undefined ? undefined : req.body.captions,
   };
   const note = req.body?.note ?? null;
   const actor = personName(req);
