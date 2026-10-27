@@ -1,0 +1,37 @@
+// 26 Oct 2026 — the model thinks by default and the thinking spends max_tokens:
+// the first production setup read (a 41 KB process document) spent all 16,000
+// tokens thinking and wrote nothing. Every call names its effort.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { callClaude } from '../lib/contentAgent/drafting.js';
+import { askForJson } from '../lib/contentPlan/modelCall.js';
+
+function fakeFetch(seen, body = { content: [{ type: 'text', text: '{"a":1}' }], stop_reason: 'end_turn', usage: {} }) {
+  return async (_url, init) => { seen.push(JSON.parse(init.body)); return { ok: true, json: async () => body }; };
+}
+
+test('a draft is asked at medium effort; a caller may say low', async () => {
+  const seen = [];
+  await callClaude({ systemPrefix: 's', userTurn: 'u', apiKey: 'k', fetchImpl: fakeFetch(seen) });
+  assert.deepEqual(seen[0].output_config, { effort: 'medium' });
+  await callClaude({ systemPrefix: 's', userTurn: 'u', apiKey: 'k', fetchImpl: fakeFetch(seen), effort: 'low' });
+  assert.deepEqual(seen[1].output_config, { effort: 'low' });
+});
+
+test('an answer that ran out of room says so', async () => {
+  const seen = [];
+  await assert.rejects(
+    () => callClaude({ systemPrefix: 's', userTurn: 'u', apiKey: 'k', fetchImpl: fakeFetch(seen, { content: [{ type: 'thinking', thinking: '' }], stop_reason: 'max_tokens', usage: { output_tokens: 16000 } }) }),
+    (e) => /ran out of room/.test(e.message) && /max_tokens/.test(e.detail),
+  );
+});
+
+test('setup read and month plan ask at low effort', async () => {
+  let got = null;
+  await askForJson({
+    pool: null, tenantId: 't', purpose: 'p', systemPrefix: 's', userTurn: 'u',
+    callImpl: async (args) => { got = args; return {}; },
+    meter: async ({ runCall }) => { await runCall(); return { ok: true, result: { text: '{"x":1}' } }; },
+  });
+  assert.equal(got.effort, 'low');
+});
