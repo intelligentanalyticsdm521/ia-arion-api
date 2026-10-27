@@ -57,3 +57,15 @@ test('a blog draft whose keyword will not sit everywhere is kept with the gap na
   assert.match(src, /placementNote = \{ rule: 'keyword_placement', detail: `The keyword "\$\{topic\.keyword\}" is not in: /);
   assert.match(src, /if \(placementNote\) guardrails\.failures = \[/);
 });
+
+test("a blog body never carries its own top heading, and the post's visible title drops the search-results site name", async () => {
+  const { withoutLeadingH1, postTitleOf, bodyToSave } = await import('../lib/contentAgent/drafting.js');
+  assert.equal(withoutLeadingH1('# Title | Brand\n\nFirst line.\n## A'), 'First line.\n## A');
+  assert.equal(withoutLeadingH1('## Starts at H2\ntext'), '## Starts at H2\ntext', 'an H2 start is left alone');
+  assert.equal(bodyToSave('blog_post', '# T\nBody'), 'Body');
+  assert.equal(postTitleOf('Multi-Step Automation Workflow Setup | Intelligent Analytics'), 'Multi-Step Automation Workflow Setup');
+  assert.equal(postTitleOf('A plain title'), 'A plain title');
+  const pub = readFileSyncSafe('../lib/contentAgent/publisher.js');
+  assert.match(pub, /title: postTitleOf\(row\.title\),\s+contentHtml: markdownToHtml\(withoutLeadingH1\(content\)\)/);
+  assert.match(pub, /extras\.seo = \{ title: row\.title,/, 'the search title keeps the full form');
+});
