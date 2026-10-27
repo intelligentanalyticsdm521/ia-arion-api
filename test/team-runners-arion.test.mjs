@@ -896,6 +896,8 @@ const STREAM_FILES = [
   'db/migrations/101_content_plan_owner_input.sql', 'lib/contentPlan/ownerQuestions.js',
   'db/migrations/102_chat_draft_extras.sql', 'lib/contentAgent/chatDraft.js', 'lib/contentAgent/revise.js',
   'routes/internal/contentAgentRevise.js',
+  // The chat sees the business's waiting drafts (D-CHAT-CANT-SEE-DRAFTS, 27 Oct 2026).
+  'lib/contentAgent/openDraft.js',
   // 27 Oct 2026 (SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT): a caption per channel, the owner's edit
   // before approving, the blog preview on the business's own website, the preview's post published.
   'db/migrations/103_draft_captions_preview.sql', 'lib/contentAgent/ownerEdit.js', 'lib/contentAgent/blogPreview.js',
