@@ -643,3 +643,23 @@ test('the publisher sends only the website names; an unreadable list sends none 
   assert.match(readFileSync(new URL('../lib/contentAgent/publisher.js', import.meta.url), 'utf8'), /const terms = await siteTerms\(site\);[\s\S]*if \(!terms\) \{[\s\S]*extras\.categories = \[\];/);
   assert.equal(typeof pub.publishApproved, 'function');
 });
+
+test('Make the picture again: only a planned blog draft not yet on the website', async () => {
+  const { makeContentPlanRouter } = await import('../routes/arion/contentPlan.js');
+  const rows = {
+    'aaaaaaaa-0000-0000-0000-000000000001': { title: 'T', cover_image_prompt: 'c', content_type: 'blog_post', plan_item_id: 'p', published_at: null },
+    'aaaaaaaa-0000-0000-0000-000000000002': { title: 'T', cover_image_prompt: 'c', content_type: 'blog_post', plan_item_id: null, published_at: null },
+    'aaaaaaaa-0000-0000-0000-000000000003': { title: 'T', cover_image_prompt: 'c', content_type: 'blog_post', plan_item_id: 'p', published_at: new Date() },
+  };
+  const pool = { request() { const ins = {}; const r = { input(k, _t, v) { ins[k] = v; return r; }, async query(q) { if (/COL_LENGTH|OBJECT_ID/.test(q)) return { recordset: [{ ok: 1, c: 1 }] }; return { recordset: rows[ins.o] ? [rows[ins.o]] : [] }; } }; return r; } };
+  let made = 0;
+  const router = makeContentPlanRouter({ getPool: async () => pool, deps: { planSchemaReady: async () => true, loadLayers: async () => null, makeFeaturedImage: async () => { made += 1; return { ok: true, alt: 'a' }; } } });
+  const layer = router.stack.find((l) => l.route?.path === '/content-plan/output/:outputId/image');
+  const call = async (id) => { const res = { code: 200, body: null, status(c) { res.code = c; return res; }, json(b) { res.body = b; return res; } }; await layer.route.stack[0].handle({ params: { outputId: id }, tenant: { tenantId: 't' } }, res); return res; };
+  const ok = await call('aaaaaaaa-0000-0000-0000-000000000001');
+  assert.equal(ok.code, 200);
+  assert.equal(made, 1);
+  assert.equal((await call('aaaaaaaa-0000-0000-0000-000000000002')).code, 404, 'an unplanned draft is not this door');
+  assert.equal((await call('aaaaaaaa-0000-0000-0000-000000000003')).code, 409, 'a published post keeps its picture');
+  assert.equal(made, 1, 'no picture made for either');
+});

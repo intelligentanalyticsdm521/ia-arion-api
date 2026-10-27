@@ -6,6 +6,7 @@
 //   GET   /arion/content-plan?month=YYYY-MM&roleKey=                    -> the rows and the progress
 //   PATCH /arion/content-plan/:id        { topic?, keyword?, planned_at?, label?, brief?, remove? }
 //   POST  /arion/content-plan/write      { itemIds }                    -> 202; drafted in the background, one at a time
+//   POST  /arion/content-plan/output/:outputId/image                    -> makes a planned blog draft's picture again
 //
 // Mounted under /arion (requireAuth -> tenantResolution -> requireArionAccess
 // -> arionRouteFeatures) and, for the writes, requireArionTenantAdmin
@@ -21,6 +22,9 @@ import { listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady 
 import { writeItems } from '../../lib/contentPlan/writer.js';
 import { ROLE_TYPES, timeZoneFor } from '../../lib/contentPlan/layers.js';
 import { briefFor as seamBriefFor } from '../../lib/teamSeam.js';
+import { makeFeaturedImage } from '../../lib/contentPlan/featuredImage.js';
+import { loadLayers } from '../../lib/contentPlan/layers.js';
+import sql from 'mssql';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -44,6 +48,9 @@ export const ROUTE_WORDS = Object.freeze({
   cantRemove: "Its draft is already written. Skip the draft in Needs you instead.",
   moved: 'That row changed somewhere else just now, so nothing was changed. Look again.',
   writing: (n) => `Writing ${n} ${n === 1 ? 'draft' : 'drafts'}, one at a time. Each one waits for you in Needs you.`,
+  noDraft: "That draft isn't one of your planned blog posts.",
+  imageDone: 'The picture is made. It shows on the draft in Needs you.',
+  imageOut: "That post is already on your website, so its picture can't change here.",
 });
 
 const fail = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
@@ -183,6 +190,30 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
         },
       });
     } catch (err) { return planFail(res, err, 'write'); }
+  });
+
+  // A planned blog draft's picture, made again (the first try can fail: the
+  // image model was renamed under us on 26 Oct 2026 and four of IA's drafts
+  // came out with none). Only a planned blog post not yet on the website.
+  router.post('/content-plan/output/:outputId/image', async (req, res) => {
+    const outputId = String(req.params.outputId || '');
+    if (!GUID.test(outputId)) return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.noDraft);
+    const tenantId = req.tenant.tenantId;
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const r = await pool.request()
+        .input('t', sql.UniqueIdentifier, tenantId).input('o', sql.UniqueIdentifier, outputId)
+        .query(`SELECT title, cover_image_prompt, content_type, plan_item_id, published_at
+                  FROM arion.content_agent_output WHERE tenant_id = @t AND output_id = @o`);
+      const draft = r.recordset?.[0];
+      if (!draft || !draft.plan_item_id || draft.content_type !== 'blog_post') return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.noDraft);
+      if (draft.published_at) return fail(res, 409, 'PUBLISHED', ROUTE_WORDS.imageOut);
+      const layers = await (deps.loadLayers || loadLayers)({ pool, tenantId, roleKey: 'arion.blog' }).catch(() => null);
+      const made = await (deps.makeFeaturedImage || makeFeaturedImage)({ pool, tenantId, outputId, draft, layers });
+      if (!made?.ok) return fail(res, 502, String(made?.code || 'image_failed').toUpperCase(), made?.words || ROUTE_WORDS.server);
+      return res.json({ data: { done: true, words: ROUTE_WORDS.imageDone, alt: made.alt } });
+    } catch (err) { return planFail(res, err, 'image'); }
   });
 
   return router;
