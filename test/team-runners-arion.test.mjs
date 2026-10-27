@@ -891,6 +891,11 @@ const STREAM_FILES = [
   'lib/contentPlan/siteTerms.js', 'lib/imageGen.js',
   'lib/contentAgent/assetStore.js', 'lib/websiteBuilder/postComposer.js',
   'routes/arion/contentPlan.js', 'routes/internal/contentPlanTick.js', 'routes/publicContentImage.js',
+  // 27 Oct 2026: the owner's own words (questions first, never invented) and content work in an
+  // ARGUS AI project chat (the project's documents, the same draft changed, approve to schedule).
+  'db/migrations/101_content_plan_owner_input.sql', 'lib/contentPlan/ownerQuestions.js',
+  'db/migrations/102_chat_draft_extras.sql', 'lib/contentAgent/chatDraft.js', 'lib/contentAgent/revise.js',
+  'routes/internal/contentAgentRevise.js',
   // 23 Oct 2026: SEO Links & Mentions split and the You.com fallback reader.
   "db/migrations/096_seo_feed_cost_page_read.sql","lib/seoPageFallback.js","lib/youContents.js",
   // 22 Oct 2026: the SEO pages in the new shape (What to do next, Map grid, mention finder, content gap, audit fixes).

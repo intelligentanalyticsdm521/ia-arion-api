@@ -38,6 +38,7 @@ import publicSiteMediaRouter from './routes/publicSiteMedia.js';
 import publicSite404Router from './routes/publicSite404.js';
 import publicContentImageRouter from './routes/publicContentImage.js';
 import { createContentPlanTickRouter } from './routes/internal/contentPlanTick.js';
+import contentAgentReviseRouter from './routes/internal/contentAgentRevise.js';
 import adminSpamMonitorRouter from './routes/admin/spamMonitor.js';
 import { createSpamMonitorTickRouter } from './routes/internal/spamMonitorTick.js';
 import { createConfigWatchRouter } from './routes/internal/configWatchTick.js';
@@ -172,6 +173,8 @@ app.use('/internal/seo-reports', createSeoReportTickRouter());
 app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
 // The month plan's timed publisher and the weekly learning review (arion-func timers).
 app.use('/internal/content-plan', createContentPlanTickRouter());
+// "No, change this" from the ARGUS AI chat: the same draft changed (platform internal token).
+app.use('/internal/content-agent', contentAgentReviseRouter);
 app.use('/internal', internalRouter);
 app.use('/oauth', oauthRouter);
 app.use('/', submitRouter);

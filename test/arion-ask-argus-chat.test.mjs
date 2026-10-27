@@ -184,7 +184,7 @@ test('MUTATION guard: the chat\'s step: the chat\'s words reach the writer as th
   assert.equal(next.body.outcome, 'drafted');
   assert.deepEqual(next.body.detail.draft_refs, [O1]);
   assert.equal(next.body.detail.credits, 7, 'the role\'s own credits');
-  assert.deepEqual(next.body.detail.preview, [{ ref: O1, kind: 'social_post', title: 'Irrigation tune-ups', text: 'Spring is here: book your irrigation tune-up.' }]);
+  assert.deepEqual(next.body.detail.preview, [{ ref: O1, kind: 'social_post', title: 'Irrigation tune-ups', text: 'Spring is here: book your irrigation tune-up.', questions: [], publish_at: null, publish_at_words: null }]);
 });
 
 test('a flow step (not the chat\'s) carries no preview, and the chat\'s node alone is not the chat', async () => {
