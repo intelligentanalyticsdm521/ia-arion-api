@@ -162,3 +162,12 @@ test('the revise door needs the platform token and names the business and the dr
     assert.equal(ok.status, 200);
   } finally { server.close(); }
 });
+
+test('a piece the owner asked for in the chat is written from their words when research finds no topic', async () => {
+  const { askTopic } = await import('../lib/contentAgent/runner.js');
+  assert.equal(askTopic('Write a social post about our spring clean-up season.'), 'spring clean-up season');
+  assert.equal(askTopic('write a blog post on pricing a service call'), 'pricing a service call');
+  assert.equal(askTopic(''), "the owner's request");
+  const src = (await import('node:fs')).readFileSync(new URL('../lib/contentAgent/runner.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(ownerAsk && !\(topics\.selected \|\| \[\]\)\.length\) \{/);
+});
