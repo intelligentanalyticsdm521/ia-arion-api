@@ -888,6 +888,7 @@ const STREAM_FILES = [
   'lib/contentPlan/layers.js', 'lib/contentPlan/sitePosts.js', 'lib/contentPlan/store.js', 'lib/contentPlan/modelCall.js',
   'lib/contentPlan/setupRead.js', 'lib/contentPlan/planner.js', 'lib/contentPlan/writer.js', 'lib/contentPlan/featuredImage.js',
   'lib/contentPlan/imageLink.js', 'lib/contentPlan/scheduledPublisher.js', 'lib/contentPlan/learningReview.js',
+  'lib/contentPlan/siteTerms.js', 'lib/imageGen.js',
   'lib/contentAgent/assetStore.js', 'lib/websiteBuilder/postComposer.js',
   'routes/arion/contentPlan.js', 'routes/internal/contentPlanTick.js', 'routes/publicContentImage.js',
   // 23 Oct 2026: SEO Links & Mentions split and the You.com fallback reader.
