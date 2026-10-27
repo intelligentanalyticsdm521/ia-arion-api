@@ -48,7 +48,7 @@ export const ROUTE_WORDS = Object.freeze({
   cantRemove: "Its draft is already written. Skip the draft in Needs you instead.",
   moved: 'That row changed somewhere else just now, so nothing was changed. Look again.',
   writing: (n) => `Writing ${n} ${n === 1 ? 'draft' : 'drafts'}, one at a time. Each one waits for you in Needs you.`,
-  noDraft: "That draft isn't one of your planned blog posts.",
+  noDraft: "That draft isn't one of your planned posts.",
   imageDone: 'The picture is made. It shows on the draft in Needs you.',
   imageOut: "That post is already on your website, so its picture can't change here.",
 });
@@ -207,10 +207,11 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
         .query(`SELECT title, cover_image_prompt, content_type, plan_item_id, published_at
                   FROM arion.content_agent_output WHERE tenant_id = @t AND output_id = @o`);
       const draft = r.recordset?.[0];
-      if (!draft || !draft.plan_item_id || draft.content_type !== 'blog_post') return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.noDraft);
+      const social = draft?.content_type === 'social_post';
+      if (!draft || !draft.plan_item_id || (draft.content_type !== 'blog_post' && !social)) return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.noDraft);
       if (draft.published_at) return fail(res, 409, 'PUBLISHED', ROUTE_WORDS.imageOut);
-      const layers = await (deps.loadLayers || loadLayers)({ pool, tenantId, roleKey: 'arion.blog' }).catch(() => null);
-      const made = await (deps.makeFeaturedImage || makeFeaturedImage)({ pool, tenantId, outputId, draft, layers });
+      const layers = await (deps.loadLayers || loadLayers)({ pool, tenantId, roleKey: social ? 'arion.social' : 'arion.blog' }).catch(() => null);
+      const made = await (deps.makeFeaturedImage || makeFeaturedImage)({ pool, tenantId, outputId, draft, layers, social });
       if (!made?.ok) return fail(res, 502, String(made?.code || 'image_failed').toUpperCase(), made?.words || ROUTE_WORDS.server);
       return res.json({ data: { done: true, words: ROUTE_WORDS.imageDone, alt: made.alt } });
     } catch (err) { return planFail(res, err, 'image'); }
