@@ -691,3 +691,16 @@ test("the featured image's address is absolute on ARION's public address (the Po
   assert.match(imagePath(id, true, env), /^https:\/\/arion\.example\/public\/content-image\/e5253aac-f142-4185-aca0-3f16fcd815cd\/[0-9a-f]{32}\.jpg$/);
   assert.equal(imagePath(id, false, env), null);
 });
+
+test('a social plan only uses connected accounts; a post that only goes to an unconnected one is left out with the reason', async () => {
+  const { checkPlan } = await import('../lib/contentPlan/planner.js');
+  const raw = [
+    { date: '2026-11-03', time: '12:00', topic: 'A', keyword: 'alpha topic', channels: ['facebook', 'instagram', 'linkedin'] },
+    { date: '2026-11-05', time: '08:30', topic: 'B', keyword: 'beta topic', channels: ['linkedin'] },
+  ];
+  const out = checkPlan(raw, { roleKey: 'arion.social', month: '2026-11', timeZone: 'America/Chicago', now: Date.parse('2026-10-27T00:00:00Z'), connected: ['facebook', 'instagram'] });
+  assert.deepEqual(out.items.map((i) => i.channels), [['facebook', 'instagram']]);
+  assert.ok(out.dropped.some((d) => /only goes to LinkedIn, which isn't connected/.test(d)));
+  const unread = checkPlan(raw, { roleKey: 'arion.social', month: '2026-11', timeZone: 'America/Chicago', now: Date.parse('2026-10-27T00:00:00Z'), connected: null });
+  assert.equal(unread.items.length, 2, 'an unreadable list filters nothing');
+});
