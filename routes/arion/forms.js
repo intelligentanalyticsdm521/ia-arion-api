@@ -393,9 +393,7 @@ export async function markSpamHandler(req, res) {
   if (!/^[0-9a-f-]{36}$/i.test(String(req.params.submissionId || ''))) {
     return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'submission not found' } });
   }
-  if (req.isFounderActingOnClient || req.actingAsConsultant) {
-    return res.status(403).json({ error: { code: 'WRITE_NOT_ALLOWED_AS_CONSULTANT', message: "Switch to your own business to teach this one's spam filter." } });
-  }
+  // 27 Oct 2026 (Brandon): "As an agency, I should be able to do anything the client can do." Consultant-mode writes are allowed; they are attributed to the consultant.
   try {
     const pool = await formsDeps.getServicesPool();
     const out = await formsDeps.markSubmission(pool, {
