@@ -683,3 +683,11 @@ test('a kept draft\'s keyword gap reaches the Needs you card in words', async ()
   const out = normaliseContentRow(row);
   assert.deepEqual(out.detail.check_notes, ['The keyword "k" is not in: a subheading.']);
 });
+
+test("the featured image's address is absolute on ARION's public address (the Portal shows it from its own domain)", async () => {
+  const { imagePath } = await import('../lib/contentPlan/imageLink.js');
+  const id = 'e5253aac-f142-4185-aca0-3f16fcd815cd';
+  const env = { CONTENT_IMAGE_LINK_KEY: 'k', ARION_PUBLIC_BASE_URL: 'https://arion.example/' };
+  assert.match(imagePath(id, true, env), /^https:\/\/arion\.example\/public\/content-image\/e5253aac-f142-4185-aca0-3f16fcd815cd\/[0-9a-f]{32}\.jpg$/);
+  assert.equal(imagePath(id, false, env), null);
+});
