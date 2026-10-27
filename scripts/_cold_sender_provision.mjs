@@ -10,7 +10,7 @@
 // catalog prices and prints the pick, the price and the mailboxes. It buys
 // nothing and writes nothing.
 // With --apply: buys ONLY --expect (or --choose) if it is still the pick and both
-// prices are <= $19.99/yr, writes the DNS, makes the mailboxes once the free
+// prices are <= $19.99/yr (.com or .net only), writes the DNS, makes the mailboxes once the free
 // email is claimed, and records them (needs migration 104 on iadm_services and
 // COLD_SENDER_MAILBOX_KEY).
 //
@@ -86,6 +86,7 @@ if (out.considered?.length) console.log('Under the cap:', out.considered.map((c)
 if (out.overCap?.length) console.log('Over the cap (refused):', out.overCap.length, 'e.g.', out.overCap.slice(0, 3).map((c) => `${c.domain} ${money(c.firstCents)}/${money(c.renewCents)}`).join('; '));
 if (out.skipped?.length) console.log('Skipped:', out.skipped.map((c) => `${c.domain} (${c.reason})`).join('; '));
 if (out.proposal) console.log(`PICK: ${out.proposal.domain}  first year ${money(out.proposal.first_year_cents)}, renews ${money(out.proposal.renewal_cents)}/yr`);
+if (out.freeEmail) console.log(`Email: Hostinger Free Business Email, ${out.freeEmail.mailboxes} mailboxes on the domain, $0, free until ${out.freeEmail.free_until || '(date not read)'}`);
 if (out.mailboxes) console.log('Mailboxes:', (out.mailboxes || []).map((m) => (typeof m === 'string' ? m : m.address)).join(', '));
 console.log(JSON.stringify({ ok: out.ok, error: out.error || null, dryRun: out.dryRun ?? !apply, domain: out.domain || null, status: out.status || null }));
 process.exit(0);

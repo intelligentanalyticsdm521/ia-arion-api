@@ -2,7 +2,7 @@
 // and an in-memory store (no network, no database).
 //
 // Pins Brandon's final rules (27 Oct 2026): Hostinger only; renewal (and first
-// year) <= $19.99; the cheapest qualifying wins; .com/.net/.co/.us only, the spam
+// year) <= $19.99; the cheapest qualifying wins; .com/.net only, the spam
 // endings never; SHORT names from the domain label only; nothing bought without
 // confirm === true and only the domain the owner OK'd; Hostinger Email DNS; the
 // free mail order claimed in hPanel (the API cannot); mailboxes 1/2/3 by plan with
@@ -74,32 +74,31 @@ test('names: SHORT variations of the domain label only, never the business name,
   assert.deepEqual(ownSearchNames('Acme Pro!').slice(0, 2), ['acmepro', 'getacmepro']);
 });
 
-test('endings: .com .net .co .us only; the spam endings never', () => {
-  for (const t of ['com', 'net', 'co', 'us']) assert.ok(allowedEnding(`x.${t}`));
+test('endings: .com and .net only; .co, .us and the spam endings never', () => {
+  for (const t of ['com', 'net']) assert.ok(allowedEnding(`x.${t}`));
+  for (const t of ['co', 'us']) assert.equal(allowedEnding(`x.${t}`), false, `.${t} is not a sending-domain ending`);
   for (const t of BLOCKED_TLDS) assert.equal(allowedEnding(`x.${t}`), false);
-  for (const t of ['top', 'xyz', 'icu', 'click', 'cfd', 'sbs', 'bond', 'online', 'site', 'buzz', 'shop']) assert.ok(BLOCKED_TLDS.includes(t));
+  for (const t of ['top', 'xyz', 'icu', 'click', 'cfd', 'sbs', 'bond', 'online', 'site', 'buzz', 'shop', 'biz', 'info']) assert.ok(BLOCKED_TLDS.includes(t), t);
 });
 
-test('cap: $19.99 a year, first year and renewal; cheapest renewal wins (.net over .com), .co is over', () => {
+test('cap: $19.99 a year, first year and renewal; cheapest renewal wins (.net over .com); a .co or .us is never picked', () => {
   assert.equal(CAP_CENTS, 1999);
-  const t = priceTable([...LIVE.com, ...LIVE.net, ...LIVE.co]);
-  const r = pickCheapest(['com', 'net', 'co'].map((x) => ({ domain: `getacme.${x}`, is_available: true })), t);
+  const t = priceTable([...LIVE.com, ...LIVE.net, ...LIVE.co, ...LIVE.us]);
+  assert.deepEqual(Object.keys(t).sort(), ['com', 'net'], 'only .com and .net are priced');
+  const r = pickCheapest(['com', 'net', 'co', 'us'].map((x) => ({ domain: `getacme.${x}`, is_available: true })), t);
   assert.equal(r.pick.domain, 'getacme.net');
   assert.deepEqual(r.considered.map((c) => c.domain), ['getacme.net', 'getacme.com']);
-  assert.deepEqual(r.overCap.map((c) => c.domain), ['getacme.co']);
+  assert.deepEqual(r.overCap, []);
   // Over the cap by a cent is refused.
   const over = pickCheapest([{ domain: 'getacme.com', is_available: true }], priceTable([item('com', 999, 2000)]));
   assert.equal(over.pick, null);
 });
 
-test('.us is cheapest but needs the registry answers: skipped (and said why) unless they are set', () => {
-  const t = priceTable([...LIVE.com, ...LIVE.net, ...LIVE.us]);
-  const avail = ['com', 'net', 'us'].map((x) => ({ domain: `getacme.${x}`, is_available: true }));
-  const without = pickCheapest(avail, t);
-  assert.equal(without.pick.domain, 'getacme.net');
-  assert.equal(without.skipped[0].domain, 'getacme.us');
-  const withUs = pickCheapest(avail, t, { usReady: true });
-  assert.equal(withUs.pick.domain, 'getacme.us');
+test('the availability check asks Hostinger for .com and .net only', async () => {
+  const h = mockHostinger(); const store = memStore();
+  await provisionColdSender({ ...base }, deps(h, store));
+  const asked = h.calls.filter((c) => c[0] === 'availability');
+  assert.ok(asked.length > 0 && asked.every((c) => JSON.stringify(c[2]) === JSON.stringify(['com', 'net'])));
 });
 
 test('mailboxes by plan, named after the owner; passwords meet Hostinger rules and round-trip encrypted', () => {
@@ -210,7 +209,8 @@ test('a mail order still pending setup is not used', async () => {
 test('the owner\'s own pick (the add-on): allowed ending, available, under the cap; anything else refused', async () => {
   const h = mockHostinger(); const store = memStore();
   assert.equal((await provisionColdSender({ ...base, chosenDomain: 'acmeteam.xyz', confirm: true }, deps(h, store))).error, 'ending_not_allowed');
-  assert.equal((await provisionColdSender({ ...base, chosenDomain: 'acmeteam.co', confirm: true }, deps(h, store))).error, 'over_cap');
+  assert.equal((await provisionColdSender({ ...base, chosenDomain: 'acmeteam.co', confirm: true }, deps(h, store))).error, 'ending_not_allowed');
+  assert.equal((await provisionColdSender({ ...base, chosenDomain: 'acmeteam.info', confirm: true }, deps(h, store))).error, 'ending_not_allowed');
   const ok = await provisionColdSender({ ...base, plan: 'essentials', chosenDomain: 'acmeteam.com', confirm: true }, deps(h, store));
   assert.equal(ok.status, 'active', ok.message);
   assert.equal(store.domains[0].domain, 'acmeteam.com');

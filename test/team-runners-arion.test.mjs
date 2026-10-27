@@ -1113,6 +1113,10 @@ const STREAM_FILES = [
   'lib/brandKitClient.js', 'lib/businessIdentityClient.js', 'lib/entitlements.js', 'lib/founderClient.js',
   'lib/hostinger.js', 'lib/iaMasterBing.js', 'lib/notificationGate.js', 'lib/oauthState.js', 'lib/platformEnv.js',
   'lib/secrets.js', 'routes/health.js', 'routes/onboarding/bing-oauth.js', 'routes/onboarding/google-oauth.js',
+  // 27 Oct 2026 (SCOPE_LEADGEN_SENDING_DOMAINS_AND_MAILBOXES): the cold sending domain and
+  // its mailboxes, the internal door, the signup domain purchase fix, and the daily send count.
+  'db/migrations/104_cold_sender.sql', 'db/migrations/105_cold_sender_send_day.sql', 'lib/coldSender.js',
+  'routes/internal/coldSender.js', 'routes/onboarding/domains.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
 const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
