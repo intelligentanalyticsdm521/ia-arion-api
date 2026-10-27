@@ -48,6 +48,8 @@ import { createSeoReportTickRouter } from './routes/internal/seoReportTick.js';
 // The nightly copy of the earlier tracker's readings for sites already moved
 // (x-arion-ingest-key), rung by arion-func's timer at 03:40 UTC.
 import { createSeoHistorySyncRouter } from './routes/internal/seoHistorySync.js';
+// The cold-email sending domain + mailboxes per Lead Gen business (27 Oct 2026).
+import { createColdSenderRouter } from './routes/internal/coldSender.js';
 import oauthRouter from './routes/oauth.js';
 import submitRouter from './routes/submit.js';
 import onboardingDomainsRouter from './routes/onboarding/domains.js';
@@ -175,6 +177,8 @@ app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
 app.use('/internal/content-plan', createContentPlanTickRouter());
 // "No, change this" from the ARGUS AI chat: the same draft changed (platform internal token).
 app.use('/internal/content-agent', contentAgentReviseRouter);
+// A Lead Gen business's cold sending domain and mailboxes (platform internal token; dry run unless confirm).
+app.use('/internal/cold-sender', createColdSenderRouter());
 app.use('/internal', internalRouter);
 app.use('/oauth', oauthRouter);
 app.use('/', submitRouter);
