@@ -18,12 +18,19 @@
 --                                 API cannot attach a domain to email, see the scope
 --              'active'           mailboxes made; ready to send
 --              'failed'           last_error says why
+--              'retired'          no longer used
 --     first_year_cents / renewal_cents   from the Hostinger catalog at purchase
---                                 (both capped at 1500 in code)
+--                                 (both capped at 1999 in code: $19.99/yr, Brandon 27 Oct)
+--     owner_name / reply_to   the mailboxes' display name and the client's real inbox
+--                             (replies are forwarded there)
+--     chosen_by_owner         1 = the owner picked it ("Pick your own sending domain",
+--                             the $5/mo add-on); 0 = the software's pick the owner OK'd
 --
 --   arion.cold_sender_mailbox  the sending mailboxes on that domain
---     password_secret_name   the Key Vault secret holding the password (never the
---                            password itself)
+--     password_enc           the password, AES-256-GCM with COLD_SENDER_MAILBOX_KEY
+--                            ("v1:<iv>:<tag>:<data>"); never the password itself
+--     display_name           the owner's name, the From name
+--     forwarder_id           the Hostinger forwarder to the client's real inbox
 --     daily_cap              50 (cold sends a day, the rules)
 --     ramp_started_on        the first sending day; NULL until the first send.
 --                            New domain: 20 on day one, +5 a sending day, to 50
@@ -50,6 +57,9 @@ BEGIN
     subscription_id       NVARCHAR(60)  NULL,
     mail_order_id         NVARCHAR(60)  NULL,
     whois_profile_id      INT NULL,
+    owner_name            NVARCHAR(200) NULL,
+    reply_to              NVARCHAR(320) NULL,
+    chosen_by_owner       BIT NOT NULL CONSTRAINT DF_arion_csd_chosen DEFAULT 0,
     purchased_at          DATETIME2 NULL,
     last_error            NVARCHAR(1000) NULL,
     created_at            DATETIME2 NOT NULL CONSTRAINT DF_arion_csd_created DEFAULT SYSUTCDATETIME(),
@@ -70,13 +80,15 @@ BEGIN
     cold_sender_domain_id  INT NOT NULL,
     tenant_id              UNIQUEIDENTIFIER NOT NULL,
     address                NVARCHAR(320) NOT NULL,
+    display_name           NVARCHAR(200) NULL,
     provider               NVARCHAR(30)  NOT NULL CONSTRAINT DF_arion_csm_provider DEFAULT 'hostinger',
     provider_mailbox_id    NVARCHAR(60)  NULL,
     smtp_host              NVARCHAR(120) NULL,
     smtp_port              INT NULL,
     imap_host              NVARCHAR(120) NULL,
     imap_port              INT NULL,
-    password_secret_name   NVARCHAR(127) NULL,
+    password_enc           NVARCHAR(400) NULL,
+    forwarder_id           NVARCHAR(60)  NULL,
     daily_cap              INT NOT NULL CONSTRAINT DF_arion_csm_cap DEFAULT 50,
     ramp_started_on        DATE NULL,
     status                 NVARCHAR(20) NOT NULL CONSTRAINT DF_arion_csm_status DEFAULT 'active',

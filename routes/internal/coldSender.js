@@ -3,18 +3,24 @@
 // SCOPE_LEADGEN_SENDING_DOMAINS_AND_MAILBOXES_2026-10-27).
 //
 //   POST /internal/cold-sender/provision
-//        { tenantId, plan, businessDomain, businessName?, senderFirstName?,
-//          senderLastName?, forwardTo?, dmarcReportTo?, hostingOrderId?, confirm? }
-//        Dry run unless confirm === true (JSON boolean): answers the pick and the
-//        price and buys nothing.
+//        { tenantId, plan, businessDomain, ownerName?, replyTo?, forwardTo?,
+//          expectDomain?, chosenDomain?, dmarcReportTo?, confirm? }
+//        A dry run (the proposal: the pick and its price) unless confirm === true
+//        (JSON boolean). With confirm, only `expectDomain` (the one the owner OK'd)
+//        or `chosenDomain` (the owner's own pick, the $5/mo add-on; LUMEN checks
+//        the add-on) is bought.
+//   POST /internal/cold-sender/search { tenantId, query }
+//        "Pick your own sending domain": the names under the cap, nothing bought
 //   GET  /internal/cold-sender/:tenantId   the business's sending domain and
 //        mailboxes (never a password)
 //
-// The door LUMEN and platform-api call: x-internal-token = PLATFORM_INTERNAL_TOKEN,
-// fail closed (the same guard as /internal/flow-actions).
+// The door LUMEN calls: x-internal-token = PLATFORM_INTERNAL_TOKEN, fail closed
+// (the same guard as /internal/flow-actions).
 import express from 'express';
 import { flowActionGuard } from './flowActions.js';
-import { provisionColdSender, defaultColdSenderDeps } from '../../lib/coldSender.js';
+import { provisionColdSender, searchColdDomain, defaultColdSenderDeps } from '../../lib/coldSender.js';
+
+const TENANT_RE = /^[0-9a-f-]{36}$/i;
 
 export function createColdSenderRouter({ env = process.env, getDeps = defaultColdSenderDeps } = {}) {
   const router = express.Router();
@@ -26,13 +32,12 @@ export function createColdSenderRouter({ env = process.env, getDeps = defaultCol
       const b = req.body || {};
       const deps = await getDeps();
       const out = await provisionColdSender({
-        tenantId: b.tenantId, plan: b.plan, businessDomain: b.businessDomain, businessName: b.businessName,
-        senderFirstName: b.senderFirstName, senderLastName: b.senderLastName, forwardTo: b.forwardTo,
-        dmarcReportTo: b.dmarcReportTo, hostingOrderId: b.hostingOrderId ? Number(b.hostingOrderId) : undefined,
-        whoisProfileId: b.whoisProfileId ? Number(b.whoisProfileId) : undefined,
+        tenantId: b.tenantId, plan: b.plan, businessDomain: b.businessDomain, ownerName: b.ownerName,
+        replyTo: b.replyTo, forwardTo: b.forwardTo, expectDomain: b.expectDomain, chosenDomain: b.chosenDomain,
+        dmarcReportTo: b.dmarcReportTo, whoisProfileId: b.whoisProfileId ? Number(b.whoisProfileId) : undefined,
         confirm: b.confirm === true,
       }, deps);
-      const status = out.ok ? 200 : (['bad_plan', 'bad_tenant', 'no_candidates'].includes(out.error) ? 400 : 409);
+      const status = out.ok ? 200 : (['bad_plan', 'bad_tenant', 'no_candidates', 'ending_not_allowed'].includes(out.error) ? 400 : 409);
       return res.status(status).json(out);
     } catch (err) {
       console.error('[cold-sender] provision failed:', err);
@@ -40,17 +45,42 @@ export function createColdSenderRouter({ env = process.env, getDeps = defaultCol
     }
   });
 
+  router.post('/search', async (req, res) => {
+    try {
+      const b = req.body || {};
+      if (!TENANT_RE.test(String(b.tenantId || ''))) return res.status(400).json({ ok: false, error: 'bad_tenant' });
+      const deps = await getDeps();
+      const out = await searchColdDomain({ query: b.query, businessDomain: b.businessDomain }, deps);
+      if (!out.ok) return res.status(out.error === 'no_candidates' ? 400 : 409).json(out);
+      return res.json({
+        ok: true,
+        results: out.considered.map((c) => ({ domain: c.domain, first_year_cents: c.firstCents, renewal_cents: c.renewCents })),
+        message: out.message,
+      });
+    } catch (err) {
+      console.error('[cold-sender] search failed:', err);
+      return res.status(500).json({ ok: false, error: 'internal', message: err.message });
+    }
+  });
+
   router.get('/:tenantId', async (req, res) => {
     try {
-      if (!/^[0-9a-f-]{36}$/i.test(req.params.tenantId)) return res.status(400).json({ ok: false, error: 'bad_tenant' });
+      if (!TENANT_RE.test(req.params.tenantId)) return res.status(400).json({ ok: false, error: 'bad_tenant' });
       const { store } = await getDeps();
       const domain = await store.findDomain(req.params.tenantId);
       if (!domain) return res.json({ ok: true, domain: null, mailboxes: [] });
       const mailboxes = await store.listMailboxes(domain.cold_sender_domain_id);
       return res.json({
         ok: true,
-        domain: { domain: domain.domain, status: domain.status, plan: domain.plan_key, first_year_cents: domain.first_year_cents, renewal_cents: domain.renewal_cents, purchased_at: domain.purchased_at, last_error: domain.last_error },
-        mailboxes,
+        domain: {
+          domain: domain.domain, status: domain.status, plan: domain.plan_key, first_year_cents: domain.first_year_cents,
+          renewal_cents: domain.renewal_cents, purchased_at: domain.purchased_at, last_error: domain.last_error,
+          owner_name: domain.owner_name, reply_to: domain.reply_to, chosen_by_owner: !!domain.chosen_by_owner,
+        },
+        mailboxes: mailboxes.map((m) => ({
+          address: m.address, display_name: m.display_name, daily_cap: m.daily_cap, ramp_started_on: m.ramp_started_on,
+          status: m.status, forwarding: !!m.forwarder_id,
+        })),
       });
     } catch (err) {
       console.error('[cold-sender] read failed:', err);

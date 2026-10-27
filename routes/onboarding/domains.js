@@ -24,6 +24,7 @@ import {
   enablePrivacyProtection,
   createWhoisProfile,
   listDomains,
+  domainItemFor,
 } from '../../lib/hostinger.js';
 import {
   verifyHostingerNameservers,
@@ -94,6 +95,13 @@ router.post('/check', async (req, res) => {
 
   // Hostinger's availability endpoint may accept a single domain at a time;
   // call in parallel with a small concurrency limit.
+  // Hostinger's availability answer carries no price: the price is the
+  // catalog's 1-year item per TLD (renewal price = `price`, in cents).
+  const priceByTld = {};
+  await Promise.all(tlds.map(async (t) => {
+    const item = await domainItemFor(t).catch(() => null);
+    priceByTld[t] = item && Number.isFinite(Number(item.renewCents)) ? Number(item.renewCents) / 100 : null;
+  }));
   const results = await Promise.all(
     candidates.map(async (domain) => {
       try {
@@ -101,7 +109,7 @@ router.post('/check', async (req, res) => {
         if (!r) return { domain, available: false, error: 'check_failed' };
         // Normalize whatever shape Hostinger returns into a stable contract
         const available = Boolean(r.available ?? r.is_available ?? false);
-        const wholesale = Number(r.price ?? r.registration_price ?? 0) || null;
+        const wholesale = Number(r.price ?? r.registration_price ?? priceByTld[domain.split('.').pop()] ?? 0) || null;
         const retail = wholesale ? markup(wholesale) : null;
         return {
           domain,
@@ -165,7 +173,7 @@ router.get('/hostinger-existing', async (req, res) => {
 // Body: { domain, whois: {...}, period: 1, signupSessionId? | tenantId? }
 // ---------------------------------------------------------------------------
 router.post('/purchase', async (req, res) => {
-  const { domain, whois, period = 1 } = req.body || {};
+  const { domain, whois } = req.body || {};
 
   if (!isValidDomain(domain)) {
     return res.status(400).json({
@@ -179,35 +187,46 @@ router.post('/purchase', async (req, res) => {
   }
 
   try {
-    // 1. Ensure a WHOIS profile exists. We could look up by email and reuse,
-    //    but for now create a fresh profile per signup; reconcile in a later pass.
+    // 1. A WHOIS profile for the owner (the shape registerPurchasedDomain in
+    //    submit.js sends: the contact under whois_details).
+    const tld = domain.split('.').pop().toLowerCase();
     const whoisRes = await createWhoisProfile({
-      tld: domain.split('.').pop(),
+      tld,
       country: whois.country || 'US',
       entity_type: whois.entity_type || 'individual',
-      first_name: whois.first_name,
-      last_name: whois.last_name,
-      email: whois.email,
-      phone: whois.phone || '',
-      address1: whois.address1 || '',
-      city: whois.city || '',
-      state: whois.state || '',
-      zip: whois.zip || '',
+      whois_details: {
+        first_name: whois.first_name,
+        last_name: whois.last_name,
+        email: whois.email,
+        phone: whois.phone || '',
+        address1: whois.address1 || '',
+        city: whois.city || '',
+        state: whois.state || '',
+        zip: whois.zip || '',
+        country: whois.country || 'US',
+      },
     });
     if (!whoisRes.ok) {
       return res.status(502).json({
         error: { code: 'UPSTREAM_ERROR', message: 'WHOIS profile creation failed: ' + whoisRes.error, status: 502 },
       });
     }
-    const whoisProfileId = whoisRes.data?.id || whoisRes.data?.profile_id;
+    const whoisOwnerId = whoisRes.data?.id || whoisRes.data?.profile_id;
 
-    // 2. Purchase the domain
-    const purchase = await purchaseDomain({
-      domain,
-      whoisProfileId,
-      period: Math.max(1, Math.min(10, Number(period) || 1)),
-      privacyProtection: true,
-    });
+    // 2. Purchase the domain. Hostinger needs the catalog price item (item_id)
+    //    and the owner profile (owner_id). This route used to send neither
+    //    (whoisProfileId/period are not Hostinger fields), so it could never
+    //    buy (D-HOSTINGER-CLIENT-PATHS, 27 Oct 2026). One year; the period
+    //    item for longer terms is in the catalog when it is wanted.
+    const item = process.env[`HOSTINGER_DOMAIN_ITEM_${tld.toUpperCase()}`]
+      ? { itemId: process.env[`HOSTINGER_DOMAIN_ITEM_${tld.toUpperCase()}`] }
+      : await domainItemFor(tld);
+    if (!item?.itemId) {
+      return res.status(502).json({
+        error: { code: 'UPSTREAM_ERROR', message: `Hostinger has no 1-year price for .${tld}`, status: 502 },
+      });
+    }
+    const purchase = await purchaseDomain({ domain, itemId: item.itemId, whoisOwnerId });
     if (!purchase.ok) {
       return res.status(502).json({
         error: { code: 'UPSTREAM_ERROR', message: 'Domain purchase failed: ' + purchase.error, status: 502 },
@@ -222,9 +241,10 @@ router.post('/purchase', async (req, res) => {
       data: {
         domain,
         status: 'registered',
-        whois_profile_id: whoisProfileId,
-        order_id: purchase.data?.order_id || null,
-        period_years: period,
+        whois_profile_id: whoisOwnerId,
+        order_id: purchase.data?.id ?? purchase.data?.order_id ?? null,
+        order_status: purchase.data?.status || null,
+        period_years: 1,
       },
       meta: { timestamp: new Date().toISOString() },
     });

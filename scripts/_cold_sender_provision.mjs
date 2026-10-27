@@ -2,15 +2,17 @@
 // and mailboxes on Hostinger (lib/coldSender.js).
 //
 //   node scripts/_cold_sender_provision.mjs --tenant <id> --plan <essentials|growth|authority>
-//        --domain <their current domain> [--name "<business name>"]
-//        [--first <sender first name>] [--last <sender last name>]
-//        [--forward <https://their site>] [--hosting-order <id>] [--apply]
+//        --domain <their current domain> [--owner "<owner name>"] [--reply-to <real inbox>]
+//        [--forward <https://their site>] [--expect <the domain the owner OK'd>]
+//        [--choose <the owner's own pick>] [--apply]
 //
 // Without --apply: a dry run. It searches Hostinger for the variations, reads the
 // catalog prices and prints the pick, the price and the mailboxes. It buys
 // nothing and writes nothing.
-// With --apply: buys the pick (only if first year AND renewal <= $15), writes the
-// DNS, makes the mailboxes and records them (needs migration 104 on iadm_services).
+// With --apply: buys ONLY --expect (or --choose) if it is still the pick and both
+// prices are <= $19.99/yr, writes the DNS, makes the mailboxes once the free
+// email is claimed, and records them (needs migration 104 on iadm_services and
+// COLD_SENDER_MAILBOX_KEY).
 //
 // The token: HOSTINGER_API_TOKEN, else read from Key Vault kv-iadm-prod secret
 // arion-hosting-api-token (the one app-arion-api-prod uses). Never printed.
@@ -32,7 +34,11 @@ function argsOf(argv) {
 
 const a = argsOf(process.argv.slice(2));
 if (!a.tenant || !a.plan || !a.domain) {
-  console.error('Usage: --tenant <id> --plan <essentials|growth|authority> --domain <current domain> [--name ..] [--first ..] [--last ..] [--forward ..] [--hosting-order ..] [--apply]');
+  console.error('Usage: --tenant <id> --plan <essentials|growth|authority> --domain <current domain> [--owner ..] [--reply-to ..] [--forward ..] [--expect ..] [--choose ..] [--apply]');
+  process.exit(2);
+}
+if (a.apply === true && !a.expect && !a.choose) {
+  console.error('--apply buys only the domain named with --expect (the dry run pick) or --choose.');
   process.exit(2);
 }
 
@@ -64,9 +70,9 @@ if (!apply) {
 }
 
 const out = await provisionColdSender({
-  tenantId: a.tenant, plan: a.plan, businessDomain: a.domain, businessName: a.name === true ? undefined : a.name,
-  senderFirstName: a.first, senderLastName: a.last, forwardTo: a.forward,
-  hostingOrderId: a['hosting-order'] ? Number(a['hosting-order']) : undefined,
+  tenantId: a.tenant, plan: a.plan, businessDomain: a.domain,
+  ownerName: a.owner === true ? undefined : a.owner, replyTo: a['reply-to'], forwardTo: a.forward,
+  expectDomain: a.expect, chosenDomain: a.choose,
   confirm: apply,
 }, deps);
 
@@ -78,6 +84,8 @@ if (out.available) console.log('Available:', out.available.join(', ') || '(none)
 if (out.prices) for (const [t, p] of Object.entries(out.prices)) console.log(`  .${t}: first year ${money(p.firstCents)}, renews ${money(p.renewCents)} (${p.itemId})`);
 if (out.considered?.length) console.log('Under the cap:', out.considered.map((c) => `${c.domain} ${money(c.firstCents)}/${money(c.renewCents)}`).join('; '));
 if (out.overCap?.length) console.log('Over the cap (refused):', out.overCap.length, 'e.g.', out.overCap.slice(0, 3).map((c) => `${c.domain} ${money(c.firstCents)}/${money(c.renewCents)}`).join('; '));
+if (out.skipped?.length) console.log('Skipped:', out.skipped.map((c) => `${c.domain} (${c.reason})`).join('; '));
+if (out.proposal) console.log(`PICK: ${out.proposal.domain}  first year ${money(out.proposal.first_year_cents)}, renews ${money(out.proposal.renewal_cents)}/yr`);
 if (out.mailboxes) console.log('Mailboxes:', (out.mailboxes || []).map((m) => (typeof m === 'string' ? m : m.address)).join(', '));
 console.log(JSON.stringify({ ok: out.ok, error: out.error || null, dryRun: out.dryRun ?? !apply, domain: out.domain || null, status: out.status || null }));
 process.exit(0);
