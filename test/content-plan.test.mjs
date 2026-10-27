@@ -704,3 +704,14 @@ test('a social plan only uses connected accounts; a post that only goes to an un
   const unread = checkPlan(raw, { roleKey: 'arion.social', month: '2026-11', timeZone: 'America/Chicago', now: Date.parse('2026-10-27T00:00:00Z'), connected: null });
   assert.equal(unread.items.length, 2, 'an unreadable list filters nothing');
 });
+
+test('a month plan in the next two weeks quiets the weekly run; none, or unreadable, lets it run', async () => {
+  const { planCovers, PLAN_COVERS_WORDS } = await import('../lib/contentAgent/tick.js');
+  const pool = (rows, boom = false) => ({ request() { const r = { input() { return r; }, async query() { if (boom) throw new Error('x'); return { recordset: rows }; } }; return r; } });
+  assert.equal(await planCovers(pool([{ hit: 1 }]), 't', 'arion.blog'), true);
+  assert.equal(await planCovers(pool([]), 't', 'arion.blog'), false);
+  assert.equal(await planCovers(pool([], true), 't', 'arion.blog'), false);
+  assert.match(PLAN_COVERS_WORDS, /month plan covers/);
+  const src = (await import('node:fs')).readFileSync(new URL('../lib/contentAgent/tick.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(!ownerAsk && await planCovers\(pool, tenantId, job\.key\)\)/);
+});
