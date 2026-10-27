@@ -898,6 +898,10 @@ const STREAM_FILES = [
   'routes/internal/contentAgentRevise.js',
   // The chat sees the business's waiting drafts (D-CHAT-CANT-SEE-DRAFTS, 27 Oct 2026).
   'lib/contentAgent/openDraft.js',
+  // 27 Oct 2026: "ARION finished your content" (one email per finished batch) and the chat
+  // changing a role's Playbook.
+  'db/migrations/106_content_finished_notice.sql', 'lib/contentAgent/finishedEmail.js', 'lib/lumenEmail.js',
+  'lib/contentAgent/playbookChange.js',
   // 27 Oct 2026 (SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT): a caption per channel, the owner's edit
   // before approving, the blog preview on the business's own website, the preview's post published.
   'db/migrations/103_draft_captions_preview.sql', 'lib/contentAgent/ownerEdit.js', 'lib/contentAgent/blogPreview.js',
@@ -1171,6 +1175,10 @@ const PRE_EXISTING = [
   // Key Vault (CONFIG_WATCH_ALERT_TO overrides it).
   `{ names: ["LUMEN_INTERNAL_SERVICE_TOKEN", "LUMEN_INTERNAL_TOKEN", "LUMEN_WALKTHROUGH_SEED_TOKEN", "WALKTHROUGH_SEED_INTERNAL_TOKEN"], why: "the token LUMEN's internal routes accept" },`,
   "export const DEFAULT_ALERT_TO = 'brandon.sheriff@intelligentanalyticsdm.com';",
+  // NOT pre-existing, named on purpose (27 Oct 2026): lib/lumenEmail.js reads LUMEN's
+  // token under the same setting names lib/siteRequests.js and lib/welcomeEmail.js do.
+  '|| env.LUMEN_WALKTHROUGH_SEED_TOKEN',
+  '|| env.WALKTHROUGH_SEED_INTERNAL_TOKEN',
 ];
 const DEFECT = [/Intelligent Analytics/i, /intelligentanalyticsdm/i, /ia-dm\.com/i,
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,

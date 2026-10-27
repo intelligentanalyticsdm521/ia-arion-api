@@ -16,6 +16,16 @@
 //        (lib/contentAgent/openDraft.js: the chat sees the business's waiting
 //        drafts and brings one into a chat; D-CHAT-CANT-SEE-DRAFTS, 27 Oct 2026)
 //
+//   POST /internal/content-agent/playbook-change
+//        { tenant_id, role_key: 'arion.blog'|'arion.social', instruction, turns?, project? }
+//        200 { ok: true, outcome: 'proposed', document_id, version, understood, changes: [{ was, now }],
+//              settings, role_key, role_name, credits }
+//          | { ok: true, outcome: 'nothing_to_change', understood, role_key, role_name, credits }
+//        400/402/409/422/503 { ok: false, error, message }
+//        (lib/contentAgent/playbookChange.js: the owner's words in the chat
+//        rewrite the role's Playbook as a PROPOSAL; the owner's yes approves it
+//        on platform-api. 27 Oct 2026.)
+//
 // Called by LUMEN's ARGUS AI when the chat has a draft still waiting. The same
 // door and token as /internal/flow-actions (x-internal-token =
 // PLATFORM_INTERNAL_TOKEN, fails closed). Mounted in index.js before /internal.
@@ -24,6 +34,7 @@ import { getServicesPool } from '../../db/servicesPool.js';
 import { flowActionGuard } from './flowActions.js';
 import { reviseDraft } from '../../lib/contentAgent/revise.js';
 import { waitingDrafts, openDraft } from '../../lib/contentAgent/openDraft.js';
+import { proposePlaybookChange } from '../../lib/contentAgent/playbookChange.js';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -83,6 +94,29 @@ export function makeContentAgentReviseRouter(deps = {}) {
     } catch (err) {
       console.error('[internal:content-agent/open]', err);
       return res.status(500).json({ ok: false, error: 'open_failed', message: "I couldn't open that draft just now. Nothing was changed; try again." });
+    }
+  });
+  router.post('/playbook-change', async (req, res) => {
+    const b = req.body || {};
+    const tenantId = String(b.tenant_id || '').trim();
+    const roleKey = String(b.role_key || '').trim();
+    if (!GUID.test(tenantId) || !roleKey) {
+      return res.status(400).json({ ok: false, error: 'bad_request', message: 'The business and the role must be named.' });
+    }
+    try {
+      const pool = await (deps.getPool || getServicesPool)();
+      const out = await (deps.proposePlaybookChange || proposePlaybookChange)({
+        pool, tenantId, roleKey,
+        instruction: typeof b.instruction === 'string' ? b.instruction.slice(0, 4000) : '',
+        turns: Array.isArray(b.turns) ? b.turns.slice(-8) : [],
+        project: b.project && typeof b.project === 'object' && !Array.isArray(b.project) ? b.project : null,
+        deps: { env, ...(deps.changeDeps || {}) },
+      });
+      if (!out.ok) return res.status(out.status || 409).json({ ok: false, error: out.error, message: out.message });
+      return res.json(out);
+    } catch (err) {
+      console.error('[internal:content-agent/playbook-change]', err);
+      return res.status(500).json({ ok: false, error: 'playbook_change_failed', message: "I couldn't change the Playbook this time. Nothing was changed; try saying it again." });
     }
   });
   return router;
