@@ -7,6 +7,8 @@
 //   PATCH /arion/content-plan/:id        { topic?, keyword?, planned_at?, label?, brief?, remove? }
 //   POST  /arion/content-plan/write      { itemIds }                    -> 202; drafted in the background, one at a time
 //   POST  /arion/content-plan/output/:outputId/image                    -> makes a planned blog draft's picture again
+//   POST  /arion/content-plan/:id/answers  { answers: [string|null] }     -> the owner's answers; written with them
+//   POST  /arion/content-plan/:id/rewrite  { topic?, keyword?, brief?, owner_input? } -> the draft set aside, written again
 //
 // Mounted under /arion (requireAuth -> tenantResolution -> requireArionAccess
 // -> arionRouteFeatures) and, for the writes, requireArionTenantAdmin
@@ -18,8 +20,10 @@ import { getServicesPool } from '../../db/servicesPool.js';
 import { readSetup } from '../../lib/contentPlan/setupRead.js';
 import { proposePlan, nextMonth } from '../../lib/contentPlan/planner.js';
 import { PlanError } from '../../lib/contentPlan/modelCall.js';
-import { listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady } from '../../lib/contentPlan/store.js';
-import { writeItems } from '../../lib/contentPlan/writer.js';
+import {
+  listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady, questionsOf, saveAnswers, resetForRewrite,
+} from '../../lib/contentPlan/store.js';
+import { writeItems, enqueue } from '../../lib/contentPlan/writer.js';
 import { ROLE_TYPES, timeZoneFor } from '../../lib/contentPlan/layers.js';
 import { briefFor as seamBriefFor } from '../../lib/teamSeam.js';
 import { makeFeaturedImage } from '../../lib/contentPlan/featuredImage.js';
@@ -51,7 +55,29 @@ export const ROUTE_WORDS = Object.freeze({
   noDraft: "That draft isn't one of your planned posts.",
   imageDone: 'The picture is made. It shows on the draft in Needs you.',
   imageOut: "That post is already on your website, so its picture can't change here.",
+  notAsking: "ARION isn't waiting for your answers on this one.",
+  badAnswers: (n) => `Send an answer (or a blank) for each of the ${n} questions.`,
+  answerLong: 'Keep each answer under 4,000 characters.',
+  answered: "Thanks. ARION is writing it with your answers now. It comes back to Needs you when it's done.",
+  cantRewrite: "This one can't be written again: its draft is approved, scheduled or already out.",
+  rewriting: "ARION is writing it again now. It comes back to Needs you when it's done.",
+  rewritingAsk: "ARION is getting your questions ready. They show in Needs you in a minute or two.",
 });
+
+export const ANSWER_MAX = 4000;
+
+/** The answers sent for the stored questions, checked. PURE. @returns {{ questions } | { error }} */
+export function readAnswers(body, stored) {
+  const answers = Array.isArray(body?.answers) ? body.answers : null;
+  if (!answers || answers.length !== stored.length) return { error: ROUTE_WORDS.badAnswers(stored.length) };
+  const questions = [];
+  for (let i = 0; i < stored.length; i += 1) {
+    const a = answers[i] == null ? '' : String(answers[i]).trim();
+    if (a.length > ANSWER_MAX) return { error: ROUTE_WORDS.answerLong };
+    questions.push({ q: stored[i].q, a: a || null });
+  }
+  return { questions };
+}
 
 const fail = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
 
@@ -74,6 +100,7 @@ export function readPatch(body, now = Date.now()) {
     if (v.length > max) return { error: ROUTE_WORDS.tooLong(name, max) };
     fields[name] = v || null;
   }
+  if (b.owner_input !== undefined) fields.owner_input = b.owner_input === true;
   if (b.planned_at !== undefined) {
     const at = new Date(b.planned_at);
     if (Number.isNaN(at.getTime()) || at.getTime() < now + MIN_LEAD_MS) return { error: ROUTE_WORDS.badTime };
@@ -160,7 +187,7 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
         fields = { status: 'removed' };
       } else {
         fields = patch.fields;
-        const wordsChange = ['topic', 'keyword', 'label', 'brief'].some((k) => k in fields);
+        const wordsChange = ['topic', 'keyword', 'label', 'brief', 'owner_input'].some((k) => k in fields);
         if (wordsChange && !before) return fail(res, 409, 'ALREADY_WRITTEN', ROUTE_WORDS.written);
         if ('planned_at' in fields && row.scheduled_social_post_id && !String(row.scheduled_social_post_id).startsWith('claim:')) {
           return fail(res, 409, 'ALREADY_SCHEDULED', ROUTE_WORDS.scheduled);
@@ -190,6 +217,54 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
         },
       });
     } catch (err) { return planFail(res, err, 'write'); }
+  });
+
+  // The owner's answers to ARION's questions (a piece the playbook says needs
+  // the owner's own words): saved, and the piece is written with them.
+  router.post('/content-plan/:id/answers', async (req, res) => {
+    const { id } = req.params;
+    if (!GUID.test(id)) return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.notFound);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const tenantId = req.tenant.tenantId;
+      const row = await (deps.getItem || getItem)(pool, tenantId, id);
+      if (!row || row.status === 'removed') return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.notFound);
+      if (row.status !== 'questions') return fail(res, 409, 'NOT_ASKING', ROUTE_WORDS.notAsking);
+      const read = readAnswers(req.body, questionsOf(row.questions_json));
+      if (read.error) return fail(res, 400, 'BAD_REQUEST', read.error);
+      const moved = await (deps.saveAnswers || saveAnswers)(pool, { tenantId, itemId: id, questions: read.questions });
+      if (!moved) return fail(res, 409, 'MOVED', ROUTE_WORDS.moved);
+      Promise.resolve((deps.enqueue || enqueue)(pool, tenantId, [String(id).toLowerCase()]))
+        .catch((e) => console.error(`[arion/content-plan:answers] ${e.message}`));
+      return res.status(202).json({ data: { words: ROUTE_WORDS.answered } });
+    } catch (err) { return planFail(res, err, 'answers'); }
+  });
+
+  // "Write it again" (optionally with new words, or "ask me first"): the
+  // waiting draft is set aside and the row is written again.
+  router.post('/content-plan/:id/rewrite', async (req, res) => {
+    const { id } = req.params;
+    if (!GUID.test(id)) return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.notFound);
+    const patch = readPatch({
+      topic: req.body?.topic, keyword: req.body?.keyword, brief: req.body?.brief, owner_input: req.body?.owner_input,
+    });
+    if (patch.error) return fail(res, 400, 'BAD_REQUEST', patch.error);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const tenantId = req.tenant.tenantId;
+      const row = await (deps.getItem || getItem)(pool, tenantId, id);
+      if (!row || row.status === 'removed') return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.notFound);
+      const moved = await (deps.resetForRewrite || resetForRewrite)(pool, {
+        tenantId, itemId: id, fields: patch.fields, reason: 'Written again from the plan.',
+      });
+      if (!moved) return fail(res, 409, 'CANT_REWRITE', ROUTE_WORDS.cantRewrite);
+      Promise.resolve((deps.enqueue || enqueue)(pool, tenantId, [String(id).toLowerCase()]))
+        .catch((e) => console.error(`[arion/content-plan:rewrite] ${e.message}`));
+      const asks = patch.fields.owner_input === true || (patch.fields.owner_input === undefined && (row.owner_input === true || row.owner_input === 1));
+      return res.status(202).json({ data: { words: asks ? ROUTE_WORDS.rewritingAsk : ROUTE_WORDS.rewriting } });
+    } catch (err) { return planFail(res, err, 'rewrite'); }
   });
 
   // A planned blog draft's picture, made again (the first try can fail: the
