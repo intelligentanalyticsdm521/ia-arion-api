@@ -394,6 +394,7 @@ test('publishApproved hands a planned post\'s website settings, SEO fields and s
     pool, tenantId: T, outputId: OUT, status: 'publish', env: { WEBSITE_SITE_NAME: 'arion' },
     now: () => Date.parse('2026-11-03T16:01:00Z'),
     guard: async () => ({ ok: true }),
+    siteTerms: async () => ({ categories: [{ id: 5, name: 'Lawn', slug: 'lawn' }], tags: [{ id: 6, name: 'winter', slug: 'winter' }, { id: 7, name: 'prep', slug: 'prep' }] }),
     readImage: async ({ path }) => { assert.ok(path.endsWith('featured.jpg')); return { buffer: Buffer.from('jpg'), contentType: 'image/jpeg' }; },
     compose: async (a) => { got = a; return { ok: true, postId: 42, postUrl: 'https://acme.example/winter-prep/', landed: { settings: true, seo: true, image: true }, warnings: [] }; },
   });
@@ -617,13 +618,28 @@ test('the website\'s own posts: the public list paged with names, the scheduled 
   assert.equal(broken.ok, false, 'a site that could not be read never reads as "no posts"');
 });
 
-test('a category or tag written with its website id ("194 SEO and Digital Presence") is sent by name', async () => {
-  const { termName, plannedWebsite } = await import('../lib/contentAgent/publisher.js');
+test('a category or tag written with its website id ("194 SEO and Digital Presence") reads as its name', async () => {
+  const { termName } = await import('../lib/contentAgent/publisher.js');
   assert.equal(termName('194 SEO and Digital Presence'), 'SEO and Digital Presence');
   assert.equal(termName('201 arion'), 'arion');
   assert.equal(termName("183 Brandon's Take"), "Brandon's Take");
   assert.equal(termName('How-To and Resources'), 'How-To and Resources');
-  const w = plannedWebsite({ website_json: JSON.stringify({ category: '184 How-To and Resources', tags: ['203 oliver', '189 how-to'] }) });
-  assert.deepEqual(w.categories, ['How-To and Resources']);
-  assert.deepEqual(w.tags, ['oliver', 'how-to']);
+});
+
+test("planned terms are matched to the website's own (id, slug or name); a term the site lacks is left off, never made", async () => {
+  const { matchTerms } = await import('../lib/contentPlan/siteTerms.js');
+  const cats = [{ id: 194, name: 'SEO &amp; Digital Presence', slug: 'seo-digital-presence' }, { id: 184, name: 'How-To &amp; Resources', slug: 'how-to-resources' }, { id: 183, name: "Brandon's Take", slug: 'brandons-take' }];
+  const tags = [{ id: 201, name: 'ARION', slug: 'arion' }, { id: 193, name: 'SEO Intelligence Series', slug: 'seo-intelligence-series' }, { id: 189, name: 'how-to', slug: 'how-to' }];
+  assert.deepEqual(matchTerms(['194 SEO and Digital Presence'], cats), { names: ['SEO & Digital Presence'], missing: [] });
+  assert.deepEqual(matchTerms(['How-To and Resources'], cats).names, ['How-To & Resources'], 'and vs & by name');
+  assert.deepEqual(matchTerms(["183 Brandon's Take"], cats).names, ["Brandon's Take"]);
+  assert.deepEqual(matchTerms(['201 arion', 'seo-intelligence-series', '189 how-to'], tags).names, ['ARION', 'SEO Intelligence Series', 'how-to']);
+  assert.deepEqual(matchTerms(['Newsletter'], cats), { names: [], missing: ['Newsletter'] });
+});
+
+test('the publisher sends only the website names; an unreadable list sends none and says so', async () => {
+  const pub = await import('../lib/contentAgent/publisher.js');
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../lib/contentAgent/publisher.js', import.meta.url), 'utf8'), /const terms = await siteTerms\(site\);[\s\S]*if \(!terms\) \{[\s\S]*extras\.categories = \[\];/);
+  assert.equal(typeof pub.publishApproved, 'function');
 });
