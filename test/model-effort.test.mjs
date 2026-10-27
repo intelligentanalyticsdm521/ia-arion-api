@@ -67,6 +67,11 @@ test("a blog body never carries its own top heading, and the post's visible titl
   assert.equal(postTitleOf('Multi-Step Automation Workflow Setup | Intelligent Analytics'), 'Multi-Step Automation Workflow Setup');
   assert.equal(postTitleOf('A plain title'), 'A plain title');
   const pub = readFileSyncSafe('../lib/contentAgent/publisher.js');
-  assert.match(pub, /title: postTitleOf\(row\.title\),\s+contentHtml: markdownToHtml\(withoutLeadingH1\(content\)\)/);
+  // 27 Oct 2026: the one conversion moved to chatDraft.articleHtmlOf (the preview and the
+  // Needs-you row use it too); the owner's post-editor edit (body_html) is the article itself.
+  assert.match(pub, /title: postTitleOf\(row\.title\),\s+contentHtml,/);
+  assert.match(pub, /const contentHtml = articleHtmlOf\(row\);/);
+  const draft = readFileSyncSafe('../lib/contentAgent/chatDraft.js');
+  assert.match(draft, /return markdownToHtml\(withoutLeadingH1\(row\?\.body_markdown_final \|\| row\?\.body_markdown \|\| ''\)\);/);
   assert.match(pub, /extras\.seo = \{ title: row\.title,/, 'the search title keeps the full form');
 });
