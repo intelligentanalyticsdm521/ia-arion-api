@@ -616,3 +616,14 @@ test('the website\'s own posts: the public list paged with names, the scheduled 
   const broken = await readSitePosts(fakePool(), T, { ...deps, fetchImpl: async () => ({ ok: false, status: 500 }) });
   assert.equal(broken.ok, false, 'a site that could not be read never reads as "no posts"');
 });
+
+test('a category or tag written with its website id ("194 SEO and Digital Presence") is sent by name', async () => {
+  const { termName, plannedWebsite } = await import('../lib/contentAgent/publisher.js');
+  assert.equal(termName('194 SEO and Digital Presence'), 'SEO and Digital Presence');
+  assert.equal(termName('201 arion'), 'arion');
+  assert.equal(termName("183 Brandon's Take"), "Brandon's Take");
+  assert.equal(termName('How-To and Resources'), 'How-To and Resources');
+  const w = plannedWebsite({ website_json: JSON.stringify({ category: '184 How-To and Resources', tags: ['203 oliver', '189 how-to'] }) });
+  assert.deepEqual(w.categories, ['How-To and Resources']);
+  assert.deepEqual(w.tags, ['oliver', 'how-to']);
+});
