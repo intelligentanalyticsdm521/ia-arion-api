@@ -663,3 +663,23 @@ test('Make the picture again: only a planned blog draft not yet on the website',
   assert.equal((await call('aaaaaaaa-0000-0000-0000-000000000003')).code, 409, 'a published post keeps its picture');
   assert.equal(made, 1, 'no picture made for either');
 });
+
+test('the featured image is cropped to its exact size with sharp (no browser), centered, as a JPEG', async () => {
+  const { cropCover } = await import('../lib/contentPlan/featuredImage.js');
+  const sharpMod = await import('file:///C:/dev/iadm/rel-lumen/node_modules/sharp/lib/index.js').catch(() => null);
+  if (!sharpMod) return; // sharp not on this machine: the crop runs on the server's Linux build
+  const sharp = sharpMod.default || sharpMod;
+  const src = await sharp({ create: { width: 1536, height: 1024, channels: 3, background: { r: 10, g: 80, b: 120 } } }).png().toBuffer();
+  const out = await cropCover(src, { width: 1200, height: 630 }, { load: async () => sharpMod });
+  const meta = await sharp(out).metadata();
+  assert.equal(meta.format, 'jpeg');
+  assert.deepEqual([meta.width, meta.height], [1200, 630]);
+});
+
+test('a kept draft\'s keyword gap reaches the Needs you card in words', async () => {
+  const { normaliseContentRow } = await import('../lib/agents/activity.js');
+  const row = { output_id: 'o1', review_status: 'pending', content_type: 'blog_post', title: 'T', primary_keyword: 'k',
+    decision_rule_flags_json: JSON.stringify([{ rule: 'keyword_placement', detail: 'The keyword "k" is not in: a subheading.' }, { rule: 'other', detail: 'x' }]) };
+  const out = normaliseContentRow(row);
+  assert.deepEqual(out.detail.check_notes, ['The keyword "k" is not in: a subheading.']);
+});

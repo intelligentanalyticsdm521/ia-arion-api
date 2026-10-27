@@ -1,4 +1,6 @@
 // 26 Oct 2026 — the model thinks by default and the thinking spends max_tokens:
+import { readFileSync } from 'node:fs';
+const readFileSyncSafe = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 // the first production setup read (a 41 KB process document) spent all 16,000
 // tokens thinking and wrote nothing. Every call names its effort.
 import { test } from 'node:test';
@@ -47,4 +49,11 @@ test('a draft is asked for in its exact JSON shape (no broken JSON thrown away)'
   assert.ok(draftSchema('social_carousel').properties.slides, 'a carousel carries its slides');
   const src = (await import('node:fs')).readFileSync(new URL('../lib/contentAgent/drafting.js', import.meta.url), 'utf8');
   assert.match(src, /runCall: \(\) => callImpl\(\{ systemPrefix, userTurn, jsonSchema: draftSchema\(contentType\) \}\)/);
+});
+
+test('a blog draft whose keyword will not sit everywhere is kept with the gap named, not thrown away', () => {
+  const src = readFileSyncSafe('../lib/contentAgent/drafting.js');
+  assert.doesNotMatch(src, /throw new DraftingError\('keyword placement failed after retry'/);
+  assert.match(src, /placementNote = \{ rule: 'keyword_placement', detail: `The keyword "\$\{topic\.keyword\}" is not in: /);
+  assert.match(src, /if \(placementNote\) guardrails\.failures = \[/);
 });
