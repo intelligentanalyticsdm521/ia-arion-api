@@ -1222,7 +1222,9 @@ test('the words an owner reads from these runners and routes never say tenant, a
   assert.ok(sentences.length > 50);
   for (const s of sentences) {
     // "AI and agent usage" is the page's own name (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON_2026-10-21 section 4); nothing else may say agent.
-    assert.doesNotMatch(s.replace(/AI and agent usage/g, "AI usage"), /\btenant\b|\bagent\b|playbook|guardrail|\bJSON\b|claude|anthropic|openai|haiku|sonnet/i, s);
+    // "Your Playbook" is the Playbook panel's own name on the role (Brandon's
+    // card line, 27 Oct 2026); a lower-case "playbook" is still the defect.
+    assert.doesNotMatch(s.replace(/AI and agent usage/g, "AI usage").replace(/\bYour Playbook\b/g, 'Your plan'),/\btenant\b|\bagent\b|playbook|guardrail|\bJSON\b|claude|anthropic|openai|haiku|sonnet/i, s);
     assert.doesNotMatch(s, /\b(?:arion|spark|oliver)\.[a-z_]+/, `a job key on screen: ${s}`);
     assert.doesNotMatch(s, /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/, `a setting's name on screen: ${s}`);
   }

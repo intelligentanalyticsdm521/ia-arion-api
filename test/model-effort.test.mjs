@@ -45,7 +45,7 @@ test('a draft is asked for in its exact JSON shape (no broken JSON thrown away)'
   assert.equal(seen[0].output_config.effort, 'medium');
   assert.equal(seen[0].output_config.format.type, 'json_schema');
   assert.deepEqual(seen[0].output_config.format.schema.required, ['title', 'body_markdown', 'meta_description', 'url_slug', 'cover_image_prompt', 'confidence_note',
-    'questions_for_owner', 'publish_at_local', 'website_category', 'website_tags']);
+    'questions_for_owner', 'publish_at_local', 'owner_review', 'website_category', 'website_tags']);
   assert.equal(seen[0].output_config.format.schema.additionalProperties, false);
   assert.ok(draftSchema('social_carousel').properties.slides, 'a carousel carries its slides');
   const src = (await import('node:fs')).readFileSync(new URL('../lib/contentAgent/drafting.js', import.meta.url), 'utf8');
