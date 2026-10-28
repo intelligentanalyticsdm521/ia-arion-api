@@ -1,6 +1,7 @@
 // routes/internal/newsletterPost.js - the newsletter scheduler's door to the
-// business's website (Brandon 28 Oct 2026: the issue's web post goes up at the
-// time the email is scheduled, with the Newsletter category and tag).
+// business's website (Brandon 28 Oct 2026): a newsletter slot's web post and
+// the draft every save keeps, with the business's own Category and Tag
+// (Newsletter settings; "Newsletter" when none is configured).
 //
 //   POST /internal/newsletter-post
 //        { tenantId, title, content_html, excerpt?, post_id?, site_id?, categories?, tags? }

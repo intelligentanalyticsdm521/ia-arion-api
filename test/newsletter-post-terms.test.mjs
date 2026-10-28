@@ -1,24 +1,35 @@
-// Every newsletter post on the website carries the Newsletter category AND tag
-// (Brandon 28 Oct 2026), through one writer for the Portal and the scheduler.
-// MUTATION-TESTED: NEWSLETTER_TERMS emptied -> "both terms always"; the guard
-// removed from the internal door -> "the internal door needs the token".
+// Every newsletter post on the website carries a category AND a tag (Brandon
+// 28 Oct 2026), through one writer for the Portal and the scheduler. The
+// business's own Category and Tag (Newsletter settings) are what land;
+// "Newsletter" only when the caller names none.
+// MUTATION-TESTED: the default merged back in beside the business's terms ->
+// "the business's own terms land, and only those"; NEWSLETTER_TERMS emptied ->
+// "none configured: Newsletter"; the guard removed from the internal door ->
+// "the internal door needs the token".
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { postToSite } from '../routes/arion/plugin.js';
+import { postToSite, newsletterTerms } from '../routes/arion/plugin.js';
 import { createNewsletterPostRouter } from '../routes/internal/newsletterPost.js';
 
 const fakePool = () => ({ request() { const r = { input() { return r; }, query: async () => ({ recordset: [{ site_id: 's1', domain: 'example.org' }] }) }; return r; } });
 
-test('both terms always, merged with what the caller asked for, once each', async () => {
+test("the business's own terms land, and only those, once each", async () => {
   let got = null;
-  const out = await postToSite('8c9527b9-8999-4b31-a306-f3d4ccc39fbd', { title: 'Issue 7', content_html: '<p>x</p>', categories: ['News', 'Newsletter'], tags: ['October'] }, {
+  const out = await postToSite('8c9527b9-8999-4b31-a306-f3d4ccc39fbd', { title: 'Issue 7', content_html: '<p>x</p>', categories: ['Monthly Brief', ' Monthly Brief '], tags: ['October'] }, {
     getPool: async () => fakePool(),
     compose: async (a) => { got = a; return { ok: true, postId: 5, postUrl: 'https://example.org/i7/' }; },
   });
   assert.equal(out.status, 201);
-  assert.deepEqual(got.categories, ['News', 'Newsletter']);
-  assert.deepEqual(got.tags, ['October', 'Newsletter']);
+  assert.deepEqual(got.categories, ['Monthly Brief']);
+  assert.deepEqual(got.tags, ['October']);
+  assert.deepEqual(out.body.categories, ['Monthly Brief'], 'the answer says what landed');
+});
+
+test('none configured: Newsletter, for the category and the tag', async () => {
+  let got = null;
+  assert.deepEqual(newsletterTerms(['', '  ', null]), ['Newsletter']);
+  assert.deepEqual(newsletterTerms(undefined), ['Newsletter']);
   const bare = await postToSite('8c9527b9-8999-4b31-a306-f3d4ccc39fbd', { title: 'T', content_html: '<p>x</p>' }, {
     getPool: async () => fakePool(), compose: async (a) => { got = a; return { ok: true, postId: 6 }; },
   });

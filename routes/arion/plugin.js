@@ -311,11 +311,19 @@ router.get('/posts', async (req, res) => {
  * as the signed-in owner) and the newsletter scheduler (POST
  * /internal/newsletter-post, server to server, at the scheduled time).
  *
- * Every newsletter post carries the "Newsletter" category AND the "Newsletter"
- * tag (Brandon 28 Oct 2026: "tags and categories are crucial"), so it shows
- * up however the business's site sorts its posts.
+ * Every newsletter post carries a category AND a tag (Brandon 28 Oct 2026:
+ * "tags and categories are crucial"). They are the business's own: Newsletter
+ * settings' Category and Tag (LUMEN lumen.newsletter_settings, sent by the
+ * caller as categories / tags), which go on every newsletter post. Only when
+ * the caller names none does a post get "Newsletter" (the settings' default).
  */
 export const NEWSLETTER_TERMS = ['Newsletter'];
+
+/** The terms that land: the caller's (trimmed, once each), else NEWSLETTER_TERMS. PURE. */
+export function newsletterTerms(list) {
+  const own = [...new Set((Array.isArray(list) ? list : []).map((x) => String(x ?? '').trim()).filter(Boolean))];
+  return own.length ? own : [...NEWSLETTER_TERMS];
+}
 
 /** A draft's address is not public yet (WordPress hands out ?p=ID), so a draft
  *  with an address of its own answers the address it WILL have once published:
@@ -331,9 +339,8 @@ export async function postToSite(tenantId, b = {}, { getPool = getServicesPool, 
   const title = String(b.title || '').trim();
   const contentHtml = String(b.content_html || '');
   const excerpt = b.excerpt == null ? null : String(b.excerpt);
-  const withTerms = (list) => [...new Set([...(Array.isArray(list) ? list : []), ...NEWSLETTER_TERMS].map((x) => String(x || '').trim()).filter(Boolean))];
-  const categories = withTerms(b.categories);
-  const tags = withTerms(b.tags);
+  const categories = newsletterTerms(b.categories);
+  const tags = newsletterTerms(b.tags);
   const existingPostId = Number(b.post_id) || null;
   const status = b.status === 'draft' ? 'draft' : 'publish';
   const slug = b.slug ? String(b.slug) : null;
