@@ -8,13 +8,12 @@
 //
 // BYTE-SAFE: every existing user defaults to `admin` (no explicit row), so this
 // passes for everyone today EXCEPT users with an explicit `user`/`read_only` row.
-// Founder/consultant acting on a client is bypassed. Fail-OPEN if req.tenantRole is
+// Founder/consultant acting on a client reads "user" (requireArionAccess, 28 Oct 2026), so is refused here too. Fail-OPEN if req.tenantRole is
 // unset (only used after requireArionAccess, which always stamps it) so it can never
 // lock out an admin.
 export function requireArionTenantAdmin(req, res, next) {
   const isMutation = !["GET", "HEAD", "OPTIONS"].includes((req.method || "GET").toUpperCase());
   if (!isMutation) return next();                    // reads always allowed
-  if (req.isFounderActingOnClient) return next();    // founder/consultant bypass
   if (req.tenantRole && req.tenantRole !== "admin") {
     return res.status(403).json({
       error: "tenant_admin_required",

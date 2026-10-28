@@ -216,6 +216,12 @@ export async function requireArionAccess(req, res, next) {
       productDenied = false;
       roleUnknown = true;
     }
+    // AN AGENCY IS A USER, NOT AN ADMIN (Brandon 28 Oct 2026: "the consulting should only be able
+    // to add work not adjust billing, profile or anything like that. Think of it as a user and not
+    // an admin."). The founder or a consultant working in a client's business has no role row, so
+    // it read admin; it is capped at user, so ARION's admin-only config (integrations, Google and
+    // Bing connect, plugin config, SEO reconfigure) is refused while content work goes through.
+    if (isFounderActingOnClient && tenantRole === "admin") tenantRole = "user";
     req.tenantRole = tenantRole;
     if (productDenied && !isFounderActingOnClient) {
       return res.status(403).json({
