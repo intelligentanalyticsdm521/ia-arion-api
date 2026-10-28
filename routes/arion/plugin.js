@@ -22,7 +22,7 @@ const router = Router();
  * Pick the primary site for a tenant — newest non-archived site that has
  * either a domain or wp_admin_url configured. Returns null if none.
  */
-async function pickPrimarySite(pool, tenantId, explicitSiteId) {
+export async function pickPrimarySite(pool, tenantId, explicitSiteId) {
   if (explicitSiteId) {
     const r = await pool.request()
       .input('tenantId', sql.UniqueIdentifier, tenantId)
@@ -303,53 +303,66 @@ router.get('/posts', async (req, res) => {
  * — a newsletter published twice is one post, not two (register
  * spark-newsletter-republish-creates-a-second-post, 2026-09-25).
  */
-router.post('/posts', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const title = String(req.body?.title || '').trim();
-  const contentHtml = String(req.body?.content_html || '');
-  const excerpt = req.body?.excerpt == null ? null : String(req.body.excerpt);
-  const categories = Array.isArray(req.body?.categories) ? req.body.categories : [];
-  const existingPostId = Number(req.body?.post_id) || null;
+/**
+ * Write a newsletter (or any article) to the business's website: the post
+ * this business's primary site holds, made or rewritten in place.
+ *
+ * ONE door for both callers: the Portal's Publish to site (POST /posts below,
+ * as the signed-in owner) and the newsletter scheduler (POST
+ * /internal/newsletter-post, server to server, at the scheduled time).
+ *
+ * Every newsletter post carries the "Newsletter" category AND the "Newsletter"
+ * tag (Brandon 28 Oct 2026: "tags and categories are crucial"), so it shows
+ * up however the business's site sorts its posts.
+ */
+export const NEWSLETTER_TERMS = ['Newsletter'];
 
-  if (!title) {
-    return res.status(400).json({ error: 'title_required', message: 'Give the article a title first.' });
+/** A draft's address is not public yet (WordPress hands out ?p=ID), so a draft
+ *  with an address of its own answers the address it WILL have once published:
+ *  the site and the address picked. A published post answers its own permalink. */
+export function plannedUrl(site, status, result, slug) {
+  const clean = String(slug || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 190);
+  if (status !== 'draft' || !clean) return result.postUrl || null;
+  const host = resolveSiteHost(site);
+  return host ? `https://${String(host).replace(/^https?:\/\//, '').replace(/\/+$/, '')}/${clean}/` : (result.postUrl || null);
+}
+
+export async function postToSite(tenantId, b = {}, { getPool = getServicesPool, compose = composePostFromHtml } = {}) {
+  const title = String(b.title || '').trim();
+  const contentHtml = String(b.content_html || '');
+  const excerpt = b.excerpt == null ? null : String(b.excerpt);
+  const withTerms = (list) => [...new Set([...(Array.isArray(list) ? list : []), ...NEWSLETTER_TERMS].map((x) => String(x || '').trim()).filter(Boolean))];
+  const categories = withTerms(b.categories);
+  const tags = withTerms(b.tags);
+  const existingPostId = Number(b.post_id) || null;
+  const status = b.status === 'draft' ? 'draft' : 'publish';
+  const slug = b.slug ? String(b.slug) : null;
+  if (!title) return { status: 400, body: { error: 'title_required', message: 'Give the article a title first.' } };
+  const pool = await getPool();
+  const site = await pickPrimarySite(pool, tenantId, b.site_id || null);
+  if (!site) return { status: 404, body: { error: 'no_arion_site', message: 'No ARION-managed WordPress site found for this business.' } };
+  const result = await compose({ site, title, contentHtml, excerpt, categories, tags, existingPostId, status, slug });
+  if (!result.ok) {
+    // 400 when WE refused it (an empty article, no title) — the caller can
+    // fix that. 502 when the WEBSITE refused it, including a body refused
+    // after the post was made: a `post_id` in that answer is the draft left
+    // behind, which is the difference between "try again" and "go and tidy
+    // up first".
+    const ourFault = (result.step === 'body' && !result.postId)
+      || result.step === 'title' || result.step === 'site';
+    const status = result.step === 'site' ? 404 : (ourFault ? 400 : 502);
+    return { status, body: { error: 'publish_failed', step: result.step, post_id: result.postId || null, message: result.message } };
   }
+  return {
+    status: result.updated ? 200 : 201,
+    body: { ok: true, site_id: site.site_id, post_id: result.postId, post_url: plannedUrl(site, status, result, slug), status, updated: !!result.updated, warning: result.warning || null, categories, tags },
+  };
+}
+
+router.post('/posts', async (req, res) => {
   try {
-    const pool = await getServicesPool();
-    const site = await pickPrimarySite(pool, tenantId, req.body?.site_id || null);
-    if (!site) {
-      return res.status(404).json({
-        error: 'no_arion_site',
-        message: 'No ARION-managed WordPress site found for this business.',
-      });
-    }
-
-    const result = await composePostFromHtml({ site, title, contentHtml, excerpt, categories, existingPostId });
-    if (!result.ok) {
-      // 400 when WE refused it (an empty article, no title) — the caller can
-      // fix that. 502 when the WEBSITE refused it, including a body refused
-      // after the post was made: a `post_id` in that answer is the draft left
-      // behind, which is the difference between "try again" and "go and tidy
-      // up first".
-      const ourFault = (result.step === 'body' && !result.postId)
-        || result.step === 'title' || result.step === 'site';
-      const status = result.step === 'site' ? 404 : (ourFault ? 400 : 502);
-      return res.status(status).json({
-        error: 'publish_failed',
-        step: result.step,
-        post_id: result.postId || null,
-        message: result.message,
-      });
-    }
-
-    return res.status(result.updated ? 200 : 201).json({
-      ok: true,
-      site_id: site.site_id,
-      post_id: result.postId,
-      post_url: result.postUrl,
-      updated: !!result.updated,
-      warning: result.warning || null,
-    });
+    const out = await postToSite(req.tenant.tenantId, req.body || {});
+    return res.status(out.status).json(out.body);
   } catch (err) {
     console.error('[arion/plugin/posts:create]', err);
     res.status(500).json({ error: 'internal_error', message: err.message });

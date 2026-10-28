@@ -348,8 +348,11 @@ test('D-82: the composer only ever speaks to the plugin client', () => {
 
 test('D-82: whose fault it was decides the status, and a stranded draft is named', () => {
   const src = read('routes/arion/plugin.js');
-  const route = src.slice(src.indexOf("router.post('/posts'"));
-  assert.ok(route.length > 200, 'found the create route');
+  // 28 Oct 2026: the route and the newsletter scheduler share one writer,
+  // postToSite; the rules below live there now.
+  const route = src.slice(src.indexOf("export async function postToSite("));
+  assert.ok(route.length > 200, 'found the writer behind the create route');
+  assert.match(src, /router\.post\('\/posts'[\s\S]*?postToSite\(req\.tenant\.tenantId/, 'the create route uses it');
   // OUR refusal (an empty article, no title) is a 400 the caller can act on;
   // the WEBSITE refusing is a 502. A body refused AFTER the post was made is
   // the website's, and must not be dressed up as a bad request.
@@ -360,7 +363,7 @@ test('D-82: whose fault it was decides the status, and a stranded draft is named
   assert.match(route, /post_id: result\.postId \|\| null/);
   // A 201 never carries an error, and an error never rides on a 2xx.
   // 2026-09-25: a republish (post_id given) answers 200, a new post 201.
-  assert.match(route, /return res\.status\(result\.updated \? 200 : 201\)\.json\(\{/);
+  assert.match(route, /status: result\.updated \? 200 : 201,/);
 });
 
 test('D-82: the dead proxy is not resurrected, and nothing still calls it', () => {

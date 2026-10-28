@@ -50,6 +50,7 @@ import { createSeoReportTickRouter } from './routes/internal/seoReportTick.js';
 import { createSeoHistorySyncRouter } from './routes/internal/seoHistorySync.js';
 // The cold-email sending domain + mailboxes per Lead Gen business (27 Oct 2026).
 import { createColdSenderRouter } from './routes/internal/coldSender.js';
+import { createNewsletterPostRouter } from './routes/internal/newsletterPost.js';
 import oauthRouter from './routes/oauth.js';
 import submitRouter from './routes/submit.js';
 import onboardingDomainsRouter from './routes/onboarding/domains.js';
@@ -179,6 +180,7 @@ app.use('/internal/content-plan', createContentPlanTickRouter());
 app.use('/internal/content-agent', contentAgentReviseRouter);
 // A Lead Gen business's cold sending domain and mailboxes (platform internal token; dry run unless confirm).
 app.use('/internal/cold-sender', createColdSenderRouter());
+app.use('/internal/newsletter-post', createNewsletterPostRouter());
 app.use('/internal', internalRouter);
 app.use('/oauth', oauthRouter);
 app.use('/', submitRouter);

@@ -1,0 +1,33 @@
+// routes/internal/newsletterPost.js - the newsletter scheduler's door to the
+// business's website (Brandon 28 Oct 2026: the issue's web post goes up at the
+// time the email is scheduled, with the Newsletter category and tag).
+//
+//   POST /internal/newsletter-post
+//        { tenantId, title, content_html, excerpt?, post_id?, site_id?, categories?, tags? }
+//   header x-internal-token = PLATFORM_INTERNAL_TOKEN (flowActionGuard)
+//
+// The same writer as the Portal's Publish to site (routes/arion/plugin.js
+// postToSite), so the two can never post differently.
+import express from 'express';
+import { flowActionGuard } from './flowActions.js';
+import { postToSite } from '../arion/plugin.js';
+
+const TENANT_RE = /^[0-9a-f-]{36}$/i;
+
+export function createNewsletterPostRouter({ env = process.env, post = postToSite } = {}) {
+  const router = express.Router();
+  router.use(express.json({ limit: '4mb' }));
+  router.use(flowActionGuard(env));
+  router.post('/', async (req, res) => {
+    const b = req.body || {};
+    if (!TENANT_RE.test(String(b.tenantId || ''))) return res.status(400).json({ ok: false, error: 'bad_tenant' });
+    try {
+      const out = await post(String(b.tenantId), b);
+      return res.status(out.status).json(out.body);
+    } catch (err) {
+      console.error('[internal/newsletter-post]', err);
+      return res.status(500).json({ ok: false, error: 'internal_error', message: err.message });
+    }
+  });
+  return router;
+}
