@@ -62,11 +62,11 @@ function memStore() {
 const deps = (h, store, env = ENV) => ({ hostinger: h, store, env });
 const base = { tenantId: IA, plan: 'authority', businessDomain: 'intelligentanalyticsdm.com', ownerName: 'Brandon Sheriff', replyTo: 'brandon.sheriff@ia-dm.com' };
 
-test('names: SHORT variations of the domain label only, never the business name, never the domain itself', () => {
+test('names: their own domain label first (acme.net for acme.com), then SHORT variations; never the business name', () => {
   const names = candidateNames({ businessDomain: 'https://www.intelligentanalyticsdm.com/', businessName: 'Intelligent Analytics and Data Management' });
-  assert.deepEqual(names, ['getintelligentanalyticsdm', 'tryintelligentanalyticsdm', 'withintelligentanalyticsdm', 'intelligentanalyticsdmhq', 'intelligentanalyticsdmteam', 'intelligentanalyticsdmmail']);
+  assert.deepEqual(names, ['intelligentanalyticsdm', 'getintelligentanalyticsdm', 'tryintelligentanalyticsdm', 'withintelligentanalyticsdm', 'intelligentanalyticsdmhq', 'intelligentanalyticsdmteam', 'intelligentanalyticsdmmail']);
   for (const n of names) assert.ok(n.length <= 30 && !n.includes('management'));
-  assert.deepEqual(candidateNames({ businessDomain: 'rollinginitllc.com' }).slice(0, 2), ['getrollinginitllc', 'tryrollinginitllc']);
+  assert.deepEqual(candidateNames({ businessDomain: 'rollinginitllc.com' }).slice(0, 3), ['rollinginitllc', 'getrollinginitllc', 'tryrollinginitllc']);
   // A label too long for a prefix keeps only the variations that fit.
   assert.ok(candidateNames({ businessDomain: 'abcdefghijklmnopqrstuvwxyz12.com' }).every((n) => n.length <= 30));
   assert.equal(baseLabel('acme.co.uk'), 'acme');
@@ -129,9 +129,9 @@ test('dry run with the LIVE Hostinger prices: proposes the .net, buys nothing', 
   const r = await provisionColdSender({ ...base }, deps(h, store));
   assert.equal(r.ok, true);
   assert.equal(r.dryRun, true);
-  assert.equal(r.domain, 'getintelligentanalyticsdm.net');
-  assert.deepEqual(r.proposal, { domain: 'getintelligentanalyticsdm.net', first_year_cents: 1499, renewal_cents: 1799 });
-  assert.deepEqual(r.mailboxes, ['brandon@getintelligentanalyticsdm.net', 'brandon.sheriff@getintelligentanalyticsdm.net', 'bsheriff@getintelligentanalyticsdm.net']);
+  assert.equal(r.domain, 'intelligentanalyticsdm.net');
+  assert.deepEqual(r.proposal, { domain: 'intelligentanalyticsdm.net', first_year_cents: 1499, renewal_cents: 1799 });
+  assert.deepEqual(r.mailboxes, ['brandon@intelligentanalyticsdm.net', 'brandon.sheriff@intelligentanalyticsdm.net', 'bsheriff@intelligentanalyticsdm.net']);
   assert.equal(h.calls.filter((c) => ['purchase', 'dns', 'mailbox'].includes(c[0])).length, 0);
   assert.equal(store.domains.length, 0);
 });
@@ -144,29 +144,29 @@ test('confirm: "true" (a string) is still a dry run', async () => {
 });
 
 test('confirm buys ONLY the domain the owner OK\'d: a changed pick is refused with the new proposal', async () => {
-  const h = mockHostinger({ taken: ['getintelligentanalyticsdm.net'] }); const store = memStore();
-  const r = await provisionColdSender({ ...base, expectDomain: 'getintelligentanalyticsdm.net', confirm: true }, deps(h, store));
+  const h = mockHostinger({ taken: ['intelligentanalyticsdm.net'] }); const store = memStore();
+  const r = await provisionColdSender({ ...base, expectDomain: 'intelligentanalyticsdm.net', confirm: true }, deps(h, store));
   assert.equal(r.ok, false);
   assert.equal(r.error, 'pick_changed');
-  assert.equal(r.proposal.domain, 'tryintelligentanalyticsdm.net');
+  assert.equal(r.proposal.domain, 'getintelligentanalyticsdm.net', 'their own name taken: the next name');
   assert.equal(h.calls.filter((c) => c[0] === 'purchase').length, 0);
 });
 
 test('no mailbox key: refused before buying', async () => {
   const h = mockHostinger(); const store = memStore();
-  const r = await provisionColdSender({ ...base, expectDomain: 'getintelligentanalyticsdm.net', confirm: true }, deps(h, store, {}));
+  const r = await provisionColdSender({ ...base, expectDomain: 'intelligentanalyticsdm.net', confirm: true }, deps(h, store, {}));
   assert.equal(r.error, 'not_configured');
   assert.equal(h.calls.filter((c) => c[0] === 'purchase').length, 0);
 });
 
 test('confirm end to end: buys once, DNS, forward, mailboxes with the owner\'s name, forwarders, encrypted passwords', async () => {
   const h = mockHostinger(); const store = memStore();
-  const r = await provisionColdSender({ ...base, plan: 'growth', expectDomain: 'getintelligentanalyticsdm.net', forwardTo: 'https://intelligentanalyticsdm.com', confirm: true }, deps(h, store));
+  const r = await provisionColdSender({ ...base, plan: 'growth', expectDomain: 'intelligentanalyticsdm.net', forwardTo: 'https://intelligentanalyticsdm.com', confirm: true }, deps(h, store));
   assert.equal(r.ok, true, r.message);
   assert.equal(r.status, 'active');
   const buys = h.calls.filter((c) => c[0] === 'purchase');
   assert.equal(buys.length, 1);
-  assert.equal(buys[0][1].domain, 'getintelligentanalyticsdm.net');
+  assert.equal(buys[0][1].domain, 'intelligentanalyticsdm.net');
   assert.equal(buys[0][1].itemId, 'hostingercom-domain-net-usd-1y');
   assert.equal(buys[0][1].whoisOwnerId, 22);
   assert.ok(h.calls.some((c) => c[0] === 'dns' && c[3] === true));
@@ -186,7 +186,7 @@ test('confirm end to end: buys once, DNS, forward, mailboxes with the owner\'s n
 
 test('the free email is not claimed yet: stops at needs_mail_order with the hPanel step; the next run makes the mailboxes', async () => {
   const h = mockHostinger({ mailOrder: null }); const store = memStore();
-  const r = await provisionColdSender({ ...base, plan: 'essentials', expectDomain: 'getintelligentanalyticsdm.net', confirm: true }, deps(h, store));
+  const r = await provisionColdSender({ ...base, plan: 'essentials', expectDomain: 'intelligentanalyticsdm.net', confirm: true }, deps(h, store));
   assert.equal(r.error, 'needs_mail_order');
   assert.match(r.message, /hPanel/);
   assert.equal(store.domains[0].status, 'needs_mail_order');
@@ -201,7 +201,7 @@ test('the free email is not claimed yet: stops at needs_mail_order with the hPan
 
 test('a mail order still pending setup is not used', async () => {
   const h = mockHostinger({ mailOrder: 'pending_setup' }); const store = memStore();
-  const r = await provisionColdSender({ ...base, plan: 'essentials', expectDomain: 'getintelligentanalyticsdm.net', confirm: true }, deps(h, store));
+  const r = await provisionColdSender({ ...base, plan: 'essentials', expectDomain: 'intelligentanalyticsdm.net', confirm: true }, deps(h, store));
   assert.equal(r.error, 'needs_mail_order');
   assert.equal(h.calls.filter((c) => c[0] === 'mailbox').length, 0);
 });
@@ -219,7 +219,7 @@ test('the owner\'s own pick (the add-on): allowed ending, available, under the c
 
 test('payment still processing: payment_pending, no DNS until the domain is active', async () => {
   const h = mockHostinger({ purchaseStatus: 'processing' }); const store = memStore();
-  const r = await provisionColdSender({ ...base, expectDomain: 'getintelligentanalyticsdm.net', confirm: true }, deps(h, store));
+  const r = await provisionColdSender({ ...base, expectDomain: 'intelligentanalyticsdm.net', confirm: true }, deps(h, store));
   assert.equal(r.status, 'payment_pending');
   assert.equal(h.calls.filter((c) => c[0] === 'dns').length, 0);
   h.getDomainInfo = async () => ({ status: 'pending' });
@@ -261,4 +261,28 @@ test('route: fails closed without the token, refuses a wrong token, dry-runs a s
   assert.ok(j4.results.length > 0 && j4.results.every((x) => x.renewal_cents <= 1999 && !x.domain.endsWith('.co')));
   assert.equal(h.calls.filter((c) => c[0] === 'purchase').length, 0);
   b.srv.close();
+});
+
+test('their own name wins over a variation, and the cheaper ending within one name (Brandon 28 Oct 2026)', () => {
+  const t = priceTable([...LIVE.com, ...LIVE.net]);
+  const r = pickCheapest([
+    { domain: 'acme.net', is_available: true },
+    { domain: 'getacme.com', is_available: true }, { domain: 'getacme.net', is_available: true },
+  ], t, { order: ['acme.com', 'acme.net', 'getacme.com', 'getacme.net'] });
+  assert.equal(r.pick.domain, 'acme.net', 'their own name first');
+  assert.deepEqual(r.considered.map((c) => c.domain).slice(1), ['getacme.net', 'getacme.com'], 'then the cheaper ending of the next name');
+});
+
+test('mailbox names: the owner may choose them; bad or repeated names are refused', async () => {
+  const { cleanMailboxNames } = await import('../lib/coldSender.js');
+  assert.deepEqual(cleanMailboxNames(['Brandon', 'brandon.s', 'b.sheriff'], 3), ['brandon', 'brandon.s', 'b.sheriff']);
+  assert.equal(cleanMailboxNames(['brandon', 'brandon'], 2), null, 'no repeats');
+  assert.equal(cleanMailboxNames(['bad name'], 1), null);
+  assert.equal(cleanMailboxNames(['a..b'], 1), null);
+  assert.equal(cleanMailboxNames(['one'], 2), null, 'exactly the plan count');
+  const h = mockHostinger(); const store = memStore();
+  const dry = await provisionColdSender({ ...base, mailboxNames: ['brandon', 'brandon.s', 'b.sheriff'] }, deps(h, store));
+  assert.ok(dry.mailboxes.every((m, i) => m.startsWith(['brandon@', 'brandon.s@', 'b.sheriff@'][i])), JSON.stringify(dry.mailboxes));
+  const bad = await provisionColdSender({ ...base, mailboxNames: ['x y', 'z', 'w'] }, deps(h, store));
+  assert.equal(bad.error, 'bad_mailbox_names');
 });

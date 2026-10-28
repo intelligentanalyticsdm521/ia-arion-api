@@ -35,7 +35,7 @@ export function createColdSenderRouter({ env = process.env, getDeps = defaultCol
       const deps = await getDeps();
       const out = await provisionColdSender({
         tenantId: b.tenantId, plan: b.plan, businessDomain: b.businessDomain, ownerName: b.ownerName,
-        replyTo: b.replyTo, forwardTo: b.forwardTo, expectDomain: b.expectDomain, chosenDomain: b.chosenDomain,
+        replyTo: b.replyTo, forwardTo: b.forwardTo, expectDomain: b.expectDomain, chosenDomain: b.chosenDomain, mailboxNames: Array.isArray(b.mailboxNames) ? b.mailboxNames : undefined,
         dmarcReportTo: b.dmarcReportTo, postalAddress: b.postalAddress, whoisProfileId: b.whoisProfileId ? Number(b.whoisProfileId) : undefined,
         confirm: b.confirm === true,
       }, deps);
