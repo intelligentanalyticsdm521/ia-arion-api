@@ -10,6 +10,9 @@
 //   POST  /arion/content-plan/:id/answers  { answers: [string|null] }     -> the owner's answers; written with them
 //   POST  /arion/content-plan/:id/rewrite  { topic?, keyword?, brief?, owner_input? } -> the draft set aside, written again
 //   POST  /arion/content-plan/output/:outputId/preview                  -> a blog draft on the website's own look
+//   POST  /arion/content-plan/output/:outputId/rewrite  { note, planned_at? } -> "Rewrite this post" (Needs you editor)
+//   POST  /arion/content-plan/output/:outputId/keep-and-write { note, planned_at }
+//                                                         -> "Keep this post, write a new one for this slot"
 //
 // Mounted under /arion (requireAuth -> tenantResolution -> requireArionAccess
 // -> arionRouteFeatures) and, for the writes, requireArionTenantAdmin
@@ -23,7 +26,11 @@ import { proposePlan, nextMonth } from '../../lib/contentPlan/planner.js';
 import { PlanError } from '../../lib/contentPlan/modelCall.js';
 import {
   listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady, questionsOf, saveAnswers, resetForRewrite,
+  itemForOutput, splitSlot, REWRITE_FROM_PLAN_REASON,
 } from '../../lib/contentPlan/store.js';
+import { reviseDraft } from '../../lib/contentAgent/revise.js';
+import { askTopic } from '../../lib/contentAgent/runner.js';
+import { localParts } from '../../lib/businessTimeZone.js';
 import { writeItems, enqueue } from '../../lib/contentPlan/writer.js';
 import { ROLE_TYPES, timeZoneFor } from '../../lib/contentPlan/layers.js';
 import { briefFor as seamBriefFor } from '../../lib/teamSeam.js';
@@ -64,7 +71,39 @@ export const ROUTE_WORDS = Object.freeze({
   cantRewrite: "This one can't be written again: its draft is approved, scheduled or already out.",
   rewriting: "ARION is writing it again now. It comes back to Needs you when it's done.",
   rewritingAsk: "ARION is getting your questions ready. They show in Needs you in a minute or two.",
+  // The Needs you editor (SCOPE_ARION_EDITOR_TELL_AGENT_AND_DATE_2026-10-31).
+  noNote: 'Tell ARION what to change first.',
+  noteLong: (n) => `Keep your note under ${n.toLocaleString('en-US')} characters.`,
+  noDraftHere: "That draft isn't waiting for you any more.",
+  revised: 'ARION wrote it again with your note. Look it over, then approve it.',
+  notPlanned: "This post isn't on your month plan, so it has no slot to give. Use Rewrite this post instead.",
+  keepNeedsDate: 'Pick a new date for this post in When it goes out first. The new post takes its old slot.',
+  kept: "This post moves to its new date. ARION is writing a new one for its old slot with your note. It comes back to Needs you when it's done.",
+  cantKeep: "This one can't be moved: its draft is approved, scheduled or already out.",
 });
+
+/** The longest note the Needs you editor sends (the drafting prompt reads up to OWNER_ASK_MAX). */
+export const NOTE_MAX = 2000;
+
+/** The note and the optional new date from the Needs you editor, checked. PURE. @returns {{ note, planned_at? } | { error }} */
+export function readNote(body, now = Date.now()) {
+  const note = typeof body?.note === 'string' ? body.note.trim() : '';
+  if (!note) return { error: ROUTE_WORDS.noNote };
+  if (note.length > NOTE_MAX) return { error: ROUTE_WORDS.noteLong(NOTE_MAX) };
+  const out = { note };
+  if (body?.planned_at !== undefined && body?.planned_at !== null && body?.planned_at !== '') {
+    const p = readPatch({ planned_at: body.planned_at }, now);
+    if (p.error) return { error: p.error };
+    out.planned_at = p.fields.planned_at;
+  }
+  return out;
+}
+
+/** The plan month ("YYYY-MM") an instant falls in on the business's clock. PURE. */
+export const monthOn = (at, tz) => localParts(at, tz).month;
+
+/** Two instants in the same minute (the slot did not move). PURE. */
+const sameMinute = (a, b) => Math.floor(new Date(a).getTime() / 60000) === Math.floor(new Date(b).getTime() / 60000);
 
 export const ANSWER_MAX = 4000;
 
@@ -117,6 +156,24 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
     if (await (deps.planSchemaReady || planSchemaReady)(pool)) return true;
     fail(res, 503, 'PLAN_NOT_READY', ROUTE_WORDS.notReady);
     return false;
+  };
+  /** The business's time zone (the plan's month is on its clock). */
+  const zoneOf = async (tenantId, pool) => {
+    const read = await briefFor(tenantId).catch(() => null);
+    return (deps.timeZoneFor || timeZoneFor)(pool, tenantId, read?.ok ? read.brief : null);
+  };
+  /**
+   * The plan row a waiting draft was written for, when it is that row's
+   * current draft: { item } (null for an unplanned draft), or { error }.
+   */
+  const planRowOf = async (pool, tenantId, outputId) => {
+    const linked = await (deps.itemForOutput || itemForOutput)(pool, tenantId, outputId);
+    if (!linked) return { item: null };
+    const row = await (deps.getItem || getItem)(pool, tenantId, linked.item_id);
+    if (!row || row.status === 'removed' || String(row.output_id || '').toLowerCase() !== outputId.toLowerCase()) {
+      return { error: [409, 'MOVED', ROUTE_WORDS.noDraftHere] };
+    }
+    return { item: row };
   };
 
   // ── Set up ARION: read and propose. Writes nothing. ──────────────────────
@@ -195,6 +252,8 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
           return fail(res, 409, 'ALREADY_SCHEDULED', ROUTE_WORDS.scheduled);
         }
       }
+      // The month the row shows under moves with its date.
+      if ('planned_at' in fields) fields = { ...fields, plan_month: monthOn(fields.planned_at, await zoneOf(tenantId, pool)) };
       const changed = await (deps.updateItem || updateItem)(pool, { tenantId, itemId: id, expectedStatus: row.status, fields });
       if (!changed) return fail(res, 409, 'MOVED', ROUTE_WORDS.moved);
       const after = await (deps.getItem || getItem)(pool, tenantId, id);
@@ -259,7 +318,7 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       const row = await (deps.getItem || getItem)(pool, tenantId, id);
       if (!row || row.status === 'removed') return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.notFound);
       const moved = await (deps.resetForRewrite || resetForRewrite)(pool, {
-        tenantId, itemId: id, fields: patch.fields, reason: 'Written again from the plan.',
+        tenantId, itemId: id, fields: patch.fields, reason: REWRITE_FROM_PLAN_REASON,
       });
       if (!moved) return fail(res, 409, 'CANT_REWRITE', ROUTE_WORDS.cantRewrite);
       Promise.resolve((deps.enqueue || enqueue)(pool, tenantId, [String(id).toLowerCase()]))
@@ -267,6 +326,82 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       const asks = patch.fields.owner_input === true || (patch.fields.owner_input === undefined && (row.owner_input === true || row.owner_input === 1));
       return res.status(202).json({ data: { words: asks ? ROUTE_WORDS.rewritingAsk : ROUTE_WORDS.rewriting } });
     } catch (err) { return planFail(res, err, 'rewrite'); }
+  });
+
+  // -- The Needs you editor: "Tell ARION what to change" ---------------------
+  // (SCOPE_ARION_EDITOR_TELL_AGENT_AND_DATE_2026-10-31, Brandon's approved mockup.)
+  //
+  // "Rewrite this post": a PLANNED draft is set aside with the owner's note as
+  // its reason (resetForRewrite) and its row is written again by the plan
+  // writer, which puts the note and the set-aside draft in the prompt; a new
+  // date from "When it goes out" moves the row at the same time. An UNPLANNED
+  // draft (Ask ARGUS, the weekly run) is written again with the note by the
+  // chat's own "change this" path (lib/contentAgent/revise.js): the draft as
+  // it stands plus the note, every rule and check, back to waiting.
+  router.post('/content-plan/output/:outputId/rewrite', async (req, res) => {
+    const outputId = String(req.params.outputId || '');
+    if (!GUID.test(outputId)) return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.noDraftHere);
+    const read = readNote(req.body);
+    if (read.error) return fail(res, 400, 'BAD_REQUEST', read.error);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const tenantId = req.tenant.tenantId;
+      const found = await planRowOf(pool, tenantId, outputId);
+      if (found.error) return fail(res, ...found.error);
+
+      if (!found.item) {
+        const out = await (deps.reviseDraft || reviseDraft)({ pool, tenantId, outputId, instruction: read.note });
+        if (!out.ok) return fail(res, out.status || 409, String(out.error || 'revise_failed').toUpperCase(), out.message);
+        return res.json({ data: { words: ROUTE_WORDS.revised, output_id: out.output_id, planned: false } });
+      }
+
+      const row = found.item;
+      const fields = {};
+      if (read.planned_at && !sameMinute(read.planned_at, row.planned_at)) {
+        fields.planned_at = read.planned_at;
+        fields.plan_month = monthOn(read.planned_at, await zoneOf(tenantId, pool));
+      }
+      const moved = await (deps.resetForRewrite || resetForRewrite)(pool, { tenantId, itemId: row.item_id, fields, reason: read.note });
+      if (!moved) return fail(res, 409, 'CANT_REWRITE', ROUTE_WORDS.cantRewrite);
+      Promise.resolve((deps.enqueue || enqueue)(pool, tenantId, [String(row.item_id).toLowerCase()]))
+        .catch((e) => console.error(`[arion/content-plan:editor-rewrite] ${e.message}`));
+      return res.status(202).json({ data: { words: ROUTE_WORDS.rewriting, item_id: String(row.item_id).toLowerCase(), planned: true } });
+    } catch (err) { return planFail(res, err, 'editor-rewrite'); }
+  });
+
+  // "Keep this post, write a new one for this slot": the draft keeps its words
+  // and moves to the date set in "When it goes out" (it needs a slot of its
+  // own); a new plan row takes the old slot, written from the note.
+  router.post('/content-plan/output/:outputId/keep-and-write', async (req, res) => {
+    const outputId = String(req.params.outputId || '');
+    if (!GUID.test(outputId)) return fail(res, 404, 'NOT_FOUND', ROUTE_WORDS.noDraftHere);
+    const read = readNote(req.body);
+    if (read.error) return fail(res, 400, 'BAD_REQUEST', read.error);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const tenantId = req.tenant.tenantId;
+      const found = await planRowOf(pool, tenantId, outputId);
+      if (found.error) return fail(res, ...found.error);
+      if (!found.item) return fail(res, 409, 'NOT_PLANNED', ROUTE_WORDS.notPlanned);
+      const row = found.item;
+      if (!read.planned_at || sameMinute(read.planned_at, row.planned_at)) return fail(res, 400, 'NEW_DATE_NEEDED', ROUTE_WORDS.keepNeedsDate);
+      if (row.published_at || row.output_published_at) return fail(res, 409, 'PUBLISHED', ROUTE_WORDS.published);
+      if (row.scheduled_social_post_id && !String(row.scheduled_social_post_id).startsWith('claim:')) {
+        return fail(res, 409, 'ALREADY_SCHEDULED', ROUTE_WORDS.scheduled);
+      }
+      const topic = askTopic(read.note);
+      const newId = await (deps.splitSlot || splitSlot)(pool, {
+        tenantId, itemId: row.item_id, outputId,
+        plannedAt: read.planned_at, planMonth: monthOn(read.planned_at, await zoneOf(tenantId, pool)),
+        topic, keyword: topic, brief: read.note,
+      });
+      if (!newId) return fail(res, 409, 'CANT_KEEP', ROUTE_WORDS.cantKeep);
+      Promise.resolve((deps.enqueue || enqueue)(pool, tenantId, [newId]))
+        .catch((e) => console.error(`[arion/content-plan:keep-and-write] ${e.message}`));
+      return res.status(202).json({ data: { words: ROUTE_WORDS.kept, item_id: newId, moved_item_id: String(row.item_id).toLowerCase() } });
+    } catch (err) { return planFail(res, err, 'keep-and-write'); }
   });
 
   // A planned blog draft's picture, made again (the first try can fail: the
