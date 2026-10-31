@@ -25,6 +25,8 @@
 //       -> "MUTATION guard: three skips of six is not enough ..." RED
 //   - lib/roles/contentRoles.js: ` || !(volume > 0)` removed
 //       -> "MUTATION guard: a search term nobody searches ..." RED
+//   - lib/roles/contentRoles.js learn: `results: await postResults(ctx, roleKey, over),` removed
+//       -> "MUTATION guard: a post that went out, on a role whose Thursday posts ..." RED (run 2026-10-31)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -190,8 +192,9 @@ function contentWorld({ decided = [], candidates = [] } = {}) {
   return { db, pool };
 }
 const plan = { decided: true, agents: { arion: { bought: true, roles: { 'arion.blog': { allowed: true, automatic_allowed: true } } } }, usage_plan: { decided: true, credits_left: 50 } };
-function contentHandlers(w, { automatic = false, vars = {} } = {}) {
+function contentHandlers(w, { automatic = false, vars = {}, extra = {} } = {}) {
   const content = makeContentRunner({
+    ...extra,
     runTick: async () => {
       w.db.outputs.set(O1, { output_id: O1, content_type: 'blog_post', review_status: automatic ? 'approved' : 'pending', published_at: automatic ? new Date().toISOString() : null });
       return { results: [{ tenantId: T.toUpperCase(), jobKey: 'arion.blog', runId: 'run-blog', status: 'completed', drafted: 1 }], productOff: { skipped: [] }, alerts: [] };
@@ -233,6 +236,33 @@ test('a post the owner approved on Needs you answers decision approved, decided 
   assert.equal(out.detail.learn[0].var, 'seed_topics');
   assert.deepEqual(out.detail.learn[0].value, ['spring lawn aeration', 'grub control', 'mulch']);
   assert.equal(out.detail.learn[0].reason, 'The keyword list ARION researches from has search terms the topics do not cover yet: "spring lawn aeration" (1,300 searches a month), "grub control" (880), so the next posts lean towards them.');
+});
+
+test('MUTATION guard: a post that went out, on a role whose Thursday posts clearly beat its Monday posts: the run answers a Post day suggestion with the numbers (Brandon 31 Oct 2026: "suggest new days/times for posts")', async () => {
+  const posts = [];
+  for (let k = 0; k < 6; k += 1) {
+    posts.push({ at: new Date(Date.UTC(2026, 8, 3 + k * 7, 11, 0)).toISOString(), value: 8 }); // Thursdays, 6 AM Chicago
+    posts.push({ at: new Date(Date.UTC(2026, 8, 7 + k * 7, 11, 0)).toISOString(), value: 2 }); // Mondays, 6 AM Chicago
+  }
+  const w = contentWorld();
+  const extra = {
+    readResults: async (_pool, tenantId, roleKey) => { assert.deepEqual([tenantId, roleKey], [T, 'arion.blog']); return { ok: true, posts }; },
+    timeZoneFor: async () => 'America/Chicago', briefFor: async () => ({ ok: true, brief: {} }),
+    now: () => new Date('2026-10-31T12:00:00Z'),
+  };
+  const out = (await contentHandlers(w, { automatic: true, vars: { run_day: 'mon', run_time: '06:00' }, extra })['run-role'](body)).body;
+  assert.equal(out.outcome, 'published');
+  assert.deepEqual(out.detail.learn.map((p) => [p.var, p.value]), [['run_day', 'thu']]);
+  assert.equal(out.detail.learn[0].reason, 'Thursday posts got 4x the search clicks of Monday posts over the last 9 weeks (6 posts each).');
+  assert.deepEqual(out.detail.learn[0].evidence, ['Thursday: 6 posts, 8 search clicks each on average', 'Monday: 6 posts, 2 search clicks each on average']);
+});
+
+test('results that cannot be read: no day or time is suggested, and the run still answers', async () => {
+  const w = contentWorld();
+  const extra = { readResults: async () => { throw new Error('gsc down'); } };
+  const out = (await contentHandlers(w, { automatic: true, extra })['run-role'](body)).body;
+  assert.equal(out.outcome, 'published');
+  assert.equal('learn' in out.detail, false);
 });
 
 test('no keyword list and no skips: no proposal at all', async () => {
