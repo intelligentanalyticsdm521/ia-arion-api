@@ -47,6 +47,7 @@ import { runTick } from '../../lib/contentAgent/tick.js';
 import { isContentAgentDisabled, KILL_SWITCH_ENV } from '../../lib/contentAgent/config.js';
 import { jobsOn as seamJobsOn } from '../../lib/teamSeam.js';
 import { CONTENT_JOBS, dayWords } from '../../lib/jobChecks.js';
+import { MONTHLY_REPEATS, planNextMonth } from '../../lib/roles/contentRoles.js';
 
 const fail = (res, status, code, message) =>
   res.status(status).json({ error: { code, message, status } });
@@ -334,8 +335,21 @@ export function ownRunSummary(summary, tenantId) {
   };
 }
 
+/**
+ * Write now on a role whose Schedule writes a month (Brandon 31 Oct 2026: "if
+ * it's full month plan the full month"; SCOPE_ARGUS_NAVIGATION_2026-10-31):
+ * the same as the scheduled monthly run (lib/roles/contentRoles.js
+ * planNextMonth): next month is planned when it has no rows yet (a month the
+ * owner already planned keeps its rows) and every row not written yet is
+ * written into Needs you. A weekly, every-other-week or "only when I ask" role
+ * writes the week, as before. Is this role's schedule monthly? PURE.
+ */
+export function writesAMonth(state) {
+  return MONTHLY_REPEATS.includes(String(state?.scheduleRepeat || ''));
+}
+
 /** Factory so a test can hand in fake readers; the default router uses the real ones. */
-export function makeRunHandler({ getPool = getServicesPool, jobsOn = seamJobsOn, tick = runTick } = {}) {
+export function makeRunHandler({ getPool = getServicesPool, jobsOn = seamJobsOn, tick = runTick, planMonth = (ctx) => planNextMonth(ctx) } = {}) {
   return async (req, res) => {
     const tenantId = req.tenant.tenantId;
     const jobKey = String(req.body?.job_key || '');
@@ -363,6 +377,22 @@ export function makeRunHandler({ getPool = getServicesPool, jobsOn = seamJobsOn,
       const row = cfg.recordset[0];
       if (row?.halted_at) {
         return fail(res, 409, 'HALTED', RUN_WORDS.halted(dayWords(row.halted_at), row.halted_reason));
+      }
+
+      // A monthly role: next month, planned and written, as its scheduled run does.
+      const role = mine.get(jobKey);
+      if (writesAMonth(role)) {
+        const out = await planMonth({ pool, tenantId, job: { on: [jobKey] }, vars: { schedule_repeat: role.scheduleRepeat } });
+        if (out?.fail) {
+          // The planner's refusals are an owner's sentence (lib/contentPlan/planner.js PLAN_WORDS);
+          // anything else is logged, never sent.
+          if (out.fail.error === 'plan_failed') {
+            console.error(`[arion/agents:run] ${jobKey} for ${tenantId}: the month could not be planned: ${out.fail.message}`);
+            return fail(res, 500, 'INTERNAL_ERROR', RUN_WORDS.broke);
+          }
+          return fail(res, out.fail.retry ? 503 : 409, String(out.fail.error).toUpperCase(), out.fail.message);
+        }
+        return res.json({ data: { month: true, words: out?.nothing || null } });
       }
 
       // The fleet tick, narrowed to one business and one job. One code path for
