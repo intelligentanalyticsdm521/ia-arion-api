@@ -71,6 +71,7 @@ import pluginRouter from './routes/plugin.js';
 import argusRouter from './routes/argus.js';
 import intelligenceRouter from './routes/intelligence.js';
 import auditRouter, { startAuditSweep } from './routes/audit.js';
+import { startColdSenderCarryOn } from './lib/coldSenderCarryOn.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -313,6 +314,9 @@ app.listen(port, () => {
   logConfigHealthAtStartup();
   console.log('[CORS] allowedOrigins: ' + allowedOrigins.join(', '));
   startAuditSweep(); // website checks a restart dropped are started again
+  // A bought cold sending domain carries on to 'active' by itself (2 Nov 2026):
+  // 1 min after start, then every 10 min; one instance at a time (sp_getapplock).
+  startColdSenderCarryOn();
   // Once: every feature key this app gates on must be in the catalog.
   checkFeatureKeysAtStartup().catch((e) => console.warn('[featureKeys] startup check failed:', e.message));
 });
