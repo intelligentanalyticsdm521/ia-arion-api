@@ -57,6 +57,8 @@ test('/purchase sends item_id and domain_contacts.owner_id, then lock and privac
   const buy = calls.find((c) => c.path === '/api/domains/v1/portfolio' && c.method === 'POST');
   assert.equal(buy.body.item_id, 'hostingercom-domain-com-usd-1y');
   assert.equal(buy.body.domain_contacts.owner_id, 4242);
+  // Hostinger refuses without the other three when the account has no default WHOIS profile (2 Nov 2026).
+  assert.deepEqual(buy.body.domain_contacts, { owner_id: 4242, admin_id: 4242, billing_id: 4242, tech_id: 4242 });
   assert.equal(j.data.order_id, 777);
   await new Promise((r) => setTimeout(r, 30));
   assert.ok(calls.some((c) => c.method === 'PUT' && c.path === '/api/domains/v1/portfolio/acmeplumbing.com/domain-lock'));
