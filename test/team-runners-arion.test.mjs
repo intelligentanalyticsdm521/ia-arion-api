@@ -1119,7 +1119,7 @@ const STREAM_FILES = [
   'lib/secrets.js', 'routes/health.js', 'routes/onboarding/bing-oauth.js', 'routes/onboarding/google-oauth.js',
   // 27 Oct 2026 (SCOPE_LEADGEN_SENDING_DOMAINS_AND_MAILBOXES): the cold sending domain and
   // its mailboxes, the internal door, the signup domain purchase fix, and the daily send count.
-  'db/migrations/104_cold_sender.sql', 'db/migrations/105_cold_sender_send_day.sql', 'lib/coldSender.js',
+  'db/migrations/104_cold_sender.sql', 'db/migrations/105_cold_sender_send_day.sql', 'lib/coldSender.js', 'lib/coldSenderCarryOn.js',
   'routes/internal/coldSender.js', 'routes/onboarding/domains.js',
 ];
 /** Deleted by this build (the old runner): must stay deleted. */
