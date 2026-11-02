@@ -330,7 +330,7 @@ test('the approval writes the captions and the post-editor HTML, and the checks 
   const upd = pool.queries.find((q) => /UPDATE arion\.content_agent_output/.test(q.text));
   assert.match(upd.text, /body_html = @html, captions_json = @cap/);
   assert.deepEqual(JSON.parse(upd.params.cap), { facebook: 'New FB', instagram: 'IG #spring' });
-  assert.match(guarded[0].body, /Default\nNew FB\nIG #spring/, 'the guardrails read every caption');
+  assert.deepEqual(guarded.map((c) => c.body), ['Default', 'New FB', 'IG #spring'], 'the guardrails read the article and every caption, each on its own');
   assert.ok(signals.some((s) => s.fieldName === 'caption'), 'the caption change teaches');
 
   const blog = { ...social, content_type: 'blog_post', job_key: 'arion.blog', captions_json: null, body_markdown: '## Old', body_markdown_final: '## Saved edit' };
@@ -393,7 +393,7 @@ test('the hand-off sends per_platform_body for the channels the post goes to, on
   assert.equal(two.sent.body, 'Default', 'body stays the default caption');
   assert.deepEqual(two.sent.per_platform_body, { facebook: 'FB words', instagram: 'IG words #a' });
   assert.deepEqual(two.sent.channels, ['facebook', 'instagram']);
-  assert.match(two.guarded[0], /FB words[\s\S]*IG words/, 'the captions are checked before they leave');
+  assert.deepEqual(two.guarded, ['Default', 'FB words', 'IG words #a'], 'the body and each caption are checked, each on its own, before they leave');
   const all = await send(null);
   assert.deepEqual(all.sent.per_platform_body, { facebook: 'FB words', instagram: 'IG words #a', linkedin: 'LI words' });
   const x = await send(['x']);
@@ -558,4 +558,25 @@ test('the publisher publishes the previewed draft post instead of a second one, 
   assert.equal(await draftPostState({}, 77, { read: async () => ({ ok: true, data: { status: 'trash', type: 'post' } }) }), 'gone');
   assert.equal(await draftPostState({}, 77, { read: async () => ({ ok: false, status: 404 }) }), 'gone');
   assert.equal(await draftPostState({}, 77, { read: async () => ({ ok: false, status: 0, error: 'timeout' }) }), 'unknown');
+});
+
+test('one "Happy Thanksgiving!" per caption is not a pile of exclamation marks: each text is checked alone, and a failing one holds the post (2 Nov 2026)', async () => {
+  const row = { output_id: OUT, content_type: 'social_post', review_status: 'approved', body_markdown: 'Body. Happy Thanksgiving!', body_markdown_final: null,
+    scheduled_social_post_id: null, featured_image_uri: null, captions_json: '{"facebook":"FB. Happy Thanksgiving!","instagram":"IG. Happy Thanksgiving!"}' };
+  const run = async (guard) => {
+    let sent = null;
+    const out = await handoffSocial(handoffPool(row), {
+      tenantId: T, outputId: OUT, scheduledFor: '2099-01-01T15:00:00Z', approvedBy: 'dana', channels: ['facebook', 'instagram'], previewReady: async () => true,
+      env: { LUMEN_API_BASE_URL: 'https://lumen.example', LUMEN_INTERNAL_SERVICE_TOKEN: 'tok' },
+      guard, fetchImpl: async (_u, init) => { sent = JSON.parse(init.body); return { ok: true, json: async () => ({ data: { post_id: 'p1', words: 'Scheduled.' } }) }; },
+    });
+    return { out, sent };
+  };
+  const onePerText = async (a) => ((a.content.body.match(/!/g) || []).length > 1 ? { ok: false, words: 'This is off brand (it piles up exclamation marks).' } : { ok: true });
+  const ok = await run(onePerText);
+  assert.equal(ok.out.ok, true, 'one per text passes');
+  assert.ok(ok.sent, 'it was handed to the scheduler');
+  const held = await run(async (a) => (/IG/.test(a.content.body) ? { ok: false, words: 'held' } : { ok: true }));
+  assert.equal(held.out.ok, false, 'a caption that fails holds the post');
+  assert.equal(held.sent, null, 'nothing was handed over');
 });
