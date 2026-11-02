@@ -286,3 +286,19 @@ test('mailbox names: the owner may choose them; bad or repeated names are refuse
   const bad = await provisionColdSender({ ...base, mailboxNames: ['x y', 'z', 'w'] }, deps(h, store));
   assert.equal(bad.error, 'bad_mailbox_names');
 });
+
+test('WHOIS profiles without a .com/.net tag: the organization profile is used (2 Nov 2026: OK, set up failed silently)', async () => {
+  const h = mockHostinger(); const store = memStore();
+  h.listWhoisProfiles = async () => [{ id: 31, tld: null, entity_type: 'individual' }, { id: 42, tld: '', entity_type: 'organization' }];
+  const r = await provisionColdSender({ ...base, plan: 'growth', expectDomain: 'intelligentanalyticsdm.net', confirm: true }, deps(h, store));
+  assert.equal(r.ok, true, r.message);
+  assert.equal(h.calls.filter((c) => c[0] === 'purchase')[0][1].whoisOwnerId, 42);
+});
+
+test('no WHOIS profiles at all: refused before buying', async () => {
+  const h = mockHostinger(); const store = memStore();
+  h.listWhoisProfiles = async () => null;
+  const r = await provisionColdSender({ ...base, plan: 'growth', expectDomain: 'intelligentanalyticsdm.net', confirm: true }, deps(h, store));
+  assert.equal(r.error, 'no_whois_profile');
+  assert.equal(h.calls.filter((c) => c[0] === 'purchase').length, 0);
+});

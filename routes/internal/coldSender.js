@@ -40,6 +40,8 @@ export function createColdSenderRouter({ env = process.env, getDeps = defaultCol
         confirm: b.confirm === true,
       }, deps);
       const status = out.ok ? 200 : (['bad_plan', 'bad_tenant', 'no_candidates', 'ending_not_allowed'].includes(out.error) ? 400 : 409);
+      // Every refusal is written down, so a failed OK, set up is never silent (2 Nov 2026).
+      if (!out.ok && b.confirm === true) console.warn('[cold-sender] provision refused:', out.error, '-', out.message, '| tenant', b.tenantId);
       return res.status(status).json(out);
     } catch (err) {
       console.error('[cold-sender] provision failed:', err);
