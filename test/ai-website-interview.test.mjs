@@ -123,8 +123,10 @@ test('the prompt: what the form has (never asked again), the conversation, the p
   assert.match(p.user, /1 of at most 6/);
   const m = model(ok({ kind: 'done', summary: { lines: [], services: [], shop: null, notes: '' } }));
   await I.runInterview({ business: GAME, messages: [], tier: 'pro' }, { callModel: m });
-  assert.equal(m.calls[0].model, 'claude-haiku-5-5');
-  assert.equal(m.calls[0].thinking, 'off');
+  assert.equal(m.calls[0].model, 'claude-sonnet-5-5', 'the interview asks with Sonnet 5.5 (the eval)');
+  assert.equal(m.calls[0].thinking, I.thinkingFor('claude-sonnet-5-5'));
+  assert.equal(I.interviewModelFrom({ ARION_INTERVIEW_MODEL: 'claude-haiku-5-5' }), 'claude-haiku-5-5');
+  assert.equal(I.thinkingFor('claude-haiku-5-5'), 'off');
   assert.equal(m.calls[0].responseFormat, 'json');
   assert.equal(I.thinkingFor('claude-sonnet-5-5'), 'between_tools', 'Sonnet 5.5 refuses "disabled"');
 });
@@ -626,9 +628,9 @@ test('built again (signed in, "Update my whole site with AI"): a site with a fin
 test('a question may have a line after it ("Tell me in your own words."), or be a "Tell me ..."; the model is a setting', () => {
   assert.equal(I.parseTurn({ kind: 'question', text: 'What makes you different? Tell me in your own words.', choices: [], topic: 'difference' }, { business: GAME, tier: 'pro' }).ok, true);
   assert.equal(I.parseTurn({ kind: 'question', text: 'Tell me what makes you different from other CPAs.', choices: [], topic: 'difference' }, { business: GAME, tier: 'pro' }).ok, true);
-  assert.equal(I.interviewModelFrom({}), 'claude-haiku-5-5');
+  assert.equal(I.interviewModelFrom({}), 'claude-sonnet-5-5');
   assert.equal(I.interviewModelFrom({ ARION_INTERVIEW_MODEL: 'claude-sonnet-5-5' }), 'claude-sonnet-5-5');
-  assert.equal(I.interviewModelFrom({ ARION_INTERVIEW_MODEL: 'claude-opus-5-5' }), 'claude-haiku-5-5', 'only the two priced interview models');
+  assert.equal(I.interviewModelFrom({ ARION_INTERVIEW_MODEL: 'claude-opus-5-5' }), 'claude-sonnet-5-5', 'only the two priced interview models');
   // A paraphrase close to the owner's words stays; praise the owner never gave does not.
   const stems = I.sourceStems('Clients book a free 20 minute call first.');
   assert.equal(I.groundedLine('New clients start by booking a free 20 minute call.', stems), true);
