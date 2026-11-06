@@ -423,7 +423,7 @@ test('a client domain is registered to the business: an organization profile wit
   const out = await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, registrant: REG, createWhois });
   assert.equal(out.order.status, 'bought');
   assert.equal(whoisCalls.length, 1);
-  assert.deepEqual(whoisCalls[0], { tld: 'com', country: 'US', entity_type: 'organization', whois_details: { company_name: 'Summit Lawn LLC', first_name: 'Pat', last_name: 'Rivers', email: 'pat@summitlawn.com', phone: '+1.5155550142', address1: '1 Main St', city: 'Ankeny', state: 'IA', zip: '50023', country: 'US' } });
+  assert.deepEqual(whoisCalls[0], { tld: 'com', country: 'US', entity_type: 'organization', whois_details: { first_name: 'Pat', last_name: 'Rivers', email: 'pat@summitlawn.com', company_name: 'Summit Lawn LLC', address: '1 Main St', city: 'Ankeny', country_code: 'US', phone_cc: '1', phone_number: '5155550142', state_us: 'IA', zip_us: '50023' } });
   assert.equal(pool.orders[0].whois_profile_id, 4242);
   // The business's next .com reuses its profile.
   await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawnpro.com', env: {}, v, registrant: REG, createWhois });
