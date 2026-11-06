@@ -351,6 +351,21 @@ test('a self-serve build that is ready: activation stored as a hash, the owner i
   assert.equal(mail.wpAdminUrl, null);
   assert.equal(mail.extraContext.preview_link, 'https://summitlawn.ia-dm.com/');
   assert.equal(mail.setupToken, 'raw-token-123');
+  assert.equal(mail.templateKey, 'website_ready', 'the website-ready email');
+  assert.equal(mail.extraContext.vars.welcome_link, 'https://portal.example/welcome?t=raw-token-123', 'Open my portal is the sign-in link');
+});
+
+test('a LUMEN without the website-ready template yet: the welcome email still goes, with the sign-in link', async () => {
+  const { finishSelfServe } = await import('../lib/websiteBuilder/buildReady.js');
+  const pool = { request() { const r = { input() { return r; }, async query() { return { recordset: [] }; } }; return r; } };
+  const sent = [];
+  const deps = {
+    generateSetupToken: async () => 't', buildActivationUrl: async () => 'https://portal/welcome', invite: async () => {}, enableArion: async () => {},
+    sendEmail: async (a) => { sent.push(a.templateKey || 'welcome'); return a.templateKey ? { ok: false, error: 'LUMEN-API 404: template not found' } : { ok: true }; },
+  };
+  const out = await finishSelfServe(pool, { site: { site_id: SITE_ID, tenant_id: TENANT }, email: 'o@x.com', businessName: 'S', previewUrl: 'https://x/' }, deps);
+  assert.deepEqual(sent, ['website_ready', 'welcome']);
+  assert.deepEqual(out.problems, []);
 });
 
 /* ── Tonight's walk: a bought domain is the website's host (Brandon 6 Nov) ── */
@@ -513,4 +528,12 @@ test('POST /internal/website-build/signup: the platform token; a checkout withou
     buildDeps.getPool = savedPool;
     server.close();
   }
+});
+
+test('the welcome sender takes the template it is asked for (website_ready), else the path\'s', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../lib/welcomeEmail.js', import.meta.url), 'utf8');
+  assert.match(src, /const templateKey = templateKeyOverride \|\| \(path === 'self_onboard'/);
+  const { TEMPLATE_KEY_WEBSITE_READY } = await import('../lib/welcomeEmail.js');
+  assert.equal(TEMPLATE_KEY_WEBSITE_READY, 'website_ready');
 });
