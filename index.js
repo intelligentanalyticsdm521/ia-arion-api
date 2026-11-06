@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { errorLogObserver } from './middleware/errorLogObserver.js';
 import cors from 'cors';
+import { PUBLIC_BEACON_PATH, publicBeaconCors, skipForPublicBeacon } from './lib/publicCors.js';
 import express from 'express';
 
 import { requireAuth } from './middleware/requireAuth.js';
@@ -118,8 +119,14 @@ app.use('/public/site-404', publicSite404Router);
 // A planned blog draft's featured image, by its signed address (routes/publicContentImage.js).
 app.use('/public/content-image', publicContentImageRouter);
 
-app.use(cors(corsOptions));
-app.options(/.*/, cors(corsOptions));
+// A published website (any domain) sends its page views to /webhooks/beacon
+// (routes/submit.js). It is public like /public/forms: any origin may POST it,
+// and the Portal-only rule below must not refuse it first (6 Nov 2026: client
+// sites' beacons answered 500 "CORS blocked for origin", so no page view was
+// stored). See lib/publicCors.js.
+app.use(PUBLIC_BEACON_PATH, cors(publicBeaconCors));
+app.use(skipForPublicBeacon(cors(corsOptions)));
+app.options(/.*/, skipForPublicBeacon(cors(corsOptions)));
 app.use((req, res, next) => (req.method === 'OPTIONS' ? res.sendStatus(204) : next()));
 
 // Mount the Stripe webhook BEFORE express.json so the router can apply raw-body
