@@ -132,6 +132,17 @@ async function save(req, res, postId) {
 router.post('/posts', (req, res) => save(req, res, null));
 router.put('/posts/:postId', (req, res) => (idOk(req.params.postId) ? save(req, res, req.params.postId) : err(res, 400, 'BAD_ID', 'postId must be a GUID')));
 
+// The post's body built in Website Studio and its own header and footer (6 Nov 2026; migration 111).
+router.put('/posts/:postId/design', async (req, res) => {
+  if (!idOk(req.params.postId)) return err(res, 400, 'BAD_ID', 'postId must be a GUID');
+  const { pool, site } = req.postsCtx;
+  try {
+    const { json } = S.checkPostDesign((req.body || {}).design);
+    const saved = await postsDeps.store.savePostDesign(pool, site.site_id, req.params.postId, json, who(req));
+    return saved ? res.json({ data: { postId: req.params.postId, updatedAt: saved.updatedAt } }) : err(res, 404, 'NOT_FOUND', 'Post not found');
+  } catch (e) { return answer(res, e, 'PUT design'); }
+});
+
 for (const [path, trashed] of [['trash', true], ['restore', false]]) {
   router.post(`/posts/:postId/${path}`, async (req, res) => {
     if (!idOk(req.params.postId)) return err(res, 400, 'BAD_ID', 'postId must be a GUID');
