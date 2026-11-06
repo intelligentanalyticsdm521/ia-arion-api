@@ -344,3 +344,47 @@ test('a self-serve build that is ready: activation stored as a hash, the owner i
   assert.equal(mail.extraContext.preview_link, 'https://summitlawn.ia-dm.com/');
   assert.equal(mail.setupToken, 'raw-token-123');
 });
+
+/* ── Tonight's walk: a bought domain is the website's host (Brandon 6 Nov) ── */
+
+test('the registrant is IA\'s own WHOIS profile: per TLD, then the one setting, then the account\'s profile for the TLD', async () => {
+  const { whoisFor } = await import('../lib/websiteBuilder/domainBuy.js');
+  assert.equal(await whoisFor('com', { HOSTINGER_WHOIS_PROFILE_ID_COM: '11', HOSTINGER_WHOIS_PROFILE_ID: '22' }), 11);
+  assert.equal(await whoisFor('com', { HOSTINGER_WHOIS_PROFILE_ID: '22' }), 22);
+  assert.equal(await whoisFor('net', {}, async () => [{ id: 5, tld: 'com' }, { id: 7, tld: '.net' }]), 7);
+  assert.equal(await whoisFor('io', {}, async () => ({ data: [{ id: 5, tld: 'com' }] })), 0);
+});
+
+test('a bought domain: a Hostinger website on IA\'s hosting order, the files in its folder over SFTP, https://<domain>/', async () => {
+  const { setUpDomainHost, domainRoot } = await import('../lib/websiteBuilder/staticHost.js');
+  const calls = [];
+  const deps = {
+    createWebsite: async (a) => { calls.push(['website', a]); return { ok: true, data: { username: 'u123' } }; },
+    iaStaticHost: async () => ({ host: 'ssh.hostinger.example', port: 65002, username: 'u999', secretRef: 'kv:ARION-HOSTINGER-SSH-PRIVATE-KEY-PEM' }),
+    upsertTarget: async (_p, t) => calls.push(['target', t]),
+    setPublishMode: async (_p, _s, m) => calls.push(['mode', m]),
+    ensureFormToken: async () => calls.push(['token']),
+  };
+  const env = { NODE_ENV: 'production', SQL_SERVER: 'prod.database.windows.net', HOSTINGER_DEFAULT_ORDER_ID: '42' };
+  const out = await setUpDomainHost({}, { site_id: SITE_ID }, 'SummitLawn.com', { env }, deps);
+  assert.deepEqual(out, { url: 'https://summitlawn.com/', address: 'summitlawn.com', note: 'summitlawn.com' });
+  assert.deepEqual(calls[0], ['website', { domain: 'summitlawn.com', orderId: 42, datacenterCode: undefined }]);
+  const t = calls.find((c) => c[0] === 'target')[1];
+  assert.deepEqual([t.kind, t.host, t.port, t.username, t.secretRef, t.rootPath, t.publicUrl], ['sftp', 'ssh.hostinger.example', 65002, 'u123', 'kv:ARION-HOSTINGER-SSH-PRIVATE-KEY-PEM', domainRoot('u123', 'summitlawn.com'), 'https://summitlawn.com/']);
+  assert.ok(calls.some((c) => c[0] === 'mode' && c[1] === 'static'));
+  await assert.rejects(() => setUpDomainHost({}, { site_id: SITE_ID }, 'x.com', { env: { SQL_SERVER: 'localhost,1433', HOSTINGER_DEFAULT_ORDER_ID: '42' } }, deps), /development copy/);
+  await assert.rejects(() => setUpDomainHost({}, { site_id: SITE_ID }, 'x.com', { env: { ...env, HOSTINGER_DEFAULT_ORDER_ID: '' } }, deps), /HOSTINGER_DEFAULT_ORDER_ID/);
+});
+
+test('connecting a bought domain makes it the host; an unpaid one waits', async () => {
+  const pool = orderPool();
+  const v = fakeVendor();
+  await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, bill: { checkout: async () => ({ ok: true }) } });
+  let hosted = null;
+  const out = await Domains.connectDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', siteType: 'static', env: { ARION_STATIC_HOST_IP: '1.2.3.4' }, v, hostSetUp: async (_p, _s, d) => { hosted = d; return { url: `https://${d}/` }; } });
+  assert.equal(hosted, 'summitlawn.com');
+  assert.equal(out.url, 'https://summitlawn.com/');
+  assert.equal(pool.orders[0].status, 'set_up');
+  const wait = await Domains.connectDomain(orderPool(), { site: SITE('pro'), domain: 'other.com', siteType: 'static', env: {}, v });
+  assert.match(wait.note, /waiting for its payment/);
+});

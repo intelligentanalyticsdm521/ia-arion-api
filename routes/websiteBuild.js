@@ -233,11 +233,20 @@ export function createWebsiteBuildRouter({ mode }) {
       saveBusiness: (t, b) => buildDeps.prefill.saveBusiness(t, { ...b, address: b.addressParts || null }),
       saveBrand: (t, b) => buildDeps.prefill.saveBrand(t, b),
       setUpAddress: async (pool, site, inp) => {
-        const free = await buildDeps.setUpFreeAddress(pool, site, { wanted: inp.address.label || freeLabelFor(inp.business.name), siteType: inp.siteType });
+        const buying = inp.address.kind === 'buy' && !!inp.address.domain;
+        let free;
+        try {
+          free = await buildDeps.setUpFreeAddress(pool, site, { wanted: inp.address.label || freeLabelFor(inp.business.name), siteType: inp.siteType });
+        } catch (e) {
+          // A server without the free address's host can still build on a bought domain.
+          if (!buying || e.code !== 'FREE_HOST_NOT_SET') throw e;
+          free = { label: null, address: null, url: null, note: 'the free address is not set up on this server' };
+        }
         let note = free.note;
-        if (inp.address.kind === 'buy' && inp.address.domain) {
+        if (buying) {
           const set = await buildDeps.domains.connectDomain(pool, { site, domain: inp.address.domain, siteType: inp.siteType });
-          note = `${free.note}; ${set.note}`;
+          note = free.label ? `${free.note}; ${set.note}` : set.note;
+          if (set.url) return { ...free, url: set.url, address: inp.address.domain, note };
         }
         if (inp.address.kind === 'byod' && inp.address.domain) note = `${free.note}; ${inp.address.domain} joins when its nameservers point to us`;
         return { ...free, note };
