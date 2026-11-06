@@ -318,3 +318,29 @@ test('the preview: only a ready build publishes; then the last step is done and 
     assert.equal(status.data.build.steps.find((s) => s.id === 'publish').state, 'done');
   });
 });
+
+/* ── Ready (self-serve): the way into the portal and the ready email ─── */
+
+test('a self-serve build that is ready: activation stored as a hash, the owner invited, ARION on, the ready email with the preview and no WordPress admin', async () => {
+  const { finishSelfServe } = await import('../lib/websiteBuilder/buildReady.js');
+  const queries = [];
+  const pool = { request() { const inputs = {}; const r = { input(n, _t, v) { inputs[n] = v; return r; }, async query(q) { queries.push({ q, inputs }); return { recordset: [] }; } }; return r; } };
+  const calls = [];
+  const deps = {
+    generateSetupToken: async () => 'raw-token-123',
+    buildActivationUrl: async (a) => `https://portal.example/welcome?t=${a.setupToken}`,
+    sendEmail: async (a) => { calls.push(['email', a]); return { ok: true }; },
+    invite: async (a) => calls.push(['invite', a]),
+    enableArion: async (t) => calls.push(['arion', t]),
+  };
+  const out = await finishSelfServe(pool, { site: { site_id: SITE_ID, tenant_id: TENANT }, email: 'owner@summitlawn.com', businessName: 'Summit Lawn', previewUrl: 'https://summitlawn.ia-dm.com/' }, deps);
+  assert.deepEqual(out.problems, []);
+  const upd = queries.find((x) => /UPDATE arion\.site SET/.test(x.q));
+  assert.notEqual(upd.inputs.hash, 'raw-token-123', 'the token is kept as its hash');
+  assert.equal(upd.inputs.hash.length, 64);
+  assert.deepEqual(calls.map((c) => c[0]), ['invite', 'arion', 'email']);
+  const mail = calls[2][1];
+  assert.equal(mail.wpAdminUrl, null);
+  assert.equal(mail.extraContext.preview_link, 'https://summitlawn.ia-dm.com/');
+  assert.equal(mail.setupToken, 'raw-token-123');
+});

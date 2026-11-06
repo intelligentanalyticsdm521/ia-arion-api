@@ -45,6 +45,7 @@ import { publishSite, PublishError } from '../lib/sitePublish/publisher.js';
 import { toBuffers } from '../lib/sitePublish/manifest.js';
 import { requireArionTenantAdmin } from '../middleware/requireArionTenantAdmin.js';
 import { flowActionGuard } from './internal/flowActions.js';
+import { finishSelfServe } from '../lib/websiteBuilder/buildReady.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -60,6 +61,7 @@ export const buildDeps = {
   getDesign,
   publishSite,
   domains: Domains,
+  finishSelfServe,
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -242,6 +244,13 @@ export function createWebsiteBuildRouter({ mode }) {
       },
       setUpWordpress: (pool, site, inp) => buildDeps.setUpWordpressHost(pool, site, { domain: inp.address.kind === 'buy' ? inp.address.domain : `${inp.address.label || freeLabelFor(inp.business.name)}.${freeDomain()}`, businessName: inp.business.name, ownerEmail: c.email }),
       putDesign: buildDeps.putDesign,
+      // A business that bought ARION gets its way into the portal and the ready email; IA's client is sent theirs from Ready.
+      afterReady: c.path === 'self_serve' && mode === 'session'
+        ? async ({ site, previewUrl, businessName }) => {
+          const h = await buildDeps.finishSelfServe(c.pool, { site, email: c.email, businessName, previewUrl });
+          return { emailSent: !!h.email && h.email.ok !== false, problems: h.problems };
+        }
+        : null,
     };
     const site = { ...c.site, publish_mode: inputs.siteType };
     // The type is saved on the site now, so Publish, Pages and Settings agree from the first screen.
