@@ -24,6 +24,8 @@
 --                            was charged (internal only, never shown to the
 --                            client), the renewal date, and whether the call
 --                            was the dev stand-in (stubbed = 1: no money moved).
+--                            awaiting_payment: a domain the client pays for waits
+--                            for their payment (OLIVER checkout) before it is bought.
 --
 -- Safe before the code: nothing old reads or writes these.
 
@@ -94,10 +96,26 @@ BEGIN
     created_at          DATETIMEOFFSET   NOT NULL CONSTRAINT DF_site_domain_order_created DEFAULT SYSDATETIMEOFFSET(),
     updated_at          DATETIMEOFFSET   NOT NULL CONSTRAINT DF_site_domain_order_updated DEFAULT SYSDATETIMEOFFSET(),
     CONSTRAINT PK_site_domain_order PRIMARY KEY (order_id),
-    CONSTRAINT CK_site_domain_order_status CHECK (status IN (N'pending', N'bought', N'set_up', N'failed'))
+    CONSTRAINT CK_site_domain_order_status CHECK (status IN (N'awaiting_payment', N'pending', N'bought', N'set_up', N'failed'))
   );
   CREATE INDEX IX_site_domain_order_site ON arion.site_domain_order (site_id, created_at DESC);
-  CREATE UNIQUE INDEX UX_site_domain_order_domain ON arion.site_domain_order (domain) WHERE status IN (N'pending', N'bought', N'set_up');
+  CREATE UNIQUE INDEX UX_site_domain_order_domain ON arion.site_domain_order (domain) WHERE status IN (N'awaiting_payment', N'pending', N'bought', N'set_up');
   PRINT '  + arion.site_domain_order';
+END
+GO
+
+-- A copy of this migration from before awaiting_payment was added (dev only, 6 Nov 2026): widen the check.
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_site_domain_order_status' AND definition NOT LIKE N'%awaiting_payment%')
+BEGIN
+  ALTER TABLE arion.site_domain_order DROP CONSTRAINT CK_site_domain_order_status;
+  ALTER TABLE arion.site_domain_order ADD CONSTRAINT CK_site_domain_order_status CHECK (status IN (N'awaiting_payment', N'pending', N'bought', N'set_up', N'failed'));
+  PRINT '  ~ CK_site_domain_order_status widened';
+END
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_site_domain_order_domain' AND object_id = OBJECT_ID('arion.site_domain_order') AND filter_definition NOT LIKE N'%awaiting_payment%')
+BEGIN
+  DROP INDEX UX_site_domain_order_domain ON arion.site_domain_order;
+  CREATE UNIQUE INDEX UX_site_domain_order_domain ON arion.site_domain_order (domain) WHERE status IN (N'awaiting_payment', N'pending', N'bought', N'set_up');
+  PRINT '  ~ UX_site_domain_order_domain widened';
 END
 GO

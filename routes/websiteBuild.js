@@ -1,0 +1,319 @@
+/**
+ * routes/websiteBuild.js — "AI website in minutes" (Brandon's approved
+ * mockup, 6 Nov 2026): steps A to E, the build, Building and Ready. ONE set
+ * of routes for both paths, mounted twice:
+ *
+ *   /onboarding/build      a business that just bought ARION (no sign-in yet):
+ *                          the signup session is the key (?session_id=cs_...).
+ *   /arion/website-build   signed in (the owner, or IA's consultant building it
+ *                          for a client in the consulting wizard): the business
+ *                          is the resolved tenant, the site ?siteId= (else its
+ *                          first site); writes need a business admin.
+ *
+ *   GET  /prefill            the Business Profile (step A) and Brand kit (step B),
+ *                            the looks (C), the pages (D), the plan's domain rule
+ *                            in words and the free address (E), the latest build
+ *   POST /looks              { colors } -> the four looks in those colors (Bold's accents)
+ *   GET  /address/free       ?label= -> is the free address free
+ *   POST /domains/check      { query } -> each domain with what THIS client pays (one total)
+ *   POST /domains/buy        { domain } -> bought through IA's Hostinger account (stand-in on dev)
+ *   POST /start              steps A-E -> a build (it runs here, in the background)
+ *   GET  /status             ?buildId= -> progress (the Building screen)
+ *   GET  /design             the design the build saved (the Portal compiles it)
+ *   POST /publish-preview    { buildId, files } -> the preview goes live; the build's last step done
+ *   POST /tour-seen          { buildId } -> the Website Tour was shown
+ *   POST /sent-to-client     { buildId } -> (consulting) the client was sent the preview
+ */
+
+import { Router } from 'express';
+import sql from 'mssql';
+import { getServicesPool } from '../db/servicesPool.js';
+import * as Store from '../lib/websiteBuilder/buildStore.js';
+import { runBuild, stepsFor } from '../lib/websiteBuilder/studioBuild.js';
+import { pagePlan, PAGE_CHOICES } from '../lib/websiteBuilder/studioAdapter.js';
+import { looksFor, suggestedLook, LOOK_IDS, normHex } from '../lib/websiteBuilder/looks.js';
+import * as Prefill from '../lib/websiteBuilder/buildPrefill.js';
+import { setUpFreeAddress, freeLabelFor, labelProblem, labelTaken, freeDomain } from '../lib/websiteBuilder/staticHost.js';
+import { setUpWordpressHost } from '../lib/websiteBuilder/wordpressHost.js';
+import { siteTypeOf } from '../lib/siteType.js';
+import { settingsFrom, money } from '../lib/websiteBuilder/domainPlan.js';
+import * as Domains from '../lib/websiteBuilder/domainBuy.js';
+import { callEmitter } from '../lib/websiteBuilder/callEmitter.js';
+import { maybeDevEmitterModel } from '../lib/websiteBuilder/aiDevStub.js';
+import { putDesign, getDesign } from '../lib/siteDesign/store.js';
+import { publishSite, PublishError } from '../lib/sitePublish/publisher.js';
+import { toBuffers } from '../lib/sitePublish/manifest.js';
+import { requireArionTenantAdmin } from '../middleware/requireArionTenantAdmin.js';
+import { flowActionGuard } from './internal/flowActions.js';
+
+/** Test seam: production never changes these. */
+export const buildDeps = {
+  getPool: () => getServicesPool(),
+  store: Store,
+  prefill: Prefill,
+  runBuild,
+  callEmitter,
+  devModel: (kind, emitter, brand) => maybeDevEmitterModel(kind, emitter, brand),
+  setUpFreeAddress,
+  setUpWordpressHost,
+  putDesign,
+  getDesign,
+  publishSite,
+  domains: Domains,
+  /** Start the build without holding the request (a test awaits it). */
+  background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
+};
+
+const err = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
+const who = (req) => req.user?.email || req.user?.preferred_username || req.user?.name || req.user?.oid || null;
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function siteRow(pool, tenantId, siteId) {
+  const r = await pool.request().input('tid', sql.UniqueIdentifier, tenantId).input('sid', sql.UniqueIdentifier, siteId)
+    .query('SELECT * FROM arion.site WHERE tenant_id = @tid AND site_id = @sid');
+  return r.recordset[0] || null;
+}
+
+/** Who and which site, by the mode. Answers itself and returns null when it cannot. */
+function resolver(mode) {
+  if (mode === 'session') {
+    return async (req, res, pool) => {
+      const sessionId = String(req.query.session_id || req.body?.session_id || '').trim();
+      if (!sessionId) { err(res, 400, 'VALIDATION_ERROR', 'session_id required'); return null; }
+      const r = await pool.request().input('s', sql.NVarChar(200), sessionId)
+        .query('SELECT TOP 1 tenant_id, site_id, email FROM arion.signup_session WHERE stripe_session_id = @s');
+      const s = r.recordset[0];
+      if (!s || !s.site_id) { err(res, 404, 'SESSION_NOT_FOUND', 'We could not find your signup. Open the link from your payment again.'); return null; }
+      const site = await siteRow(pool, s.tenant_id, s.site_id);
+      if (!site) { err(res, 404, 'SITE_NOT_FOUND', 'Your website is not set up yet. Wait a moment and try again.'); return null; }
+      return { tenantId: s.tenant_id, site, email: s.email || null, path: 'self_serve', by: s.email || 'signup' };
+    };
+  }
+  return async (req, res, pool) => {
+    const tenantId = req.tenant?.tenantId;
+    if (!tenantId) { err(res, 401, 'NO_TENANT', 'No business resolved'); return null; }
+    let siteId = String(req.query.siteId || req.body?.siteId || '').trim();
+    if (siteId && !GUID.test(siteId)) { err(res, 400, 'VALIDATION_ERROR', 'siteId is not an id'); return null; }
+    if (!siteId) {
+      const r = await pool.request().input('tid', sql.UniqueIdentifier, tenantId).query('SELECT TOP 1 site_id FROM arion.site WHERE tenant_id = @tid ORDER BY created_at');
+      siteId = r.recordset[0]?.site_id || '';
+    }
+    const site = siteId ? await siteRow(pool, tenantId, siteId) : null;
+    if (!site) { err(res, 404, 'SITE_NOT_FOUND', 'This business has no website to build yet.'); return null; }
+    const path = req.query.path === 'consulting' || req.body?.path === 'consulting' ? 'consulting' : 'self_serve';
+    return { tenantId, site, email: req.user?.email || null, path, by: who(req) || 'portal' };
+  };
+}
+
+/** The plan rule, in the words step E shows (never a vendor price). */
+export function domainRuleWords(tier, settings = settingsFrom()) {
+  const t = String(tier || '').toLowerCase();
+  if (settings.includedTiers.includes(t)) return `Included with your plan: we buy it and renew it for you (domains up to ${money(settings.includedMaxYearlyCents)} a year; a premium domain is its yearly price plus ${money(settings.upkeepYearlyCents)} upkeep).`;
+  return `Your plan pays for its domain: the domain's yearly price plus ${money(settings.upkeepYearlyCents)} a year upkeep, added to your bill. We set it all up.`;
+}
+
+/** Steps A-E as the build takes them. Pure; the first problem or the clean inputs. */
+export function cleanInputs(body, site) {
+  const b = body && typeof body === 'object' ? body : {};
+  const business = b.business && typeof b.business === 'object' ? b.business : {};
+  const name = String(business.name || '').trim();
+  if (name.length < 2) return { problem: 'Your business name is needed (step A).' };
+  const brand = b.brand && typeof b.brand === 'object' ? b.brand : {};
+  const primary = normHex(brand.colors?.primary);
+  if (!primary) return { problem: 'Pick a main color (step B).' };
+  const look = LOOK_IDS.includes(b.look) ? b.look : null;
+  if (!look) return { problem: 'Pick a look (step C).' };
+  const siteType = siteTypeOf(b.siteType);
+  const kind = ['free', 'buy', 'byod'].includes(b.address?.kind) ? b.address.kind : 'free';
+  const accents = (Array.isArray(b.accents) ? b.accents : []).map(normHex).filter(Boolean).slice(0, 3);
+  const pages = (Array.isArray(b.pages) ? b.pages : []).filter((p) => PAGE_CHOICES.some((c) => c.id === p));
+  return {
+    inputs: {
+      business: {
+        ...business, name,
+        services: (Array.isArray(business.services) ? business.services : []).map((s) => String(s).trim()).filter(Boolean).slice(0, 12),
+        hoursLine: Prefill.hoursLine(business.hours),
+        address: typeof business.address === 'string' ? business.address : Prefill.addressLine(business.address),
+        addressParts: typeof business.address === 'object' ? business.address : null,
+      },
+      brand: { ...brand, colors: { primary, secondary: normHex(brand.colors?.secondary), accent: normHex(brand.colors?.accent) } },
+      look, accents, pages, siteType,
+      address: { kind, label: String(b.address?.label || '').toLowerCase().trim(), domain: String(b.address?.domain || '').toLowerCase().trim() },
+      tier: site.arion_tier || 'lite',
+    },
+  };
+}
+
+export function createWebsiteBuildRouter({ mode }) {
+  const resolve = resolver(mode);
+  const router = Router({ mergeParams: true });
+  if (mode === 'tenant') router.use(requireArionTenantAdmin);
+
+  const withCtx = (fn) => async (req, res) => {
+    try {
+      const pool = await buildDeps.getPool();
+      const ctx = await resolve(req, res, pool);
+      if (!ctx) return;
+      await fn(req, res, { ...ctx, pool });
+    } catch (e) {
+      if (e instanceof PublishError) return err(res, e.status || 400, e.code, e.message);
+      console.error('[websiteBuild]', e);
+      return err(res, 500, 'INTERNAL_ERROR', e.message);
+    }
+  };
+
+  router.get('/prefill', withCtx(async (req, res, c) => {
+    const fallbackName = c.site.business_name || '';
+    const pre = await buildDeps.prefill.readPrefill(c.tenantId, { fallbackName });
+    const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    const label = c.site.free_address || freeLabelFor(pre.business.name || c.site.domain || 'site');
+    res.json({
+      data: {
+        site: { siteId: c.site.site_id, tier: c.site.arion_tier || 'lite', siteType: c.site.publish_mode === 'wordpress' ? 'wordpress' : 'static', domain: c.site.domain || '' },
+        business: pre.business,
+        brand: pre.brand,
+        readProblems: pre.readProblems,
+        looks: looksFor(pre.brand.colors),
+        suggestedLook: suggestedLook({ businessKind: pre.business.kind, industry: pre.business.industry }),
+        pages: PAGE_CHOICES,
+        address: { label, freeDomain: freeDomain(), domainRule: domainRuleWords(c.site.arion_tier) },
+        latestBuild: Store.viewOf(latest),
+        path: c.path,
+      },
+    });
+  }));
+
+  router.post('/looks', withCtx(async (req, res) => {
+    const colors = req.body?.colors || {};
+    if (!normHex(colors.primary)) return err(res, 400, 'VALIDATION_ERROR', 'A main color is needed.');
+    res.json({ data: { looks: looksFor(colors) } });
+  }));
+
+  router.get('/address/free', withCtx(async (req, res, c) => {
+    const label = String(req.query.label || '').toLowerCase().trim();
+    const problem = labelProblem(label);
+    if (problem) return res.json({ data: { label, available: false, problem } });
+    const taken = await labelTaken(c.pool, label, c.site.site_id);
+    res.json({ data: { label, address: `${label}.${freeDomain()}`, available: !taken, problem: taken ? 'Another website has that address. Try another.' : null } });
+  }));
+
+  router.post('/domains/check', withCtx(async (req, res, c) => {
+    const out = await buildDeps.domains.checkDomains({ query: req.body?.query, tier: c.site.arion_tier || 'lite' });
+    if (out.problem) return err(res, 400, 'VALIDATION_ERROR', out.problem);
+    res.json({ data: out });
+  }));
+
+  router.post('/domains/buy', withCtx(async (req, res, c) => {
+    const out = await buildDeps.domains.buyDomain(c.pool, { site: c.site, domain: req.body?.domain, by: c.by, email: c.email, confirmTotal: req.body?.confirmTotal });
+    if (out.problem) return err(res, out.status || 400, out.code || 'VALIDATION_ERROR', out.problem);
+    res.json({ data: out });
+  }));
+
+  router.post('/start', withCtx(async (req, res, c) => {
+    const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    if (latest && ['queued', 'running'].includes(latest.status)) return res.json({ data: { build: Store.viewOf(latest), reused: true } });
+    const clean = cleanInputs(req.body, c.site);
+    if (clean.problem) return err(res, 400, 'VALIDATION_ERROR', clean.problem);
+    const inputs = clean.inputs;
+    if (inputs.address.kind === 'buy') {
+      const order = await buildDeps.domains.orderFor(c.pool, c.site.site_id, inputs.address.domain);
+      if (!order) return err(res, 409, 'DOMAIN_NOT_BOUGHT', 'Buy the domain first (step E), or pick the free address.');
+    }
+    const plan = pagePlan({ picked: inputs.pages, services: inputs.business.services });
+    const addressLabel = inputs.address.kind === 'buy' && inputs.address.domain ? inputs.address.domain : `${inputs.address.label || freeLabelFor(inputs.business.name)}.${freeDomain()}`;
+    const steps = stepsFor({ siteType: inputs.siteType, plan, addressLabel });
+    const row = await buildDeps.store.createBuild(c.pool, { siteId: c.site.site_id, tenantId: c.tenantId, path: c.path, siteType: inputs.siteType, look: inputs.look, inputs, steps, by: c.by });
+    const build = { ...row, steps };
+    const deps = {
+      store: buildDeps.store,
+      callEmitter: buildDeps.callEmitter,
+      devModel: buildDeps.devModel,
+      saveBusiness: (t, b) => buildDeps.prefill.saveBusiness(t, { ...b, address: b.addressParts || null }),
+      saveBrand: (t, b) => buildDeps.prefill.saveBrand(t, b),
+      setUpAddress: async (pool, site, inp) => {
+        const free = await buildDeps.setUpFreeAddress(pool, site, { wanted: inp.address.label || freeLabelFor(inp.business.name), siteType: inp.siteType });
+        let note = free.note;
+        if (inp.address.kind === 'buy' && inp.address.domain) {
+          const set = await buildDeps.domains.connectDomain(pool, { site, domain: inp.address.domain, siteType: inp.siteType });
+          note = `${free.note}; ${set.note}`;
+        }
+        if (inp.address.kind === 'byod' && inp.address.domain) note = `${free.note}; ${inp.address.domain} joins when its nameservers point to us`;
+        return { ...free, note };
+      },
+      setUpWordpress: (pool, site, inp) => buildDeps.setUpWordpressHost(pool, site, { domain: inp.address.kind === 'buy' ? inp.address.domain : `${inp.address.label || freeLabelFor(inp.business.name)}.${freeDomain()}`, businessName: inp.business.name, ownerEmail: c.email }),
+      putDesign: buildDeps.putDesign,
+    };
+    const site = { ...c.site, publish_mode: inputs.siteType };
+    // The type is saved on the site now, so Publish, Pages and Settings agree from the first screen.
+    await c.pool.request().input('sid', sql.UniqueIdentifier, c.site.site_id).input('m', sql.NVarChar(20), inputs.siteType)
+      .query('UPDATE arion.site SET publish_mode = @m, updated_at = SYSDATETIMEOFFSET() WHERE site_id = @sid');
+    buildDeps.background(() => buildDeps.runBuild({ pool: c.pool, build, site, inputs }, deps));
+    res.status(202).json({ data: { build: Store.viewOf(build) } });
+  }));
+
+  router.get('/status', withCtx(async (req, res, c) => {
+    const id = String(req.query.buildId || '');
+    const row = GUID.test(id) ? await buildDeps.store.getBuild(c.pool, id, c.tenantId) : await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    if (!row || String(row.site_id).toLowerCase() !== String(c.site.site_id).toLowerCase()) return err(res, 404, 'NOT_FOUND', 'No build for this website yet.');
+    res.json({ data: { build: Store.viewOf(row) } });
+  }));
+
+  router.get('/design', withCtx(async (req, res, c) => {
+    const row = await buildDeps.getDesign(c.pool, c.site.site_id, 'production');
+    if (!row) return err(res, 404, 'NOT_FOUND', 'The website has no design yet.');
+    let design = null;
+    try { design = JSON.parse(row.design_json); } catch { design = null; }
+    res.json({ data: { design, hash: row.content_hash, updatedAt: row.updated_at } });
+  }));
+
+  router.post('/publish-preview', withCtx(async (req, res, c) => {
+    const id = String(req.body?.buildId || '');
+    const row = GUID.test(id) ? await buildDeps.store.getBuild(c.pool, id, c.tenantId) : null;
+    if (!row || String(row.site_id).toLowerCase() !== String(c.site.site_id).toLowerCase()) return err(res, 404, 'NOT_FOUND', 'No build for this website.');
+    if (row.status !== 'ready') return err(res, 409, 'NOT_READY', 'The website is still being built.');
+    let files;
+    try { files = toBuffers(req.body?.files); } catch (e) { return err(res, 400, 'BAD_FILES', e.message); }
+    const out = await buildDeps.publishSite({ pool: c.pool, site: c.site, env: 'production', files, note: 'First preview (AI website builder)', by: c.by });
+    const steps = Store.viewOf(row).steps.map((s) => (s.id === 'publish' ? { ...s, state: 'done', note: out.url || null } : s));
+    await buildDeps.store.saveProgress(c.pool, row.build_id, { steps, previewUrl: out.url || null });
+    const stamped = await buildDeps.store.stamp(c.pool, row.build_id, c.tenantId, 'preview', { previewUrl: out.url || null });
+    res.json({ data: { publish: out, build: Store.viewOf(stamped) } });
+  }));
+
+  for (const [path, which] of [['/tour-seen', 'tour'], ['/sent-to-client', 'sent']]) {
+    router.post(path, withCtx(async (req, res, c) => {
+      const id = String(req.body?.buildId || '');
+      if (!GUID.test(id)) return err(res, 400, 'VALIDATION_ERROR', 'buildId required');
+      const row = await buildDeps.store.stamp(c.pool, id, c.tenantId, which);
+      if (!row) return err(res, 404, 'NOT_FOUND', 'No such build.');
+      res.json({ data: { build: Store.viewOf(row) } });
+    }));
+  }
+
+  return router;
+}
+
+/**
+ * POST /internal/website-build/domain-paid { orderId, billingRef }: OLIVER says
+ * the client paid for their domain (its checkout webhook); the domain is
+ * bought now. Platform internal token.
+ */
+export function createWebsiteBuildInternalRouter() {
+  const router = Router();
+  router.post('/domain-paid', flowActionGuard(), async (req, res) => {
+    const orderId = String(req.body?.orderId || '');
+    if (!GUID.test(orderId)) return err(res, 400, 'VALIDATION_ERROR', 'orderId required');
+    try {
+      const pool = await buildDeps.getPool();
+      const out = await buildDeps.domains.markPaid(pool, { orderId, billingRef: req.body?.billingRef ? String(req.body.billingRef).slice(0, 200) : null });
+      if (out.problem) return err(res, out.status || 400, out.code || 'FAILED', out.problem);
+      res.json({ data: out });
+    } catch (e) {
+      console.error('[websiteBuild/domain-paid]', e);
+      err(res, 500, 'INTERNAL_ERROR', e.message);
+    }
+  });
+  return router;
+}
+
+export default createWebsiteBuildRouter;

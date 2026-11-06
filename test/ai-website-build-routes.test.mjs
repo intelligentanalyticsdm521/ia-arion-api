@@ -1,0 +1,320 @@
+// test/ai-website-build-routes.test.mjs — AI website in minutes (approved
+// mockup 6 Nov 2026), steps 2-4 on the server: prefill and save-back, the
+// build started from steps A-E, the preview, the free address, and the domain
+// plan rule (Brandon 6 Nov: Standard, Pro and Business included up to $19.99
+// a year; Lite and anything above pay the domain's yearly price + $5 upkeep as
+// ONE total; the vendor's price is never shown). Fakes only: no database, no
+// Hostinger, no Stripe, no model.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import express from 'express';
+
+import { createWebsiteBuildRouter, buildDeps, cleanInputs, domainRuleWords } from '../routes/websiteBuild.js';
+import { domainOffer, renewalOffer, settingsFrom, DEFAULT_DOMAIN_SETTINGS } from '../lib/websiteBuilder/domainPlan.js';
+import * as Domains from '../lib/websiteBuilder/domainBuy.js';
+import { freeLabelFor, labelProblem, freeTargetFor } from '../lib/websiteBuilder/staticHost.js';
+import { hostingerStubActive, realPurchaseRefusal } from '../lib/hostingerStub.js';
+import { splitBusiness, brandPatch, businessFromProfile, brandFromKit, hoursLine } from '../lib/websiteBuilder/buildPrefill.js';
+
+const TENANT = 'a0000001-0000-0000-0000-000000000001';
+const SITE_ID = '11111111-1111-1111-1111-111111111111';
+
+/* ── The domain plan rule ─────────────────────────────────────────────── */
+
+test('included on Standard, Pro and Business up to $19.99 a year', () => {
+  for (const tier of ['standard', 'pro', 'business']) {
+    const o = domainOffer({ tier, available: true, vendorYearlyCents: 1999 });
+    assert.deepEqual([o.canBuy, o.included, o.clientYearlyCents, o.price], [true, true, 0, 'Included with your plan'], tier);
+  }
+});
+
+test('Lite pays the domain\'s yearly price plus $5 upkeep, as one total', () => {
+  const o = domainOffer({ tier: 'lite', available: true, vendorYearlyCents: 1299 });
+  assert.deepEqual([o.canBuy, o.included, o.clientYearlyCents, o.price], [true, false, 1799, '$17.99 a year']);
+  assert.doesNotMatch(o.price, /12\.99|5\.00|\+/, 'never the split, never the vendor price');
+});
+
+test('a premium domain above $19.99 is an upcharge on any plan (price + upkeep); unknown price or a restriction is "ask us"', () => {
+  const o = domainOffer({ tier: 'pro', available: true, vendorYearlyCents: 2000 });
+  assert.deepEqual([o.included, o.clientYearlyCents, o.reason], [false, 2500, 'over_included_price']);
+  const ask = domainOffer({ tier: 'pro', available: true, vendorYearlyCents: null });
+  assert.deepEqual([ask.canBuy, ask.price], [false, 'Premium domain: ask us']);
+  assert.equal(domainOffer({ tier: 'pro', available: true, vendorYearlyCents: 1599, restriction: 'needs local presence' }).canBuy, false);
+  assert.equal(domainOffer({ tier: 'pro', available: false, vendorYearlyCents: 1599 }).canBuy, false);
+});
+
+test('the rule at renewal follows the price it renews at', () => {
+  assert.equal(renewalOffer({ tier: 'standard', vendorYearlyCents: 1899 }).included, true);
+  assert.equal(renewalOffer({ tier: 'standard', vendorYearlyCents: 2299 }).clientYearlyCents, 2799);
+});
+
+test('the rule is settings: tiers, the included price and the upkeep', () => {
+  assert.deepEqual(settingsFrom({}), { includedTiers: [...DEFAULT_DOMAIN_SETTINGS.includedTiers], includedMaxYearlyCents: 1999, upkeepYearlyCents: 500 });
+  const s = settingsFrom({ ARION_DOMAIN_INCLUDED_TIERS: 'pro,business', ARION_DOMAIN_INCLUDED_MAX_CENTS: '1499', ARION_DOMAIN_UPKEEP_CENTS: '700' });
+  assert.equal(domainOffer({ tier: 'standard', available: true, vendorYearlyCents: 1000, settings: s }).clientYearlyCents, 1700);
+  assert.equal(domainOffer({ tier: 'pro', available: true, vendorYearlyCents: 1600, settings: s }).included, false);
+  assert.match(domainRuleWords('lite'), /\$5\.00 a year upkeep/);
+  assert.match(domainRuleWords('pro'), /Included with your plan/);
+});
+
+/* ── Domain search and purchase (fake vendor, fake billing) ────────────── */
+
+function fakeVendor(prices = { 'summitlawn.com': 1299, 'summitlawn.net': 1799, 'summitlawn.co': 2999, 'summitlawn.org': 1499 }) {
+  const bought = [];
+  return {
+    bought,
+    async availability(label, tlds) { return tlds.map((t) => ({ domain: `${label}.${t}`, is_available: !`${label}.${t}`.includes('taken'), restriction: null })); },
+    async yearlyCents(domain) { return { cents: prices[domain] ?? 1599, itemId: `item-${domain}` }; },
+    async purchase(domain, itemId) { bought.push([domain, itemId]); return { ok: true, stubbed: true, vendorRef: `ref-${domain}` }; },
+    async connect(domain) { return { ok: true, stubbed: true, dns: { records: [] }, cert: { status: 'issued' } }; },
+  };
+}
+
+function orderPool() {
+  const orders = [];
+  const pool = {
+    orders,
+    request() {
+      const inputs = {};
+      const r = {
+        input(n, _t, v) { inputs[n] = v; return r; },
+        async query(q) {
+          if (/INSERT INTO arion\.site_domain_order/.test(q)) {
+            const o = { order_id: `0000000${orders.length + 1}-0000-0000-0000-000000000000`, site_id: inputs.sid, tenant_id: inputs.tid, domain: inputs.d, plan_tier: inputs.tier, included: inputs.inc, vendor_yearly_cents: inputs.vendor, client_yearly_cents: inputs.client, status: inputs.status, stubbed: 0 };
+            orders.push(o);
+            return { recordset: [o] };
+          }
+          if (/UPDATE arion\.site_domain_order/.test(q)) {
+            const o = orders.find((x) => x.order_id === inputs.id);
+            Object.assign(o, { status: inputs.status, vendor_ref: inputs.ref || o.vendor_ref, billing_ref: inputs.bill || o.billing_ref, stubbed: inputs.stubbed || o.stubbed, error: inputs.error });
+            return { recordset: [o] };
+          }
+          if (/FROM arion\.site_domain_order WHERE site_id/.test(q)) return { recordset: orders.filter((o) => o.site_id === inputs.sid && o.domain === inputs.d && ['bought', 'set_up', 'pending'].includes(o.status)) };
+          if (/FROM arion\.site_domain_order WHERE order_id/.test(q)) return { recordset: orders.filter((o) => o.order_id === inputs.id) };
+          return { recordset: [] };
+        },
+      };
+      return r;
+    },
+  };
+  return pool;
+}
+
+const SITE = (tier) => ({ site_id: SITE_ID, tenant_id: TENANT, arion_tier: tier });
+
+test('the search shows each domain with what THIS client pays, never the vendor price', async () => {
+  const lite = await Domains.checkDomains({ query: 'Summit Lawn', tier: 'lite', env: {}, v: fakeVendor() });
+  assert.deepEqual(lite.results.map((r) => [r.domain, r.price]), [['summitlawn.com', '$17.99 a year'], ['summitlawn.net', '$22.99 a year'], ['summitlawn.co', '$34.99 a year'], ['summitlawn.org', '$19.99 a year']]);
+  assert.ok(lite.results.every((r) => !('vendorYearlyCents' in r) && !('vendor' in r)));
+  const pro = await Domains.checkDomains({ query: 'summitlawn', tier: 'pro', env: {}, v: fakeVendor() });
+  assert.deepEqual(pro.results.map((r) => r.price), ['Included with your plan', 'Included with your plan', '$34.99 a year', 'Included with your plan']);
+  const one = await Domains.checkDomains({ query: 'summittaken.com', tier: 'pro', env: {}, v: fakeVendor() });
+  assert.deepEqual([one.results.length, one.results[0].available, one.results[0].canBuy], [1, false, false]);
+  assert.match((await Domains.checkDomains({ query: '', tier: 'pro', env: {}, v: fakeVendor() })).problem, /Type a name/);
+});
+
+test('an included domain is bought at once; the price is worked out on the server', async () => {
+  const pool = orderPool();
+  const v = fakeVendor();
+  const out = await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, bill: { checkout: async () => assert.fail('an included domain is never billed') } });
+  assert.equal(out.order.status, 'bought');
+  assert.equal(out.order.included, true);
+  assert.equal(out.order.clientYearlyCents, 0);
+  assert.equal('vendorYearlyCents' in out.order, false);
+  assert.deepEqual(v.bought, [['summitlawn.com', 'item-summitlawn.com']]);
+});
+
+test('a client-paid domain waits for its payment through OLIVER; nothing is bought before the money is in', async () => {
+  const pool = orderPool();
+  const v = fakeVendor();
+  const checkouts = [];
+  const bill = { checkout: async (x) => { checkouts.push(x); return { ok: true, checkoutUrl: 'https://checkout.example/x' }; } };
+  const wrong = await Domains.buyDomain(pool, { site: SITE('lite'), domain: 'summitlawn.com', confirmTotal: 1299, env: {}, v, bill });
+  assert.equal(wrong.code, 'PRICE_CHANGED', 'the total the client was shown must match');
+  assert.equal(wrong.price, '$17.99 a year');
+  const out = await Domains.buyDomain(pool, { site: SITE('lite'), domain: 'summitlawn.com', confirmTotal: 1799, env: {}, v, bill });
+  assert.equal(out.order.status, 'awaiting_payment');
+  assert.equal(out.checkoutUrl, 'https://checkout.example/x');
+  assert.equal(checkouts[0].yearlyCents, 1799);
+  assert.deepEqual(v.bought, []);
+  const paid = await Domains.markPaid(pool, { orderId: out.order.orderId, billingRef: 'sub_123', env: {}, v });
+  assert.equal(paid.order.status, 'bought');
+  assert.deepEqual(v.bought.map((b) => b[0]), ['summitlawn.com']);
+  const again = await Domains.markPaid(pool, { orderId: out.order.orderId, env: {}, v });
+  assert.equal(again.already, true, 'paid twice buys once');
+  assert.equal(v.bought.length, 1);
+});
+
+test('on a local database a real purchase is refused; the stand-in needs all three marks', () => {
+  assert.match(realPurchaseRefusal({ SQL_SERVER: 'localhost,1433' }), /never bought here/);
+  assert.equal(realPurchaseRefusal({ SQL_SERVER: 'sql-iadm-prod.database.windows.net' }), null);
+  assert.equal(hostingerStubActive({ ARION_HOSTINGER_DEV_STUB: '1', SQL_SERVER: 'localhost,1433' }), true);
+  assert.equal(hostingerStubActive({ ARION_HOSTINGER_DEV_STUB: '1', SQL_SERVER: 'prod.database.windows.net' }), false);
+  assert.equal(hostingerStubActive({ ARION_HOSTINGER_DEV_STUB: '1', NODE_ENV: 'production', SQL_SERVER: 'localhost' }), false);
+  assert.equal(hostingerStubActive({ SQL_SERVER: 'localhost' }), false);
+});
+
+/* ── The free address ─────────────────────────────────────────────────── */
+
+test('the free address: a label from the name, IA\'s own labels kept, dev publishes to the folder target, production needs its settings', () => {
+  assert.equal(freeLabelFor('Summit Lawn & Landscape'), 'summitlawnandlandscape');
+  assert.equal(freeLabelFor('IA'), 'siteia');
+  assert.equal(freeLabelFor('Book'), 'booksite');
+  assert.match(labelProblem('ab'), /3 to 40/);
+  assert.match(labelProblem('admin'), /kept/);
+  assert.equal(labelProblem('summitlawn'), null);
+  const dev = freeTargetFor('summitlawn', { SQL_SERVER: 'localhost,1433' });
+  assert.deepEqual([dev.kind, dev.rootPath, dev.publicUrl, dev.address], ['folder', 'ai-summitlawn', 'http://127.0.0.1:5190/__site/ai-summitlawn', 'summitlawn.ia-dm.com']);
+  const prod0 = freeTargetFor('summitlawn', { NODE_ENV: 'production', SQL_SERVER: 'prod.database.windows.net' });
+  assert.match(prod0.problem, /not set up on this server/);
+  const prod = freeTargetFor('summitlawn', { NODE_ENV: 'production', SQL_SERVER: 'prod', ARION_FREE_SITE_SFTP_HOST: 'h', ARION_FREE_SITE_SFTP_USER: 'u', ARION_FREE_SITE_SFTP_SECRET: 'kv:KEY', ARION_FREE_SITE_ROOT: '/home/u/domains/{label}.ia-dm.com/public_html' });
+  assert.deepEqual([prod.kind, prod.rootPath, prod.publicUrl], ['sftp', '/home/u/domains/summitlawn.ia-dm.com/public_html', 'https://summitlawn.ia-dm.com/']);
+  assert.match(freeTargetFor('x', { NODE_ENV: 'production', SQL_SERVER: 'p', ARION_FREE_SITE_SFTP_HOST: 'h', ARION_FREE_SITE_SFTP_USER: 'u', ARION_FREE_SITE_SFTP_SECRET: 'the-key-itself', ARION_FREE_SITE_ROOT: '/r' }).problem, /reference/);
+});
+
+/* ── Prefill and save-back (pure halves) ──────────────────────────────── */
+
+test('step A is filled from the Business Profile and its basics; saving splits answers from basics and never wipes a list with an empty one', () => {
+  const view = { profile: { industry: 'Lawn care', description: 'Family owned', services: [{ name: 'Mowing' }], licenses: 'Insured', socialLinks: [{ network: 'facebook', href: 'https://f.com/x' }] }, borrowed: { basics: { value: { businessName: 'Summit Lawn', primaryContactPhone: '515-555-0142', city: 'Des Moines' } }, businessHours: { value: { mon: { open: '08:00', close: '17:00', closed: false } } } } };
+  const b = businessFromProfile(view);
+  assert.deepEqual([b.name, b.industry, b.services, b.phone, b.address.city, b.licenses, b.social.length], ['Summit Lawn', 'Lawn care', ['Mowing'], '515-555-0142', 'Des Moines', 'Insured', 1]);
+  const { fields, basics } = splitBusiness({ ...b, team: [], services: ['Mowing', 'Snow removal'] });
+  assert.deepEqual(fields.services, [{ name: 'Mowing' }, { name: 'Snow removal' }]);
+  assert.equal('team' in fields, false, 'an empty list is not an answer');
+  assert.equal('phone' in fields, false, 'the phone lives in the basics');
+  assert.equal(basics.primaryContactPhone, '515-555-0142');
+  assert.deepEqual(basics.businessHours, view.borrowed.businessHours.value);
+  assert.equal(hoursLine({ mon: { open: '08:00', close: '17:00' }, tue: { open: '08:00', close: '17:00' }, sat: { closed: true } }), 'Mon to Tue, 8am to 5pm');
+});
+
+test('step B: the Brand kit when it has a brand, suggested colors and fonts when not; saved back as a kit patch', () => {
+  const kit = { colours: { primary: '#14532d', secondary: '#f59e0b', accent: '#f8faf5' }, fonts: { heading: 'Oswald', body: 'Inter', catalog: [] }, sources: { primary: 'tenant', heading_font: 'tenant' } };
+  const b = brandFromKit(kit, {});
+  assert.deepEqual([b.hasBrand, b.colors.primary, b.fonts.heading], [true, '#14532D', 'Oswald']);
+  const none = brandFromKit({ colours: { primary: '#0F172A', secondary: '#475569', accent: '#334155' }, fonts: { heading: 'Inter', body: 'Inter' }, sources: { primary: 'default', heading_font: 'default' } }, { industry: 'Lawn care' });
+  assert.deepEqual([none.hasBrand, none.colors.primary, none.suggested.because], [false, '#14532D', 'outdoor work']);
+  assert.deepEqual(brandPatch({ colors: { primary: '#14532d', secondary: 'nope' }, fonts: { heading: 'Oswald' }, logoUrl: 'https://x/logo.png' }), { colours: { primary: '#14532D' }, fonts: { heading: 'Oswald' }, logo_url: 'https://x/logo.png' });
+});
+
+test('steps A-E: the build needs a name, a main color and a look; the type is static unless WordPress was picked', () => {
+  const site = { arion_tier: 'pro' };
+  assert.match(cleanInputs({}, site).problem, /business name/);
+  assert.match(cleanInputs({ business: { name: 'Summit' } }, site).problem, /main color/);
+  assert.match(cleanInputs({ business: { name: 'Summit' }, brand: { colors: { primary: '#14532d' } }, look: 'fancy' }, site).problem, /look/);
+  const ok = cleanInputs({ business: { name: 'Summit', hours: { mon: { open: '08:00', close: '17:00' } }, address: { line1: '1 Main', city: 'Ankeny', state: 'IA' } }, brand: { colors: { primary: '#14532d' } }, look: 'bold', siteType: 'nonsense', pages: ['about', 'hack'] }, site).inputs;
+  assert.deepEqual([ok.siteType, ok.look, ok.pages, ok.business.hoursLine, ok.business.address, ok.tier], ['static', 'bold', ['about'], 'Mon, 8am to 5pm', '1 Main, Ankeny, IA', 'pro']);
+  assert.equal(cleanInputs({ business: { name: 'Summit' }, brand: { colors: { primary: '#14532d' } }, look: 'classic', siteType: 'wordpress' }, site).inputs.siteType, 'wordpress');
+});
+
+/* ── The routes (signup-session door), on fakes ───────────────────────── */
+
+function routePool(state) {
+  return {
+    request() {
+      const inputs = {};
+      const r = {
+        input(n, _t, v) { inputs[n] = v; return r; },
+        async query(q) {
+          state.queries.push({ q, inputs });
+          if (/FROM arion\.signup_session/.test(q)) return { recordset: inputs.s === 'cs_test_ok' ? [{ tenant_id: TENANT, site_id: SITE_ID, email: 'owner@summitlawn.com' }] : [] };
+          if (/SELECT \* FROM arion\.site WHERE tenant_id/.test(q)) return { recordset: [state.site] };
+          if (/UPDATE arion\.site SET publish_mode/.test(q)) { state.site.publish_mode = inputs.m; return { recordset: [] }; }
+          return { recordset: [] };
+        },
+      };
+      return r;
+    },
+  };
+}
+
+async function withApp(fn) {
+  const state = { queries: [], site: { site_id: SITE_ID, tenant_id: TENANT, arion_tier: 'pro', publish_mode: 'static', domain: '' }, builds: [], runs: [], published: [] };
+  const saved = { ...buildDeps };
+  const row = (x) => ({ build_id: '22222222-2222-2222-2222-222222222222', site_id: SITE_ID, tenant_id: TENANT, status: 'queued', path: 'self_serve', site_type: 'static', look: 'classic', steps_json: '[]', created_at: 'now', ...x });
+  Object.assign(buildDeps, {
+    getPool: async () => routePool(state),
+    prefill: {
+      readPrefill: async () => ({ business: { name: 'Summit Lawn', industry: 'Lawn care', kind: '' }, brand: { colors: { primary: '#14532D', secondary: '#F59E0B', accent: '#F8FAF5' } }, readProblems: [] }),
+      saveBusiness: async () => {}, saveBrand: async () => {},
+    },
+    store: {
+      latestBuild: async () => state.builds.at(-1) || null,
+      getBuild: async () => state.builds.at(-1) || null,
+      createBuild: async (_p, x) => { const b = row({ steps_json: JSON.stringify(x.steps), site_type: x.siteType, look: x.look, path: x.path }); state.builds.push(b); return b; },
+      saveProgress: async (_p, _id, x) => { Object.assign(state.builds.at(-1), { status: x.status || state.builds.at(-1).status, steps_json: x.steps ? JSON.stringify(x.steps) : state.builds.at(-1).steps_json, preview_url: x.previewUrl || state.builds.at(-1).preview_url }); },
+      stamp: async (_p, _id, _t, which) => { Object.assign(state.builds.at(-1), which === 'preview' ? { preview_published_at: 'now' } : which === 'tour' ? { tour_seen_at: 'now' } : { sent_to_client_at: 'now' }); return state.builds.at(-1); },
+      viewOf: saved.store.viewOf,
+    },
+    runBuild: async (args) => { state.runs.push(args); return { ok: true }; },
+    background: (fn) => fn(),
+    publishSite: async (a) => { state.published.push(a); return { url: 'http://127.0.0.1:5190/__site/ai-summitlawn', files: a.files.size }; },
+    domains: { ...Domains, orderFor: async () => null },
+  });
+  const app = express();
+  app.use(express.json({ limit: '5mb' }));
+  app.use('/onboarding/build', createWebsiteBuildRouter({ mode: 'session' }));
+  const server = http.createServer(app);
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}/onboarding/build`;
+  try { await fn({ base, state }); } finally { Object.assign(buildDeps, saved); server.close(); }
+}
+
+const json = (r) => r.json();
+const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+const STEPS_AE = { session_id: 'cs_test_ok', business: { name: 'Summit Lawn', services: ['Weekly mowing', 'Snow removal'] }, brand: { colors: { primary: '#14532D' } }, look: 'classic', pages: ['home', 'services', 'about', 'contact'], siteType: 'static', address: { kind: 'free', label: 'summitlawn' } };
+
+test('the signup session is the key: no session, no prefill', async () => {
+  await withApp(async ({ base }) => {
+    assert.equal((await fetch(`${base}/prefill`)).status, 400);
+    assert.equal((await fetch(`${base}/prefill?session_id=cs_wrong`)).status, 404);
+    const r = await fetch(`${base}/prefill?session_id=cs_test_ok`).then(json);
+    assert.equal(r.data.business.name, 'Summit Lawn');
+    assert.deepEqual(r.data.looks.map((l) => l.name), ['Classic', 'Bold', 'Modern', 'Minimal']);
+    assert.equal(r.data.suggestedLook, 'classic');
+    assert.equal(r.data.address.label, 'summitlawn');
+    assert.match(r.data.address.domainRule, /Included/);
+  });
+});
+
+test('start: the type is saved on the site at once, the build runs, a second start while one runs reuses it', async () => {
+  await withApp(async ({ base, state }) => {
+    state.site.publish_mode = 'static';
+    const r = await post(`${base}/start`, { ...STEPS_AE, siteType: 'wordpress' });
+    assert.equal(r.status, 202);
+    const b = (await r.json()).data.build;
+    assert.equal(state.site.publish_mode, 'wordpress');
+    assert.equal(state.runs.length, 1);
+    assert.equal(state.runs[0].inputs.siteType, 'wordpress');
+    assert.ok(b.steps.some((s) => s.id === 'wordpress'));
+    const again = await post(`${base}/start`, STEPS_AE).then(json);
+    assert.equal(again.data.reused, true);
+    assert.equal(state.runs.length, 1);
+  });
+});
+
+test('start refuses a bought-domain address that was not bought, and a missing look', async () => {
+  await withApp(async ({ base }) => {
+    const r1 = await post(`${base}/start`, { ...STEPS_AE, address: { kind: 'buy', domain: 'summitlawn.com' } });
+    assert.equal(r1.status, 409);
+    const r2 = await post(`${base}/start`, { ...STEPS_AE, look: undefined });
+    assert.equal(r2.status, 400);
+  });
+});
+
+test('the preview: only a ready build publishes; then the last step is done and the preview stamped', async () => {
+  await withApp(async ({ base, state }) => {
+    await post(`${base}/start`, STEPS_AE);
+    const files = { 'index.html': '<!doctype html><title>x</title>' };
+    const early = await post(`${base}/publish-preview`, { session_id: 'cs_test_ok', buildId: state.builds[0].build_id, files });
+    assert.equal(early.status, 409);
+    state.builds[0].status = 'ready';
+    const r = await post(`${base}/publish-preview`, { session_id: 'cs_test_ok', buildId: state.builds[0].build_id, files }).then(json);
+    assert.equal(r.data.publish.url, 'http://127.0.0.1:5190/__site/ai-summitlawn');
+    assert.equal(state.published[0].env, 'production');
+    assert.equal(r.data.build.previewPublishedAt, 'now');
+    const status = await fetch(`${base}/status?session_id=cs_test_ok`).then(json);
+    assert.equal(status.data.build.steps.find((s) => s.id === 'publish').state, 'done');
+  });
+});

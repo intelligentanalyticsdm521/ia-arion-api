@@ -62,6 +62,7 @@ import onboardingSessionInfoRouter from './routes/onboarding/session-info.js';
 import onboardingActivateRouter from './routes/onboarding/activate.js';
 import onboardingActivateResendRouter from './routes/onboarding/activateResend.js';
 import onboardingRunnerRouter from './routes/onboarding/runner.js';
+import { createWebsiteBuildRouter, createWebsiteBuildInternalRouter } from './routes/websiteBuild.js';
 import onboardingGoogleOauthRouter from './routes/onboarding/google-oauth.js';
 import onboardingBingOauthRouter from './routes/onboarding/bing-oauth.js';
 import adminOnboardExistingRouter from './routes/admin/onboardExisting.js';
@@ -134,6 +135,8 @@ app.use('/audit', auditRouter);
 // design the whole Design Builder site (routes/arion/siteDesign.js); they are
 // parsed here, before the 2 MB parser below, which then leaves it alone.
 app.use(/^\/arion\/sites\/[^/]+\/(publish|design)$/, express.json({ limit: '40mb' }));
+// The AI website build's first preview carries the whole compiled site (AI website in minutes, 6 Nov 2026).
+app.use(/^\/(onboarding\/build|arion\/website-build)\/publish-preview$/, express.json({ limit: '40mb' }));
 // A post's body built in Website Studio (routes/arion/sitePosts.js PUT /posts/:id/design, 6 Nov 2026): up to 2 MB of design, so a little more than the parser below.
 app.use(/^\/arion\/sites\/[^/]+\/site-posts\/posts\/[^/]+\/design$/, express.json({ limit: '4mb' }));
 app.use(express.json({ limit: '2mb' }));
@@ -194,6 +197,11 @@ app.use('/onboarding/checkout', onboardingCheckoutRouter);
 app.use('/onboarding/submit', onboardingSubmitRouter);
 app.use('/onboarding/status', onboardingStatusRouter);
 app.use('/onboarding/session-info', onboardingSessionInfoRouter);
+// AI website in minutes (approved mockup 6 Nov 2026): steps A-E, the build,
+// Building and Ready for a business that just bought ARION (the signup session
+// is the key). The signed-in door is /arion/website-build (routes/arion.js).
+app.use('/onboarding/build', createWebsiteBuildRouter({ mode: 'session' }));
+app.use('/internal/website-build', createWebsiteBuildInternalRouter());
 // 2026-06-27 — Resend route mounted BEFORE /onboarding/activate so the
 // `/resend` sub-path doesn't get swallowed by activate.js' `POST /` handler.
 app.use('/onboarding/activate/resend', onboardingActivateResendRouter);

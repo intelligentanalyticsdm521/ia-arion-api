@@ -247,6 +247,9 @@ test('no brand: colors and fonts suggested for the kind of business; a kit with 
   assert.equal(lawn.because, 'outdoor work');
   assert.ok(suggestBrandFor({ businessKind: 'professional_services' }).fonts.heading);
   assert.equal(suggestBrandFor({}).because, 'a local business');
+  // "Lawn" is not "law": a lawn care business is not drawn as a law firm.
+  assert.equal(suggestBrandFor({ industry: 'Lawn care' }).because, 'outdoor work');
+  assert.equal(suggestBrandFor({ industry: 'Family law firm' }).because, 'professional services');
   assert.equal(hasBrandColors({ colours: { primary: '#0F172A', secondary: '#475569', accent: '#334155' } }), false);
   assert.equal(hasBrandColors({ colours: { primary: '#14532D', secondary: '#F59E0B', accent: '#334155' }, sources: { primary: 'tenant' } }), true);
   assert.equal(hasBrandColors({ colours: { primary: '#14532D' }, sources: { primary: 'default' } }), false);

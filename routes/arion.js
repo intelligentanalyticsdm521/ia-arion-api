@@ -78,6 +78,7 @@ import { createSeoExtrasRouter } from './arion/seoExtras.js';
 import siteHostingRouter from './arion/hosting.js';
 import sitePublishRouter from './arion/publish.js';
 import siteDesignRouter from './arion/siteDesign.js';
+import { createWebsiteBuildRouter } from './websiteBuild.js';
 import spamSummaryRouter from './arion/spamSummary.js';
 import sitePostsRouter from './arion/sitePosts.js';
 import seoRedirectsRouter from './arion/seoRedirects.js';
@@ -198,6 +199,9 @@ router.use('/sites/:siteId/hosting', siteHostingRouter);
 router.use('/sites/:siteId', sitePublishRouter);
 // Staging on our own data (piece 3): the design per environment; create, sync, push.
 router.use('/sites/:siteId', siteDesignRouter);
+// AI website in minutes (approved mockup 6 Nov 2026): the same steps and build,
+// signed in (the owner, or IA's consultant in the consulting wizard).
+router.use('/website-build', createWebsiteBuildRouter({ mode: 'tenant' }));
 // Is the robot check enough? Website > Overview's inquiries line (lib/spamMonitor.js).
 router.use('/sites/:siteId/spam-summary', spamSummaryRouter);
 // A website's posts on the platform (piece 5; lib/sitePosts/*).
