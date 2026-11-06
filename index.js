@@ -137,6 +137,8 @@ app.use('/audit', auditRouter);
 app.use(/^\/arion\/sites\/[^/]+\/(publish|design)$/, express.json({ limit: '40mb' }));
 // The AI website build's first preview carries the whole compiled site (AI website in minutes, 6 Nov 2026).
 app.use(/^\/(onboarding\/build|arion\/website-build)\/publish-preview$/, express.json({ limit: '40mb' }));
+// Setup step B's logo (6 Nov 2026): a file up to 15 MB, as base64 in JSON.
+app.use(/^\/(onboarding\/build|arion\/website-build)\/logo$/, express.json({ limit: '21mb' }));
 // A post's body built in Website Studio (routes/arion/sitePosts.js PUT /posts/:id/design, 6 Nov 2026): up to 2 MB of design, so a little more than the parser below.
 app.use(/^\/arion\/sites\/[^/]+\/site-posts\/posts\/[^/]+\/design$/, express.json({ limit: '4mb' }));
 app.use(express.json({ limit: '2mb' }));

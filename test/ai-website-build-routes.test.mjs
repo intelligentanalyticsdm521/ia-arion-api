@@ -258,6 +258,8 @@ async function withApp(fn) {
     background: (fn) => fn(),
     publishSite: async (a) => { state.published.push(a); return { url: 'http://127.0.0.1:5190/__site/ai-summitlawn', files: a.files.size }; },
     domains: { ...Domains, orderFor: async () => null },
+    // No plan answer on fakes (undecided): step B shows "make one here" locked.
+    entitlements: async () => null,
   });
   const app = express();
   app.use(express.json({ limit: '5mb' }));

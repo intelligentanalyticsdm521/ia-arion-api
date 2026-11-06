@@ -23,6 +23,11 @@
  *   POST /publish-preview    { buildId, files } -> the preview goes live; the build's last step done
  *   POST /tour-seen          { buildId } -> the Website Tour was shown
  *   POST /sent-to-client     { buildId } -> (consulting) the client was sent the preview
+ *   GET  /logo/plan          step B: may this business make its logo here? (Creative Studio, re-asked)
+ *   POST /logo               { data, filename, made } -> the logo kept in the Media Library and set
+ *                            as the business logo in the Brand kit (made: Creative Studio only)
+ *   POST /logo/ask           { action: write | picture, prompt, current } -> Ask ARGUS in setup's
+ *                            logo editor (Creative Studio only; each one a spend on its own key)
  */
 
 import { Router } from 'express';
@@ -47,6 +52,8 @@ import { requireArionTenantAdmin } from '../middleware/requireArionTenantAdmin.j
 import { flowActionGuard } from './internal/flowActions.js';
 import { finishSelfServe } from '../lib/websiteBuilder/buildReady.js';
 import { isArionSignup } from '../lib/arionSignup.js';
+import { getEntitlements, clearEntitlementCache } from '../lib/entitlements.js';
+import * as Logo from '../lib/websiteBuilder/buildLogo.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -63,6 +70,11 @@ export const buildDeps = {
   publishSite,
   domains: Domains,
   finishSelfServe,
+  /** The plan answer (platform-api's catalog, per business); null = undecided. */
+  entitlements: (tenantId, opts) => getEntitlements(tenantId, opts),
+  clearEntitlements: (tenantId) => clearEntitlementCache(tenantId),
+  /** Step B's logo: LUMEN's Media Library, writer and image maker. */
+  logo: Logo,
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -169,6 +181,8 @@ export function createWebsiteBuildRouter({ mode }) {
       await fn(req, res, { ...ctx, pool });
     } catch (e) {
       if (e instanceof PublishError) return err(res, e.status || 400, e.code, e.message);
+      // Step B's logo: LUMEN's words were written for people (buildLogo.js); its status stands.
+      if (e && /^(LUMEN_|NO_PICTURE|bad_upload|too_large|insufficient_credits|feature_not_in_plan|subscription_undecided|logo_failed|write_assist)/.test(String(e.code || ''))) return err(res, e.status >= 400 && e.status !== 401 && e.status !== 403 ? e.status : 502, e.code, plainError(e));
       // Never the database's or a driver's words on screen (6 Nov 2026, found in the pane): a plain sentence; the detail stays in the log.
       console.error('[websiteBuild]', req.method, req.path, e);
       return err(res, 500, 'INTERNAL_ERROR', plainError(e));
@@ -179,6 +193,7 @@ export function createWebsiteBuildRouter({ mode }) {
     const fallbackName = c.site.business_name || '';
     const pre = await buildDeps.prefill.readPrefill(c.tenantId, { fallbackName });
     const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    const plan = await buildDeps.entitlements(c.tenantId).catch(() => null);
     const label = c.site.free_address || freeLabelFor(pre.business.name || c.site.domain || 'site');
     res.json({
       data: {
@@ -192,8 +207,60 @@ export function createWebsiteBuildRouter({ mode }) {
         address: { label, freeDomain: freeDomain(), domainRule: domainRuleWords(c.site.arion_tier) },
         latestBuild: Store.viewOf(latest),
         path: c.path,
+        logo: buildDeps.logo.logoAnswers(plan),
       },
     });
+  }));
+
+  // Step B, "Your logo": the plan answer again (the owner came back from changing the plan).
+  router.get('/logo/plan', withCtx(async (req, res, c) => {
+    buildDeps.clearEntitlements(c.tenantId);
+    const plan = await buildDeps.entitlements(c.tenantId, { force: true }).catch(() => null);
+    res.json({ data: buildDeps.logo.logoAnswers(plan) });
+  }));
+
+  // Upload my logo (every plan) | Use this logo (made here: Creative Studio only).
+  // Kept in the Media Library, then the Brand kit's logo (core.tenants.logo_url).
+  router.post('/logo', withCtx(async (req, res, c) => {
+    const data = String(req.body?.data || '');
+    const problem = buildDeps.logo.logoProblem(data);
+    if (problem) return err(res, 400, 'VALIDATION_ERROR', problem);
+    const made = req.body?.made === true;
+    if (made) {
+      const cs = buildDeps.logo.creativeStudioAnswer(await buildDeps.entitlements(c.tenantId).catch(() => null));
+      if (!buildDeps.logo.opens(cs)) {
+        return err(res, cs.allowed === false ? 402 : 503, cs.allowed === false ? 'FEATURE_NOT_IN_PLAN' : 'PLAN_UNDECIDED',
+          cs.allowed === false ? `Making a logo here comes with ${cs.needs}. Upload yours, or skip for now.` : 'Your plan is still being checked. Try again in a moment, or upload your logo.');
+      }
+    }
+    const filename = String(req.body?.filename || (made ? 'logo.svg' : 'logo')).slice(0, 120);
+    const kept = await buildDeps.logo.keepLogo(c.tenantId, { data, filename });
+    if (!kept?.url) return err(res, 502, 'LOGO_NOT_KEPT', 'The logo could not be kept. Try again.');
+    await buildDeps.prefill.saveBrand(c.tenantId, { logoUrl: kept.url });
+    res.json({ data: { logoUrl: kept.url, assetId: kept.assetId || null, previewUrl: kept.previewUrl || kept.url, made } });
+  }));
+
+  // Ask ARGUS in setup's logo editor: Creative Studio, and each action a spend on its own key.
+  router.post('/logo/ask', withCtx(async (req, res, c) => {
+    const action = req.body?.action === 'picture' ? 'picture' : req.body?.action === 'write' ? 'write' : null;
+    if (!action) return err(res, 400, 'VALIDATION_ERROR', 'action is write or picture');
+    const prompt = String(req.body?.prompt || '').trim();
+    if (!prompt) return err(res, 400, 'VALIDATION_ERROR', 'Say what you want first.');
+    const plan = await buildDeps.entitlements(c.tenantId).catch(() => null);
+    const cs = buildDeps.logo.creativeStudioAnswer(plan);
+    const ask = buildDeps.logo.featureAnswer(plan, buildDeps.logo.ASK_KEYS[action]);
+    for (const a of [cs, ask]) {
+      if (!buildDeps.logo.opens(a)) {
+        return err(res, a.allowed === false ? 402 : 503, a.allowed === false ? 'FEATURE_NOT_IN_PLAN' : 'PLAN_UNDECIDED',
+          a.allowed === false ? `This comes with ${a.needs || cs.needs}. Nothing was charged.` : 'Your plan is still being checked. Nothing was charged; try again in a moment.');
+      }
+    }
+    if (action === 'write') {
+      const options = await buildDeps.logo.writeWords(c.tenantId, { prompt, current: req.body?.current || null });
+      return res.json({ data: { options } });
+    }
+    const picture = await buildDeps.logo.makePicture(c.tenantId, { prompt });
+    res.json({ data: { picture } });
   }));
 
   router.post('/looks', withCtx(async (req, res) => {
