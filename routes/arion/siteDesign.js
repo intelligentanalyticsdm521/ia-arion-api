@@ -2,7 +2,16 @@
 // environment, and staging on our own data (SCOPE_ARION_REDESIGN step 5, piece 3).
 //
 //   GET  /arion/sites/:siteId/design?env=production|staging   the design and when it changed
-//   PUT  /arion/sites/:siteId/design?env=                      { design } (the Design Builder's site)
+//   PUT  /arion/sites/:siteId/design?env=                      { design, kind?: autosave|save, baseHash? }
+//                                                              (the Design Builder's site; it autosaves here,
+//                                                              2 Nov 2026). baseHash makes it conditional:
+//                                                              409 DESIGN_CHANGED with the current row when the
+//                                                              account's copy is not the one the builder had.
+//   GET  /arion/sites/:siteId/design/versions?env=             the kept saves, newest first (no JSON)
+//   GET  /arion/sites/:siteId/design/versions/:versionId?env=  one kept save, with its design
+//   POST /arion/sites/:siteId/design/versions/:versionId/restore?env=   make it the design again
+//   POST /arion/sites/:siteId/design/versions?env=             { design } keep a copy as a version only
+//                                                              (a browser copy the owner chose not to use)
 //   GET  /arion/sites/:siteId/staging                          exists, both dates, out of sync
 //   POST /arion/sites/:siteId/staging/create                   copy production -> staging
 //   POST /arion/sites/:siteId/staging/sync                     copy production over staging
@@ -76,6 +85,12 @@ router.get('/design', async (req, res) => {
 router.put('/design', async (req, res) => {
   const env = req.query.env || 'production';
   if (!D.ENVS.includes(env)) return err(res, 400, 'BAD_ENV', 'production or staging');
+  const kind = req.body?.kind || 'save';
+  if (!D.PUT_KINDS.includes(kind)) return err(res, 400, 'BAD_KIND', 'autosave or save');
+  // Present (even null) = conditional; absent = save whatever is there.
+  const hasBase = !!req.body && Object.prototype.hasOwnProperty.call(req.body, 'baseHash');
+  const baseHash = hasBase ? (req.body.baseHash == null ? null : String(req.body.baseHash).toLowerCase()) : undefined;
+  if (hasBase && baseHash !== null && !/^[0-9a-f]{64}$/.test(baseHash)) return err(res, 400, 'BAD_BASE', 'baseHash is a sha256, or null for a site with no design yet');
   let text;
   try { text = D.checkDesign(req.body?.design); } catch (e) { return err(res, 400, e.code || 'BAD_DESIGN', e.message); }
   try {
@@ -83,9 +98,87 @@ router.put('/design', async (req, res) => {
     const c = await ctx(req, res);
     if (!c) return;
     if (env === 'staging' && !c.site.staging_created_at) return err(res, 409, 'NO_STAGING', 'This website has no staging yet. Create it first.');
-    const row = await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env, text, by: who(req) });
+    const row = await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env, text, by: who(req), kind, baseHash });
+    if (row && row.conflict) {
+      return res.status(409).json({
+        error: {
+          code: 'DESIGN_CHANGED', status: 409,
+          message: row.current
+            ? 'Your website on the account changed after this copy was opened (another tab, another person, or Staging).'
+            : 'The website on the account has no design any more.',
+        },
+        data: view(row.current),
+      });
+    }
     res.json({ data: view(row) });
   } catch (e) { console.error('[arion/design PUT]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
+});
+
+function versionView(v) {
+  return { id: String(v.version_id), kind: v.kind, savedAt: v.saved_at, savedBy: v.saved_by || null, hash: v.content_hash, pages: v.page_count ?? null, bytes: v.bytes ?? null };
+}
+
+/** The env of a versions call, its plan check and its site; null when it answered. */
+async function versionsCtx(req, res) {
+  const env = req.query.env || 'production';
+  if (!D.ENVS.includes(env)) { err(res, 400, 'BAD_ENV', 'production or staging'); return null; }
+  if (await refuseStaging(req, res, env)) return null;
+  const c = await ctx(req, res);
+  if (!c) return null;
+  return { ...c, env };
+}
+
+const versionIdOf = (req) => (/^\d{1,18}$/.test(String(req.params.versionId || '')) ? String(req.params.versionId) : null);
+
+router.get('/design/versions', async (req, res) => {
+  try {
+    const c = await versionsCtx(req, res);
+    if (!c) return;
+    const [rows, current] = await Promise.all([
+      designDeps.store.listVersions(c.pool, c.site.site_id, c.env),
+      designDeps.store.getDesign(c.pool, c.site.site_id, c.env),
+    ]);
+    res.json({ data: { versions: rows.map(versionView), currentHash: current?.content_hash || null, keep: D.KEEP_VERSIONS } });
+  } catch (e) { console.error('[arion/design/versions GET]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
+});
+
+router.get('/design/versions/:versionId', async (req, res) => {
+  const id = versionIdOf(req);
+  if (!id) return err(res, 404, 'NOT_FOUND', 'That version is not kept.');
+  try {
+    const c = await versionsCtx(req, res);
+    if (!c) return;
+    const v = await designDeps.store.getVersion(c.pool, c.site.site_id, c.env, id);
+    if (!v) return err(res, 404, 'NOT_FOUND', 'That version is not kept.');
+    res.json({ data: { ...versionView(v), design: parse(v.design_json) } });
+  } catch (e) { console.error('[arion/design/version GET]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
+});
+
+router.post('/design/versions/:versionId/restore', async (req, res) => {
+  const id = versionIdOf(req);
+  if (!id) return err(res, 404, 'NOT_FOUND', 'That version is not kept.');
+  try {
+    const c = await versionsCtx(req, res);
+    if (!c) return;
+    if (c.env === 'staging' && !c.site.staging_created_at) return err(res, 409, 'NO_STAGING', 'This website has no staging yet. Create it first.');
+    const v = await designDeps.store.getVersion(c.pool, c.site.site_id, c.env, id);
+    if (!v) return err(res, 404, 'NOT_FOUND', 'That version is not kept.');
+    // The design it replaces is already a kept version (every save keeps one), so a restore can itself be undone.
+    const row = await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: c.env, text: v.design_json, by: who(req), kind: 'restore' });
+    res.json({ data: view(row) });
+  } catch (e) { console.error('[arion/design/version restore]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
+});
+
+router.post('/design/versions', async (req, res) => {
+  let text;
+  try { text = D.checkDesign(req.body?.design); } catch (e) { return err(res, 400, e.code || 'BAD_DESIGN', e.message); }
+  try {
+    const c = await versionsCtx(req, res);
+    if (!c) return;
+    if (c.env === 'staging' && !c.site.staging_created_at) return err(res, 409, 'NO_STAGING', 'This website has no staging yet. Create it first.');
+    const kept = await designDeps.store.keepVersion(c.pool, { siteId: c.site.site_id, env: c.env, text, by: who(req), kind: 'browser' });
+    res.status(201).json({ data: { id: kept?.versionId != null ? String(kept.versionId) : null } });
+  } catch (e) { console.error('[arion/design/versions POST]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
 });
 
 router.get('/staging', async (req, res) => {
@@ -103,7 +196,7 @@ router.post('/staging/create', async (req, res) => {
     const prod = await designDeps.store.getDesign(c.pool, c.site.site_id, 'production');
     if (!prod) return err(res, 409, 'NO_PRODUCTION_DESIGN', 'Save your website in the Design Builder first; staging starts as a copy of it.');
     const existing = await designDeps.store.getDesign(c.pool, c.site.site_id, 'staging');
-    if (!existing) await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: prod.design_json, by: who(req), syncedFrom: prod.updated_at });
+    if (!existing) await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: prod.design_json, by: who(req), syncedFrom: prod.updated_at, kind: 'create' });
     await designDeps.store.markStagingCreated(c.pool, c.site.site_id);
     const site = await designDeps.loadSite(c.pool, req.tenant.tenantId, req.params.siteId);
     res.json({ data: await status(c.pool, site) });
@@ -117,7 +210,7 @@ router.post('/staging/sync', async (req, res) => {
     if (!c.site.staging_created_at) return err(res, 409, 'NO_STAGING', 'This website has no staging yet. Create it first.');
     const prod = await designDeps.store.getDesign(c.pool, c.site.site_id, 'production');
     if (!prod) return err(res, 409, 'NO_PRODUCTION_DESIGN', 'There is no production design to copy yet.');
-    await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: prod.design_json, by: who(req), syncedFrom: prod.updated_at });
+    await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: prod.design_json, by: who(req), syncedFrom: prod.updated_at, kind: 'sync' });
     const out = await status(c.pool, c.site);
     res.json({ data: { ...out, design: parse(prod.design_json) } });
   } catch (e) { console.error('[arion/staging/sync]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
@@ -130,9 +223,9 @@ router.post('/staging/push', async (req, res) => {
     if (!c.site.staging_created_at) return err(res, 409, 'NO_STAGING', 'This website has no staging yet. Create it first.');
     const stg = await designDeps.store.getDesign(c.pool, c.site.site_id, 'staging');
     if (!stg) return err(res, 409, 'NO_STAGING_DESIGN', 'Staging has nothing to push yet.');
-    const prod = await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'production', text: stg.design_json, by: who(req) });
+    const prod = await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'production', text: stg.design_json, by: who(req), kind: 'push' });
     // After a push the two are the same: staging counts as copied from this production.
-    await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: stg.design_json, by: stg.updated_by, syncedFrom: prod.updated_at });
+    await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: stg.design_json, by: stg.updated_by, syncedFrom: prod.updated_at, kind: 'push' });
     const out = await status(c.pool, c.site);
     res.json({ data: { ...out, design: parse(stg.design_json) } });
   } catch (e) { console.error('[arion/staging/push]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }

@@ -134,6 +134,8 @@ app.use('/audit', auditRouter);
 // design the whole Design Builder site (routes/arion/siteDesign.js); they are
 // parsed here, before the 2 MB parser below, which then leaves it alone.
 app.use(/^\/arion\/sites\/[^/]+\/(publish|design)$/, express.json({ limit: '40mb' }));
+// A post's body built in Website Studio (routes/arion/sitePosts.js PUT /posts/:id/design, 6 Nov 2026): up to 2 MB of design, so a little more than the parser below.
+app.use(/^\/arion\/sites\/[^/]+\/site-posts\/posts\/[^/]+\/design$/, express.json({ limit: '4mb' }));
 app.use(express.json({ limit: '2mb' }));
 
 // Sept-A F7: passive >=400 observer -> core.error_log.
