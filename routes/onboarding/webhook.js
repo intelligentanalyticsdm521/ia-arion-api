@@ -31,7 +31,8 @@ import { createProvisionCode } from '../../lib/provisionCodes.js';
 import { firePlatformEvent } from '../../lib/platformEvents.js';
 import { sendEmail } from '../../lib/email.js';
 import { paymentFailedEmail } from '../../lib/emailTemplates.js';
-import { sendOnboardingWelcomeEmail } from '../../lib/welcomeEmail.js';
+import { sendOnboardingWelcomeEmail, paymentWelcome } from '../../lib/welcomeEmail.js';
+import { upsertTenantInvitation } from '../../lib/tenantInvitations.js';
 import { getPlan } from '../../lib/pricing.js';
 import { getPlatformPool } from '../../db/platformPool.js';
 import { resolveTenantForBuyer, enableServiceForTenant } from '../../lib/coreTenants.js';
@@ -336,9 +337,19 @@ export async function handleCheckoutCompleted(pool, session) {
     // questionnaire link (onboarding_link).
     const planMeta = getPlan(meta.plan || 'starter');
     const firstName = parseFirstName(session.customer_details?.name || '');
-    const portalBase = (process.env.PORTAL_BASE_URL
-      || 'https://portal.intelligentanalyticsdm.com').replace(/\/+$/, '');
-    const onboardingLink = `${portalBase}/onboarding?session_id=${encodeURIComponent(session.id)}`;
+    // Sign-in first (Brandon, production walk 6 Nov 2026: "That should be like
+    // the first step, like verify your account setup ... or after payment is
+    // recieved" / "we already have the name and the email then all we need is
+    // to send a verification email"). The owner's invitation is made now, not
+    // when the website is ready, and this email carries the sign-in link
+    // (Microsoft's sign-up: a code to the email, then a password) next to the
+    // link back into the website setup.
+    try {
+      await upsertTenantInvitation(await getPlatformPool(), { tenantId, email: customerEmail, roleKey: 'owner' });
+    } catch (invErr) {
+      console.error('[webhook] owner invitation at payment failed (the ready step makes it again):', invErr?.message || invErr);
+    }
+    const welcome = paymentWelcome({ email: customerEmail, tenantId, sessionId: session.id, planName: planMeta?.name || 'ARION', billingCycle: meta.billing_cycle || 'monthly' });
     sendOnboardingWelcomeEmail({
       toEmail: customerEmail,
       firstName,
@@ -347,12 +358,8 @@ export async function handleCheckoutCompleted(pool, session) {
       setupToken: null,
       path: 'self_onboard',
       productList: ['arion'],
-      onboardingLink,
-      extraContext: {
-        plan_name:     planMeta?.name || '',
-        billing_cycle: meta.billing_cycle || 'monthly',
-        stripe_session_id: session.id,
-      },
+      onboardingLink: welcome.onboardingLink,
+      extraContext: welcome.extraContext,
     }).then((r) => {
       if (!r.ok) console.warn('[webhook] self-onboard welcome email failed:', r.error);
     }).catch((err) => console.warn('[webhook] self-onboard welcome email threw:', err.message));
