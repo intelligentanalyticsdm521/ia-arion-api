@@ -243,9 +243,9 @@ async function handleCheckoutCompleted(pool, session) {
       .input('arionTier', sql.NVarChar(20), baseTierFromMeta || 'lite')
       .query(`
         INSERT INTO arion.site
-          (site_id, tenant_id, domain, domain_mode, tier, seo_addon_tier, arion_tier, provisioning_state, created_at)
+          (site_id, tenant_id, domain, domain_mode, tier, seo_addon_tier, arion_tier, provisioning_state, publish_mode, created_at)
         VALUES
-          (@siteId, @tenantId, @domain, @domainMode, @tier, @seoAddonTier, @arionTier, 'awaiting_questionnaire', SYSDATETIMEOFFSET())
+          (@siteId, @tenantId, @domain, @domainMode, @tier, @seoAddonTier, @arionTier, 'awaiting_questionnaire', N'static', SYSDATETIMEOFFSET())
       `);
 
     // Line-item derivation — the only tier source for carts built by

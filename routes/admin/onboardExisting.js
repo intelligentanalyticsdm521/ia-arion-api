@@ -243,11 +243,11 @@ router.post('/onboard-existing', requireFounderAuth, async (req, res) => {
           INSERT INTO arion.site
             (site_id, tenant_id, domain, hosting_plan, wp_admin_url, status, arion_tier, site_token_hash,
              site_token_last_rotated, gbp_connected, gsc_connected, google_ads_linked, apple_claimed,
-             provisioning_state, provisioned_at, created_at, updated_at)
+             provisioning_state, provisioned_at, publish_mode, created_at, updated_at)
           VALUES
             (@siteId, @tid, @domain, @hostingPlan, @wpAdminUrl, @status, @tier, @tokenHash,
              SYSDATETIMEOFFSET(), @flagOff, @flagOff, @flagOff, @flagOff,
-             'ready', SYSUTCDATETIME(), SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
+             'ready', SYSUTCDATETIME(), N'wordpress', SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
         `);
       push('site', 'created', `Created arion.site row (${siteId})`);
 

@@ -258,10 +258,10 @@ async function createArionSite(pool, tenantId, args) {
     .query(
       'INSERT INTO arion.site ' +
       '(site_id, tenant_id, domain, hosting_plan, wp_admin_url, status, arion_tier, site_token_hash, ' +
-      ' site_token_last_rotated, gbp_connected, gsc_connected, google_ads_linked, apple_claimed, created_at, updated_at) ' +
+      ' site_token_last_rotated, gbp_connected, gsc_connected, google_ads_linked, apple_claimed, publish_mode, created_at, updated_at) ' +
       'VALUES ' +
       '(@siteId, @tid, @domain, @hostingPlan, @wpAdminUrl, @status, @tier, @tokenHash, ' +
-      ' SYSDATETIMEOFFSET(), @flagOff, @flagOff, @flagOff, @flagOff, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())'
+      " SYSDATETIMEOFFSET(), @flagOff, @flagOff, @flagOff, @flagOff, N'wordpress', SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())"
     );
 
   console.log('  Created site: ' + args.domain + ' (' + siteId + ')');

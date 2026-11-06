@@ -178,10 +178,10 @@ router.post('/provision', async (req, res) => {
       .query(`
         INSERT INTO arion.site
           (site_id, tenant_id, domain, domain_mode, tier, arion_tier, hostinger_website_id,
-           wp_admin_url, branding_primary_color, provisioning_state, created_at)
+           wp_admin_url, branding_primary_color, provisioning_state, publish_mode, created_at)
         VALUES
           (@siteId, @tenantId, @domain, @domainMode, @tier, @arionTier, @hostingerWebsiteId,
-           @wpAdminUrl, @primaryColor, 'queued', SYSDATETIMEOFFSET())
+           @wpAdminUrl, @primaryColor, 'queued', N'wordpress', SYSDATETIMEOFFSET())
       `);
 
     // SEO add-on + base tier from the tenant's Stripe subscription line items
@@ -398,11 +398,11 @@ router.post('/', async (req, res) => {
           INSERT INTO arion.site
             (site_id, tenant_id, domain, hosting_plan, arion_tier, site_token_hash,
              site_token_last_rotated, status, gbp_connected, gsc_connected,
-             google_ads_linked, apple_claimed, created_at, updated_at)
+             google_ads_linked, apple_claimed, publish_mode, created_at, updated_at)
           VALUES
             (@siteId, @tenantId, @domain, @hostingPlan, @tier, @tokenHash,
              SYSDATETIMEOFFSET(), @status, 0, 0, 0, 0,
-             SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
+             N'wordpress', SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
         `);
 
       await firePlatformEvent(transaction, {

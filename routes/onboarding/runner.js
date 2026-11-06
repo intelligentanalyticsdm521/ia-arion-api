@@ -37,6 +37,7 @@ import { firePlatformEvent } from '../../lib/platformEvents.js';
 import { plugin as pluginApi } from '../../lib/pluginClient.js';
 import { mergedInternalIps } from '../../lib/internalTraffic.js';
 import { BASE_TIER_LADDER, syncSiteTiersFromPurchase } from '../../lib/purchaseTierSync.js';
+import { siteTypeOf } from '../../lib/siteType.js';
 
 const router = Router();
 
@@ -116,7 +117,7 @@ export function arionTierFromTenantPlan(plan) {
  * plan is unmappable the column default still applies (NULL cannot be
  * written); the purchase sync and migration 053 are the raise path.
  */
-export async function loadOrCreateSiteRow(pool, tenantId, domain, domainPath, { fetchSubscription } = {}) {
+export async function loadOrCreateSiteRow(pool, tenantId, domain, domainPath, { fetchSubscription, publishMode = 'static' } = {}) {
   // Reuse the first site for the tenant if present (1-site cap on lower
   // tiers; multi-site Business tenants would re-run the wizard per site).
   const existing = await pool.request()
@@ -145,15 +146,17 @@ export async function loadOrCreateSiteRow(pool, tenantId, domain, domainPath, { 
     .input('domain', sql.NVarChar(253), domain || '')
     .input('domainMode', sql.NVarChar(20), domainPath || 'byo')
     .input('arionTier', sql.NVarChar(20), arionTier)
+    // The website type, set at creation (AI website in minutes, 6 Nov 2026): Fast (static) unless WordPress was picked.
+    .input('publishMode', sql.NVarChar(20), siteTypeOf(publishMode))
     .query(arionTier ? `
       DECLARE @sid UNIQUEIDENTIFIER = NEWID();
-      INSERT INTO arion.site (site_id, tenant_id, domain, domain_mode, arion_tier, status_phase, provisioning_state, created_at)
-      VALUES (@sid, @tid, @domain, @domainMode, @arionTier, 'questionnaire_saved', 'queued', SYSDATETIMEOFFSET());
+      INSERT INTO arion.site (site_id, tenant_id, domain, domain_mode, arion_tier, status_phase, provisioning_state, publish_mode, created_at)
+      VALUES (@sid, @tid, @domain, @domainMode, @arionTier, 'questionnaire_saved', 'queued', @publishMode, SYSDATETIMEOFFSET());
       SELECT site_id, domain, status_phase FROM arion.site WHERE site_id = @sid;
     ` : `
       DECLARE @sid UNIQUEIDENTIFIER = NEWID();
-      INSERT INTO arion.site (site_id, tenant_id, domain, domain_mode, status_phase, provisioning_state, created_at)
-      VALUES (@sid, @tid, @domain, @domainMode, 'questionnaire_saved', 'queued', SYSDATETIMEOFFSET());
+      INSERT INTO arion.site (site_id, tenant_id, domain, domain_mode, status_phase, provisioning_state, publish_mode, created_at)
+      VALUES (@sid, @tid, @domain, @domainMode, 'questionnaire_saved', 'queued', @publishMode, SYSDATETIMEOFFSET());
       SELECT site_id, domain, status_phase FROM arion.site WHERE site_id = @sid;
     `);
   const site = r.recordset[0];
