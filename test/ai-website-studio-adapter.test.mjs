@@ -19,7 +19,7 @@ import { emitterStubBlock } from '../lib/websiteBuilder/aiDevStub.js';
 const KINDS = ['hero', 'services', 'about', 'testimonials', 'faq', 'gallery', 'contact', 'cta'];
 
 /** The widget types Website Studio has (Portal src/design/widgets/*), the ones the adapter may write. */
-const STUDIO_TYPES = new Set(['heading', 'text', 'button', 'buttons', 'image', 'icon-box', 'icon-list', 'testimonial', 'accordion', 'gallery', 'form', 'cta', 'site-logo', 'site-title', 'nav-menu', 'phone-hours', 'social-icons', 'posts']);
+const STUDIO_TYPES = new Set(['map', 'heading', 'text', 'button', 'buttons', 'image', 'icon-box', 'icon-list', 'testimonial', 'accordion', 'gallery', 'form', 'cta', 'site-logo', 'site-title', 'nav-menu', 'phone-hours', 'social-icons', 'posts']);
 const ID_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const TOKEN_OK = /^@(primary|secondary|brand-accent|brand-text|action|on-action|accent|accent-2|text|muted|bg|surface|border|white|transparent|g[1-8])$/;
 
@@ -281,6 +281,7 @@ function fakeDeps(over = {}) {
     saveBrand: async (t, b) => saves.push(['brand', t, b.colors.primary]),
     setUpAddress: async () => ({ url: 'http://127.0.0.1:5190/__site/summitlawn/', note: 'summitlawn.ia-dm.com' }),
     setUpWordpress: async () => ({ note: 'stubbed' }),
+    makePictures: async (_t, slots) => ({ pictures: Object.fromEntries(slots.map((x) => [x.slot, { src: `https://lumen.example/${encodeURIComponent(x.slot)}.png`, alt: x.slot, assetId: `a-${x.slot}`, origin: 'ai' }])), problems: [], skipped: null }),
     putDesign: async (_p, d) => saves.push(['design', d.siteId, d.kind, JSON.parse(d.text).schema]),
     ...over,
   };
@@ -331,7 +332,7 @@ test('the steps read as the mockup: brand, address, Home, Services (n), About an
   const s = stepsFor({ siteType: 'static', plan: pagePlan({ services: ['A', 'B', 'C', 'D'] }), addressLabel: 'summitlawn.ia-dm.com' });
   assert.deepEqual(s.map((x) => x.label), [
     'Saving your brand kit', 'Setting up your address (summitlawn.ia-dm.com)', 'Writing your Home page', 'Writing your Services pages (0 of 5)',
-    'Writing About and Contact', 'Making your header and footer', 'Checking every page (search score, speed)', 'Publishing a preview',
+    'Writing About and Contact', 'Making your pictures (stand-ins until you add your own)', 'Making your header and footer', 'Checking every page (search score, speed)', 'Publishing a preview',
   ]);
 });
 
@@ -352,4 +353,61 @@ test('the dev stand-in writes a block every emitter accepts, with the business\'
   }
   assert.match(emitterStubBlock('hero', getEmitter('hero'), brand).headline, /Summit Lawn/);
   assert.deepEqual(emitterStubBlock('services', getEmitter('services'), brand).services.map((s) => s.title), ['Weekly mowing', 'Snow removal']);
+});
+
+/* ── Templates and AI pictures (Brandon 6 Nov: "pick the themes and templates based on their brand decisions, then write content and media with AI") ── */
+
+import { picturePlan, makePictures, ownPictures } from '../lib/websiteBuilder/buildPictures.js';
+
+test('every page is built on a Website Studio page template; About has the team and area band; Contact the map', () => {
+  const plan = pagePlan({ services: ['Mowing'] });
+  const site = buildStudioSite({ name: 'Summit', lookId: 'classic', colors: COLORS, plan, blocksByPage: blocksFor(plan), contact: { address: '1 Main St, Ankeny, IA' }, team: [{ name: 'Ana', role: 'Crew lead' }], serviceArea: { cities: ['Ankeny'] } });
+  assert.deepEqual(site.pages.map((p) => p.ext.template), ['page-home', 'page-services', 'page-services', 'page-about', 'page-contact']);
+  const about = site.pages.find((p) => p.id === 'about');
+  assert.ok(about.sections.some((s) => s.label === 'Team and area' && JSON.stringify(s).includes('Ana, Crew lead')));
+  const contact = site.pages.find((p) => p.id === 'contact');
+  assert.ok(contact.sections.some((s) => s.columns[0].widgets[0].type === 'map'));
+  for (const p of site.pages) assert.deepEqual(problemsOf(p.sections), [], p.title);
+});
+
+test("AI pictures: the top of Home, About and each service; the owner's own photos first; AI ones marked as stand-ins", async () => {
+  const plan = pagePlan({ services: ['Mowing', 'Snow removal'] });
+  const slots = picturePlan({ business: { industry: 'Lawn care', serviceArea: { cities: ['Ankeny'] } }, plan, own: { about: { src: 'https://me/crew.jpg' } } });
+  assert.deepEqual(slots.map((x) => x.slot), ['hero', 'service:mowing', 'service:snow removal']);
+  assert.match(slots[0].prompt, /Lawn care at work in Ankeny/);
+  const pictures = { hero: { src: 'https://lumen/h.png', alt: 'h', assetId: 'a1', origin: 'ai' }, 'service:mowing': { src: 'https://lumen/m.png', alt: 'm', origin: 'ai' }, ...ownPictures({ about: { src: 'https://me/crew.jpg', alt: 'Crew' } }) };
+  const site = buildStudioSite({ name: 'Summit', lookId: 'classic', colors: COLORS, plan, blocksByPage: blocksFor(plan), pictures });
+  const home = site.pages[0].sections[0];
+  assert.equal(home.style.base.backgroundImage.src, 'https://lumen/h.png');
+  assert.equal(home.style.base.backgroundImage.assetId, 'a1');
+  assert.equal(home.ext.standIn, true);
+  const mow = site.pages.find((p) => p.title === 'Mowing').sections[1].columns[1].widgets[0];
+  assert.deepEqual([mow.content.image.src, mow.ext?.standIn], ['https://lumen/m.png', true]);
+  const aboutImg = site.pages.find((p) => p.id === 'about').sections.find((s) => s.label === 'Our story').columns[1].widgets[0];
+  assert.deepEqual([aboutImg.content.image.src, aboutImg.ext], ['https://me/crew.jpg', undefined], "the owner's photo is no stand-in");
+});
+
+test("pictures are made through LUMEN's Generate with AI door; on dev nothing is made; a failure is said", async () => {
+  const slots = [{ slot: 'hero', prompt: 'x' }];
+  const dev = await makePictures('t', slots, { env: { ARION_AI_DEV_STUB: '1', SQL_SERVER: 'localhost' } });
+  assert.deepEqual([Object.keys(dev.pictures).length, !!dev.skipped], [0, true]);
+  const calls = [];
+  const fetchImpl = async (url, init) => { calls.push({ url, init }); return new Response(JSON.stringify({ data: { pictures: [{ slot: 'hero', url: 'https://lumen/h.png', assetId: 'a1' }, { slot: 'about', error: 'credits' }] } }), { status: 200 }); };
+  const r = await makePictures('t', [...slots, { slot: 'about', prompt: 'y' }], { env: { LUMEN_API_BASE_URL: 'http://lumen', LUMEN_INTERNAL_SERVICE_TOKEN: 'tok', SQL_SERVER: 'prod' }, fetchImpl });
+  assert.equal(calls[0].url, 'http://lumen/api/v1/internal/website-build/pictures');
+  assert.equal(calls[0].init.headers['x-internal-token'], 'tok');
+  assert.deepEqual(r.pictures.hero, { src: 'https://lumen/h.png', alt: 'hero', assetId: 'a1', origin: 'ai' });
+  assert.deepEqual(r.problems, ['about: credits']);
+  const none = await makePictures('t', slots, { env: { SQL_SERVER: 'prod' } });
+  assert.match(none.problems[0], /LUMEN_API_BASE_URL/);
+});
+
+test('the build makes the pictures and they land on the pages', async () => {
+  const deps = fakeDeps();
+  let design = null;
+  deps.putDesign = async (_p, d) => { design = JSON.parse(d.text); };
+  const r = await runBuild({ pool: {}, build: { build_id: 'b9', steps: [] }, site: SITE, inputs: INPUTS }, deps);
+  assert.ok(r.ok);
+  assert.equal(design.pages[0].sections[0].style.base.backgroundImage.src, 'https://lumen.example/hero.png');
+  assert.match(deps.progress.at(-1).steps.find((s) => s.id === 'pictures').note, /made with AI/);
 });
