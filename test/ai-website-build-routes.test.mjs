@@ -456,3 +456,61 @@ test('the database never speaks on screen: a duplicate key from a race is "taken
   assert.deepEqual([out.code, out.problem], ['TAKEN', 'That domain is already taken. Try another.']);
   assert.ok(realLive);
 });
+
+/* ── The ARION signup reaches arion (6 Nov 2026: only OLIVER's webhook is on IA's Stripe account) ── */
+
+test('only an ARION signup sets up a website: a cart with ARION, a single ARION checkout; never another product, an add-on or usage purchase', async () => {
+  const { isArionSignup, arionPlanFromMeta, arionMeta } = await import('../lib/arionSignup.js');
+  assert.equal(isArionSignup({ ia_signup: '1', cart_products: 'oliver,arion', cart_tiers: 'arion:pro,oliver:lite' }), true);
+  assert.equal(isArionSignup({ ia_signup: '1', signup_product: 'arion' }), true);
+  assert.equal(isArionSignup({ product: 'arion' }), true);
+  assert.equal(isArionSignup({ ia_signup: '1', ia_signup_cart: '1', cart_products: 'oliver,spark,stella' }), false);
+  assert.equal(isArionSignup({ ia_usage_purchase: '1' }), false);
+  assert.equal(isArionSignup({}), false, 'no product named is not ARION any more');
+  assert.equal(arionPlanFromMeta({ cart_products: 'oliver,arion', cart_tiers: 'oliver:lite,arion:business' }), 'business');
+  assert.equal(arionPlanFromMeta({ signup_product: 'arion', plan: 'Pro' }), 'pro');
+  assert.equal(arionPlanFromMeta({ signup_product: 'oliver', plan: 'pro' }), null);
+  assert.deepEqual([arionMeta({ cart_tiers: 'arion:pro' }).arion_plan, arionMeta({ cart_tiers: 'arion:pro' }).product], ['pro', 'arion']);
+});
+
+test('the arion webhook ignores a checkout without ARION (it used to treat any session without a product as ARION)', async () => {
+  const { handleCheckoutCompleted } = await import('../routes/onboarding/webhook.js');
+  const queries = [];
+  const pool = { request() { const r = { input() { return r; }, async query(q) { queries.push(q); return { recordset: [] }; } }; return r; } };
+  const out = await handleCheckoutCompleted(pool, { id: 'cs_test_x', metadata: { ia_signup: '1', cart_products: 'oliver,stella' }, customer_details: { email: 'a@b.com' } });
+  assert.deepEqual(out, { ignored: true });
+  assert.equal(queries.length, 0, 'nothing written');
+});
+
+test('POST /internal/website-build/signup: the platform token; a checkout without ARION is ignored; an ARION one runs the ARION path once with its plan', async () => {
+  const { createWebsiteBuildInternalRouter, signupDeps } = await import('../routes/websiteBuild.js');
+  process.env.PLATFORM_INTERNAL_TOKEN = 'internal-test-token';
+  const runs = [];
+  const savedHandle = signupDeps.handleCheckoutCompleted;
+  const savedPool = buildDeps.getPool;
+  signupDeps.handleCheckoutCompleted = async (_pool, s) => { runs.push(s); };
+  buildDeps.getPool = async () => ({ request() { const r = { input() { return r; }, async query() { return { recordset: [{ tenant_id: TENANT, site_id: SITE_ID }] }; } }; return r; } });
+  const app = express();
+  app.use(express.json());
+  app.use('/internal/website-build', createWebsiteBuildInternalRouter());
+  const server = http.createServer(app);
+  await new Promise((r) => server.listen(0, r));
+  const url = `http://127.0.0.1:${server.address().port}/internal/website-build/signup`;
+  const send = (body, token = 'internal-test-token') => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { 'x-internal-token': token } : {}) }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await send({ session: { id: 'cs_live_1', metadata: { cart_products: 'arion' } } }, null)).status, 401);
+    const other = await send({ session: { id: 'cs_live_2', metadata: { cart_products: 'oliver' } } }).then((r) => r.json());
+    assert.deepEqual(other.data, { ignored: true });
+    assert.equal(runs.length, 0);
+    const ok = await send({ session: { id: 'cs_live_3', metadata: { ia_signup: '1', cart_products: 'arion', cart_tiers: 'arion:pro' }, customer: 'cus_1', subscription: 'sub_1', customer_details: { email: 'owner@summitlawn.com' } } }).then((r) => r.json());
+    assert.deepEqual(ok.data, { ok: true, tenantId: TENANT, siteId: SITE_ID });
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0].id, 'cs_live_3');
+    assert.equal(runs[0].customer_details.email, 'owner@summitlawn.com');
+    assert.equal((await send({ session: { id: 'not-a-session' } })).status, 400);
+  } finally {
+    signupDeps.handleCheckoutCompleted = savedHandle;
+    buildDeps.getPool = savedPool;
+    server.close();
+  }
+});

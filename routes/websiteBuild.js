@@ -46,6 +46,7 @@ import { toBuffers } from '../lib/sitePublish/manifest.js';
 import { requireArionTenantAdmin } from '../middleware/requireArionTenantAdmin.js';
 import { flowActionGuard } from './internal/flowActions.js';
 import { finishSelfServe } from '../lib/websiteBuilder/buildReady.js';
+import { isArionSignup } from '../lib/arionSignup.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -326,8 +327,37 @@ export function createWebsiteBuildRouter({ mode }) {
  * the client paid for their domain (its checkout webhook); the domain is
  * bought now. Platform internal token.
  */
+export const signupDeps = {
+  handleCheckoutCompleted: async (pool, session) => (await import('./onboarding/webhook.js')).handleCheckoutCompleted(pool, session),
+};
+
 export function createWebsiteBuildInternalRouter() {
   const router = Router();
+  /**
+   * POST /internal/website-build/signup { session } (6 Nov 2026): OLIVER's
+   * Stripe webhook (the one registered on IA's Stripe account) hands a paid
+   * self-serve checkout that has ARION in it, and ARION sets up the business,
+   * its website row and the signup session steps A to G need: the same
+   * handleCheckoutCompleted the arion webhook runs. Idempotent on the
+   * session id. A checkout without ARION is answered ignored.
+   */
+  router.post('/signup', flowActionGuard(), async (req, res) => {
+    const s = req.body?.session;
+    if (!s || typeof s !== 'object' || !/^cs_/.test(String(s.id || ''))) return err(res, 400, 'VALIDATION_ERROR', 'session (a Stripe checkout session) required');
+    if (!isArionSignup(s.metadata)) return res.json({ data: { ignored: true } });
+    try {
+      const pool = await buildDeps.getPool();
+      await signupDeps.handleCheckoutCompleted(pool, {
+        id: String(s.id), metadata: s.metadata || {}, customer: s.customer || null, subscription: s.subscription || null,
+        customer_email: s.customer_email || null, customer_details: s.customer_details || null,
+      });
+      const r = await pool.request().input('s', sql.NVarChar(200), String(s.id)).query('SELECT TOP 1 tenant_id, site_id FROM arion.signup_session WHERE stripe_session_id = @s');
+      res.json({ data: { ok: true, tenantId: r.recordset[0]?.tenant_id || null, siteId: r.recordset[0]?.site_id || null } });
+    } catch (e) {
+      console.error('[websiteBuild/signup]', e);
+      err(res, 500, 'INTERNAL_ERROR', 'The ARION signup could not be set up.');
+    }
+  });
   router.post('/domain-paid', flowActionGuard(), async (req, res) => {
     const orderId = String(req.body?.orderId || '');
     if (!GUID.test(orderId)) return err(res, 400, 'VALIDATION_ERROR', 'orderId required');

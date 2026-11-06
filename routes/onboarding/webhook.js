@@ -37,6 +37,7 @@ import { getPlatformPool } from '../../db/platformPool.js';
 import { resolveTenantForBuyer, enableServiceForTenant } from '../../lib/coreTenants.js';
 import { seedDefaultTasksForTenant } from '../../lib/walkthroughClient.js';
 import { syncSiteTiersFromPurchase, syncTenantBySubscription, followSeoTierFromSubscription, seoAddonTierFromMetadata, baseTierFromMetadata } from '../../lib/purchaseTierSync.js';
+import { isArionSignup, arionMeta } from '../../lib/arionSignup.js';
 
 const router = Router();
 
@@ -116,8 +117,8 @@ router.post('/', express.raw({ type: 'application/json', limit: '1mb' }), async 
  * after Stripe redirects back to the portal. So this handler only sets up
  * the tenant shell; provisioning kicks off when the questionnaire is submitted.
  */
-async function handleCheckoutCompleted(pool, session) {
-  const meta = session.metadata || {};
+export async function handleCheckoutCompleted(pool, session) {
+  let meta = session.metadata || {};
   const customerEmail = session.customer_details?.email || session.customer_email;
   if (!customerEmail) {
     console.warn('[webhook] checkout.completed without email — cannot create tenant');
@@ -154,6 +155,16 @@ async function handleCheckoutCompleted(pool, session) {
     }
     return;
   }
+
+  // ONLY an ARION signup sets up a website (6 Nov 2026): ARION named as the
+  // product, the signup product, or in the cart (lib/arionSignup.js). A
+  // checkout without ARION (an OLIVER, SPARK or STELLA cart, an add-on or
+  // usage purchase, the shop, a donation, an invoice) is not ours.
+  if (!isArionSignup(meta)) {
+    console.log(`[webhook] checkout ${session.id} is not an ARION signup (product=${meta.product || meta.signup_product || '-'} cart=${meta.cart_products || '-'}); ignored`);
+    return { ignored: true };
+  }
+  meta = arionMeta(meta);
 
   // Idempotency: if we already created a tenant for this checkout session, skip.
   const existing = await pool.request()
