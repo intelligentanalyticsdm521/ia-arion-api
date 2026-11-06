@@ -232,7 +232,7 @@ export function createWebsiteBuildRouter({ mode }) {
       const order = await buildDeps.domains.orderFor(c.pool, c.site.site_id, inputs.address.domain);
       if (!order) return err(res, 409, 'DOMAIN_NOT_BOUGHT', 'Buy the domain first (step E), or pick the free address.');
     }
-    const plan = pagePlan({ picked: inputs.pages, services: inputs.business.services });
+    const plan = pagePlan({ picked: inputs.pages, services: inputs.business.services, reviewsUrl: inputs.business.reviewsUrl || '' });
     const addressLabel = inputs.address.kind === 'buy' && inputs.address.domain ? inputs.address.domain : `${inputs.address.label || freeLabelFor(inputs.business.name)}.${freeDomain()}`;
     const steps = stepsFor({ siteType: inputs.siteType, plan, addressLabel });
     const row = await buildDeps.store.createBuild(c.pool, { siteId: c.site.site_id, tenantId: c.tenantId, path: c.path, siteType: inputs.siteType, look: inputs.look, inputs, steps, by: c.by });

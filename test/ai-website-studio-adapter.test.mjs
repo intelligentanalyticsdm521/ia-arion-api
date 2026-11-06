@@ -150,8 +150,13 @@ test('the page plan: Home, Services with one page each, About, Contact last; Hom
   assert.equal(plan[0].href, '/');
   assert.equal(plan[2].href, '/services/weekly-mowing/');
   assert.equal(plan[2].parent, 'services');
+  // No made-up reviews (6 Nov 2026): a Reviews page only with a real reviews address.
   const few = pagePlan({ picked: ['about', 'reviews'], services: [] });
-  assert.deepEqual(few.map((p) => p.id), ['home', 'about', 'reviews', 'contact']);
+  assert.deepEqual(few.map((p) => p.id), ['home', 'about', 'contact']);
+  const real = pagePlan({ picked: ['about', 'reviews'], services: [], reviewsUrl: 'https://g.page/r/abc' });
+  assert.deepEqual(real.map((p) => p.id), ['home', 'about', 'reviews', 'contact']);
+  // Service names read as titles in the menu and on their pages.
+  assert.equal(pagePlan({ services: ['board game retail'] })[2].title, 'Board Game Retail');
 });
 
 /* ── The whole site ───────────────────────────────────────────────────── */
@@ -305,7 +310,7 @@ test('the build saves the Business Profile and Brand kit back, writes every page
   assert.deepEqual(design, ['design', SITE.site_id, 'create', 'ia-design-site']);
   const last = deps.progress.at(-1);
   assert.equal(last.status, 'ready');
-  assert.deepEqual(last.result.pages.map((p) => p.title), ['Home', 'Services', 'Weekly mowing', 'Snow removal', 'About', 'Contact']);
+  assert.deepEqual(last.result.pages.map((p) => p.title), ['Home', 'Services', 'Weekly Mowing', 'Snow Removal', 'About', 'Contact']);
   assert.equal(last.steps.find((s) => s.id === 'services').label, 'Writing your Services pages (3 of 3)');
   assert.ok(last.steps.filter((s) => s.id !== 'publish').every((s) => s.state === 'done'));
   assert.equal(last.steps.find((s) => s.id === 'publish').state, 'working', 'the Portal publishes the preview');
