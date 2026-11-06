@@ -654,3 +654,19 @@ test('the eval script runs the interview to its summary with scripted answers, a
   assert.equal(r.usage.calls, 3);
   assert.ok(r.usage.costUsd > 0);
 });
+
+test('a correction in the interview wins: every writing call gets the question with the answer and the owner-wins rule (dev click 6 Nov 2026: "Bismarck\'s trusted crew" after the owner said "Des Moines area")', async () => {
+  const { answeredPairs, siteRulesFor } = await import('../lib/websiteBuilder/studioBuild.js');
+  const { siteRulesText } = await import('../lib/websiteBuilder/callEmitter.js');
+  const messages = [
+    { from: 'argus', text: 'The form says Bismarck, but your service area lists Des Moines. Which towns do you actually serve?' },
+    { from: 'owner', text: 'Des Moines area' },
+    { from: 'argus', text: 'How do customers usually book you?' },
+  ];
+  const pairs = answeredPairs(messages);
+  assert.deepEqual(pairs.map((x) => x.a), ['Des Moines area'], 'an unanswered question is not a fact');
+  const rules = siteRulesFor([{ href: '/', kind: 'home' }], { name: 'Summit' }, { kind: 'home' }, { lines: ['Des Moines area'], answered: pairs });
+  const text = siteRulesText(rules);
+  assert.match(text, /Asked "The form says Bismarck[^"]*" - the owner answered: Des Moines area/);
+  assert.match(text, /the owner is right: use the owner's answer and never repeat what it corrected/);
+});
