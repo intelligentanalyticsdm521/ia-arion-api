@@ -104,6 +104,16 @@ BEGIN
 END
 GO
 
+-- The registrant (Brandon, 6 Nov 2026: a client's domain is registered to the
+-- CLIENT): the business's own WHOIS profile on IA's Hostinger account, per TLD,
+-- reused for the business's next domain of that TLD.
+IF COL_LENGTH('arion.site_domain_order', 'whois_profile_id') IS NULL
+BEGIN
+  ALTER TABLE arion.site_domain_order ADD whois_profile_id INT NULL, whois_tld NVARCHAR(40) NULL;
+  PRINT '  + arion.site_domain_order.whois_profile_id, whois_tld';
+END
+GO
+
 -- A copy of this migration from before awaiting_payment was added (dev only, 6 Nov 2026): widen the check.
 IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_site_domain_order_status' AND definition NOT LIKE N'%awaiting_payment%')
 BEGIN

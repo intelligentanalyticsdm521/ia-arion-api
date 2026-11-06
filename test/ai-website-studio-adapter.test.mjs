@@ -11,7 +11,7 @@ import {
 } from '../lib/websiteBuilder/studioAdapter.js';
 import {
   suggestAccents, contrast, hueDistance, hexToHsl, suggestBrandFor, hasBrandColors, looksFor, lookOfTheme, LOOKS, globalColorsFor,
-  ACCENT_MIN_HUE_DISTANCE, ACCENT_MIN_CONTRAST_ON_WHITE,
+  ACCENT_MIN_CONTRAST_ON_WHITE,
 } from '../lib/websiteBuilder/looks.js';
 import { runBuild, stepsFor, checkSite } from '../lib/websiteBuilder/studioBuild.js';
 import { emitterStubBlock } from '../lib/websiteBuilder/aiDevStub.js';
@@ -218,21 +218,27 @@ test('words on the main color: white when it reads, else the brand text color', 
 
 /* ── Accent colors (pure color math) ──────────────────────────────────── */
 
-test('accents: two, apart from the brand hues and each other, white words read on them, the same every time', () => {
-  const brands = [COLORS, { primary: '#1E3A8A', secondary: '#F97316' }, { primary: '#0F172A', secondary: '#475569' }, { primary: '#DC2626' }, { primary: '#FDE68A', secondary: '#7C3AED' }];
+test('accents stay in the brand family: two, near a brand hue (never the complement), not a brand color again, white words read on them, the same every time', () => {
+  const brands = [COLORS, { primary: '#2F6F4F', secondary: '#E8B54D' }, { primary: '#1E3A8A', secondary: '#F97316' }, { primary: '#0F172A', secondary: '#475569' }, { primary: '#DC2626' }, { primary: '#FDE68A', secondary: '#7C3AED' }];
   for (const b of brands) {
     const a = suggestAccents(b, 2);
     assert.equal(a.length, 2, JSON.stringify(b));
+    const brandHsl = [b.primary, b.secondary, b.accent].filter(Boolean).map(hexToHsl);
+    const chromatic = brandHsl.filter((h) => h[1] >= 0.15 && h[2] > 0.08 && h[2] < 0.94);
     for (const hex of a) {
       assert.match(hex, /^#[0-9A-F]{6}$/);
       assert.ok(contrast(hex, '#FFFFFF') >= ACCENT_MIN_CONTRAST_ON_WHITE, `${hex} on white`);
-      for (const c of [b.primary, b.secondary, b.accent].filter(Boolean)) {
-        const h = hexToHsl(c);
-        if (h[1] >= 0.15 && h[2] > 0.08 && h[2] < 0.94) assert.ok(hueDistance(h[0], hexToHsl(hex)[0]) >= ACCENT_MIN_HUE_DISTANCE - 1, `${hex} vs ${c}`);
-      }
+      const h = hexToHsl(hex);
+      if (chromatic.length) assert.ok(chromatic.some((c) => hueDistance(c[0], h[0]) <= 36), `${hex} stays near a brand hue of ${JSON.stringify(b)}`);
+      assert.ok(![b.primary, b.secondary, b.accent].filter(Boolean).map((x) => x.toUpperCase()).includes(hex));
     }
-    assert.ok(hueDistance(hexToHsl(a[0])[0], hexToHsl(a[1])[0]) >= ACCENT_MIN_HUE_DISTANCE - 1);
+    assert.notEqual(a[0], a[1]);
     assert.deepEqual(suggestAccents(b, 2), a);
+  }
+  // Summit's green and gold (the walk, 6 Nov): no magenta, no purple.
+  for (const hex of suggestAccents({ primary: '#2F6F4F', secondary: '#E8B54D' }, 2)) {
+    const h = hexToHsl(hex)[0];
+    assert.ok(!(h > 250 && h < 345), `${hex} is not magenta or purple`);
   }
 });
 

@@ -66,7 +66,7 @@ function fakeVendor(prices = { 'summitlawn.com': 1299, 'summitlawn.net': 1799, '
     bought,
     async availability(label, tlds) { return tlds.map((t) => ({ domain: `${label}.${t}`, is_available: !`${label}.${t}`.includes('taken'), restriction: null })); },
     async yearlyCents(domain) { return { cents: prices[domain] ?? 1599, itemId: `item-${domain}` }; },
-    async purchase(domain, itemId) { bought.push([domain, itemId]); return { ok: true, stubbed: true, vendorRef: `ref-${domain}` }; },
+    async purchase(domain, itemId, _env, whoisId) { bought.push([domain, itemId, whoisId]); return { ok: true, stubbed: true, vendorRef: `ref-${domain}` }; },
     async connect(domain) { return { ok: true, stubbed: true, dns: { records: [] }, cert: { status: 'issued' } }; },
   };
 }
@@ -81,10 +81,15 @@ function orderPool() {
         input(n, _t, v) { inputs[n] = v; return r; },
         async query(q) {
           if (/INSERT INTO arion\.site_domain_order/.test(q)) {
+            if (orders.some((x) => x.domain === inputs.d && ['awaiting_payment', 'pending', 'bought', 'set_up'].includes(x.status))) throw new Error(`Cannot insert duplicate key row in object 'arion.site_domain_order' with unique index 'UX_site_domain_order_domain'. The duplicate key value is (${inputs.d}).`);
             const o = { order_id: `0000000${orders.length + 1}-0000-0000-0000-000000000000`, site_id: inputs.sid, tenant_id: inputs.tid, domain: inputs.d, plan_tier: inputs.tier, included: inputs.inc, vendor_yearly_cents: inputs.vendor, client_yearly_cents: inputs.client, status: inputs.status, stubbed: 0 };
             orders.push(o);
             return { recordset: [o] };
           }
+          if (/SET whois_profile_id/.test(q)) { const o = orders.find((x) => x.order_id === inputs.id); Object.assign(o, { whois_profile_id: inputs.w, whois_tld: inputs.t }); return { recordset: [o] }; }
+          if (/SET site_id = @sid/.test(q)) { const o = orders.find((x) => x.order_id === inputs.id); o.site_id = inputs.sid; return { recordset: [o] }; }
+          if (/SELECT TOP 1 whois_profile_id/.test(q)) return { recordset: orders.filter((o) => o.tenant_id === inputs.tid && o.whois_tld === inputs.tld && o.whois_profile_id).slice(-1) };
+          if (/WHERE domain = @d AND status IN/.test(q)) return { recordset: orders.filter((o) => o.domain === inputs.d && ['awaiting_payment', 'pending', 'bought', 'set_up'].includes(o.status)).slice(-1) };
           if (/UPDATE arion\.site_domain_order/.test(q)) {
             const o = orders.find((x) => x.order_id === inputs.id);
             Object.assign(o, { status: inputs.status, vendor_ref: inputs.ref || o.vendor_ref, billing_ref: inputs.bill || o.billing_ref, stubbed: inputs.stubbed || o.stubbed, error: inputs.error });
@@ -102,6 +107,9 @@ function orderPool() {
 }
 
 const SITE = (tier) => ({ site_id: SITE_ID, tenant_id: TENANT, arion_tier: tier });
+const REG = { businessName: 'Summit Lawn LLC', firstName: 'Pat', lastName: 'Rivers', email: 'pat@summitlawn.com', phone: '+1.5155550142', address1: '1 Main St', city: 'Ankeny', state: 'IA', zip: '50023', country: 'US' };
+const whoisCalls = [];
+const createWhois = async (p) => { whoisCalls.push(p); return { ok: true, data: { id: 4242 } }; };
 
 test('the search shows each domain with what THIS client pays, never the vendor price', async () => {
   const lite = await Domains.checkDomains({ query: 'Summit Lawn', tier: 'lite', env: {}, v: fakeVendor() });
@@ -117,12 +125,12 @@ test('the search shows each domain with what THIS client pays, never the vendor 
 test('an included domain is bought at once; the price is worked out on the server', async () => {
   const pool = orderPool();
   const v = fakeVendor();
-  const out = await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, bill: { checkout: async () => assert.fail('an included domain is never billed') } });
+  const out = await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, registrant: REG, createWhois, bill: { checkout: async () => assert.fail('an included domain is never billed') } });
   assert.equal(out.order.status, 'bought');
   assert.equal(out.order.included, true);
   assert.equal(out.order.clientYearlyCents, 0);
   assert.equal('vendorYearlyCents' in out.order, false);
-  assert.deepEqual(v.bought, [['summitlawn.com', 'item-summitlawn.com']]);
+  assert.deepEqual(v.bought, [['summitlawn.com', 'item-summitlawn.com', 4242]], 'bought for the business\'s own WHOIS profile');
 });
 
 test('a client-paid domain waits for its payment through OLIVER; nothing is bought before the money is in', async () => {
@@ -130,10 +138,10 @@ test('a client-paid domain waits for its payment through OLIVER; nothing is boug
   const v = fakeVendor();
   const checkouts = [];
   const bill = { checkout: async (x) => { checkouts.push(x); return { ok: true, checkoutUrl: 'https://checkout.example/x' }; } };
-  const wrong = await Domains.buyDomain(pool, { site: SITE('lite'), domain: 'summitlawn.com', confirmTotal: 1299, env: {}, v, bill });
+  const wrong = await Domains.buyDomain(pool, { site: SITE('lite'), domain: 'summitlawn.com', confirmTotal: 1299, env: {}, v, bill, registrant: REG, createWhois });
   assert.equal(wrong.code, 'PRICE_CHANGED', 'the total the client was shown must match');
   assert.equal(wrong.price, '$17.99 a year');
-  const out = await Domains.buyDomain(pool, { site: SITE('lite'), domain: 'summitlawn.com', confirmTotal: 1799, env: {}, v, bill });
+  const out = await Domains.buyDomain(pool, { site: SITE('lite'), domain: 'summitlawn.com', confirmTotal: 1799, env: {}, v, bill, registrant: REG, createWhois });
   assert.equal(out.order.status, 'awaiting_payment');
   assert.equal(out.checkoutUrl, 'https://checkout.example/x');
   assert.equal(checkouts[0].yearlyCents, 1799);
@@ -379,7 +387,7 @@ test('a bought domain: a Hostinger website on IA\'s hosting order, the files in 
 test('connecting a bought domain makes it the host; an unpaid one waits', async () => {
   const pool = orderPool();
   const v = fakeVendor();
-  await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, bill: { checkout: async () => ({ ok: true }) } });
+  await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, registrant: REG, createWhois, bill: { checkout: async () => ({ ok: true }) } });
   let hosted = null;
   const out = await Domains.connectDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', siteType: 'static', env: { ARION_STATIC_HOST_IP: '1.2.3.4' }, v, hostSetUp: async (_p, _s, d) => { hosted = d; return { url: `https://${d}/` }; } });
   assert.equal(hosted, 'summitlawn.com');
@@ -387,4 +395,64 @@ test('connecting a bought domain makes it the host; an unpaid one waits', async 
   assert.equal(pool.orders[0].status, 'set_up');
   const wait = await Domains.connectDomain(orderPool(), { site: SITE('pro'), domain: 'other.com', siteType: 'static', env: {}, v });
   assert.match(wait.note, /waiting for its payment/);
+});
+
+/* ── The registrant is the client (Brandon 6 Nov 2026), and a domain picked again (found in the pane, 6 Nov) ── */
+
+test('a client domain is registered to the business: an organization profile with the business name and address and the admin contact, made once per TLD', async () => {
+  const pool = orderPool();
+  whoisCalls.length = 0;
+  const v = fakeVendor();
+  const out = await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, registrant: REG, createWhois });
+  assert.equal(out.order.status, 'bought');
+  assert.equal(whoisCalls.length, 1);
+  assert.deepEqual(whoisCalls[0], { tld: 'com', country: 'US', entity_type: 'organization', whois_details: { company_name: 'Summit Lawn LLC', first_name: 'Pat', last_name: 'Rivers', email: 'pat@summitlawn.com', phone: '+1.5155550142', address1: '1 Main St', city: 'Ankeny', state: 'IA', zip: '50023', country: 'US' } });
+  assert.equal(pool.orders[0].whois_profile_id, 4242);
+  // The business's next .com reuses its profile.
+  await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawnpro.com', env: {}, v, registrant: REG, createWhois });
+  assert.equal(whoisCalls.length, 1);
+  assert.equal(v.bought.at(-1)[2], 4242);
+});
+
+test('a registration needs the address and phone: said in plain words, pointing at step 1, nothing bought', async () => {
+  const pool = orderPool();
+  const v = fakeVendor();
+  const out = await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawn.com', env: {}, v, registrant: { ...REG, address1: '', phone: '' }, createWhois });
+  assert.equal(out.code, 'REGISTRANT_INCOMPLETE');
+  assert.match(out.problem, /registered to your business, so the registry needs a phone number, a street address\. Add them in step 1/);
+  assert.deepEqual(v.bought, []);
+  assert.deepEqual(pool.orders, []);
+});
+
+test('the same domain picked again: the same business continues its order (even from another of its websites); another business is told it is taken; a failed order does not block a new try', async () => {
+  const pool = orderPool();
+  const v = fakeVendor();
+  const first = await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawnwalk.com', env: {}, v, registrant: REG, createWhois });
+  const again = await Domains.buyDomain(pool, { site: { ...SITE('pro'), site_id: '33333333-3333-3333-3333-333333333333' }, domain: 'summitlawnwalk.com', env: {}, v, registrant: REG, createWhois });
+  assert.equal(again.already, true);
+  assert.equal(again.order.orderId, first.order.orderId);
+  assert.equal(pool.orders[0].site_id, '33333333-3333-3333-3333-333333333333', 'the order follows the website it was picked on');
+  assert.equal(v.bought.length, 1, 'bought once');
+  const other = await Domains.buyDomain(pool, { site: { ...SITE('pro'), tenant_id: 'b0000002-0000-0000-0000-000000000002' }, domain: 'summitlawnwalk.com', env: {}, v, registrant: REG, createWhois });
+  assert.deepEqual([other.code, other.problem], ['TAKEN', 'That domain is already taken. Try another.']);
+  pool.orders[0].status = 'failed';
+  const retry = await Domains.buyDomain(pool, { site: SITE('pro'), domain: 'summitlawnwalk.com', env: {}, v, registrant: REG, createWhois });
+  assert.equal(retry.order.status, 'bought');
+  assert.equal(pool.orders.length, 2);
+});
+
+test('the database never speaks on screen: a duplicate key from a race is "taken"; anything else is a plain sentence', async () => {
+  const { plainError } = await import('../routes/websiteBuild.js');
+  assert.match(plainError(new Error("Cannot insert duplicate key row in object 'arion.site_domain_order' with unique index 'UX_site_domain_order_domain'.")), /Something went wrong on our side/);
+  assert.match(plainError(new Error('Invalid column name free_address.')), /Something went wrong/);
+  assert.match(plainError(new Error('The duplicate key value is (summitlawnwalk.com).')), /Something went wrong/);
+  assert.equal(plainError(new Error('Your website is not set up yet. Wait a moment and try again.')), 'Your website is not set up yet. Wait a moment and try again.');
+  // A race past the live-order check: the index answers, the business hears "taken".
+  const pool = orderPool();
+  const racing = { ...pool, request: pool.request };
+  pool.orders.push({ order_id: 'x', site_id: 'other', tenant_id: 'b0000002-0000-0000-0000-000000000002', domain: 'raced.com', status: 'pending' });
+  const realLive = Domains.liveOrder;
+  const out = await Domains.buyDomain({ request() { const r = racing.request(); const q = r.query.bind(r); r.query = async (sqlText) => (/WHERE domain = @d AND status IN/.test(sqlText) ? { recordset: [] } : q(sqlText)); return r; } }, { site: SITE('pro'), domain: 'raced.com', env: {}, v: fakeVendor(), registrant: REG, createWhois });
+  assert.deepEqual([out.code, out.problem], ['TAKEN', 'That domain is already taken. Try another.']);
+  assert.ok(realLive);
 });

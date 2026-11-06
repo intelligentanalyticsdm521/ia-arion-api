@@ -107,6 +107,15 @@ function resolver(mode) {
   };
 }
 
+/** What the screen says when something broke: the error's own words only when they were written for people. */
+export function plainError(e) {
+  const m = String(e?.message || '');
+  if (!m || /duplicate key|constraint|syntax|column|object|Invalid|ECONN|ETIMEDOUT|ENOTFOUND|socket|TypeError|undefined|null|RequestError|ConnectionError|mssql|SQL|\bat \w+ \(/i.test(m) || m.length > 240) {
+    return 'Something went wrong on our side. Try again in a minute; if it keeps happening, tell us and we will sort it out.';
+  }
+  return m;
+}
+
 /** The plan rule, in the words step E shows (never a vendor price). */
 export function domainRuleWords(tier, settings = settingsFrom()) {
   const t = String(tier || '').toLowerCase();
@@ -159,8 +168,9 @@ export function createWebsiteBuildRouter({ mode }) {
       await fn(req, res, { ...ctx, pool });
     } catch (e) {
       if (e instanceof PublishError) return err(res, e.status || 400, e.code, e.message);
-      console.error('[websiteBuild]', e);
-      return err(res, 500, 'INTERNAL_ERROR', e.message);
+      // Never the database's or a driver's words on screen (6 Nov 2026, found in the pane): a plain sentence; the detail stays in the log.
+      console.error('[websiteBuild]', req.method, req.path, e);
+      return err(res, 500, 'INTERNAL_ERROR', plainError(e));
     }
   };
 
@@ -206,7 +216,7 @@ export function createWebsiteBuildRouter({ mode }) {
   }));
 
   router.post('/domains/buy', withCtx(async (req, res, c) => {
-    const out = await buildDeps.domains.buyDomain(c.pool, { site: c.site, domain: req.body?.domain, by: c.by, email: c.email, confirmTotal: req.body?.confirmTotal });
+    const out = await buildDeps.domains.buyDomain(c.pool, { site: c.site, domain: req.body?.domain, by: c.by, email: c.email, confirmTotal: req.body?.confirmTotal, registrant: req.body?.registrant || null });
     if (out.problem) return err(res, out.status || 400, out.code || 'VALIDATION_ERROR', out.problem);
     res.json({ data: out });
   }));
