@@ -108,6 +108,12 @@ function resolver(mode) {
   };
 }
 
+/** Where the payment page comes back to: the step the buyer was on (a Portal address), else OLIVER's default. */
+export function safeReturnUrl(u) {
+  const v = String(u || '').trim();
+  return /^https?:\/\/[^\s]+$/.test(v) && v.length <= 600 ? v : null;
+}
+
 /** What the screen says when something broke: the error's own words only when they were written for people. */
 export function plainError(e) {
   const m = String(e?.message || '');
@@ -217,7 +223,7 @@ export function createWebsiteBuildRouter({ mode }) {
   }));
 
   router.post('/domains/buy', withCtx(async (req, res, c) => {
-    const out = await buildDeps.domains.buyDomain(c.pool, { site: c.site, domain: req.body?.domain, by: c.by, email: c.email, confirmTotal: req.body?.confirmTotal, registrant: req.body?.registrant || null });
+    const out = await buildDeps.domains.buyDomain(c.pool, { site: c.site, domain: req.body?.domain, by: c.by, email: c.email, confirmTotal: req.body?.confirmTotal, registrant: req.body?.registrant || null, returnUrl: safeReturnUrl(req.body?.returnUrl) });
     if (out.problem) return err(res, out.status || 400, out.code || 'VALIDATION_ERROR', out.problem);
     res.json({ data: out });
   }));
@@ -331,8 +337,22 @@ export const signupDeps = {
   handleCheckoutCompleted: async (pool, session) => (await import('./onboarding/webhook.js')).handleCheckoutCompleted(pool, session),
 };
 
+export const renewalsDeps = {
+  run: async (pool) => (await import('../lib/websiteBuilder/domainRenewals.js')).runDomainRenewals(pool),
+};
+
 export function createWebsiteBuildInternalRouter() {
   const router = Router();
+  /** POST /internal/website-build/domain-renewals: the daily renewal check of bought domains (lib/websiteBuilder/domainRenewals.js). */
+  router.post('/domain-renewals', flowActionGuard(), async (req, res) => {
+    try {
+      const pool = await buildDeps.getPool();
+      res.json({ data: await renewalsDeps.run(pool) });
+    } catch (e) {
+      console.error('[websiteBuild/domain-renewals]', e);
+      err(res, 500, 'INTERNAL_ERROR', 'The renewal check did not run.');
+    }
+  });
   /**
    * POST /internal/website-build/signup { session } (6 Nov 2026): OLIVER's
    * Stripe webhook (the one registered on IA's Stripe account) hands a paid
