@@ -260,6 +260,7 @@ async function withApp(fn) {
     domains: { ...Domains, orderFor: async () => null },
     // No plan answer on fakes (undecided): step B shows "make one here" locked.
     entitlements: async () => null,
+    givenBusinessName: async () => state.givenName ?? 'Summit Lawn',
   });
   const app = express();
   app.use(express.json({ limit: '5mb' }));
@@ -538,4 +539,15 @@ test('the welcome sender takes the template it is asked for (website_ready), els
   assert.match(src, /const templateKey = templateKeyOverride \|\| \(path === 'self_onboard'/);
   const { TEMPLATE_KEY_WEBSITE_READY } = await import('../lib/welcomeEmail.js');
   assert.equal(TEMPLATE_KEY_WEBSITE_READY, 'website_ready');
+});
+
+test("step A never shows the checkout person's own name as the business name (Brandon's walk, 6 Nov 2026)", async () => {
+  await withApp(async ({ base, state }) => {
+    state.givenName = ''; // payment seeded core.tenants with the person's name; no business name was ever given
+    const r = await fetch(`${base}/prefill?session_id=cs_test_ok`).then(json);
+    assert.equal(r.data.business.name, '', 'blank for the owner to type');
+    state.givenName = 'Summit Lawn';
+    const r2 = await fetch(`${base}/prefill?session_id=cs_test_ok`).then(json);
+    assert.equal(r2.data.business.name, 'Summit Lawn', 'a real business name still fills in');
+  });
 });

@@ -10,6 +10,8 @@
  *                          is the resolved tenant, the site ?siteId= (else its
  *                          first site); writes need a business admin.
  *
+ *   GET  /verified           (signup-session door only) { verified }: has the
+ *                            owner made their sign-in yet (6 Nov 2026)
  *   GET  /prefill            the Business Profile (step A) and Brand kit (step B),
  *                            the looks (C), the pages (D; the Shop locked below Pro),
  *                            the plan's domain rule in words and the free address (E),
@@ -93,6 +95,24 @@ export const buildDeps = {
   buildCost,
   createShopProducts: (a) => createShopProducts(a),
   getTarget,
+  /** Has the owner made their sign-in for this business yet (lib/tenantInvitations.js). */
+  ownerSignInMade: async (a) => {
+    const { ownerSignInMade } = await import('../lib/tenantInvitations.js');
+    const { getPlatformPool } = await import('../db/platformPool.js');
+    return ownerSignInMade(await getPlatformPool(), a);
+  },
+  /**
+   * The business name the business itself gave (core.tenants.business_name), or '' when none was given.
+   * Payment seeds core.tenants.name/full_name with the CHECKOUT PERSON's name, and the profile falls back
+   * to it, so step A showed the person's own name as the business name (Brandon's walk, 6 Nov 2026).
+   */
+  givenBusinessName: async (tenantId) => {
+    const { getPlatformPool } = await import('../db/platformPool.js');
+    const sql = (await import('mssql')).default;
+    const r = await (await getPlatformPool()).request().input('t', sql.UniqueIdentifier, tenantId)
+      .query('SELECT TOP 1 business_name FROM core.tenants WHERE tenant_id = @t');
+    return String(r.recordset?.[0]?.business_name || '').trim();
+  },
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -249,9 +269,28 @@ export function createWebsiteBuildRouter({ mode }) {
     }
   };
 
+  // Sign-in first (Brandon, 6 Nov 2026: "it should be payment send the verify
+  // your account then it should wait until the account is verified before
+  // proceeding"). Only on the signup-session door: the page after payment asks
+  // this every few seconds and starts the website steps once it says yes.
+  // The answer is { verified } and nothing else; the signup session is the key,
+  // as on every other route here.
+  if (mode === 'session') {
+    router.get('/verified', withCtx(async (req, res, c) => {
+      const verified = c.email ? await buildDeps.ownerSignInMade({ tenantId: c.tenantId, email: c.email }) : false;
+      res.json({ data: { verified: verified === true } });
+    }));
+  }
+
   router.get('/prefill', withCtx(async (req, res, c) => {
     const fallbackName = c.site.business_name || '';
     const pre = await buildDeps.prefill.readPrefill(c.tenantId, { fallbackName });
+    // Only a name the business gave is filled in; never the checkout person's own name (6 Nov 2026 walk).
+    // A read that fails keeps what the profile said rather than blanking a real name.
+    try {
+      const given = await buildDeps.givenBusinessName(c.tenantId);
+      if (!given) pre.business = { ...pre.business, name: fallbackName };
+    } catch (e) { console.warn(`[websiteBuild] business name for ${c.tenantId} not checked: ${e.message}`); }
     const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
     const plan = await buildDeps.entitlements(c.tenantId).catch(() => null);
     const label = c.site.free_address || freeLabelFor(pre.business.name || c.site.domain || 'site');
