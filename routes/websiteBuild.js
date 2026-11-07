@@ -71,6 +71,18 @@ export const buildDeps = {
     const { getPlatformPool } = await import('../db/platformPool.js');
     return ownerSignInMade(await getPlatformPool(), a);
   },
+  /**
+   * The business name the business itself gave (core.tenants.business_name), or '' when none was given.
+   * Payment seeds core.tenants.name/full_name with the CHECKOUT PERSON's name, and the profile falls back
+   * to it, so step A showed the person's own name as the business name (Brandon's walk, 6 Nov 2026).
+   */
+  givenBusinessName: async (tenantId) => {
+    const { getPlatformPool } = await import('../db/platformPool.js');
+    const sql = (await import('mssql')).default;
+    const r = await (await getPlatformPool()).request().input('t', sql.UniqueIdentifier, tenantId)
+      .query('SELECT TOP 1 business_name FROM core.tenants WHERE tenant_id = @t');
+    return String(r.recordset?.[0]?.business_name || '').trim();
+  },
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -199,6 +211,12 @@ export function createWebsiteBuildRouter({ mode }) {
   router.get('/prefill', withCtx(async (req, res, c) => {
     const fallbackName = c.site.business_name || '';
     const pre = await buildDeps.prefill.readPrefill(c.tenantId, { fallbackName });
+    // Only a name the business gave is filled in; never the checkout person's own name (6 Nov 2026 walk).
+    // A read that fails keeps what the profile said rather than blanking a real name.
+    try {
+      const given = await buildDeps.givenBusinessName(c.tenantId);
+      if (!given) pre.business = { ...pre.business, name: fallbackName };
+    } catch (e) { console.warn(`[websiteBuild] business name for ${c.tenantId} not checked: ${e.message}`); }
     const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
     const label = c.site.free_address || freeLabelFor(pre.business.name || c.site.domain || 'site');
     res.json({
