@@ -11,13 +11,18 @@
  *                          first site); writes need a business admin.
  *
  *   GET  /prefill            the Business Profile (step A) and Brand kit (step B),
- *                            the looks (C), the pages (D), the plan's domain rule
- *                            in words and the free address (E), the latest build
+ *                            the looks (C), the pages (D; the Shop locked below Pro),
+ *                            the plan's domain rule in words and the free address (E),
+ *                            the latest build, the domain the website already has
+ *   POST /interview          { business, pages, messages, skip? } -> ARGUS's next question
+ *                            or the summary (SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06)
  *   POST /looks              { colors } -> the four looks in those colors (Bold's accents)
  *   GET  /address/free       ?label= -> is the free address free
  *   POST /domains/check      { query } -> each domain with what THIS client pays (one total)
  *   POST /domains/buy        { domain } -> bought through IA's Hostinger account (stand-in on dev)
- *   POST /start              steps A-E -> a build (it runs here, in the background)
+ *   POST /start              steps A-E (+ interview, shop) -> a build (it runs here, in the background);
+ *                            a website that already has a build and a design is built again the same way
+ *                            (its design is kept as a version first, its own domain is kept)
  *   GET  /status             ?buildId= -> progress (the Building screen)
  *   GET  /design             the design the build saved (the Portal compiles it)
  *   POST /publish-preview    { buildId, files } -> the preview goes live; the build's last step done
@@ -46,6 +51,12 @@ import * as Domains from '../lib/websiteBuilder/domainBuy.js';
 import { callEmitter } from '../lib/websiteBuilder/callEmitter.js';
 import { maybeDevEmitterModel } from '../lib/websiteBuilder/aiDevStub.js';
 import { putDesign, getDesign } from '../lib/siteDesign/store.js';
+import { getTarget } from '../lib/sitePublish/store.js';
+import { runInterview, cleanInterviewBody, cleanStartInterview, cleanShopProducts, maybeDevInterviewModel, SUB_KIND as INTERVIEW_SUB_KIND } from '../lib/websiteBuilder/interview.js';
+import { pagesFor, shopAllowed } from '../lib/websiteBuilder/studioAdapter.js';
+import { buildCost, interviewCost, interviewSince } from '../lib/websiteBuilder/siteBuildMeter.js';
+import { createShopProducts } from '../lib/websiteBuilder/oliverShop.js';
+import { logUsage, SURFACE } from '../lib/websiteBuilder/callEmitter.js';
 import { publishSite, PublishError } from '../lib/sitePublish/publisher.js';
 import { toBuffers } from '../lib/sitePublish/manifest.js';
 import { requireArionTenantAdmin } from '../middleware/requireArionTenantAdmin.js';
@@ -75,6 +86,13 @@ export const buildDeps = {
   clearEntitlements: (tenantId) => clearEntitlementCache(tenantId),
   /** Step B's logo: LUMEN's Media Library, writer and image maker. */
   logo: Logo,
+  /** The interview's model: the dev stand-in on a local database with ARION_AI_DEV_STUB, else null (the real client). */
+  interviewModel: () => maybeDevInterviewModel(),
+  logUsage,
+  interviewCost,
+  buildCost,
+  createShopProducts: (a) => createShopProducts(a),
+  getTarget,
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -156,7 +174,16 @@ export function cleanInputs(body, site) {
   const siteType = siteTypeOf(b.siteType);
   const kind = ['free', 'buy', 'byod'].includes(b.address?.kind) ? b.address.kind : 'free';
   const accents = (Array.isArray(b.accents) ? b.accents : []).map(normHex).filter(Boolean).slice(0, 3);
-  const pages = (Array.isArray(b.pages) ? b.pages : []).filter((p) => PAGE_CHOICES.some((c) => c.id === p));
+  const tier = site.arion_tier || 'lite';
+  // The Shop only on a plan that has it (Pro and up): the server decides, never the screen.
+  const pages = (Array.isArray(b.pages) ? b.pages : []).filter((p) => PAGE_CHOICES.some((c) => c.id === p) && (p !== 'shop' || shopAllowed(tier)));
+  const interview = cleanStartInterview(b.interview, { business: { ...business, name }, tier });
+  let shop = null;
+  if (pages.includes('shop') && b.shop) {
+    const s = cleanShopProducts(b.shop);
+    if (s.problem) return { problem: s.problem };
+    shop = { products: s.products };
+  }
   return {
     inputs: {
       business: {
@@ -169,9 +196,36 @@ export function cleanInputs(body, site) {
       brand: { ...brand, colors: { primary, secondary: normHex(brand.colors?.secondary), accent: normHex(brand.colors?.accent) } },
       look, accents, pages, siteType,
       address: { kind, label: String(b.address?.label || '').toLowerCase().trim(), domain: String(b.address?.domain || '').toLowerCase().trim() },
-      tier: site.arion_tier || 'lite',
+      tier,
+      ...(interview ? { interview } : {}),
+      ...(shop ? { shop } : {}),
     },
   };
+}
+
+/**
+ * Is the website already at its own domain? Then a build keeps it: nothing is
+ * bought or set up again (6 Nov 2026: "no second purchase, ever"). Its domain
+ * is on the site row AND it publishes there now: a production target that is
+ * its WordPress, or whose address is the domain (or www.), or a domain order
+ * for it that was set up. Pure.
+ */
+export function connectedDomain({ site, target, order }) {
+  const domain = String(site?.domain || '').toLowerCase().trim().replace(/^www\./, '');
+  if (!domain || !target) return null;
+  let host = '';
+  try { host = new URL(String(target.public_url || '')).hostname.toLowerCase().replace(/^www\./, ''); } catch { host = ''; }
+  const live = target.kind === 'wordpress' || host === domain || order?.status === 'set_up';
+  if (!live) return null;
+  return { domain, url: target.public_url || (target.kind === 'wordpress' ? `https://${domain}/` : null), siteType: site.publish_mode === 'wordpress' || target.kind === 'wordpress' ? 'wordpress' : 'static' };
+}
+
+async function readConnected(pool, site) {
+  if (!site?.domain) return null;
+  const target = await buildDeps.getTarget(pool, site.site_id, 'production');
+  if (!target) return null;
+  const order = await buildDeps.domains.orderFor(pool, site.site_id, String(site.domain).toLowerCase().replace(/^www\./, ''));
+  return connectedDomain({ site, target, order });
 }
 
 export function createWebsiteBuildRouter({ mode }) {
@@ -201,15 +255,16 @@ export function createWebsiteBuildRouter({ mode }) {
     const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
     const plan = await buildDeps.entitlements(c.tenantId).catch(() => null);
     const label = c.site.free_address || freeLabelFor(pre.business.name || c.site.domain || 'site');
+    const connected = await readConnected(c.pool, c.site);
     res.json({
       data: {
-        site: { siteId: c.site.site_id, tier: c.site.arion_tier || 'lite', siteType: c.site.publish_mode === 'wordpress' ? 'wordpress' : 'static', domain: c.site.domain || '' },
+        site: { siteId: c.site.site_id, tier: c.site.arion_tier || 'lite', siteType: c.site.publish_mode === 'wordpress' ? 'wordpress' : 'static', domain: c.site.domain || '', connectedDomain: connected ? connected.domain : null },
         business: pre.business,
         brand: pre.brand,
         readProblems: pre.readProblems,
         looks: looksFor(pre.brand.colors),
         suggestedLook: suggestedLook({ businessKind: pre.business.kind, industry: pre.business.industry }),
-        pages: PAGE_CHOICES,
+        pages: pagesFor(c.site.arion_tier || 'lite'),
         address: { label, freeDomain: freeDomain(), domainRule: domainRuleWords(c.site.arion_tier) },
         latestBuild: Store.viewOf(latest),
         path: c.path,
@@ -269,6 +324,32 @@ export function createWebsiteBuildRouter({ mode }) {
     res.json({ data: { picture } });
   }));
 
+  /**
+   * POST /interview (SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06): ARGUS's next
+   * question, or the summary. The model is on IA (lumen.ai_usage, surface
+   * arion.website_builder, sub_kind interview), never the client's AI usage;
+   * the cost so far is read here, never taken from the browser.
+   */
+  router.post('/interview', withCtx(async (req, res, c) => {
+    const body = cleanInterviewBody(req.body, PAGE_CHOICES.map((p) => p.id));
+    if (body.problem) return err(res, 400, 'VALIDATION_ERROR', body.problem);
+    const tier = c.site.arion_tier || 'lite';
+    let costUsd = 0;
+    try {
+      const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+      costUsd = (await buildDeps.interviewCost(c.pool, { tenantId: c.tenantId, siteId: c.site.site_id, since: interviewSince(latest) })).costUsd;
+    } catch (e) { console.warn('[websiteBuild/interview] the cost so far was not read:', e.message); }
+    const callModel = buildDeps.interviewModel();
+    const out = await runInterview({ business: body.business, pages: body.pages.filter((p) => p !== 'shop' || shopAllowed(tier)), messages: body.messages, skip: body.skip, tier, costUsd }, {
+      ...(callModel ? { callModel } : {}),
+      logUsage: (u) => buildDeps.logUsage(c.pool, {
+        tenantId: c.tenantId, surface: SURFACE, subKind: INTERVIEW_SUB_KIND, model: u.model, inputTokens: u.inputTokens, outputTokens: u.outputTokens,
+        latencyMs: u.latencyMs, costUsd: u.costUsd, ok: u.ok, errorCode: u.errorCode, meta: { site_id: c.site.site_id, stage: 'interview', path: c.path },
+      }),
+    });
+    res.json({ data: { turn: out.turn, asked: out.asked, max: out.max } });
+  }));
+
   router.post('/looks', withCtx(async (req, res) => {
     const colors = req.body?.colors || {};
     if (!normHex(colors.primary)) return err(res, 400, 'VALIDATION_ERROR', 'A main color is needed.');
@@ -290,6 +371,8 @@ export function createWebsiteBuildRouter({ mode }) {
   }));
 
   router.post('/domains/buy', withCtx(async (req, res, c) => {
+    const connected = await readConnected(c.pool, c.site);
+    if (connected) return err(res, 409, 'ALREADY_CONNECTED', `Your website is already at ${connected.domain}. Nothing was bought.`);
     const out = await buildDeps.domains.buyDomain(c.pool, { site: c.site, domain: req.body?.domain, by: c.by, email: c.email, confirmTotal: req.body?.confirmTotal, registrant: req.body?.registrant || null, returnUrl: safeReturnUrl(req.body?.returnUrl) });
     if (out.problem) return err(res, out.status || 400, out.code || 'VALIDATION_ERROR', out.problem);
     res.json({ data: out });
@@ -301,13 +384,22 @@ export function createWebsiteBuildRouter({ mode }) {
     const clean = cleanInputs(req.body, c.site);
     if (clean.problem) return err(res, 400, 'VALIDATION_ERROR', clean.problem);
     const inputs = clean.inputs;
-    if (inputs.address.kind === 'buy') {
+    // A website already at its own domain keeps it, and its type: no purchase, no new host, no new WordPress.
+    const connected = await readConnected(c.pool, c.site);
+    if (connected) {
+      inputs.address = { kind: 'connected', label: '', domain: connected.domain, url: connected.url };
+      inputs.siteType = connected.siteType;
+    } else if (inputs.address.kind === 'buy') {
       const order = await buildDeps.domains.orderFor(c.pool, c.site.site_id, inputs.address.domain);
       if (!order) return err(res, 409, 'DOMAIN_NOT_BOUGHT', 'Buy the domain first (step E), or pick the free address.');
     }
-    const plan = pagePlan({ picked: inputs.pages, services: inputs.business.services, reviewsUrl: inputs.business.reviewsUrl || '' });
-    const addressLabel = inputs.address.kind === 'buy' && inputs.address.domain ? inputs.address.domain : `${inputs.address.label || freeLabelFor(inputs.business.name)}.${freeDomain()}`;
-    const steps = stepsFor({ siteType: inputs.siteType, plan, addressLabel });
+    // What the interview cost (read here, never from the browser) counts toward the build's $5 cap.
+    if (inputs.interview) {
+      try { inputs.interview.costUsd = (await buildDeps.interviewCost(c.pool, { tenantId: c.tenantId, siteId: c.site.site_id, since: interviewSince(latest) })).costUsd; } catch (e) { inputs.interview.costUsd = 0; console.warn('[websiteBuild/start] the interview cost was not read:', e.message); }
+    }
+    const plan = pagePlan({ picked: inputs.pages, services: inputs.business.services, reviewsUrl: inputs.business.reviewsUrl || '', tier: inputs.tier });
+    const addressLabel = connected ? connected.domain : inputs.address.kind === 'buy' && inputs.address.domain ? inputs.address.domain : `${inputs.address.label || freeLabelFor(inputs.business.name)}.${freeDomain()}`;
+    const steps = stepsFor({ siteType: inputs.siteType, plan, addressLabel, connected: !!connected });
     const row = await buildDeps.store.createBuild(c.pool, { siteId: c.site.site_id, tenantId: c.tenantId, path: c.path, siteType: inputs.siteType, look: inputs.look, inputs, steps, by: c.by });
     const build = { ...row, steps };
     const deps = {
@@ -337,6 +429,10 @@ export function createWebsiteBuildRouter({ mode }) {
       },
       setUpWordpress: (pool, site, inp) => buildDeps.setUpWordpressHost(pool, site, { domain: inp.address.kind === 'buy' ? inp.address.domain : `${inp.address.label || freeLabelFor(inp.business.name)}.${freeDomain()}`, businessName: inp.business.name, ownerEmail: c.email }),
       putDesign: buildDeps.putDesign,
+      // The $5 cap reads what the build's calls cost (lumen.ai_usage), the pictures included.
+      buildCost: buildDeps.buildCost,
+      // The Shop's products into OLIVER's shop catalog (POST /internal/shop/products).
+      createShopProducts: buildDeps.createShopProducts,
       // A business that bought ARION gets its way into the portal and the ready email; IA's client is sent theirs from Ready.
       afterReady: c.path === 'self_serve' && mode === 'session'
         ? async ({ site, previewUrl, businessName }) => {

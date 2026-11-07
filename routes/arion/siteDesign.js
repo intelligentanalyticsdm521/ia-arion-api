@@ -35,7 +35,12 @@ export const designDeps = {
 };
 
 const err = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
-const who = (req) => req.user?.email || req.user?.preferred_username || req.user?.name || req.user?.oid || null;
+// Who saved it. Production's sign-in check (middleware/requireAuth.js) puts the signed-in person's claims on
+// req.auth; req.user is only set by dev sign-in. Reading only req.user left every Website Studio save, staging
+// copy and push on production with no name (found 6 Nov 2026: the games business's staging copy had none).
+export const who = (req) => req.auth?.email || req.auth?.preferred_username
+  || (Array.isArray(req.auth?.emails) ? req.auth.emails[0] : null)
+  || req.user?.email || req.user?.preferred_username || req.user?.name || req.auth?.oid || req.user?.oid || null;
 
 function parse(text) {
   try { return JSON.parse(text); } catch { return null; }
