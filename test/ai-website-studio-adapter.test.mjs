@@ -422,3 +422,30 @@ test('the build makes the pictures and they land on the pages', async () => {
   assert.equal(design.pages[0].sections[0].style.base.backgroundImage.src, 'https://lumen.example/hero.png');
   assert.match(deps.progress.at(-1).steps.find((s) => s.id === 'pictures').note, /made with AI/);
 });
+
+// The phone header and menu (Brandon approved the mockup "Phone menu for AI-built websites" 6 Nov 2026: "Approved."):
+// the Main header's Menu asks for the full-screen phone menu, and the header holds what that menu shows (the Portal reads
+// the first Phone / hours, the first Button and the Site logo of the header: design/widgets/site.ts headerFactsOf).
+// Mutation (run by hand, 6 Nov 2026): the phoneMenu option dropped from the header Menu -> this test fails.
+test('the Main header\'s Menu asks for the phone menu (one row: logo, Call, Menu; the full-screen menu), the footer\'s does not; the header holds its phone, hours and button', () => {
+  const plan = pagePlan({ services: ['Deep Plant Cleaning'] });
+  const site = buildStudioSite({ name: 'IA Game Lab', lookId: 'classic', colors: COLORS, plan, blocksByPage: blocksFor(plan), contact: { phone: '712-249-7509', email: 'hi@example.com', hours: 'Mon to Fri, 8am to 5pm' }, siteId: 'games', ctaLabel: 'Get a free quote' });
+  const widgets = (part) => part.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets));
+  const [header, footer] = site.parts;
+  const menus = widgets(header).filter((x) => x.type === 'nav-menu');
+  assert.equal(menus.length, 1);
+  assert.equal(menus[0].options.phoneMenu, 'screen');
+  assert.equal(menus[0].options.align, 'end', 'computers keep the menu on the right');
+  assert.match(menus[0].id, /^hdr-menu-\d+$/, 'the id the Portal knows the AI header by (older sites without the option)');
+  for (const m of widgets(footer).filter((x) => x.type === 'nav-menu')) assert.equal(m.options.phoneMenu, undefined, 'the footer menu stays a list');
+  const ph = widgets(header).find((x) => x.type === 'phone-hours');
+  assert.deepEqual([ph.content.phone, ph.content.hours], ['(712) 249-7509', 'Mon to Fri, 8am to 5pm']);
+  const btn = widgets(header).find((x) => x.type === 'button');
+  assert.deepEqual([btn.content.label, btn.content.link.href], ['Get a free quote', '/contact/']);
+  assert.ok(widgets(header).some((x) => x.type === 'site-logo'));
+  assert.equal(header.settings.sticky, true, 'the header stays at the top');
+  // No phone and no hours: no top bar, so the phone menu has no Call button.
+  const quiet = buildStudioSite({ name: 'IA Game Lab', lookId: 'classic', colors: COLORS, plan, blocksByPage: blocksFor(plan), contact: { email: 'hi@example.com' }, siteId: 'games' });
+  assert.equal(widgets(quiet.parts[0]).some((x) => x.type === 'phone-hours'), false);
+  assert.equal(widgets(quiet.parts[0]).find((x) => x.type === 'nav-menu').options.phoneMenu, 'screen');
+});
