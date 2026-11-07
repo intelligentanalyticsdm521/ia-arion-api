@@ -10,6 +10,8 @@
  *                          is the resolved tenant, the site ?siteId= (else its
  *                          first site); writes need a business admin.
  *
+ *   GET  /verified           (signup-session door only) { verified }: has the
+ *                            owner made their sign-in yet (6 Nov 2026)
  *   GET  /prefill            the Business Profile (step A) and Brand kit (step B),
  *                            the looks (C), the pages (D), the plan's domain rule
  *                            in words and the free address (E), the latest build
@@ -63,6 +65,12 @@ export const buildDeps = {
   publishSite,
   domains: Domains,
   finishSelfServe,
+  /** Has the owner made their sign-in for this business yet (lib/tenantInvitations.js). */
+  ownerSignInMade: async (a) => {
+    const { ownerSignInMade } = await import('../lib/tenantInvitations.js');
+    const { getPlatformPool } = await import('../db/platformPool.js');
+    return ownerSignInMade(await getPlatformPool(), a);
+  },
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -174,6 +182,19 @@ export function createWebsiteBuildRouter({ mode }) {
       return err(res, 500, 'INTERNAL_ERROR', plainError(e));
     }
   };
+
+  // Sign-in first (Brandon, 6 Nov 2026: "it should be payment send the verify
+  // your account then it should wait until the account is verified before
+  // proceeding"). Only on the signup-session door: the page after payment asks
+  // this every few seconds and starts the website steps once it says yes.
+  // The answer is { verified } and nothing else; the signup session is the key,
+  // as on every other route here.
+  if (mode === 'session') {
+    router.get('/verified', withCtx(async (req, res, c) => {
+      const verified = c.email ? await buildDeps.ownerSignInMade({ tenantId: c.tenantId, email: c.email }) : false;
+      res.json({ data: { verified: verified === true } });
+    }));
+  }
 
   router.get('/prefill', withCtx(async (req, res, c) => {
     const fallbackName = c.site.business_name || '';
