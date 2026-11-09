@@ -491,6 +491,9 @@ async function withApp({ mode = 'session', site = {}, builds = [], target = null
   const saved = { ...buildDeps };
   const row = (x) => ({ build_id: '22222222-2222-2222-2222-222222222222', site_id: SITE_ID, tenant_id: TENANT, status: 'queued', path: 'self_serve', site_type: 'static', look: 'classic', steps_json: '[]', created_at: '2026-11-06T18:00:00Z', ...x });
   Object.assign(buildDeps, {
+    // The sign-in-at-payment deps read the platform database; a stub keeps this file off the real pool (an open pool kept the run from ending).
+    givenBusinessName: async () => 'Summit Lawn',
+    ownerSignInMade: async () => true,
     getPool: async () => routePool(state),
     prefill: {
       readPrefill: async () => ({ business: { name: 'IA Game Lab', industry: 'Board games', kind: '' }, brand: { colors: { primary: '#14532D', secondary: '#F59E0B', accent: '#F8FAF5' } }, readProblems: [] }),

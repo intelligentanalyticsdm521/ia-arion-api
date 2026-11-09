@@ -51,6 +51,9 @@ async function withApp(plan, fn) {
   const state = { kept: [], brand: [], asked: [], cleared: 0, forced: 0 };
   const saved = { ...buildDeps };
   Object.assign(buildDeps, {
+    // The sign-in-at-payment deps read the platform database; a stub keeps this file off the real pool (an open pool kept the run from ending).
+    givenBusinessName: async () => 'Summit Lawn',
+    ownerSignInMade: async () => true,
     getPool: async () => pool(),
     prefill: {
       readPrefill: async () => ({ business: { name: 'Summit Lawn', industry: 'Lawn care', kind: '' }, brand: { colors: { primary: '#14532D', secondary: null, accent: null }, logoUrl: null }, readProblems: [] }),
