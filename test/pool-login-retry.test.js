@@ -324,6 +324,8 @@ function holderHarness() {
     },
     now: () => clock.t,
     log: (l) => logs.push(l),
+    // The grace period is its own test below; here a retire closes at once so the ORDER is what is checked.
+    retire: (close) => close(),
   });
   return { holder, clock, logs, script, connects: () => connects };
 }
@@ -403,6 +405,34 @@ test("the old pool is closed only AFTER the replacement is connected, never befo
     "connected first, closed second — the reverse order is the hourly self-inflicted outage");
   assert.equal(live.closed, 1, "closed exactly once");
   assert.equal(fresh.closed, 0);
+});
+
+test("a swapped-out pool is closed only after the grace period, so a long job still holding it keeps working (9 Nov 2026)", async () => {
+  const retired = [];
+  const clock = { t: 1_700_000_000_000 };
+  const live = fakePool("live-grace"), fresh = fakePool("fresh-grace");
+  const script = [async () => ({ pool: live, tokenExpiresAt: clock.t + 60 * 60 * 1000 }), async () => ({ pool: fresh, tokenExpiresAt: clock.t + 2 * 60 * 60 * 1000 })];
+  const holder = createPoolHolder({ label: "services", connect: async () => script.shift()(), now: () => clock.t, log: () => {}, retire: (close) => retired.push(close) });
+  assert.equal(await holder.get(), live);
+  clock.t += 59 * 60 * 1000;                     // inside the refresh buffer: the swap happens
+  assert.equal(await holder.get(), fresh);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(live.closed, 0, "the old pool is NOT closed at the swap: the AI website build still held it");
+  assert.equal(retired.length, 1, "it is handed to retire exactly once");
+  await retired[0]();
+  assert.equal(live.closed, 1, "and closed when the grace period ends");
+  assert.equal(fresh.closed, 0);
+});
+
+test("retireLater waits the grace period and never keeps the process alive", async () => {
+  const { retireLater, RETIRE_GRACE_MS } = await import("../db/poolRecovery.js");
+  assert.ok(RETIRE_GRACE_MS >= 10 * 60 * 1000, "longer than the longest job that holds a pool (the 3-5 minute build)");
+  let ran = 0;
+  const t = retireLater(() => { ran += 1; }, 20);
+  assert.equal(typeof t.hasRef === "function" ? t.hasRef() : false, false, "unref'd: a pending retire never holds node open");
+  assert.equal(ran, 0, "not at once");
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(ran, 1, "after the wait");
 });
 
 test("with NO pool yet held, a refused login is thrown — never swallowed into a fake success", async () => {

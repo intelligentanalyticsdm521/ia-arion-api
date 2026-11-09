@@ -260,6 +260,20 @@ export function createFreshCredentialBound({ now = Date.now } = {}) {
 }
 
 /**
+ * How long a swapped-out pool keeps serving whoever still holds it before it is
+ * closed. Longer than the longest job that holds a pool (the AI website build,
+ * 3-5 minutes); SQL_POOL_RETIRE_GRACE_MS overrides.
+ */
+export const RETIRE_GRACE_MS = Number(process.env.SQL_POOL_RETIRE_GRACE_MS || 15 * 60 * 1000);
+
+/** Close the old pool after the grace period, without keeping the process alive. */
+export function retireLater(close, ms = RETIRE_GRACE_MS) {
+  const t = setTimeout(close, ms);
+  if (t && typeof t.unref === "function") t.unref();
+  return t;
+}
+
+/**
  * THE LAZY SWAP. Holds ONE pool and never throws a healthy one away to go and
  * fetch a replacement.
  *
@@ -287,6 +301,7 @@ export function createFreshCredentialBound({ now = Date.now } = {}) {
  * @param {number}   [o.refreshBufferMs] rebuild this long before the token expires.
  * @param {Function} [o.now]   clock seam for tests.
  * @param {Function} [o.log]   logger seam for tests.
+ * @param {Function} [o.retire] (close) => void; closes a swapped-out pool later (retireLater).
  */
 export function createPoolHolder({
   label,
@@ -294,6 +309,7 @@ export function createPoolHolder({
   refreshBufferMs = 5 * 60 * 1000,
   now = Date.now,
   log = (...a) => console.error(...a),
+  retire = retireLater,
 }) {
   let current = null;          // Promise<pool> currently IN USE
   let currentExpiresAt = 0;    // expiry of the token THAT pool was built with
@@ -309,7 +325,12 @@ export function createPoolHolder({
       blockedUntil = 0;
       // Only NOW is the old pool safe to retire — after the replacement has a
       // live connection, never before it.
-      if (old) old.then((p) => p.close().catch(() => {})).catch(() => {});
+      // ...and retired LATER, not now: a request or a background job (the AI
+      // website build runs 3-5 minutes) may still hold the old pool, and closing
+      // it under them failed every write after the swap (9 Nov 2026: the build's
+      // progress, its AI usage rows and its design save all hit "Connection is
+      // closed"). Its connections were accepted at login and stay good.
+      if (old) old.then((p) => retire(() => p.close().catch(() => {}))).catch(() => {});
       return pool;
     });
     inFlight = started.finally(() => { inFlight = null; });
