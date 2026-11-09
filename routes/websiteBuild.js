@@ -418,7 +418,9 @@ export function createWebsiteBuildRouter({ mode }) {
   }));
 
   router.post('/start', withCtx(async (req, res, c) => {
-    const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    const found = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    // A build left behind by a stopped process is closed as failed, so this start makes a new one.
+    const latest = found ? await (buildDeps.store.settleAbandoned || Store.settleAbandoned)(c.pool, found) : found;
     if (latest && ['queued', 'running'].includes(latest.status)) return res.json({ data: { build: Store.viewOf(latest), reused: true } });
     const clean = cleanInputs(req.body, c.site);
     if (clean.problem) return err(res, 400, 'VALIDATION_ERROR', clean.problem);
@@ -490,8 +492,10 @@ export function createWebsiteBuildRouter({ mode }) {
 
   router.get('/status', withCtx(async (req, res, c) => {
     const id = String(req.query.buildId || '');
-    const row = GUID.test(id) ? await buildDeps.store.getBuild(c.pool, id, c.tenantId) : await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
-    if (!row || String(row.site_id).toLowerCase() !== String(c.site.site_id).toLowerCase()) return err(res, 404, 'NOT_FOUND', 'No build for this website yet.');
+    const read = GUID.test(id) ? await buildDeps.store.getBuild(c.pool, id, c.tenantId) : await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    if (!read || String(read.site_id).toLowerCase() !== String(c.site.site_id).toLowerCase()) return err(res, 404, 'NOT_FOUND', 'No build for this website yet.');
+    // A build no process is running any more reads as stopped, with the way back to the answers, never "running" forever.
+    const row = await (buildDeps.store.settleAbandoned || Store.settleAbandoned)(c.pool, read);
     res.json({ data: { build: Store.viewOf(row) } });
   }));
 
