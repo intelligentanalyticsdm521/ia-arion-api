@@ -291,7 +291,9 @@ export function createWebsiteBuildRouter({ mode }) {
       const given = await buildDeps.givenBusinessName(c.tenantId);
       if (!given) pre.business = { ...pre.business, name: fallbackName };
     } catch (e) { console.warn(`[websiteBuild] business name for ${c.tenantId} not checked: ${e.message}`); }
-    const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    const foundBuild = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    // The setup page opens on the latest build: one a stopped process left "running" reads as stopped.
+    const latest = foundBuild ? await (buildDeps.store.settleAbandoned || Store.settleAbandoned)(c.pool, foundBuild) : foundBuild;
     const plan = await buildDeps.entitlements(c.tenantId).catch(() => null);
     const label = c.site.free_address || freeLabelFor(pre.business.name || c.site.domain || 'site');
     const connected = await readConnected(c.pool, c.site);

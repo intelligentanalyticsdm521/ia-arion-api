@@ -58,4 +58,6 @@ test('the start and status routes settle a left-behind build before they read it
   assert.match(start, /settleAbandoned/, '/start settles before deciding to reuse');
   assert.ok(start.indexOf('settleAbandoned') < start.indexOf("['queued', 'running'].includes(latest.status)"));
   assert.match(status, /settleAbandoned/, '/status settles before answering');
+  const state = src.slice(src.indexOf('latestBuild: Store.viewOf(latest)') - 2500, src.indexOf('latestBuild: Store.viewOf(latest)'));
+  assert.match(state, /settleAbandoned\)\(c\.pool, foundBuild\)/, 'the setup state the page opens on settles it too');
 });
