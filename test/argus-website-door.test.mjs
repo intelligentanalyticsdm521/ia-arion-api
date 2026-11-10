@@ -376,3 +376,58 @@ test('metering: the real builder AI edit runs once, metered on the business, thr
     assert.equal(s.log.saved[0].creditsCharged !== undefined, true);
   } finally { s.restore(); }
 });
+
+/* ── the editor's read of a stored proposal (the Approve half's source) ────── */
+
+test('GET /pages/:pageId/proposals/:proposalId: a stored proposal comes back ready to Approve, pinned to the business', async () => {
+  const { default: pagesRouter, aiDeps } = await import('../routes/arion/pages.js');
+  const pid = proposalIdFor(T, 'website.add_section', 'k-r');
+  const reads = [];
+  const saved = { ...aiDeps };
+  aiDeps.getServicesPool = async () => ({
+    request() {
+      const inputs = {};
+      const r = {
+        input(k, _t, v) { inputs[k] = v; return r; },
+        async query(text) {
+          reads.push({ text: String(text), inputs: { ...inputs } });
+          if (/FROM arion\.site\b/.test(text)) return { recordset: inputs.tenantId === T && inputs.siteId === SITE ? [SITES[0]] : [] };
+          if (/site_edit_proposal/.test(text)) {
+            return { recordset: inputs.tenant_id === T && inputs.proposal_id === pid ? [{
+              proposal_id: pid, page_id: 7, scope: 'page', status: 'proposed', section_index: null, section_kind: null,
+              instruction: 'Add reviews', diff_plain: 'New testimonials section', actor_email: 'ARGUS for owner@acme.example', created_at: new Date(),
+              before_json: '[]', after_json: JSON.stringify({ edits: [], additions: [{ afterIndex: 0, kind: 'testimonials', fields: { headline: 'What our customers say' } }] }),
+            }] : [] };
+          }
+          return { recordset: [] };
+        },
+      };
+      return r;
+    },
+  });
+  aiDeps.loadBrandContext = async () => BRAND;
+  const app = express();
+  app.use('/arion/sites/:siteId', (req, _res, next) => { req.tenant = { tenantId: req.headers['x-t'] }; next(); }, pagesRouter);
+  const server = app.listen(0);
+  await new Promise((r) => server.once('listening', r));
+  const base = `http://127.0.0.1:${server.address().port}/arion/sites`;
+  try {
+    const ok = await fetch(`${base}/${SITE}/pages/7/proposals/${pid}`, { headers: { 'x-t': T } });
+    assert.equal(ok.status, 200);
+    const j = (await ok.json()).data;
+    assert.equal(j.proposalId, pid);
+    assert.equal(j.status, 'proposed');
+    assert.equal(j.by, 'ARGUS for owner@acme.example');
+    assert.equal(j.additions.length, 1);
+    assert.equal(j.additions[0].section.kind, 'testimonials');
+    assert.ok(j.additions[0].section.node, 'a real section row the editor can save');
+    const wrongPage = await fetch(`${base}/${SITE}/pages/8/proposals/${pid}`, { headers: { 'x-t': T } });
+    assert.equal(wrongPage.status, 404);
+    const otherBusiness = await fetch(`${base}/${SITE}/pages/7/proposals/${pid}`, { headers: { 'x-t': T2 } });
+    assert.equal(otherBusiness.status, 404, "another business never reads it");
+    for (const q of reads.filter((x) => /site_edit_proposal/.test(x.text))) assert.match(q.text, /tenant_id = @tenant_id/);
+  } finally {
+    server.close();
+    Object.assign(aiDeps, saved);
+  }
+});
