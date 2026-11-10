@@ -1,6 +1,7 @@
 import sql from "mssql";
 import { getPlatformPool } from "../db/platformPool.js";
 import { founderTenantId as resolveFounderTenantId } from "../lib/agency.js";
+import { GRANT_SERVES_CLIENT_SQL } from "../lib/agencyScope.js";
 import { getEmailFromClaims, getExternalSubject } from "../lib/claims.js";
 
 async function getIdentityProviderId(platformPool, providerKey) {
@@ -117,13 +118,16 @@ export async function requireArionAccess(req, res, next) {
         .request()
         .input("tenant_id", sql.UniqueIdentifier, tenantId)
         .input("user_id", sql.UniqueIdentifier, user.user_id)
+        // RB3 (10 Nov 2026): a grant opens a business only when the agency
+        // that serves the business TODAY issued it (lib/agencyScope.js).
+        .input("platform_owner", sql.UniqueIdentifier, founderTenantId || resolveFounderTenantId())
         .query(`
-          SELECT TOP 1 consultant_grant_id, role_key, access_level
-            FROM core.consultant_grant
-           WHERE consultant_user_id = @user_id
-             AND client_tenant_id   = @tenant_id
-             AND is_active          = 1
-             AND (revoked_at IS NULL OR revoked_at > SYSUTCDATETIME());
+          SELECT TOP 1 g.consultant_grant_id, g.role_key, g.access_level
+            FROM core.consultant_grant g
+           WHERE g.consultant_user_id = @user_id
+             AND g.client_tenant_id   = @tenant_id
+             AND g.is_active          = 1
+             AND (g.revoked_at IS NULL OR g.revoked_at > SYSUTCDATETIME())${GRANT_SERVES_CLIENT_SQL};
         `);
       if (grant.recordset[0]) {
         actingAsConsultant = true;
