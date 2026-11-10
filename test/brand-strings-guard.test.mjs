@@ -60,9 +60,7 @@ export function scanRepo(root = ROOT) {
   return found;
 }
 
-test("no hard-coded platform-brand string outside the brand file and the allowlist", () => {
-  const allow = JSON.parse(fs.readFileSync(path.join(ROOT, ALLOWLIST), "utf8"));
-  const found = scanRepo();
+export function compareToAllowlist(found, allow) {
   const problems = [];
   for (const [file, n] of Object.entries(found)) {
     const a = allow[file];
@@ -73,7 +71,22 @@ test("no hard-coded platform-brand string outside the brand file and the allowli
   for (const file of Object.keys(allow)) {
     if (!found[file]) problems.push(`${file}: listed in ${ALLOWLIST} but has none — remove the entry`);
   }
-  assert.deepEqual(problems, []);
+  return problems;
+}
+
+test("no hard-coded platform-brand string outside the brand file and the allowlist", () => {
+  const allow = JSON.parse(fs.readFileSync(path.join(ROOT, ALLOWLIST), "utf8"));
+  assert.deepEqual(compareToAllowlist(scanRepo(), allow), []);
+});
+
+test("the comparison fails a new file, a higher count, a lower count and a stale entry", () => {
+  const allow = { "a.js": { count: 2 }, "gone.js": { count: 1 } };
+  const p = compareToAllowlist({ "a.js": 2, "gone.js": 1 }, allow);
+  assert.deepEqual(p, [], "exact counts pass");
+  assert.equal(compareToAllowlist({ "a.js": 2, "gone.js": 1, "new.js": 1 }, allow).length, 1, "a new file fails");
+  assert.equal(compareToAllowlist({ "a.js": 3, "gone.js": 1 }, allow).length, 1, "one more string fails");
+  assert.equal(compareToAllowlist({ "a.js": 1, "gone.js": 1 }, allow).length, 1, "one fewer must lower the count");
+  assert.equal(compareToAllowlist({ "a.js": 2 }, allow).length, 1, "a stale entry fails");
 });
 
 test("every allowlist entry names its group and why", () => {
