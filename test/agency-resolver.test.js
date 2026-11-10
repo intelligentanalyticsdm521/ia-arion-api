@@ -8,8 +8,9 @@
 // The contract these lock down:
 //   agency_client            → provider_tenant_id
 //   platform_owner | agency  → itself
-//   direct                   → the platform owner
-//   unknown / lookup error   → PLATFORM_OWNER_FALLBACK_TENANT_ID, and NEVER throw
+//   direct                   → the HOUSE AGENCY (houseAgencyTenantId, IA by default)
+//   unknown / no provider / lookup error → null (REFUSED), and NEVER throw
+//   (owner split, 10 Nov 2026: an undetermined business is never IA by default)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -21,7 +22,7 @@ import {
   clearAgencyCache,
   AGENCY_LOOKUP_SQL,
   AGENCY_KINDS,
-  PLATFORM_OWNER_FALLBACK_TENANT_ID,
+  houseAgencyTenantId,
 } from "../lib/agency.js";
 
 const OWNER = "8C9527B9-8999-4B31-A306-F3D4CCC39FBD";
@@ -105,40 +106,49 @@ test("platform_owner and agency tenants are their own agency", async () => {
   assert.ok(!AGENCY_KINDS.has("direct"));
 });
 
-test("direct (self-serve, no agency) resolves to the platform owner", async () => {
+test("direct (self-serve, no agency) resolves to the HOUSE AGENCY, never the platform owner", async () => {
   clearAgencyCache();
-  assert.equal(await resolveAgencyTenantId(DIRECT, { pool: fakePool() }), OWNER);
+  const HOUSE = houseAgencyTenantId();
+  assert.equal(await resolveAgencyTenantId(DIRECT, { pool: fakePool() }), HOUSE);
   clearAgencyCache();
-  // ...and to whoever the platform owner actually is, not a baked-in GUID.
+  // Owner split: whoever the platform owner row is (IDA after migration 283),
+  // a 'direct' business is served by the house agency.
   assert.equal(
     await resolveAgencyTenantId(DIRECT, { pool: fakePool({ platformOwner: AGENCY_B }) }),
-    AGENCY_B
+    HOUSE
+  );
+  clearAgencyCache();
+  assert.equal(
+    await resolveAgencyTenantId(DIRECT, { pool: fakePool(), env: { HOUSE_AGENCY_TENANT_ID: AGENCY_B } }),
+    AGENCY_B,
+    "the house agency is a setting"
   );
 });
 
-test("unknown tenant falls back to the platform owner and logs", async () => {
+test("unknown tenant is REFUSED (null), never defaulted to IA, and logs", async () => {
   clearAgencyCache();
   const pool = fakePool();
   let out;
   const lines = await silenceConsole(async () => {
     out = await resolveAgencyTenantId(UNKNOWN, { pool });
   });
-  assert.equal(out, OWNER);
+  assert.equal(out, null);
   assert.ok(lines.some((l) => l.includes("[agency]") && l.includes("not found")), "logs the miss");
 });
 
-test("lookup failure never throws — returns the constant fallback and logs", async () => {
+test("lookup failure never throws — answers null (refused) and logs", async () => {
   clearAgencyCache();
   const pool = fakePool({ throwOn: "socket hang up" });
   let out;
   const lines = await silenceConsole(async () => {
     out = await resolveAgencyTenantId(CLIENT_OF_B, { pool });
   });
-  assert.equal(out, PLATFORM_OWNER_FALLBACK_TENANT_ID);
+  assert.equal(out, null);
+  assert.notEqual(out, OWNER, "never Intelligent Analytics by default");
   assert.ok(lines.some((l) => l.includes("[agency]") && l.includes("lookup failed")), "logs the failure");
 });
 
-test("agency_client with a NULL provider falls back to the platform owner, does not throw", async () => {
+test("agency_client with a NULL provider is refused (null), does not throw", async () => {
   clearAgencyCache();
   const pool = fakePool({
     tenants: { [CLIENT_OF_B]: { tenant_kind: "agency_client", provider_tenant_id: null } },
@@ -147,14 +157,14 @@ test("agency_client with a NULL provider falls back to the platform owner, does 
   await silenceConsole(async () => {
     out = await resolveAgencyTenantId(CLIENT_OF_B, { pool });
   });
-  assert.equal(out, OWNER);
+  assert.equal(out, null);
 });
 
-test("missing / empty tenant id short-circuits to the fallback without a query", async () => {
+test("missing / empty tenant id is refused (null) without a query", async () => {
   clearAgencyCache();
   const pool = fakePool();
-  assert.equal(await resolveAgencyTenantId(null, { pool }), PLATFORM_OWNER_FALLBACK_TENANT_ID);
-  assert.equal(await resolveAgencyTenantId("  ", { pool }), PLATFORM_OWNER_FALLBACK_TENANT_ID);
+  assert.equal(await resolveAgencyTenantId(null, { pool }), null);
+  assert.equal(await resolveAgencyTenantId("  ", { pool }), null);
   assert.equal(pool.calls.length, 0, "no DB round trip for an empty tenant");
 });
 
@@ -227,8 +237,8 @@ test("the lookup SQL stays inside iadm_platform (no cross-database join)", () =>
   for (const o of objects) {
     assert.ok(/^core\.tenants$/i.test(o) || /^[to]\.\w+$/.test(o), `unexpected object ${o}`);
   }
-  assert.ok(/tenant_kind\s*=\s*'platform_owner'/.test(AGENCY_LOOKUP_SQL));
-  assert.ok(/ORDER BY o\.created_at, o\.tenant_id/.test(AGENCY_LOOKUP_SQL), "deterministic owner pick");
+  // Owner split: no "oldest platform_owner" fallback column any more.
+  assert.ok(!/platform_owner/.test(AGENCY_LOOKUP_SQL));
 });
 
 test("attachAgencyContext stamps the request and never fails it", async () => {
@@ -254,16 +264,14 @@ test("attachAgencyContext stamps the request and never fails it", async () => {
   assert.equal(isAgencyCaller(req2), true);
 });
 
-test("sync helpers degrade to today's behaviour when the middleware never ran", () => {
-  // A router mounted without attachAgencyContext must behave EXACTLY as it did
-  // before this change — that is what makes the rollout safe.
-  // The fallback is FOUNDER_TENANT_ID (env) or the historical IA GUID — the
-  // exact value differs per environment, so assert against the export.
-  const req = { tenant: { tenantId: PLATFORM_OWNER_FALLBACK_TENANT_ID } };
-  assert.equal(agencyTenantIdOf(req), PLATFORM_OWNER_FALLBACK_TENANT_ID);
-  assert.equal(isAgencyCaller(req), true);
+test("sync helpers REFUSE when the middleware never ran or could not tell", () => {
+  // Owner split: no stamped agency means "cannot tell", which is null — every
+  // agency-only check then refuses. It is never Intelligent Analytics.
+  const req = { tenant: { tenantId: OWNER } };
+  assert.equal(agencyTenantIdOf(req), null);
+  assert.equal(isAgencyCaller(req), false);
   const client = { tenant: { tenantId: CLIENT_OF_B } };
   assert.equal(isAgencyCaller(client), false);
-  assert.equal(agencyTenantIdOf({}), PLATFORM_OWNER_FALLBACK_TENANT_ID);
+  assert.equal(agencyTenantIdOf({}), null);
   assert.equal(isAgencyCaller({}), false);
 });

@@ -95,8 +95,8 @@ router.post('/verify', async (req, res) => {
     let allowAdminFallback = false;
     try {
       // SEAMS PACK 4B — one module holds the GUID (lib/agency.js).
-      const { founderTenantId: resolveFounderTenantId } = await import('../lib/agency.js');
-      const founderTenantId = resolveFounderTenantId();
+      const { houseAgencyTenantId } = await import('../lib/agency.js');
+      const founderTenantId = houseAgencyTenantId();
       const { getPlatformPool } = await import('../db/platformPool.js');
       const pp = await getPlatformPool();
       const staff = await pp.request()

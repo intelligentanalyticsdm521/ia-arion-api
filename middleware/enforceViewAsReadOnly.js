@@ -85,7 +85,9 @@ async function resolveIsFounder(req) {
   if (!claims) return { ok: false, status: 401, reason: "unauthenticated" };
   try {
     const facts = await resolveFounderFacts(claims);
-    return { ok: true, isFounder: !!facts.is_founder_team };
+    // OWNER SPLIT (10 Nov 2026): the founder ROLE, never membership of
+    // Intelligent Analytics — an IA team member without the role is refused.
+    return { ok: true, isFounder: !!facts.is_founder };
   } catch (err) {
     if (err instanceof FounderUnavailable || err?.name === "FounderUnavailable") {
       console.error("[enforceViewAsReadOnly] founder lookup unavailable:", err.message);

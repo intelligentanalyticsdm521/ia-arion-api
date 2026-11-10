@@ -18,17 +18,29 @@ import { getPlatformPool } from "../db/platformPool.js";
 import { calculatePool } from "../lib/argus/poolCalculator.js";
 import { getBalance, typicalCredits, expectedShare } from "../lib/argus/callWrapper.js";
 import { argusTables } from "../lib/argus/tables.js";
-import { isFounderTenantId } from "../lib/agency.js";
+import { resolveFounderFacts } from "../lib/founderClient.js";
 import { marginReport } from "../lib/argus/marginModel.js";
 
 const router = express.Router();
 
-// SEAMS PACK 4B — one module holds the GUID (lib/agency.js). This is a TENANT
-// question ("is this request's data the agency's own"), which is the one shape
-// where comparing to the founder tenant id is right; see LUMEN
-// tierCheck.isFounderTenantReq for the identity question it is NOT.
-function isFounderTenant(req) {
-  return isFounderTenantId(req?.tenant?.tenantId);
+// OWNER SPLIT (10 Nov 2026): these are founder screens (credit grants, the
+// pricing editor, the margin report), so they ask about the PERSON's founder
+// platform role (platform-api lib/founder.js, via lib/founderClient.js) —
+// never "is this request inside Intelligent Analytics". An IA team member
+// without the role gets 403; the founder gets in from any business.
+export const argusFounderDeps = { resolveFounderFacts };
+
+/** Sends the refusal and returns true unless the caller holds the founder role. */
+async function refuseUnlessFounder(req, res, message) {
+  try {
+    const facts = await argusFounderDeps.resolveFounderFacts(req.auth || null);
+    if (facts?.is_founder === true) return false;
+    res.status(403).json({ error: message ? { code: "forbidden", message } : { code: "forbidden" } });
+  } catch (e) {
+    console.error("[argus] founder check unavailable:", e?.message || e);
+    res.status(503).json({ error: { code: "founder_lookup_unavailable" } });
+  }
+  return true;
 }
 
 // ─── GET /argus/balance ────────────────────────────────────────────────
@@ -120,7 +132,7 @@ router.get("/usage", async (req, res) => {
 // service recovery credits, monthly allocation backfills.
 router.post("/grant", async (req, res) => {
   try {
-    if (!isFounderTenant(req)) return res.status(403).json({ error: { code: "forbidden", message: "Founder-only" } });
+    if (await refuseUnlessFounder(req, res, "Founder-only")) return;
     const { tenant_id, credits, grant_type, notes, expires_at } = req.body || {};
     if (!tenant_id || !Number.isInteger(Number(credits))) {
       return res.status(400).json({ error: { code: "bad_request", message: "tenant_id + integer credits required" } });
@@ -206,7 +218,7 @@ router.get("/expected-share", async (req, res) => {
 // Founder-only: edit per-action credit pricing. Takes effect next call.
 router.patch("/pricing/:action_type", async (req, res) => {
   try {
-    if (!isFounderTenant(req)) return res.status(403).json({ error: { code: "forbidden" } });
+    if (await refuseUnlessFounder(req, res)) return;
     const { action_type } = req.params;
     const { credits_per_call, outlier_cap_usd, description, is_active } = req.body || {};
     // 22 Oct 2026: a call's credits are its real cost through the peg
@@ -259,7 +271,7 @@ export const MARGIN_SQL = (T) => `
 export const marginDeps = { getServicesPool };
 router.get("/margin", async (req, res) => {
   try {
-    if (!isFounderTenant(req)) return res.status(403).json({ error: { code: "forbidden" } });
+    if (await refuseUnlessFounder(req, res)) return;
     const days = Math.max(1, Math.min(365, Number(req.query.days || 30)));
     const pool = await marginDeps.getServicesPool();
     const T = await argusTables(pool);

@@ -22,7 +22,8 @@ import { fileURLToPath } from "node:url";
 
 import {
   founderTenantId, isFounderTenantId, FOUNDER_TENANT_ID_DEFAULT,
-  PLATFORM_OWNER_FALLBACK_TENANT_ID,
+  platformOwnerTenantId,
+  PLATFORM_OWNER_TENANT_ID_DEFAULT,
 } from "../lib/agency.js";
 import {
   resolveFounderFacts, clearFounderCache, FounderUnavailable, FOUNDER_TTL_MS,
@@ -80,12 +81,17 @@ test("the constant is env-driven, uppercased, with the literal as the default", 
     "AAAAAAAA-0000-0000-0000-000000000001");
   assert.equal(isFounderTenantId("8c9527b9-8999-4b31-a306-f3d4ccc39fbd", {}), true);
   assert.equal(isFounderTenantId("", {}), false, "an empty tenant is never the founder");
-  assert.equal(PLATFORM_OWNER_FALLBACK_TENANT_ID, founderTenantId(), "the existing export still works");
+  // Owner split: the platform owner is IDA, never the house agency.
+  assert.equal(platformOwnerTenantId({}), PLATFORM_OWNER_TENANT_ID_DEFAULT);
+  assert.equal(platformOwnerTenantId({ PLATFORM_OWNER_TENANT_ID: FOUNDER_TENANT_ID_DEFAULT }), PLATFORM_OWNER_TENANT_ID_DEFAULT,
+    "a leftover setting naming IA never makes IA the platform owner");
 });
 
-test("routes/argus asks the TENANT question, which is the shape a GUID compare is right for", () => {
+test("routes/argus founder screens ask the PERSON's founder role (owner split), not the tenant", () => {
   const src = code("routes/argus.js");
-  assert.match(src, /isFounderTenantId\(req\?\.tenant\?\.tenantId\)/);
+  assert.match(src, /resolveFounderFacts/);
+  assert.match(src, /facts\?\.is_founder === true/);
+  assert.ok(!/isFounderTenantId/.test(src), "never: is this request inside IA");
   assert.ok(!/const FOUNDER_TENANT_ID = "/.test(src), "no local copy of the id");
 });
 
@@ -187,7 +193,8 @@ test("both gates hold no SQL, and each keeps the question it always asked", () =
 
   const va = code("middleware/enforceViewAsReadOnly.js");
   assert.match(va, /resolveFounderFacts/);
-  assert.match(va, /is_founder_team/, "view-as asks MEMBERSHIP, the population it always admitted");
+  assert.match(va, /facts\.is_founder\b(?!_team)/, "owner split: view-as asks the founder ROLE");
+  assert.ok(!/is_founder_team/.test(va), "never membership of Intelligent Analytics");
   assert.ok(!/core\.tenant_users/.test(va), "its inline membership SQL is gone");
   assert.ok(!/founderCache/.test(va), "and the second 60s cache with it");
   assert.match(va, /founder_lookup_unavailable/,
