@@ -76,6 +76,8 @@ import { buildSeoRankRouter } from './arion/seoRank.js';
 import { createSeoLinksRouter } from './arion/seoLinks.js';
 import { createSeoExtrasRouter } from './arion/seoExtras.js';
 import siteHostingRouter from './arion/hosting.js';
+// Business mailboxes on the business's own domain (item 7.7). See routes/arion/mailboxes.js.
+import mailboxesRouter from './arion/mailboxes.js';
 import sitePublishRouter from './arion/publish.js';
 import siteDesignRouter from './arion/siteDesign.js';
 import { createWebsiteBuildRouter } from './websiteBuild.js';
@@ -195,6 +197,9 @@ router.use('/sites/:siteId/gbp', gbpRouter);
 // Hosting health (SCOPE_ARION_REDESIGN step 5): uptime, certificate, domain
 // renewal, DNS health. See routes/arion/hosting.js and lib/hosting/.
 router.use('/sites/:siteId/hosting', siteHostingRouter);
+// Business mailboxes (PLAN_IDA_WORK_2026-11-10 item 7.7): Hostinger Starter mailboxes
+// in IA's account, by plan; backend only until the mockup is approved.
+router.use('/mailboxes', mailboxesRouter);
 // Publishing (piece 2): one publish interface over the static (SFTP), WordPress
 // and dev folder targets; Settings > ARION's Publishing and Tracking & scripts.
 router.use('/sites/:siteId', sitePublishRouter);
