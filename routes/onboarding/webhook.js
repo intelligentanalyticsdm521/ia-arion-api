@@ -35,6 +35,7 @@ import { sendOnboardingWelcomeEmail, paymentWelcome } from '../../lib/welcomeEma
 import { upsertTenantInvitation } from '../../lib/tenantInvitations.js';
 import { getPlan } from '../../lib/pricing.js';
 import { getPlatformPool } from '../../db/platformPool.js';
+import { businessBrandKey, parseBrandKey } from '../../lib/brand.js';
 import { resolveTenantForBuyer, enableServiceForTenant } from '../../lib/coreTenants.js';
 import { seedDefaultTasksForTenant } from '../../lib/walkthroughClient.js';
 import { syncSiteTiersFromPurchase, syncTenantBySubscription, followSeoTierFromSubscription, seoAddonTierFromMetadata, baseTierFromMetadata } from '../../lib/purchaseTierSync.js';
@@ -166,6 +167,8 @@ export async function handleCheckoutCompleted(pool, session) {
     return { ignored: true };
   }
   meta = arionMeta(meta);
+  // Brand by host, part 2: oliver-api names the Portal address's brand for IDA only.
+  const signupBrand = parseBrandKey(meta.signup_brand) ?? 'ia';
 
   // Idempotency: if we already created a tenant for this checkout session, skip.
   const existing = await pool.request()
@@ -214,6 +217,7 @@ export async function handleCheckoutCompleted(pool, session) {
       billingCycle: meta.billing_cycle || 'monthly',
       stripeCustomerId: session.customer || null,
       stripeSubscriptionId: session.subscription || null,
+      signupBrand,
     });
     tenantId = resolvedTenantId;
     siteId = crypto.randomUUID();
@@ -349,7 +353,7 @@ export async function handleCheckoutCompleted(pool, session) {
     } catch (invErr) {
       console.error('[webhook] owner invitation at payment failed (the ready step makes it again):', invErr?.message || invErr);
     }
-    const welcome = paymentWelcome({ email: customerEmail, tenantId, sessionId: session.id, planName: planMeta?.name || 'ARION', billingCycle: meta.billing_cycle || 'monthly' });
+    const welcome = paymentWelcome({ email: customerEmail, tenantId, sessionId: session.id, planName: planMeta?.name || 'ARION', billingCycle: meta.billing_cycle || 'monthly', brandKey: signupBrand });
     sendOnboardingWelcomeEmail({
       toEmail: customerEmail,
       firstName,
@@ -360,6 +364,7 @@ export async function handleCheckoutCompleted(pool, session) {
       productList: ['arion'],
       onboardingLink: welcome.onboardingLink,
       extraContext: welcome.extraContext,
+      brandKey: signupBrand,
     }).then((r) => {
       if (!r.ok) console.warn('[webhook] self-onboard welcome email failed:', r.error);
     }).catch((err) => console.warn('[webhook] self-onboard welcome email threw:', err.message));
@@ -501,7 +506,7 @@ async function handlePaymentFailed(pool, invoice) {
     .query(`
       UPDATE arion.tenant
       SET status = 'past_due', updated_at = SYSDATETIMEOFFSET()
-      OUTPUT inserted.primary_email
+      OUTPUT inserted.primary_email, inserted.tenant_id
       WHERE stripe_subscription_id = @subId
     `);
 
@@ -509,7 +514,8 @@ async function handlePaymentFailed(pool, invoice) {
   if (!email) return;
 
   const amountUsd = invoice.amount_due ? invoice.amount_due / 100 : null;
-  const tpl = paymentFailedEmail({ firstName: '', amountUsd, updatePaymentUrl: null });
+  const brandKey = await businessBrandKey(() => getPlatformPool(), r.recordset[0]?.tenant_id);
+  const tpl = paymentFailedEmail({ firstName: '', amountUsd, updatePaymentUrl: null, brandKey });
   sendEmail({
     to: email,
     subject: tpl.subject,

@@ -25,7 +25,8 @@ import { transitionState, getJob } from '../lib/provisioningJobs.js';
 import { sendEmail } from '../lib/email.js';
 import { siteReadyEmail, portalAccountInviteEmail } from '../lib/emailTemplates.js';
 import { createPortalUser } from '../lib/entraExternalId.js';
-import { BRAND } from "../lib/brand.js";
+import { BRAND, businessBrandKey, portalLinkFor } from "../lib/brand.js";
+import { getPlatformPool } from '../db/platformPool.js';
 
 const router = Router();
 
@@ -297,6 +298,9 @@ async function sendSiteReadyNotification(pool, { tenant_id, site_id, partial }) 
     ? String(row.wp_admin_url).replace(/\/+$/, '').replace(/\/wp-admin$/, '') + '/wp-login.php'
     : `https://${row.domain}/wp-login.php`;
 
+  // Brand by host, part 2: the business's brand (core.tenants.signup_brand).
+  const brandKey = await businessBrandKey(() => getPlatformPool(), tenant_id);
+
   // 1. "Site is live" email
   const tpl = siteReadyEmail({
     firstName: '',
@@ -304,6 +308,7 @@ async function sendSiteReadyNotification(pool, { tenant_id, site_id, partial }) 
     wpLoginUrl,
     portalUrl: null,
     partial: !!partial,
+    brandKey,
   });
   await sendEmail({
     to: row.primary_email,
@@ -329,11 +334,12 @@ async function sendSiteReadyNotification(pool, { tenant_id, site_id, partial }) 
 
         // Email them the temp credentials
         if (userRes.tempPassword) {
-          const inviteUrl = process.env.IADM_PORTAL_SIGNIN_URL || (process.env.PORTAL_URL || BRAND.portalUrl);
+          const inviteUrl = portalLinkFor(brandKey, process.env.IADM_PORTAL_SIGNIN_URL || (process.env.PORTAL_URL || BRAND.portalUrl), process.env.PORTAL_URL || BRAND.portalUrl);
           const inviteTpl = portalAccountInviteEmail({
             firstName: '',
             email: row.primary_email,
             inviteRedeemUrl: inviteUrl,
+            brandKey,
           });
           await sendEmail({
             to: row.primary_email,
