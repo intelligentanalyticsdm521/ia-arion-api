@@ -272,6 +272,58 @@
       ]
     },
     {
+      "runner_ref": null,
+      "door": null,
+      "lock_words": "Not built yet",
+      "automatic_needs": [],
+      "allowed_actions": [],
+      "platform_checks": [],
+      "required_brief": [],
+      "job_key": "arion.paid_social",
+      "employee_key": "arion",
+      "sort": 50,
+      "display_name": "Social Marketing",
+      "description_plain": "Picks your best posts and boosts them, inside the budget you set.",
+      "state": "planned",
+      "runner_kind": "agent",
+      "setting_home": "none",
+      "trigger": {
+        "type": "manual"
+      },
+      "trigger_words": "",
+      "mode_rule": "always_asks",
+      "hire_required": 1,
+      "cost_class": "none",
+      "sends_to_customer": false,
+      "needs": []
+    },
+    {
+      "runner_ref": null,
+      "door": null,
+      "lock_words": "Not built yet",
+      "automatic_needs": [],
+      "allowed_actions": [],
+      "platform_checks": [],
+      "required_brief": [],
+      "job_key": "arion.sem",
+      "employee_key": "arion",
+      "sort": 60,
+      "display_name": "SE Marketing",
+      "description_plain": "Runs Google search ads inside the budget you set. Needs your Google Ads account connected.",
+      "state": "planned",
+      "runner_kind": "agent",
+      "setting_home": "none",
+      "trigger": {
+        "type": "manual"
+      },
+      "trigger_words": "",
+      "mode_rule": "always_asks",
+      "hire_required": 1,
+      "cost_class": "none",
+      "sends_to_customer": false,
+      "needs": []
+    },
+    {
       "runner_ref": "lumen:campaign_agent:winback",
       "door": null,
       "lock_words": "Always asks you first: approving makes a draft campaign, and you send it from SPARK → Campaigns",
@@ -319,58 +371,6 @@
           }
         }
       ]
-    },
-    {
-      "runner_ref": null,
-      "door": null,
-      "lock_words": "Not built yet",
-      "automatic_needs": [],
-      "allowed_actions": [],
-      "platform_checks": [],
-      "required_brief": [],
-      "job_key": "spark.paid_social",
-      "employee_key": "spark",
-      "sort": 20,
-      "display_name": "Social Marketing",
-      "description_plain": "Picks your best ARION posts and boosts them, inside the budget you set.",
-      "state": "planned",
-      "runner_kind": "agent",
-      "setting_home": "none",
-      "trigger": {
-        "type": "manual"
-      },
-      "trigger_words": "",
-      "mode_rule": "always_asks",
-      "hire_required": 1,
-      "cost_class": "none",
-      "sends_to_customer": false,
-      "needs": []
-    },
-    {
-      "runner_ref": null,
-      "door": null,
-      "lock_words": "Not built yet",
-      "automatic_needs": [],
-      "allowed_actions": [],
-      "platform_checks": [],
-      "required_brief": [],
-      "job_key": "spark.sem",
-      "employee_key": "spark",
-      "sort": 30,
-      "display_name": "SE Marketing",
-      "description_plain": "Runs Google search ads inside the budget you set. Needs your Google Ads account connected.",
-      "state": "planned",
-      "runner_kind": "agent",
-      "setting_home": "none",
-      "trigger": {
-        "type": "manual"
-      },
-      "trigger_words": "",
-      "mode_rule": "always_asks",
-      "hire_required": 1,
-      "cost_class": "none",
-      "sends_to_customer": false,
-      "needs": []
     },
     {
       "runner_ref": null,
