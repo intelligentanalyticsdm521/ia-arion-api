@@ -71,4 +71,34 @@ router.get('/ads', async (req, res) => {
   }
 });
 
+// GET /ads/connection - the paid ads connections for this business (HH2): Google
+// Ads (linked to IA's manager account) and Meta. Read-only; no screen reads it
+// until the mockup is approved. Fails closed: with IA's Google Ads settings
+// missing every Google line says "not connected", whatever the row says.
+router.get('/ads/connection', async (req, res) => {
+  const tenantId = req.tenant.tenantId;
+  try {
+    const { googleAdsConfig, NOT_CONNECTED } = await import('../../lib/ads/googleAds.js');
+    const cfg = googleAdsConfig();
+    const pool = await getServicesPool();
+    const r = await pool.request()
+      .input('tenantId', sql.UniqueIdentifier, tenantId)
+      .query(`SELECT platform, external_account_id, link_status, last_sync_at, last_error, daily_cap_cents
+              FROM arion.ads_connection WHERE tenant_id = @tenantId AND removed_at IS NULL`);
+    const lines = r.recordset.map((x) => {
+      const google = x.platform === 'google';
+      const connected = google ? cfg.connected && x.link_status === 'active' : x.link_status === 'active';
+      return {
+        platform: x.platform, account: x.external_account_id, status: connected ? 'connected' : x.link_status,
+        words: connected ? null : (google && !cfg.connected ? NOT_CONNECTED : x.link_status === 'pending' ? 'Waiting for you to accept IA in your Google Ads account.' : 'Not connected.'),
+        lastSyncAt: x.last_sync_at, lastError: x.last_error, dailyCapCents: x.daily_cap_cents,
+      };
+    });
+    res.json({ data: { iaManagerReady: cfg.connected, connections: lines } });
+  } catch (err) {
+    console.error('[integrations:ads/connection]', err);
+    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Paid ads could not be read just now.', status: 500 } });
+  }
+});
+
 export default router;
