@@ -138,3 +138,53 @@ test('the nightly run sends won jobs per account and a won-job failure is noted 
   assert.deepEqual(marks, [['aaaa', null], ['bbbb', 'won jobs: PERMISSION_DENIED']]);
   assert.equal(out.failed.length, 0, 'the results copy itself did not fail');
 });
+
+// ── Meta (phase 2): nightly Facebook / Instagram ads results ────────────────
+import { runNightlyMetaSync } from '../lib/ads/adsSync.js';
+
+test('Meta nightly: only a sealed token is used (in a header), one account\'s failure never stops another', async () => {
+  const calls = [];
+  const saved = [];
+  const marks = [];
+  const out = await runNightlyMetaSync({}, {
+    env: {}, now: () => Date.parse('2026-11-10T08:00:00Z'),
+    accounts: async () => [
+      { tenantId: 'aaaa', adAccountId: '1234567', tokenRef: 'enc:v1:sealed-a' },
+      { tenantId: 'bbbb', adAccountId: '7654321', tokenRef: 'EAAclear-token' },
+      { tenantId: 'cccc', adAccountId: '5555555', tokenRef: 'enc:v1:sealed-c' },
+    ],
+    openToken: (v) => `opened(${v.slice(7)})`,
+    fetch: async (url, init) => {
+      calls.push({ url: String(url), auth: init.headers.authorization });
+      if (String(url).includes('act_5555555')) return { ok: false, status: 400, json: async () => ({ error: { message: 'Ad account disabled' } }) };
+      return { ok: true, status: 200, json: async () => ({ data: [{ date_start: '2026-11-08', campaign_id: '42', campaign_name: 'Boost: snow special', impressions: '900', clicks: '31', spend: '12.34' }] }) };
+    },
+    save: async (_p, a, rows) => { saved.push([a.tenantId, ...rows.map((r) => r.costCents)]); return rows.length; },
+    mark: async (_p, a, err) => marks.push([a.tenantId, err ? err.slice(0, 20) : null]),
+  });
+  assert.equal(out.rows, 1);
+  assert.deepEqual(saved, [['aaaa', 1234]]);
+  assert.equal(calls.length, 2, 'the clear token was never used');
+  assert.ok(calls.every((c) => !/access_token|sealed|opened/.test(c.url)), 'no token in any address');
+  assert.equal(calls[0].auth, 'Bearer opened(sealed-a)');
+  assert.match(calls[0].url, /graph\.facebook\.com\/v27\.0\/act_1234567\/insights/);
+  assert.deepEqual(out.failed.map((f) => f.tenantId), ['bbbb', 'cccc']);
+  assert.match(out.failed[0].reason, /not sealed/);
+  assert.deepEqual(marks.map((m) => m[0]), ['aaaa', 'bbbb', 'cccc']);
+});
+
+test('the tick runs Google then Meta; a Meta failure never hides the Google summary', async () => {
+  const { createAdsTickRouter } = await import('../routes/internal/adsTick.js');
+  const router = createAdsTickRouter({ getPool: async () => ({}), run: async () => ({ connected: false }), runMeta: async () => { throw new Error('meta down'); } });
+  const layer = router.stack.find((l) => l.route?.path === '/tick');
+  const prev = process.env.ARION_INGEST_KEY;
+  process.env.ARION_INGEST_KEY = 'k';
+  let body = null;
+  const res = { status() { return this; }, json(b) { body = b; return this; } };
+  const handlers = layer.route.stack.map((s) => s.handle);
+  await new Promise((resolve) => handlers[0]({ headers: { 'x-ingest-key': 'k', 'x-arion-ingest-key': 'k' }, header: (n) => ({ 'x-ingest-key': 'k', 'x-arion-ingest-key': 'k' })[n.toLowerCase()], get: () => 'k', method: 'POST', originalUrl: '/internal/ads/tick' }, res, resolve));
+  await handlers[1]({}, res);
+  if (prev === undefined) delete process.env.ARION_INGEST_KEY; else process.env.ARION_INGEST_KEY = prev;
+  assert.equal(body.summary.connected, false);
+  assert.deepEqual(body.summary.meta, { error: 'meta down' });
+});
