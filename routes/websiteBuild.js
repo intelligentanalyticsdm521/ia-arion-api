@@ -43,6 +43,7 @@ import { maybeDevEmitterModel } from '../lib/websiteBuilder/aiDevStub.js';
 import { putDesign, getDesign } from '../lib/siteDesign/store.js';
 import { publishSite, PublishError } from '../lib/sitePublish/publisher.js';
 import { toBuffers } from '../lib/sitePublish/manifest.js';
+import { incomingProblem } from '../lib/sitePublish/fileGuard.js';
 import { requireArionTenantAdmin } from '../middleware/requireArionTenantAdmin.js';
 import { flowActionGuard } from './internal/flowActions.js';
 import { finishSelfServe } from '../lib/websiteBuilder/buildReady.js';
@@ -302,6 +303,9 @@ export function createWebsiteBuildRouter({ mode }) {
     if (row.status !== 'ready') return err(res, 409, 'NOT_READY', 'The website is still being built.');
     let files;
     try { files = toBuffers(req.body?.files); } catch (e) { return err(res, 400, 'BAD_FILES', e.message); }
+    // Server code and host settings files never go on a website we host (lib/sitePublish/fileGuard.js; the publisher checks again).
+    const bad = incomingProblem(files);
+    if (bad) return err(res, 400, 'FILE_NOT_ALLOWED', bad.message);
     const out = await buildDeps.publishSite({ pool: c.pool, site: c.site, env: 'production', files, note: 'First preview (AI website builder)', by: c.by });
     const steps = Store.viewOf(row).steps.map((s) => (s.id === 'publish' ? { ...s, state: 'done', note: out.url || null } : s));
     await buildDeps.store.saveProgress(c.pool, row.build_id, { steps, previewUrl: out.url || null });

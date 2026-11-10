@@ -327,6 +327,19 @@ test('the preview: only a ready build publishes; then the last step is done and 
   });
 });
 
+test('the preview refuses server code and host settings files before anything is published (hotfix 10 Nov 2026)', async () => {
+  await withApp(async ({ base, state }) => {
+    await post(`${base}/start`, STEPS_AE);
+    state.builds[0].status = 'ready';
+    for (const bad of ['x.php', 'blog/.htaccess', '.user.ini', 'web.config', 'shell.php.jpg']) {
+      const r = await post(`${base}/publish-preview`, { session_id: 'cs_test_ok', buildId: state.builds[0].build_id, files: { 'index.html': '<!doctype html><title>x</title>', [bad]: 'x' } });
+      assert.equal(r.status, 400, bad);
+      assert.equal((await r.json()).error.code, 'FILE_NOT_ALLOWED', bad);
+    }
+    assert.equal(state.published.length, 0, 'nothing reached the publisher');
+  });
+});
+
 /* ── Ready (self-serve): the way into the portal and the ready email ─── */
 
 test('a self-serve build that is ready: activation stored as a hash, the owner invited, ARION on, the ready email with the preview and no WordPress admin', async () => {

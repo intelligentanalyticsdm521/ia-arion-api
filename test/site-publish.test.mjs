@@ -289,3 +289,78 @@ test('publisher: a kept picture wins at its own path over anything a page sent t
   await publishSite({ pool: {}, site: SITE, env: 'production', files: files({ 'index.html': PAGE, 'media/0123456789abcdef.png': '<!doctype html>' }) }, deps);
   assert.equal(seen[0].files.get('media/0123456789abcdef.png').toString(), 'REAL');
 });
+
+/* ── Hotfix 10 Nov 2026: server code and host settings never go on a website ── */
+
+test('file guard: server code and host settings anywhere in the path, any case, the encoding tricks; page files pass', async () => {
+  const { refusedFile, incomingProblem } = await import('../lib/sitePublish/fileGuard.js');
+  const code = ['x.php', 'X.PHP', 'a/b/shell.php5', 'x.php3', 'x.php4', 'x.php7', 'x.php8', 'x.phtml', 'x.phar', 'x.pht', 'x.phps', 'run.cgi', 'x.fcgi', 'x.pl', 'x.py', 'x.sh', 'x.rb', 'x.asp', 'x.aspx', 'x.jsp', 'x.shtml',
+    'shell.php.jpg', 'shell.PhP.png', 'a.php5.gif', 'x.phtml.css', 'x.asp.txt', 'x.php.', 'x.php. . ', 'x.php%20', 'x.php%2e', 'x%2ephp', 'x%252ephp', 'x.php%00.jpg', 'x.php\u0000.jpg', 'x.asp;.jpg', 'x.php::$DATA', 'a\\x.php', 'x.php/index.html'];
+  const host = ['.htaccess', 'blog/.htaccess', 'BLOG/.HTACCESS', '.htpasswd', '.htgroup', '.htaccess.bak', '.user.ini', 'sub/.USER.INI', 'web.config', 'a/Web.Config', 'php.ini', 'php5.ini', '.htaccess.', '.ht%61ccess'];
+  for (const p of code) assert.equal(refusedFile(p), 'server code', p);
+  for (const p of host) assert.equal(refusedFile(p), 'host settings', p);
+  for (const p of ['index.html', 'about/index.html', 'assets/p-1a2b.css', 'assets/altcha-3.3.0.min.js', 'media/0123456789abcdef.png', 'strings.pl.json', 'jquery.min.js',
+    'robots.txt', 'sitemap.xml', '404.html', '.well-known/security.txt', 'photo.jpeg', 'php/index.html', 'phpinfo-guide/index.html', 'fonts/x.woff2', 'video.mp4', 'manifest.webmanifest', 'shop.html', 'docs/menu.pdf']) {
+    assert.equal(refusedFile(p), null, p);
+  }
+  assert.equal(incomingProblem(files({ 'index.html': PAGE, 'a.css': 'x' })), null);
+  assert.equal(incomingProblem(files({ 'index.html': PAGE, 'x.php': 'x' })).path, 'x.php');
+  assert.equal(incomingProblem(files({ 'index.html': PAGE, '.htaccess': 'x' }), { allow: ['.htaccess'] }), null, 'only a path the publisher wrote is allowed');
+  assert.equal(incomingProblem({ 'index.html': PAGE, 'web.config': 'x' }).why, 'host settings', 'the route\'s plain object too');
+});
+
+test('publisher: the caller\'s server code or host settings file is refused before a release starts or a byte is sent, on every target', async () => {
+  for (const kind of ['sftp', 'folder', 'wordpress']) {
+    const store = fakeStore({ production: { kind, secret_ref: 'env:PW', root_path: 'x' } });
+    const sent = [];
+    const run = async (p) => { sent.push(p); return { uploaded: 1, removed: 0, skipped: 0 }; };
+    const deps = { store, resolveSecret: async () => ({}), env: {}, targets: { sftp: run, folder: run, wordpress: run } };
+    const site = { ...SITE, publish_mode: kind === 'wordpress' ? 'wordpress' : 'static' };
+    for (const bad of ['x.php', 'img/shell.php.jpg', 'run.cgi', 'x.aspx', 'x.jsp', 'x.py', '.htaccess', 'assets/.htaccess', 'blog/.htaccess', 'web.config', 'php.ini']) {
+      await assert.rejects(() => publishSite({ pool: {}, site, env: 'production', files: files({ 'index.html': PAGE, 'assets/p-1.css': 'a', [bad]: 'x' }) }, deps),
+        (e) => e instanceof PublishError && e.code === 'FILE_NOT_ALLOWED' && e.status === 400, `${kind} ${bad}`);
+    }
+    assert.equal(store.releases.length, 0, `${kind}: no release started`);
+    assert.equal(sent.length, 0, `${kind}: nothing sent`);
+  }
+});
+
+test('publisher: our own generated .htaccess files still go out on a static host; a normal site is unchanged', async () => {
+  const store = fakeStore({ production: { kind: 'sftp', secret_ref: 'env:PW', public_url: 'https://example.org/' } });
+  const seen = [];
+  const deps = { store, resolveSecret: async () => ({}), env: {}, loadRedirects: async () => [{ from: '/old/', to: '/new/' }], targets: { sftp: async (p) => { seen.push(p); return { uploaded: p.files.size, removed: 0, skipped: 0 }; } } };
+  const r = await publishSite({ pool: {}, site: SITE, env: 'production', files: files({ 'index.html': PAGE, '404.html': PAGE, 'assets/p-1.css': 'a', 'strings.pl.json': '{}' }) }, deps);
+  assert.equal(r.status, 'live');
+  const out = seen[0].files;
+  assert.match(out.get('.htaccess').toString(), /ErrorDocument 404 \/404\.html/);
+  assert.match(out.get('.htaccess').toString(), /RewriteRule \^old\/\?\$ \/new\/ \[R=301,L\]/);
+  assert.match(out.get('assets/.htaccess').toString(), /max-age=31536000, immutable/);
+  assert.equal(out.get('assets/p-1.css').toString(), 'a');
+  assert.ok(out.has('strings.pl.json'));
+  const back = await restoreRelease({ pool: {}, site: SITE, releaseId: 'R1' }, deps);
+  assert.equal(back.status, 'live', 'a restore of a release with our .htaccess goes live');
+  assert.ok(seen[1].files.has('.htaccess') && seen[1].files.has('assets/.htaccess'));
+});
+
+test('publisher, second net: a refused file that did not come from the caller (a kept file, a stored release) never reaches the host', async () => {
+  const sent = [];
+  const run = async (p) => { sent.push(p); return { uploaded: 1, removed: 0, skipped: 0 }; };
+  const kept = { ...fakeStore({ production: { kind: 'sftp', secret_ref: 'env:PW' } }), loadSiteMedia: async () => new Map([['media/x.php', Buffer.from('<?php echo 1;')]]) };
+  await assert.rejects(() => publishSite({ pool: {}, site: SITE, env: 'production', files: files({ 'index.html': PAGE }) }, { store: kept, resolveSecret: async () => ({}), env: {}, targets: { sftp: run } }),
+    (e) => e.code === 'FILE_NOT_ALLOWED');
+  assert.equal(kept.releases.length, 0);
+
+  // A release stored before the fix with server code or a folder .htaccess in it: the restore is refused.
+  for (const [kind, bad] of [['sftp', 'x.php'], ['sftp', 'blog/.htaccess'], ['sftp', 'web.config'], ['wordpress', '.htaccess']]) {
+    const store = fakeStore({ production: { kind, secret_ref: 'env:PW' } });
+    const stored = files({ 'index.html': PAGE, [bad]: 'x' });
+    const manifest = M.buildManifest(stored);
+    await store.saveBlobs({}, stored, manifest);
+    store.releases.push({ release_id: 'OLD', env: 'production', version: 1, status: 'replaced', manifest_json: JSON.stringify(manifest) });
+    const site = { ...SITE, publish_mode: kind === 'wordpress' ? 'wordpress' : 'static' };
+    await assert.rejects(() => restoreRelease({ pool: {}, site, releaseId: 'OLD' }, { store, resolveSecret: async () => ({}), env: {}, targets: { sftp: run, wordpress: run } }),
+      (e) => e instanceof PublishError && e.code === 'FILE_NOT_ALLOWED', `${kind} ${bad}`);
+    assert.equal(store.releases.length, 1, `${kind} ${bad}: no new release`);
+  }
+  assert.equal(sent.length, 0, 'nothing was sent');
+});
