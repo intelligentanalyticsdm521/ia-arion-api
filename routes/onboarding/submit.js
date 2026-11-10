@@ -60,6 +60,7 @@ import { upsertTenantInvitation } from '../../lib/tenantInvitations.js';
 import { enableServiceForTenant } from '../../lib/coreTenants.js';
 import { updatePhase, markFailed } from '../../lib/provisioningPhase.js';
 import { upsertBrandIntake } from '../../lib/brandIntakeClient.js';
+import { BRAND } from "../../lib/brand.js";
 
 // arion-api base URL (so the IA Plugin gets a valid download URL inside wp-cli).
 // Tries env first, then falls back to the prod hostname.
@@ -356,7 +357,7 @@ async function runProvisioningBackground({ pool, session, domain, answers, hosti
     const pluginDownloadUrl = `${ARION_API_BASE}/plugin/download?token=${encodeURIComponent(provisionCode)}`;
     const adminLogin = 'iaadmin';
     const adminPassword = generatePassword();
-    const adminEmail = process.env.IA_STAFF_ADMIN_EMAIL || 'info@intelligentanalyticsdm.com';
+    const adminEmail = process.env.IA_STAFF_ADMIN_EMAIL || BRAND.contactEmail;
 
     // ============================================================
     // EXISTING WORDPRESS BRANCH (paths #2/#4/#6/#8)
