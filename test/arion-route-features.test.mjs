@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { arionRouteFeatures, featureForPath, ROUTE_FEATURES } from '../middleware/arionRouteFeatures.js';
+import { arionRouteFeatures, featureForPath, keyForRequest, ROUTE_FEATURES } from '../middleware/arionRouteFeatures.js';
 import { entry, planSaying, fixtureKeys } from './helpers/feature-fakes.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -64,10 +64,12 @@ const MAP = [
   ['/arion/business/services', 'arion_business_services'],
   ['/arion/business/insights', 'arion_business_insights'],
   [`${S}/gbp/insights`, 'arion_business_insights'],
-  ['/arion/business/update?siteId=x', 'arion_business_overview'],
-  ['/arion/business/media?siteId=x', 'arion_business_overview'],
-  ['/arion/business/qanda/q1/answer?siteId=x', 'arion_business_overview'],
-  [`${S}/gbp/create-listing`, 'arion_business_overview'],
+  // 10 Nov 2026 (SCOPE_ARION_CATALOG_2026-11-10): Free connects and views; changing the profile is Standard+.
+  ['/arion/business/update?siteId=x', 'arion_business_manage'],
+  ['/arion/business/media?siteId=x', 'arion_business_manage'],
+  ['/arion/business/qanda/q1/answer?siteId=x', 'arion_business_manage'],
+  [`${S}/gbp/create-listing`, 'arion_business_manage'],
+  [`${S}/gbp/disconnect`, 'arion_business_overview'],
   ['/arion/business-locations', 'arion_business_locations'],
   ['/arion/my-business/google?siteId=x', 'arion_business_overview'],
   ['/arion/my-business/apple?siteId=x', 'arion_business_apple_overview'],
@@ -130,25 +132,25 @@ test('undecided: a signed-in read runs; posting a review reply or a post HOLDS; 
 test('undecided: every write that changes the public Google, Bing or Apple listing HOLDS; reading those pages runs', async () => {
   const und = (k) => planSaying({ [k]: entry(null) });
   const publicWrites = [
-    ['/arion/business/update?siteId=x', 'PATCH', 'arion_business_overview'],
-    ['/arion/business/media?siteId=x', 'POST', 'arion_business_overview'],
-    ['/arion/business/media/m1?siteId=x', 'DELETE', 'arion_business_overview'],
-    ['/arion/business/qanda/q1/answer?siteId=x', 'POST', 'arion_business_overview'],
+    ['/arion/business/update?siteId=x', 'PATCH', 'arion_business_manage'],
+    ['/arion/business/media?siteId=x', 'POST', 'arion_business_manage'],
+    ['/arion/business/media/m1?siteId=x', 'DELETE', 'arion_business_manage'],
+    ['/arion/business/qanda/q1/answer?siteId=x', 'POST', 'arion_business_manage'],
     ['/arion/business/services?siteId=x', 'PUT', 'arion_business_services'],
     ['/arion/business/reviews/r1/reply?siteId=x', 'DELETE', 'arion_business_reviews'],
     ['/arion/business/posts/p1?siteId=x', 'DELETE', 'arion_business_posts'],
-    [`${S}/gbp/create-listing`, 'POST', 'arion_business_overview'],
-    ['/arion/my-business/google?siteId=x', 'PUT', 'arion_business_overview'],
+    [`${S}/gbp/create-listing`, 'POST', 'arion_business_manage'],
+    ['/arion/my-business/google?siteId=x', 'PUT', 'arion_business_manage'],
     ['/arion/my-business/apple?siteId=x', 'PUT', 'arion_business_apple_overview'],
     ['/arion/my-business/bing?siteId=x', 'PUT', 'arion_business_bing_overview'],
   ];
   for (const [p, method, key] of publicWrites) {
-    assert.equal(featureForPath(p)?.key, key, p);
+    assert.equal(keyForRequest(featureForPath(p), method), key, p);
     const held = await quiet(() => gate(p, und(key), method));
     assert.equal(held.passed, false, `${method} ${p} must hold on an undecided plan`);
     assert.equal(held.status, 503, p);
     assert.equal(held.body.error, 'plan_not_confirmed', p);
-    const read = await quiet(() => gate(p, und(key), 'GET'));
+    const read = await quiet(() => gate(p, und(keyForRequest(featureForPath(p), 'GET')), 'GET'));
     assert.equal(read.passed, true, `GET ${p} runs on an undecided plan`);
     const ok = await gate(p, planSaying({ [key]: entry(true) }), method);
     assert.equal(ok.passed, true, `${method} ${p} runs when the plan includes it`);
@@ -186,5 +188,17 @@ test('the old tier table and tier gate are gone (replace means delete)', () => {
   assert.doesNotMatch(src, /tier:\s*'(lite|standard|pro|business)'/, 'no tier is stated beside a path');
   for (const f of ['routes/arion.js', 'routes/arion/gbp.js', 'routes/arion/integrations.js', 'lib/gbpReplyRunner.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /meetsMinTier\(/, f);
+  }
+});
+
+test('ARION Free views its Google profile and connects it; changing it needs the full profile (Standard and up)', async () => {
+  const freePlan = planSaying({ arion_business_overview: entry(true), arion_business_manage: entry(false, { needs: 'ARION Standard' }) });
+  assert.equal((await gate('/arion/my-business/google?siteId=x', freePlan, 'GET')).passed, true, 'view');
+  assert.equal((await gate(`${S}/gbp/disconnect`, freePlan, 'POST')).passed, true, 'disconnect');
+  for (const [p, m] of [['/arion/my-business/google?siteId=x', 'PUT'], ['/arion/business/update?siteId=x', 'PATCH'], [`${S}/gbp`, 'PATCH'], [`${S}/gbp/create-listing`, 'POST']]) {
+    const r = await gate(p, freePlan, m);
+    assert.equal(r.status, 403, `${m} ${p}`);
+    assert.equal(r.body.feature, 'arion_business_manage', `${m} ${p}`);
+    assert.equal(r.body.needs, 'ARION Standard');
   }
 });

@@ -1,0 +1,1782 @@
+{
+  "$comment": "GENERATED from platform-api db/seed/feature_catalog.json by scripts/_export-product-catalog.mjs arion. Do not edit: edit the seed, render the migration, export again. Both suites fail when this copy and the seed differ.",
+  "product": "arion",
+  "features": [
+    {
+      "key": "arion_feature_website",
+      "name": "Website"
+    },
+    {
+      "key": "arion_feature_hosting_security",
+      "name": "Hosting & Security"
+    },
+    {
+      "key": "arion_feature_search_analytics",
+      "name": "Search & Analytics"
+    },
+    {
+      "key": "arion_feature_google_profile",
+      "name": "Google Profile & Listings"
+    },
+    {
+      "key": "arion_feature_reviews",
+      "name": "Reviews"
+    },
+    {
+      "key": "arion_feature_social_media",
+      "name": "Social Media"
+    },
+    {
+      "key": "arion_feature_creative_studio",
+      "name": "Creative Studio"
+    },
+    {
+      "key": "arion_feature_seo",
+      "name": "SEO"
+    },
+    {
+      "key": "arion_feature_digital_marketing",
+      "name": "Digital Marketing"
+    },
+    {
+      "key": "arion_feature_ai",
+      "name": "AI"
+    },
+    {
+      "key": "arion_feature_insights",
+      "name": "Insights"
+    },
+    {
+      "key": "arion_feature_account_setup",
+      "name": "Account & Setup"
+    }
+  ],
+  "capabilities": [
+    {
+      "key": "arion_dashboard",
+      "name": "Dashboard",
+      "feature": "arion_feature_account_setup",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_overview",
+      "name": "Website Overview",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_pages",
+      "name": "Pages",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_posts",
+      "name": "Posts",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_menus",
+      "name": "Menus",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_design",
+      "name": "Brand & layout",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_content",
+      "name": "Website Content",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_content_seo_overview",
+      "name": "Content SEO",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_staging",
+      "name": "Website Staging",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_shop",
+      "name": "Shop",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "online_store",
+      "addon_included_tier": "pro",
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_settings",
+      "name": "Website Settings",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_hosting_overview",
+      "name": "Hosting Overview",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_hosting_domain_dns",
+      "name": "Domain & DNS",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_hosting_backups",
+      "name": "Backups",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_security_overview",
+      "name": "Security Overview",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_security_vulnerabilities",
+      "name": "Security Vulnerabilities",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_performance_cache",
+      "name": "Performance — Cache",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_performance_images",
+      "name": "Performance — Images",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_updates",
+      "name": "Website Updates",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_analytics_overview",
+      "name": "Analytics Overview",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_analytics_traffic",
+      "name": "Analytics Traffic",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_analytics_audience",
+      "name": "Analytics Audience",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_analytics_content",
+      "name": "Analytics Content",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_analytics_conversions",
+      "name": "Analytics Conversions",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_overview",
+      "name": "SEO Overview",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_keywords",
+      "name": "SEO Keywords",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_rankings",
+      "name": "SEO Rankings",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_site_audit",
+      "name": "SEO Site Audit",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_competitors",
+      "name": "SEO Competitors",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_ai_search",
+      "name": "AI Search Results",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_ai_prompts",
+      "name": "AI Search Prompts",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_market_monitor",
+      "name": "Market Monitor",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_links_mentions",
+      "name": "Links & Mentions",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_search_performance",
+      "name": "Search Performance",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_search_indexing",
+      "name": "Search Indexing",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_search_bing_copilot",
+      "name": "Bing Copilot",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_overview",
+      "name": "Business Overview",
+      "feature": "arion_feature_google_profile",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_locations",
+      "name": "Business Locations",
+      "feature": "arion_feature_google_profile",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_reviews",
+      "name": "Business Reviews",
+      "feature": "arion_feature_reviews",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_insights",
+      "name": "Business Performance",
+      "feature": "arion_feature_google_profile",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_posts",
+      "name": "Business Posts",
+      "feature": "arion_feature_google_profile",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_services",
+      "name": "Business Services",
+      "feature": "arion_feature_google_profile",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_listings",
+      "name": "Listings",
+      "feature": "arion_feature_google_profile",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_bing_overview",
+      "name": "Bing Places",
+      "feature": "arion_feature_google_profile",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_apple_overview",
+      "name": "Apple Business Connect",
+      "feature": "arion_feature_google_profile",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_image_studio",
+      "name": "Image Studio",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "image_studio"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_templates",
+      "name": "Design Studio",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "template_studio"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_write_assist",
+      "name": "Ask ARGUS: write words",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "action",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_assets",
+      "name": "Media Library",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_calendar",
+      "name": "Social Hub",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_content",
+      "name": "Social Content",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_ia_insights_health",
+      "name": "IA Insights — Health",
+      "feature": "arion_feature_insights",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_ia_insights_trends",
+      "name": "IA Insights — Trends",
+      "feature": "arion_feature_insights",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_ia_insights_intelligence",
+      "name": "IA Insights — Intelligence",
+      "feature": "arion_feature_insights",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_ia_insights_reports",
+      "name": "IA Insights — Reports",
+      "feature": "arion_feature_insights",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_service_area",
+      "name": "Service Area",
+      "feature": "arion_feature_account_setup",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_plugin_provisioning",
+      "name": "Plugin Provisioning",
+      "feature": "arion_feature_account_setup",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_onboarding",
+      "name": "Get Started",
+      "feature": "arion_feature_account_setup",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_security_firewall",
+      "name": "Security Firewall",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_support",
+      "name": "Website Support",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_hosting_performance",
+      "name": "Hosting Performance",
+      "feature": "arion_feature_hosting_security",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_analytics_pages",
+      "name": "Analytics Pages",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_analytics_reports",
+      "name": "Analytics Reports",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_analytics_ia_reports",
+      "name": "IA Insight Reports",
+      "feature": "arion_feature_insights",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_opportunities",
+      "name": "SEO Opportunities",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_reports",
+      "name": "SEO Reports",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_search_sitemaps",
+      "name": "Search Sitemaps",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_search_core_web_vitals",
+      "name": "Core Web Vitals",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_search_bing_indexnow",
+      "name": "Bing IndexNow",
+      "feature": "arion_feature_search_analytics",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_brand",
+      "name": "Your Brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_usage",
+      "name": "Plan & Pricing",
+      "feature": "arion_feature_account_setup",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_voice",
+      "name": "Brand Voice",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_channels",
+      "name": "Social Channels",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_compose",
+      "name": "Composer",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_report",
+      "name": "Social Report",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "page",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_ai_builder",
+      "name": "AI Builder",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_content_seo_pages",
+      "name": "Content SEO: Pages",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_content_seo_posts",
+      "name": "Content SEO: Posts",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_website_content_seo_schema",
+      "name": "Content SEO: Schema",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_voice_monitor",
+      "name": "Voice Monitor",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "voice_monitor"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_connect_facebook",
+      "name": "Connect Facebook",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_connect_facebook"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_connect_instagram",
+      "name": "Connect Instagram",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_connect_instagram"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_connect_x",
+      "name": "Connect X (Twitter)",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_connect_twitter",
+        "social_connect_x"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_connect_linkedin",
+      "name": "Connect LinkedIn",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_connect_linkedin"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_connect_multi",
+      "name": "Connect several accounts per network",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_connect_multi"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_compose_30d",
+      "name": "Schedule posts up to 30 days ahead",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_compose_30d"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_compose_90d",
+      "name": "Schedule posts up to 90 days ahead",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_compose_90d"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_compose_unlimited",
+      "name": "Schedule posts with no limit",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_compose_unlimited"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_compose_bulk_import",
+      "name": "Bulk import posts",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_compose_bulk_import"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_calendar_list",
+      "name": "Social calendar: list view",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_calendar_list"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_calendar_grid",
+      "name": "Social calendar: grid view",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_calendar_grid"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_calendar_multi",
+      "name": "Several social calendars",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_calendar_multi"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_analytics_30d",
+      "name": "Social analytics: last 30 days",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_analytics_30d"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_analytics_90d",
+      "name": "Social analytics: last 90 days",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_analytics_90d"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_analytics_csv",
+      "name": "Social analytics: CSV export",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_analytics_csv"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_approval_workflow",
+      "name": "Post approval workflow",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "social_approval_workflow"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_bg_remove",
+      "name": "Background remover",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [
+        "bg_remove"
+      ],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_publishing",
+      "name": "Publishing",
+      "feature": "arion_feature_website",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_redirects",
+      "name": "Redirects & 404s",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "oliver_donations",
+      "name": "Donations (donate button on your website)",
+      "feature": "arion_feature_website",
+      "kind": "action",
+      "min_tier": null,
+      "addon": "online_store",
+      "addon_included_tier": "pro",
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_seo_mention_finder",
+      "name": "Mention finder",
+      "feature": "arion_feature_seo",
+      "kind": "page",
+      "min_tier": null,
+      "addon": "seo",
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "oliver_shop",
+      "name": "Shop (sell from your website)",
+      "feature": "arion_feature_website",
+      "kind": "action",
+      "min_tier": null,
+      "addon": "online_store",
+      "addon_included_tier": "pro",
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_online_store",
+      "name": "Online Store add-on (shop and donations; payments through OLIVER Payments; included from Pro)",
+      "feature": "arion_feature_website",
+      "kind": "addon",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_cents": null
+      }
+    },
+    {
+      "key": "my_brand_studio",
+      "name": "My Brand studio",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "action",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_flows",
+      "name": "ARION flow steps",
+      "feature": "arion_feature_ai",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "agent_arion",
+      "name": "ARION agent",
+      "feature": "arion_feature_ai",
+      "kind": "addon",
+      "min_tier": "pro",
+      "addon": "agent_arion",
+      "addon_included_tier": "business",
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_first_cents": 1000,
+        "price_next_cents": 500
+      }
+    },
+    {
+      "key": "arion_seo",
+      "name": "ARION: SEO",
+      "feature": "arion_feature_ai",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": "agent_arion",
+      "addon_included_tier": "business",
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_social",
+      "name": "ARION: Social Media",
+      "feature": "arion_feature_ai",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": "agent_arion",
+      "addon_included_tier": "business",
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_blog",
+      "name": "ARION: Blog Posts",
+      "feature": "arion_feature_ai",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": "agent_arion",
+      "addon_included_tier": "business",
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_reviews",
+      "name": "ARION: Reviews",
+      "feature": "arion_feature_ai",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": "agent_arion",
+      "addon_included_tier": "business",
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_websites",
+      "name": "Websites",
+      "feature": "arion_feature_website",
+      "kind": "limit",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": {
+        "lite": 1,
+        "standard": 1,
+        "pro": 1,
+        "business": 3
+      }
+    },
+    {
+      "key": "arion_extra_website",
+      "name": "Extra website",
+      "feature": "arion_feature_website",
+      "kind": "addon",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_cents": 2999,
+        "units": 1
+      }
+    },
+    {
+      "key": "arion_pages_limit",
+      "name": "Pages per website",
+      "feature": "arion_feature_website",
+      "kind": "limit",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": {
+        "lite": 5,
+        "standard": null
+      }
+    },
+    {
+      "key": "arion_own_domain",
+      "name": "Your own domain",
+      "feature": "arion_feature_website",
+      "kind": "action",
+      "min_tier": null,
+      "addon": "custom_domain",
+      "addon_included_tier": "standard",
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_no_badge",
+      "name": "No \"Built with IDA\" badge",
+      "feature": "arion_feature_website",
+      "kind": "action",
+      "min_tier": null,
+      "addon": "custom_domain",
+      "addon_included_tier": "standard",
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_custom_domain_addon",
+      "name": "Custom domain add-on (own domain, badge off, first mailbox; also SPARK's own sending domain)",
+      "feature": "arion_feature_website",
+      "kind": "addon",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_cents": 999,
+        "units": 1
+      }
+    },
+    {
+      "key": "arion_storage",
+      "name": "Storage (GB)",
+      "feature": "arion_feature_hosting_security",
+      "kind": "usage",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": {
+        "lite": 1,
+        "standard": 10,
+        "pro": 50,
+        "business": 200
+      }
+    },
+    {
+      "key": "arion_extra_storage",
+      "name": "Extra storage",
+      "feature": "arion_feature_hosting_security",
+      "kind": "addon",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_cents": 499,
+        "units": 100
+      }
+    },
+    {
+      "key": "arion_mailboxes",
+      "name": "Business email mailboxes (Hostinger Starter, its limits apply)",
+      "feature": "arion_feature_hosting_security",
+      "kind": "limit",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "lite": 0,
+        "standard": 1,
+        "pro": 3,
+        "business": 10
+      }
+    },
+    {
+      "key": "arion_extra_mailbox",
+      "name": "Extra mailbox",
+      "feature": "arion_feature_hosting_security",
+      "kind": "addon",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_cents": 500,
+        "units": 1
+      }
+    },
+    {
+      "key": "arion_domain_registration",
+      "name": "Domain registration and management through IDA (Hostinger price plus a yearly fee)",
+      "feature": "arion_feature_hosting_security",
+      "kind": "addon",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "markup_cents_year": 500
+      }
+    },
+    {
+      "key": "arion_business_manage",
+      "name": "Manage your Google Business Profile (edit, photos, questions)",
+      "feature": "arion_feature_google_profile",
+      "kind": "action",
+      "min_tier": "standard",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_business_multi_location",
+      "name": "Multiple locations",
+      "feature": "arion_feature_google_profile",
+      "kind": "action",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_post_now",
+      "name": "Post now",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_networks",
+      "name": "Social networks connected",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "limit",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": {
+        "lite": 1,
+        "standard": 2,
+        "pro": null
+      }
+    },
+    {
+      "key": "my_brand_social_posts_month",
+      "name": "Social posts a month",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "usage",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": {
+        "lite": 10,
+        "standard": null
+      }
+    },
+    {
+      "key": "my_brand_social_connect_tiktok",
+      "name": "Connect TikTok",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_connect_youtube",
+      "name": "Connect YouTube",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_social_inbox",
+      "name": "Comments and messages",
+      "product": "my_brand",
+      "feature": "arion_feature_social_media",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "my_brand_ai_reels",
+      "name": "AI reels",
+      "product": "my_brand",
+      "feature": "arion_feature_creative_studio",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_digital_marketing_essentials",
+      "name": "Digital Marketing: Essentials (1 active campaign)",
+      "feature": "arion_feature_digital_marketing",
+      "kind": "addon",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_cents": 4999,
+        "units": 1
+      }
+    },
+    {
+      "key": "arion_digital_marketing_growth",
+      "name": "Digital Marketing: Growth (3 active campaigns)",
+      "feature": "arion_feature_digital_marketing",
+      "kind": "addon",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_cents": 9999,
+        "units": 3
+      }
+    },
+    {
+      "key": "arion_digital_marketing_authority",
+      "name": "Digital Marketing: Authority (10 active campaigns)",
+      "feature": "arion_feature_digital_marketing",
+      "kind": "addon",
+      "min_tier": null,
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": {
+        "price_cents": 14999,
+        "units": 10
+      }
+    }
+  ]
+}
