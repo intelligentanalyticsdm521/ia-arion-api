@@ -323,10 +323,12 @@ export function createFreeSitesInternalRouter() {
   const router = Router();
   router.post('/tick', requireIngestKey, async (req, res) => {
     const env = freeSiteDeps.env();
-    if (env.FREE_SITES_SLEEP_DISABLED === 'true') return res.json({ data: { skipped: true, reason: 'FREE_SITES_SLEEP_DISABLED' } });
+    if (env.FREE_SITES_SLEEP_DISABLED === 'true') return res.json({ data: { skipped: true, reason: 'FREE_SITES_SLEEP_DISABLED' }, summary: { notes: ['The free websites check is switched off.'], more: false } });
     try {
       const pool = await freeSiteDeps.getPool();
-      res.json({ data: await freeSiteDeps.life.tick(pool, { dryRun: req.body?.dryRun === true }) });
+      const out = await freeSiteDeps.life.tick(pool, { dryRun: req.body?.dryRun === true });
+      // summary: what arion-func's ringTick reads (src/shared/ringTick.js).
+      res.json({ data: out, summary: { slept: out.slept.length, woke: out.woke.length, failed: out.failed.length, dryRun: out.dryRun, more: false } });
     } catch (e) {
       console.error('[internal/free-sites/tick]', e);
       err(res, 500, 'INTERNAL_ERROR', 'The free websites check did not run.');

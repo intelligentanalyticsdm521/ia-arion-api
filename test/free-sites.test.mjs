@@ -496,3 +496,32 @@ test('the router module exports every door', () => {
   assert.match(Life.LAST_SIGN_IN_SQL, /COL_LENGTH\('core\.users', 'last_sign_in_at'\) IS NULL/);
   assert.equal(P.SLEEP_AFTER_DAYS, 90);
 });
+
+test('the daily check door: needs the ingest key, answers the summary the arion-func timer reads, has a switch', async () => {
+  const saved = { ...freeSiteDeps };
+  const before = process.env.ARION_INGEST_KEY;
+  process.env.ARION_INGEST_KEY = 'ingest-test';
+  let off = false;
+  Object.assign(freeSiteDeps, {
+    getPool: async () => ({}),
+    env: () => (off ? { FREE_SITES_SLEEP_DISABLED: 'true' } : {}),
+    life: { ...saved.life, tick: async (pool, o) => ({ slept: ['S1'], woke: [], kept: [], failed: [], dryRun: o.dryRun }) },
+  });
+  const app = express();
+  app.use(express.json());
+  app.use('/internal/free-sites', FR.createFreeSitesInternalRouter());
+  const server = app.listen(0);
+  const url = `http://127.0.0.1:${server.address().port}/internal/free-sites/tick`;
+  const ring = (key, body = {}) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-arion-ingest-key': key }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await ring('wrong')).status, 401);
+    const r = await (await ring('ingest-test', { dryRun: true })).json();
+    assert.deepEqual(r.summary, { slept: 1, woke: 0, failed: 0, dryRun: true, more: false });
+    off = true;
+    assert.equal((await (await ring('ingest-test')).json()).data.skipped, true);
+  } finally {
+    server.close();
+    Object.assign(freeSiteDeps, saved);
+    if (before === undefined) delete process.env.ARION_INGEST_KEY; else process.env.ARION_INGEST_KEY = before;
+  }
+});
