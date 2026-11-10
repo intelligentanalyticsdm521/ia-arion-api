@@ -1448,6 +1448,30 @@
       "limit_by_tier": null
     },
     {
+      "key": "arion_paid_social",
+      "name": "ARION: Social Marketing",
+      "feature": "arion_feature_ai",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": "agent_arion",
+      "addon_included_tier": "business",
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_sem",
+      "name": "ARION: SE Marketing",
+      "feature": "arion_feature_ai",
+      "kind": "action",
+      "min_tier": "pro",
+      "addon": "agent_arion",
+      "addon_included_tier": "business",
+      "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
       "key": "arion_websites",
       "name": "Websites",
       "feature": "arion_feature_website",

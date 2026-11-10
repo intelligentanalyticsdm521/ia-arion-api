@@ -63,9 +63,10 @@ test('ARION copy follows the gates: Google profile view on Free, full from Stand
   assert.match(copy(a.business), /ARION agent included/);
 });
 
+const LUMEN_SPARK_CATALOG = ['ic-lumen', 'cB-lumen'].map((d) => path.join(ROOT, '..', d, 'src', 'lib', 'sparkCatalog.json')).find((p) => fs.existsSync(p)) || path.join(ROOT, '..', 'cB-lumen', 'src', 'lib', 'sparkCatalog.json');
 test('SPARK copy carries the catalog numbers: contacts, emails and texts included; the overage prices', () => {
   const s = plans('spark');
-  const sc = JSON.parse(fs.readFileSync(path.join(ROOT, '..', 'cB-lumen', 'src', 'lib', 'sparkCatalog.json'), 'utf8').toString() || '{}');
+  const sc = JSON.parse(fs.readFileSync(LUMEN_SPARK_CATALOG, 'utf8').toString() || '{}');
   const lim = (key, t) => sc.capabilities.find((c) => c.key === key).limit_by_tier[t];
   for (const t of TIERS) {
     assert.match(copy(s[t]), new RegExp(`${fmt(lim('spark_contacts_included', t))} contacts`), `${t} contacts`);
@@ -80,7 +81,7 @@ test('SPARK copy carries the catalog numbers: contacts, emails and texts include
   assert.match(copy(s.lite), /Own sending domain with a mailbox: \$9\.99 a month add-on/);
   assert.match(copy(s.pro), /SPARK agent add-on \(\$10 a month\)/);
   assert.match(copy(s.business), /SPARK agent included/);
-}, { skip: !fs.existsSync(path.join(ROOT, '..', 'cB-lumen', 'src', 'lib', 'sparkCatalog.json')) && 'LUMEN (with lib/sparkCatalog.json) is not beside this repo' });
+}, { skip: !fs.existsSync(LUMEN_SPARK_CATALOG) && 'LUMEN (with lib/sparkCatalog.json) is not beside this repo' });
 
 test('copy rules: no em dashes, no "tenant" or "credits", no SEO claims in a base plan, no percentage of ad spend', () => {
   for (const product of ['arion', 'spark']) for (const p of getCatalog(product)) {
@@ -117,7 +118,7 @@ test('the shop: included from Pro, the Online Store add-on below it (and the wor
 });
 
 // The copy is platform-api's seed, exported (scripts/_export-product-catalog.mjs arion).
-const PLATFORM = ['cB-platform', 'platform-api'].map((d) => path.resolve(ROOT, '..', d)).find((d) => fs.existsSync(path.join(d, 'lib', 'featureCatalogSeed.js')));
+const PLATFORM = ['ic-platform', 'cB-platform', 'platform-api'].map((d) => path.resolve(ROOT, '..', d)).find((d) => fs.existsSync(path.join(d, 'lib', 'featureCatalogSeed.js')));
 test('lib/arionCatalog.json is exactly platform-api\'s ARION rows, My Brand\'s included (when platform-api is beside this repo)', async (t) => {
   if (!PLATFORM) { t.skip('platform-api is not beside this repo'); return; }
   const seedLib = await import(new URL(`file:///${path.join(PLATFORM, 'lib', 'featureCatalogSeed.js').replace(/\\/g, '/')}`).href);

@@ -53,6 +53,7 @@
  *   POST   /pages/:pageId/sections/:handle/ai-edit  -> propose, never write
  *   POST   /pages/:pageId/ai-edit                   -> propose across the page
  *   GET    /pages/:pageId/proposals
+ *   GET    /pages/:pageId/proposals/:proposalId   -> one proposal, ready to Approve (HH5)
  *   POST   /proposals/:proposalId/discard
  *
  * ADOPTION IS GONE (B-168, 2026-09-22). It existed for one reason — a section
@@ -112,7 +113,7 @@ import {
   ACTION_SECTION_EDIT, ACTION_PAGE_EDIT, MAX_INSTRUCTION_CHARS,
 } from '../../lib/websiteBuilder/aiEdit.js';
 import {
-  saveProposal, markProposalsApplied, resolveProposal, listProposals,
+  saveProposal, markProposalsApplied, resolveProposal, listProposals, getProposal,
 } from '../../lib/websiteBuilder/proposalStore.js';
 // D-05: an unpublished change has somewhere to live that is NOT the live page.
 import {
@@ -123,6 +124,9 @@ import {
 } from '../../lib/websiteBuilder/libraryCatalog.js';
 import { maybeDevModel } from '../../lib/websiteBuilder/aiDevStub.js';
 import { siteWithPurchasedTier } from '../../lib/purchasedArionTier.js';
+import {
+  describeSectionsForAi, buildProposedAdditions, pageProposalRecord,
+} from '../../lib/websiteBuilder/aiPageProposal.js';
 
 // The collaborators the AI routes call, in one object so a test can run the
 // real preflight with the database and platform-api stubbed. Production never
@@ -1619,15 +1623,9 @@ router.post('/pages/:pageId/ai-edit', async (req, res) => {
   }
 
   // Describe the page to the engine in its own vocabulary: which sections it
-  // may touch, and what they currently say.
-  const described = incoming.map((entry, i) => {
-    const parsed = parseSectionHandle(entry?.node?.settings?._title);
-    const kind = parsed?.kind && sectionKindMeta(parsed.kind) ? parsed.kind : null;
-    const fields = (entry?.fields && typeof entry.fields === 'object')
-      ? entry.fields
-      : (kind ? extractFields(entry.node, kind) : null);
-    return { index: i, kind, editable: !!kind && !!fields, fields };
-  });
+  // may touch, and what they currently say (lib/websiteBuilder/aiPageProposal.js,
+  // shared with ARGUS's door).
+  const described = describeSectionsForAi(incoming);
 
   try {
     const result = await proposePageEdit({
@@ -1648,24 +1646,7 @@ router.post('/pages/:pageId/ai-edit', async (req, res) => {
     // show it, preview it or save it. The server builds it, the same way "add
     // a section" does, and then applies the proposed copy to it — the Portal
     // still never invents Elementor JSON.
-    const additions = [];
-    for (const add of p.additions) {
-      const built = buildStarterSection(add.kind, ctx.brand);
-      if (!built.ok) continue;
-      const base = extractFields(built.node, add.kind);
-      const merged = { ...base, ...add.fields };
-      const check = validateFields(add.kind, merged);
-      if (!check.ok) continue;
-      const node = applyFields(built.node, add.kind, merged);
-      const [entry] = reduceToSectionList([node]);
-      if (!entry?.editable) continue;
-      additions.push({
-        afterIndex: add.afterIndex,
-        label: add.label,
-        diff: add.diff,
-        section: publicSection(entry),
-      });
-    }
+    const additions = buildProposedAdditions(p.additions, ctx.brand, publicSection);
 
     if (p.edits.length === 0 && additions.length === 0) {
       return res.status(422).json({
@@ -1684,11 +1665,7 @@ router.post('/pages/:pageId/ai-edit', async (req, res) => {
       pageId: ctx.pageId,
       scope: 'page',
       instruction: ctx.instruction,
-      before: p.edits.map((e) => ({ index: e.index, fields: e.before })),
-      after: {
-        edits: p.edits.map((e) => ({ index: e.index, fields: e.after })),
-        additions: additions.map((a) => ({ afterIndex: a.afterIndex, kind: a.section.kind, fields: a.section.fields })),
-      },
+      ...pageProposalRecord(p.edits, additions),
       diffPlain: p.diff_plain,
       creditsCharged: p.cost_units,
       model: p.model,
@@ -1796,6 +1773,60 @@ router.get('/pages/:pageId/proposals', async (req, res) => {
     });
   } catch (err) {
     return boom(res, err, 'arion/pages:proposals');
+  }
+});
+
+/* --------------------------------------------------------------------------
+ * GET /pages/:pageId/proposals/:proposalId — one stored proposal, ready for
+ * the editor to show and Approve (HH5: a change proposed by asking ARGUS is
+ * stored, not held in the screen that asked). New sections come back as
+ * real rows, rebuilt the way the ai-edit route builds them. Reading it writes
+ * nothing; Approve is the ordinary save with its proposalIds.
+ * ------------------------------------------------------------------------ */
+router.get('/pages/:pageId/proposals/:proposalId', async (req, res) => {
+  const tenantId = req.tenant?.tenantId;
+  const { siteId, proposalId } = req.params;
+  const pageId = readPageId(req.params.pageId);
+  if (!tenantId || !siteId) return bad(res, 'BAD_REQUEST', 'We could not work out which website you mean.');
+  if (!pageId) return bad(res, 'BAD_PAGE_ID', 'That page reference is not valid.');
+  if (!/^[0-9a-f-]{36}$/i.test(String(proposalId || ''))) return bad(res, 'BAD_PROPOSAL_ID', 'That suggestion reference is not valid.');
+
+  try {
+    const pool = await aiDeps.getServicesPool();
+    const site = await loadSite(pool, tenantId, siteId);
+    if (!site) return notFound(res, 'That website is not on your account.');
+    const row = await getProposal(pool, { tenantId, siteId, proposalId });
+    if (!row || Number(row.page_id) !== pageId) return notFound(res, 'That suggestion is not on this page.');
+    const read = (s) => { try { return JSON.parse(s || 'null'); } catch { return null; } };
+    const before = read(row.before_json);
+    const after = read(row.after_json);
+    let additions = [];
+    if (row.scope === 'page' && Array.isArray(after?.additions) && after.additions.length) {
+      const brand = await aiDeps.loadBrandContext(pool, { tenantId, siteId });
+      additions = buildProposedAdditions(after.additions.map((a) => ({
+        kind: a.kind, label: sectionKindMeta(a.kind)?.label || a.kind, afterIndex: a.afterIndex, fields: a.fields || {}, diff: [],
+      })), brand, publicSection);
+    }
+    return res.json({
+      data: {
+        proposalId: row.proposal_id,
+        scope: row.scope,
+        status: row.status,
+        sectionIndex: row.section_index,
+        sectionKind: row.section_kind,
+        instruction: row.instruction,
+        diffPlain: row.diff_plain,
+        by: row.actor_email,
+        createdAt: row.created_at,
+        before,
+        // section scope: the section's fields; page scope: { edits: [{ index, fields }] }.
+        after: row.scope === 'page' ? { edits: Array.isArray(after?.edits) ? after.edits : [] } : after,
+        additions,
+      },
+      meta: { site_id: siteId, page_id: pageId },
+    });
+  } catch (err) {
+    return boom(res, err, 'arion/pages:proposal-read');
   }
 });
 

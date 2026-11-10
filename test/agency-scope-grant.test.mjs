@@ -31,7 +31,7 @@ test("agency B never reaches agency A's client (same decision as oliver-api)", (
 });
 
 test("lib/agencyScope.js is byte-identical to oliver-api's (when oliver-api is beside this repo)", (t) => {
-  const sibling = [path.join(ROOT, "..", "rA-oliver", "lib", "agencyScope.js"), path.join(ROOT, "..", "oliver-api", "lib", "agencyScope.js")]
+  const sibling = [path.join(ROOT, "..", "ic-oliver", "lib", "agencyScope.js"), path.join(ROOT, "..", "rA-oliver", "lib", "agencyScope.js"), path.join(ROOT, "..", "oliver-api", "lib", "agencyScope.js")]
     .find((p) => fs.existsSync(p));
   if (!sibling) return t.skip("oliver-api not beside this repo");
   assert.equal(read("lib/agencyScope.js"), fs.readFileSync(sibling, "utf8"));

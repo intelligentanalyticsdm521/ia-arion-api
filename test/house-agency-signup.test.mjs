@@ -51,7 +51,7 @@ test("an existing tenant (IA's own included) is returned before any stamp or wri
 });
 
 test("the house-agency module is identical in arion-api and oliver-api when both are checked out", (t) => {
-  const sibling = ["rA-oliver", "oliver-api"].map((d) => path.resolve(ROOT, "..", d, "lib", "houseAgency.js"))
+  const sibling = ["ic-oliver", "rA-oliver", "oliver-api"].map((d) => path.resolve(ROOT, "..", d, "lib", "houseAgency.js"))
     .find((f) => fs.existsSync(f));
   if (!sibling) { t.skip("oliver-api sibling checkout not present"); return; }
   assert.equal(fs.readFileSync(sibling, "utf8"), read("lib/houseAgency.js"));
