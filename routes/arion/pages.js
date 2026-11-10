@@ -123,6 +123,9 @@ import {
 } from '../../lib/websiteBuilder/libraryCatalog.js';
 import { maybeDevModel } from '../../lib/websiteBuilder/aiDevStub.js';
 import { siteWithPurchasedTier } from '../../lib/purchasedArionTier.js';
+import {
+  describeSectionsForAi, buildProposedAdditions, pageProposalRecord,
+} from '../../lib/websiteBuilder/aiPageProposal.js';
 
 // The collaborators the AI routes call, in one object so a test can run the
 // real preflight with the database and platform-api stubbed. Production never
@@ -1619,15 +1622,9 @@ router.post('/pages/:pageId/ai-edit', async (req, res) => {
   }
 
   // Describe the page to the engine in its own vocabulary: which sections it
-  // may touch, and what they currently say.
-  const described = incoming.map((entry, i) => {
-    const parsed = parseSectionHandle(entry?.node?.settings?._title);
-    const kind = parsed?.kind && sectionKindMeta(parsed.kind) ? parsed.kind : null;
-    const fields = (entry?.fields && typeof entry.fields === 'object')
-      ? entry.fields
-      : (kind ? extractFields(entry.node, kind) : null);
-    return { index: i, kind, editable: !!kind && !!fields, fields };
-  });
+  // may touch, and what they currently say (lib/websiteBuilder/aiPageProposal.js,
+  // shared with ARGUS's door).
+  const described = describeSectionsForAi(incoming);
 
   try {
     const result = await proposePageEdit({
@@ -1648,24 +1645,7 @@ router.post('/pages/:pageId/ai-edit', async (req, res) => {
     // show it, preview it or save it. The server builds it, the same way "add
     // a section" does, and then applies the proposed copy to it — the Portal
     // still never invents Elementor JSON.
-    const additions = [];
-    for (const add of p.additions) {
-      const built = buildStarterSection(add.kind, ctx.brand);
-      if (!built.ok) continue;
-      const base = extractFields(built.node, add.kind);
-      const merged = { ...base, ...add.fields };
-      const check = validateFields(add.kind, merged);
-      if (!check.ok) continue;
-      const node = applyFields(built.node, add.kind, merged);
-      const [entry] = reduceToSectionList([node]);
-      if (!entry?.editable) continue;
-      additions.push({
-        afterIndex: add.afterIndex,
-        label: add.label,
-        diff: add.diff,
-        section: publicSection(entry),
-      });
-    }
+    const additions = buildProposedAdditions(p.additions, ctx.brand, publicSection);
 
     if (p.edits.length === 0 && additions.length === 0) {
       return res.status(422).json({
@@ -1684,11 +1664,7 @@ router.post('/pages/:pageId/ai-edit', async (req, res) => {
       pageId: ctx.pageId,
       scope: 'page',
       instruction: ctx.instruction,
-      before: p.edits.map((e) => ({ index: e.index, fields: e.before })),
-      after: {
-        edits: p.edits.map((e) => ({ index: e.index, fields: e.after })),
-        additions: additions.map((a) => ({ afterIndex: a.afterIndex, kind: a.section.kind, fields: a.section.fields })),
-      },
+      ...pageProposalRecord(p.edits, additions),
       diffPlain: p.diff_plain,
       creditsCharged: p.cost_units,
       model: p.model,

@@ -40,6 +40,7 @@ import publicSite404Router from './routes/publicSite404.js';
 import publicContentImageRouter from './routes/publicContentImage.js';
 import { createContentPlanTickRouter } from './routes/internal/contentPlanTick.js';
 import contentAgentReviseRouter from './routes/internal/contentAgentRevise.js';
+import argusActionsRouter from './routes/internal/argusActions.js';
 import adminSpamMonitorRouter from './routes/admin/spamMonitor.js';
 import { createSpamMonitorTickRouter } from './routes/internal/spamMonitorTick.js';
 import { createConfigWatchRouter } from './routes/internal/configWatchTick.js';
@@ -193,6 +194,8 @@ app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
 app.use('/internal/content-plan', createContentPlanTickRouter());
 // "No, change this" from the ARGUS AI chat: the same draft changed (platform internal token).
 app.use('/internal/content-agent', contentAgentReviseRouter);
+// ARGUS does it: ARION's door (HH5, website changes PROPOSED by asking ARGUS; platform internal token).
+app.use('/internal/argus', argusActionsRouter);
 // A Lead Gen business's cold sending domain and mailboxes (platform internal token; dry run unless confirm).
 app.use('/internal/cold-sender', createColdSenderRouter());
 app.use('/internal/newsletter-post', createNewsletterPostRouter());

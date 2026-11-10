@@ -79,7 +79,11 @@ const AI_PATHS = [
   "lib/contentList.js",
   "lib/team",
   "routes/internal/contentAgentRevise.js",
-  "routes/internal/flowActions.js"
+  "routes/internal/flowActions.js",
+  // HH5: ARGUS's door for website changes and its actions.
+  "routes/internal/argusActions.js",
+  "lib/websiteBuilder/argusWebsite.js",
+  "lib/websiteBuilder/aiPageProposal.js"
 ];
 
 /** Reads in the AI paths that do not name the business, and why each is not another business's rows. */
