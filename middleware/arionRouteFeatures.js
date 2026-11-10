@@ -100,10 +100,14 @@ export const ROUTE_FEATURES = Object.freeze([
   { re: /\/business\/services\b/i, key: 'arion_business_services', intent: SEND_ON_WRITE },
   { re: /\/(business|gbp)\/insights\b/i, key: 'arion_business_insights' },
   { re: /\/(business-locations|gbp\/locations)\b/i, key: 'arion_business_locations' },
-  { re: /\/business\/(update|media|qanda)\b/i, key: 'arion_business_overview', intent: SEND_ON_WRITE },
-  { re: /\/gbp\/create-listing\b/i, key: 'arion_business_overview', intent: SEND_ON_WRITE },
-  { re: /\/my-business\/[^/]+\/?$/i, key: 'arion_business_overview', intent: SEND_ON_WRITE },
-  { re: /\/(gbp|business-profile|google-business|my-business|business)\b/i, key: 'arion_business_overview' },
+  // 10 Nov 2026 (SCOPE_ARION_CATALOG_2026-11-10): ARION Free connects and VIEWS its Google profile;
+  // changing it (edits, photos, questions, a new listing) is the full profile, Standard and up
+  // (arion_business_manage). Connecting and disconnecting stay on every plan.
+  { re: /\/business\/(update|media|qanda)\b/i, key: 'arion_business_manage', intent: SEND_ON_WRITE },
+  { re: /\/gbp\/create-listing\b/i, key: 'arion_business_manage', intent: SEND_ON_WRITE },
+  { re: /\/my-business\/[^/]+\/?$/i, key: 'arion_business_overview', writeKey: 'arion_business_manage', intent: SEND_ON_WRITE },
+  { re: /\/gbp\/(dis)?connect\b/i, key: 'arion_business_overview' },
+  { re: /\/(gbp|business-profile|google-business|my-business|business)\b/i, key: 'arion_business_overview', writeKey: 'arion_business_manage' },
 
   // IA Insights Intelligence (matrix §6)
   { re: /\/intelligence\b/i, key: 'arion_ia_insights_intelligence' },
@@ -113,6 +117,12 @@ export const ROUTE_FEATURES = Object.freeze([
 export function featureForPath(path) {
   const p = String(path || '').split('?')[0];
   return ROUTE_FEATURES.find((x) => x.re.test(p)) || null;
+}
+
+/** The key a request is decided on: a row's writeKey for a change (POST, PUT, PATCH, DELETE), else its key. */
+export function keyForRequest(row, method) {
+  if (!row) return null;
+  return row.writeKey && intentForMethod(method) === 'write' ? row.writeKey : row.key;
 }
 
 /**
@@ -128,10 +138,11 @@ export function arionRouteFeatures(deps = {}) {
     const tenantId = req.tenant?.tenantId;
     if (!tenantId) return next();
     const intent = typeof row.intent === 'function' ? row.intent(req) : intentForMethod(req.method);
-    const d = await featureDecision(tenantId, row.key, intent, deps);
+    const key = keyForRequest(row, req.method);
+    const d = await featureDecision(tenantId, key, intent, deps);
     logDecision(d, tenantId, path);
     if (answerRefusal(res, d)) return undefined;
-    req.feature = { key: row.key, allowed: d.entry ? d.entry.allowed : null, needs: d.needs || null };
+    req.feature = { key, allowed: d.entry ? d.entry.allowed : null, needs: d.needs || null };
     return next();
   };
 }

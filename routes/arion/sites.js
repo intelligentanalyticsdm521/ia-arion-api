@@ -22,6 +22,7 @@ import integrationsRouter from './integrations.js';
 // HTTP call to LUMEN-API; failure NEVER blocks site creation.
 import { completeWalkthroughTaskByKind } from '../../lib/walkthroughClient.js';
 
+import { arionLimit, arionCapability } from '../../lib/arionCatalog.js';
 const router = Router();
 
 // Site limits per BASE ARION tier (lite/standard/pro/business/enterprise) —
@@ -31,13 +32,15 @@ const router = Router();
 // includes. Business includes 3 sites (+$29.99/mo per additional site — no
 // self-serve purchase path exists yet, so 3 is the hard cap until it does);
 // Enterprise is uncapped (null). Unresolved tier → never denied (see gate).
-export const TIER_SITE_LIMITS = {
-  lite: 1,
-  standard: 1,
-  pro: 1,
-  business: 3,
+// 10 Nov 2026 (SCOPE_ARION_CATALOG_2026-11-10): the numbers are the catalog's arion_websites row
+// (1 / 1 / 1 / 3), read from lib/arionCatalog.json; the extra website ($29.99 a month) has no
+// purchase path yet, so the number is the cap until it does.
+export const TIER_SITE_LIMITS = Object.freeze({
+  ...Object.fromEntries(['lite', 'standard', 'pro', 'business'].map((t) => [t, arionLimit('arion_websites', t)])),
   enterprise: null,
-};
+});
+/** The extra website's monthly price in dollars, from the catalog (arion_extra_website). */
+export const EXTRA_WEBSITE_USD = (arionCapability('arion_extra_website')?.limit_by_tier?.price_cents ?? 2999) / 100;
 
 // Mount sub-routers for site-scoped resources
 router.use('/:siteId/forms', formsRouter);
@@ -108,8 +111,8 @@ router.post('/provision', async (req, res) => {
         error: {
           code: 'SITE_LIMIT_REACHED',
           message: tenantTier === 'business'
-            ? `Your Business plan includes ${limit} sites. Additional sites are $29.99/mo each — contact us to add one.`
-            : `Your ${tierLabel} plan includes ${limit} site. Upgrade to Business for 3 sites (+$29.99/mo per additional site).`,
+            ? `Your Business plan includes ${limit} websites. More websites are $${EXTRA_WEBSITE_USD.toFixed(2)} a month each: contact us to add one.`
+            : `Your ${tierLabel === 'Lite' ? 'Free' : tierLabel} plan includes ${limit} website. Move up to Business for ${TIER_SITE_LIMITS.business} websites ($${EXTRA_WEBSITE_USD.toFixed(2)} a month for each one after that).`,
           status: 403,
           details: { current: siteCount, limit, tier: tenantTier },
         },

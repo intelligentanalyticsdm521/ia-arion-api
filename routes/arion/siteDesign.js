@@ -68,6 +68,35 @@ async function status(pool, site) {
 const router = Router({ mergeParams: true });
 router.use(requireArionTenantAdmin);
 
+/** How many pages a design's text holds, or null when it cannot be read. PURE. */
+export function pageCountOf(text) {
+  try { const d = typeof text === 'string' ? JSON.parse(text) : text; return Array.isArray(d?.pages) ? d.pages.length : null; } catch { return null; }
+}
+
+/** The words for a design past the plan's pages (no em dashes). */
+export const PAGE_LIMIT_WORDS = (limit) => `Your Free plan includes up to ${limit} pages. Move up to ARION Standard for unlimited pages.`;
+
+/**
+ * ARION Free: up to 5 pages (SCOPE_ARION_CATALOG_2026-11-10 amendment; catalog row arion_pages_limit,
+ * Free 5, Standard and up no limit). A save that ADDS pages past the plan's number is refused; a
+ * save that keeps or lowers the count always goes through, so a site that already has more pages
+ * (made before the plan said so) is never stuck. An answer we could not get never refuses.
+ * Returns true when it answered.
+ */
+async function refusePagesOverLimit(req, res, { pool, site, env, text }) {
+  const pages = pageCountOf(text);
+  if (pages === null) return false;
+  const d = await designDeps.featureDecision(req.tenant.tenantId, 'arion_pages_limit', 'write');
+  const limit = d && d.entry ? d.entry.limit : null;
+  if (!Number.isInteger(limit) || pages <= limit) return false;
+  const before = await designDeps.store.getDesign(pool, site.site_id, env);
+  const had = before ? pageCountOf(before.design_json) : 0;
+  if (had !== null && pages <= had) return false;
+  logDecision(d, req.tenant.tenantId, 'site design (pages)');
+  res.status(403).json({ error: { code: 'PAGE_LIMIT_REACHED', status: 403, message: PAGE_LIMIT_WORDS(limit), details: { pages, limit } } });
+  return true;
+}
+
 /** The staging design needs the plan that has staging. Returns true when it answered. */
 async function refuseStaging(req, res, env) {
   if (env !== 'staging') return false;
@@ -103,6 +132,7 @@ router.put('/design', async (req, res) => {
     const c = await ctx(req, res);
     if (!c) return;
     if (env === 'staging' && !c.site.staging_created_at) return err(res, 409, 'NO_STAGING', 'This website has no staging yet. Create it first.');
+    if (await refusePagesOverLimit(req, res, { pool: c.pool, site: c.site, env, text })) return;
     const row = await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env, text, by: who(req), kind, baseHash });
     if (row && row.conflict) {
       return res.status(409).json({

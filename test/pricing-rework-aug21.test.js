@@ -22,27 +22,13 @@ const byKey = (product) => Object.fromEntries(getCatalog(product).map((p) => [p.
 const copyOf = (p) => [p.name, p.description, ...p.features].join(' | ');
 
 // ─── ARION ─────────────────────────────────────────────────────────────────
-test('ARION base prices: Lite 19.99 / Standard 34.99 / Pro 69.99 / Business 129.99', () => {
-  const c = byKey('arion');
-  assert.equal(c.lite.pricing.monthly_usd, 19.99);
-  assert.equal(c.standard.pricing.monthly_usd, 34.99);
-  assert.equal(c.pro.pricing.monthly_usd, 69.99);
-  assert.equal(c.business.pricing.monthly_usd, 129.99);
-});
-
+// 10 Nov 2026: the ARION and SPARK ladders and copy are pinned in test/arion-plans-catalog.test.js
+// (SCOPE_ARION_CATALOG_2026-11-10, SCOPE_SPARK_CATALOG_2026-11-10); the 21 Aug checks that stood here are replaced.
 test('ARION base copy carries NO SEO / keyword / ranking / audit / AI-search / Market Monitor claims', () => {
   const forbidden = /\bSEO\b|keyword|rank|backlink|audit|SE Ranking|Market Monitor|ChatGPT|Gemini|AI Search|AI Mode/i;
   for (const p of getCatalog('arion')) {
     assert.doesNotMatch(copyOf(p), forbidden, `${p.key} copy leaks SEO add-on features`);
   }
-});
-
-test('ARION tier copy matches the approved bullets', () => {
-  const c = byKey('arion');
-  assert.deepEqual(c.lite.features, ['AI website builder', 'Managed hosting (domain, DNS, SSL, backups, security monitoring)', 'IA Plugin', 'Forms', 'Basic Core Web Vitals', 'IA Insights website reports']);
-  assert.deepEqual(c.standard.features, ['Everything in Lite', 'Google Analytics 4', 'Search Console', 'Bing Webmaster + IndexNow', 'Hosting performance + vulnerability scans', 'My Brand studio']);
-  assert.deepEqual(c.pro.features, ['Everything in Standard', 'Google Business Profile suite (locations, reviews, posts, services, performance)', 'Bing Places + Apple Business Connect', 'Staging', 'My Brand Pro', 'IA Insights Intelligence']);
-  assert.deepEqual(c.business.features, ['Everything in Pro', '3 sites included (+$29.99/mo per additional site)', 'Full Analytics + Insight Reports', 'My Brand Business']);
 });
 
 test('annual = monthly × 12 × 0.90 rounded half-up to the cent (matches every Stripe annual Price)', () => {
@@ -53,7 +39,7 @@ test('annual = monthly × 12 × 0.90 rounded half-up to the cent (matches every 
   assert.equal(annualPrice(79.99), 863.89);
   assert.equal(annualPrice(179.99), 1943.89);
   assert.equal(annualPrice(349.99), 3779.89);
-  assert.equal(byKey('arion').lite.pricing.annual_per_month_usd, 17.99);
+  assert.equal(byKey('arion').standard.pricing.annual_per_month_usd, 44.99, 'ARION Standard 49.99 a month, 539.89 a year');
 });
 
 // ─── OLIVER ────────────────────────────────────────────────────────────────
@@ -66,25 +52,6 @@ test('OLIVER copy names nothing unbuilt: no GPS / route / offline / QuickBooks /
 });
 
 // ─── SPARK ─────────────────────────────────────────────────────────────────
-test('SPARK bundle totals: Standard 19.99, Pro 69.98 (= 19.99 + 49.99), Business 119.98 (= 19.99 + 99.99)', () => {
-  const c = byKey('spark');
-  assert.equal(c.standard.pricing.monthly_usd, 19.99);
-  assert.equal(c.pro.pricing.monthly_usd, 69.98);
-  assert.equal(c.business.pricing.monthly_usd, 119.98);
-  const cents = (n) => Math.round(n * 100);
-  assert.equal(cents(c.pro.pricing.monthly_usd) - cents(c.standard.pricing.monthly_usd), 4999);
-  assert.equal(cents(c.business.pricing.monthly_usd) - cents(c.standard.pricing.monthly_usd), 9999);
-});
-
-test('SPARK copy: Standard has the form builder + auto-reply flow; Pro keeps SMS; nothing claims My Brand (it lives on ARION)', () => {
-  const c = byKey('spark');
-  assert.ok(c.standard.features.includes('Forms + form builder (hosted page, iframe embed, QR)'));
-  assert.ok(c.standard.features.includes('Website forms flow into your CRM with an automatic reply'));
-  assert.ok(!copyOf(c.standard).includes('SMS'));
-  assert.ok(c.pro.features.includes('SMS campaigns + inbox'));
-  for (const p of getCatalog('spark')) assert.doesNotMatch(copyOf(p), /social scheduler|My Brand/i);
-});
-
 // ─── SEO add-on AI engines ─────────────────────────────────────────────────
 test('SEO add-on AI engines: Growth = AI Overviews + AI Mode; Authority adds ChatGPT + Gemini; 5 prompts; no Perplexity', () => {
   assert.deepEqual(TIER_CONFIG.starter.ai_engines, []);

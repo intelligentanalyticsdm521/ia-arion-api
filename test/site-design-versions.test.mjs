@@ -199,3 +199,44 @@ test('staging create, sync and push keep their saves as versions of their own ki
   const kinds = w.versions.map((v) => `${v.env}:${v.kind}`);
   assert.deepEqual(kinds, ['production:save', 'staging:create', 'staging:save', 'production:push']);
 });
+
+/* ── ARION Free: up to 5 pages (SCOPE_ARION_CATALOG_2026-11-10; catalog arion_pages_limit) ── */
+function appWithPages(w, limit) {
+  const a = app(w);
+  designDeps.featureDecision = async (t, key) => (key === 'arion_pages_limit'
+    ? { action: 'run', feature: key, entry: { allowed: true, limit } }
+    : { action: 'run' });
+  return a;
+}
+const pages = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}` }));
+
+test('Free: a save that adds a 6th page is refused with the plan words; 5 pages save', async () => {
+  const w = world();
+  const a = appWithPages(w, 5);
+  const five = await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(5) }) });
+  assert.equal(five.status, 200);
+  const six = await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(6) }) });
+  assert.equal(six.status, 403);
+  assert.equal(six.body.error.code, 'PAGE_LIMIT_REACHED');
+  assert.equal(six.body.error.message, 'Your Free plan includes up to 5 pages. Move up to ARION Standard for unlimited pages.');
+  assert.deepEqual(six.body.error.details, { pages: 6, limit: 5 });
+  assert.equal(JSON.parse(w.rows.get('production').design_json).pages.length, 5, 'nothing written');
+});
+
+test('Free: a site that already has more pages than the plan is never stuck (same or fewer pages save)', async () => {
+  const w = world();
+  w.rows.set('production', { design_json: JSON.stringify(SITE({ pages: pages(8) })), content_hash: 'x' });
+  const a = appWithPages(w, 5);
+  assert.equal((await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(8), name: 'Edit' }) })).status, 200);
+  assert.equal((await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(7) }) })).status, 200);
+  assert.equal((await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(9) }) })).status, 403, 'adding past what it had is refused');
+});
+
+test('Standard and up (no limit) and an answer we could not get never refuse pages', async () => {
+  const w = world();
+  assert.equal((await call(appWithPages(w, null), 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(40) }) })).status, 200);
+  const w2 = world();
+  const a = app(w2);
+  designDeps.featureDecision = async () => ({ action: 'run', undecided: true, entry: null });
+  assert.equal((await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(40) }) })).status, 200);
+});
