@@ -79,3 +79,13 @@ test('a staging publish or restore needs the plan that has staging; production d
   assert.equal((await call(app(), 'POST', '/arion/sites/S1/publish', { env: 'qa', files: { 'index.html': 'x' } })).status, 400);
   assert.equal((await call(app(), 'POST', '/arion/sites/S1/publish', { env: 'production', files: { 'index.html': 7 } })).status, 400);
 });
+
+test('ARION Free: own head/body code is refused on a free website; its measurement ID still saves (lib/freeSites)', async () => {
+  const calls = fakes({ loadSite: async () => ({ site_id: 'S1', tenant_id: 'T1', publish_mode: 'static', free_site: true, arion_tier: 'lite' }) });
+  const refused = await call(app(), 'PUT', '/arion/sites/S1/publishing/tracking', { ga4: 'G-ABC1234', headHtml: '<script>x()</script>' });
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.error.code, 'FREE_PLAN_LIMIT');
+  const ok = await call(app(), 'PUT', '/arion/sites/S1/publishing/tracking', { ga4: 'G-ABC1234' });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(calls.filter((c) => c[0] === 'tracking').length, 1);
+});

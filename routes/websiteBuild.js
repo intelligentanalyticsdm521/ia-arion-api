@@ -67,6 +67,8 @@ import { finishSelfServe } from '../lib/websiteBuilder/buildReady.js';
 import { isArionSignup } from '../lib/arionSignup.js';
 import { getEntitlements, clearEntitlementCache } from '../lib/entitlements.js';
 import * as Logo from '../lib/websiteBuilder/buildLogo.js';
+import { freePolicy, isFreeSite } from '../lib/freeSites/policy.js';
+import { capPagePlan } from '../lib/freeSites/gates.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -120,6 +122,34 @@ export const buildDeps = {
 const err = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
 const who = (req) => req.user?.email || req.user?.preferred_username || req.user?.name || req.user?.oid || null;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * ARION Free (lib/freeSites): a free website is built and goes live only once
+ * the owner's email is verified (the Microsoft sign-up's code; SCOPE_ARION_CATALOG
+ * 10 Nov: "verified email plus the ALTCHA check at sign-up"). On the signed-in
+ * door the person is signed in already; on the signup door the sign-in is read.
+ * Answers and returns true when it refused.
+ */
+export const FREE_NOT_VERIFIED = 'Confirm your email first: open the email we sent you, make your sign-in, then come back here.';
+async function refuseUnverifiedFree(res, c, mode) {
+  if (mode !== 'session' || !isFreeSite(c.site)) return false;
+  const verified = c.email ? await buildDeps.ownerSignInMade({ tenantId: c.tenantId, email: c.email }).catch(() => false) : false;
+  if (verified === true) return false;
+  err(res, 403, 'EMAIL_NOT_VERIFIED', FREE_NOT_VERIFIED);
+  return true;
+}
+
+/**
+ * The Free plan's build rules, applied to the clean inputs (pure): a static
+ * website on the free address (WordPress and a domain need a paid plan or the
+ * custom domain add-on), and no more pages than the plan has.
+ */
+export function freeBuildInputs(inputs, policy) {
+  if (!policy) return inputs;
+  const out = { ...inputs, siteType: 'static', pageLimit: policy.pageLimit };
+  if (policy.badge && out.address.kind !== 'free') out.address = { ...out.address, kind: 'free', domain: '' };
+  return out;
+}
 
 async function siteRow(pool, tenantId, siteId) {
   const r = await pool.request().input('tid', sql.UniqueIdentifier, tenantId).input('sid', sql.UniqueIdentifier, siteId)
@@ -426,7 +456,9 @@ export function createWebsiteBuildRouter({ mode }) {
     if (latest && ['queued', 'running'].includes(latest.status)) return res.json({ data: { build: Store.viewOf(latest), reused: true } });
     const clean = cleanInputs(req.body, c.site);
     if (clean.problem) return err(res, 400, 'VALIDATION_ERROR', clean.problem);
-    const inputs = clean.inputs;
+    if (await refuseUnverifiedFree(res, c, mode)) return;
+    const free = isFreeSite(c.site) ? freePolicy(c.site, await buildDeps.entitlements(c.tenantId).catch(() => null)) : null;
+    const inputs = freeBuildInputs(clean.inputs, free);
     // A website already at its own domain keeps it, and its type: no purchase, no new host, no new WordPress.
     const connected = await readConnected(c.pool, c.site);
     if (connected) {
@@ -440,7 +472,9 @@ export function createWebsiteBuildRouter({ mode }) {
     if (inputs.interview) {
       try { inputs.interview.costUsd = (await buildDeps.interviewCost(c.pool, { tenantId: c.tenantId, siteId: c.site.site_id, since: interviewSince(latest) })).costUsd; } catch (e) { inputs.interview.costUsd = 0; console.warn('[websiteBuild/start] the interview cost was not read:', e.message); }
     }
-    const plan = pagePlan({ picked: inputs.pages, services: inputs.business.services, reviewsUrl: inputs.business.reviewsUrl || '', tier: inputs.tier });
+    const fullPlan = pagePlan({ picked: inputs.pages, services: inputs.business.services, reviewsUrl: inputs.business.reviewsUrl || '', tier: inputs.tier });
+    // Free: up to the plan's pages (5); the required ones first.
+    const plan = free ? capPagePlan(fullPlan, inputs.pageLimit) : fullPlan;
     const addressLabel = connected ? connected.domain : inputs.address.kind === 'buy' && inputs.address.domain ? inputs.address.domain : `${inputs.address.label || freeLabelFor(inputs.business.name)}.${freeDomain()}`;
     const steps = stepsFor({ siteType: inputs.siteType, plan, addressLabel, connected: !!connected });
     const row = await buildDeps.store.createBuild(c.pool, { siteId: c.site.site_id, tenantId: c.tenantId, path: c.path, siteType: inputs.siteType, look: inputs.look, inputs, steps, by: c.by });
@@ -514,6 +548,7 @@ export function createWebsiteBuildRouter({ mode }) {
     const row = GUID.test(id) ? await buildDeps.store.getBuild(c.pool, id, c.tenantId) : null;
     if (!row || String(row.site_id).toLowerCase() !== String(c.site.site_id).toLowerCase()) return err(res, 404, 'NOT_FOUND', 'No build for this website.');
     if (row.status !== 'ready') return err(res, 409, 'NOT_READY', 'The website is still being built.');
+    if (await refuseUnverifiedFree(res, c, mode)) return;
     let files;
     try { files = toBuffers(req.body?.files); } catch (e) { return err(res, 400, 'BAD_FILES', e.message); }
     const out = await buildDeps.publishSite({ pool: c.pool, site: c.site, env: 'production', files, note: 'First preview (AI website builder)', by: c.by });

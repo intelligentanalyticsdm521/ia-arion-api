@@ -240,3 +240,24 @@ test('Standard and up (no limit) and an answer we could not get never refuse pag
   designDeps.featureDecision = async () => ({ action: 'run', undecided: true, entry: null });
   assert.equal((await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(40) }) })).status, 200);
 });
+
+/* ── ARION Free websites (lib/freeSites): no Raw HTML block, 5 pages even when the plan answer is not there ── */
+test('a free website: a Raw HTML block is refused; a 6th page is refused even when the plan could not be read', async () => {
+  const w = world();
+  Object.assign(w.site, { free_site: true, arion_tier: 'lite' });
+  const a = app(w);
+  designDeps.featureDecision = async () => ({ action: 'run', undecided: true, entry: null });
+  const raw = SITE({ pages: [{ id: 'home', sections: [{ columns: [{ widgets: [{ id: 'w1', type: 'html', content: { code: '<script>x()</script>' } }] }] }] }] });
+  const r = await call(a, 'PUT', '/arion/sites/S1/design', { design: raw });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.error.code, 'FREE_PLAN_LIMIT');
+  assert.equal(w.rows.get('production'), undefined, 'nothing written');
+  assert.equal((await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(5) }) })).status, 200);
+  const six = await call(a, 'PUT', '/arion/sites/S1/design', { design: SITE({ pages: pages(6) }) });
+  assert.equal(six.status, 403);
+  assert.equal(six.body.error.code, 'PAGE_LIMIT_REACHED');
+  const paid = world();
+  const b = app(paid);
+  designDeps.featureDecision = async () => ({ action: 'run', undecided: true, entry: null });
+  assert.equal((await call(b, 'PUT', '/arion/sites/S1/design', { design: raw })).status, 200, 'a paid website keeps its Raw HTML block');
+});
