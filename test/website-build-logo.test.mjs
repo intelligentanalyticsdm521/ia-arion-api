@@ -85,7 +85,8 @@ test('prefill carries the Creative Studio answer: Pro opens, Standard and Lite s
       const r = await fetch(`${base}/prefill?session_id=cs_test_ok`).then((x) => x.json());
       assert.equal(r.data.logo.creativeStudio.allowed, want, plan);
       assert.equal(r.data.logo.creativeStudio.key, 'my_brand_assets');
-      assert.equal(r.data.logo.creativeStudio.needs, 'ARION Pro', plan);
+      // The entry's own words when it has them; the fallback (10 Nov 2026: ARION Standard) when it does not.
+      assert.equal(r.data.logo.creativeStudio.needs, ['standard', 'lite'].includes(plan) ? 'ARION Pro' : 'ARION Standard', plan);
     });
   }
 });
@@ -193,12 +194,12 @@ test('a picture mark rides in the logo as its own bytes (the library address exp
   assert.equal((await Logo.makePicture(TENANT, { prompt: 'leaf' }, { env, fetchImpl: broken })).src, 'https://blob.example/p.png?sas');
 });
 
-test('the pure rules: only a decided yes opens; the words fall back to ARION Pro', () => {
+test('the pure rules: only a decided yes opens; the words fall back to ARION Standard (10 Nov 2026)', () => {
   assert.equal(Logo.opens({ allowed: true }), true);
   assert.equal(Logo.opens({ allowed: null }), false);
   assert.equal(Logo.opens({ allowed: false }), false);
   assert.equal(Logo.opens(null), false);
-  assert.deepEqual(Logo.creativeStudioAnswer(null), { key: 'my_brand_assets', allowed: null, needs: 'ARION Pro' });
+  assert.deepEqual(Logo.creativeStudioAnswer(null), { key: 'my_brand_assets', allowed: null, needs: 'ARION Standard' });
   assert.deepEqual(Logo.creativeStudioAnswer({ features: { my_brand_assets: { allowed: false, needs: 'ARION Pro' } } }).allowed, false);
   assert.equal(Logo.logoProblem(''), 'Pick your logo file first.');
   assert.equal(Logo.logoProblem(PNG), null);
