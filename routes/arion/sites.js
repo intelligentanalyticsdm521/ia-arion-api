@@ -23,6 +23,7 @@ import integrationsRouter from './integrations.js';
 import { completeWalkthroughTaskByKind } from '../../lib/walkthroughClient.js';
 
 import { arionLimit, arionCapability } from '../../lib/arionCatalog.js';
+import { storageDeps, storageMeter, storageLimitGb } from '../../lib/arionStorage.js';
 const router = Router();
 
 // Site limits per BASE ARION tier (lite/standard/pro/business/enterprise) —
@@ -306,6 +307,24 @@ function phasePreferringIaBootstrap(workerState, siteState) {
   }
   return workerState;
 }
+
+// GET /arion/sites/storage - the ARION storage meter for this business (3.9, lib/arionStorage.js):
+// what its websites, kept site pictures and Media Library hold, against the plan's storage.
+// No screen reads it yet. Answers usedBytes even when the plan's number is not known (limit null).
+router.get('/storage', async (req, res) => {
+  const tenantId = req.tenant.tenantId;
+  try {
+    const pool = await getServicesPool();
+    const [used, payload] = await Promise.all([
+      storageDeps.storageUsed(pool, tenantId),
+      storageDeps.getEntitlements(tenantId).catch(() => null),
+    ]);
+    res.json({ data: storageMeter(used, storageLimitGb(payload)) });
+  } catch (err) {
+    console.error('[sites:storage]', err);
+    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'The storage meter could not be read.', status: 500 } });
+  }
+});
 
 // GET /arion/sites - list sites for tenant
 router.get('/', async (req, res) => {

@@ -23,6 +23,7 @@ import { fetchImage, mediaPath, isSignedStorageUrl } from '../../lib/sitePublish
 import { saveSiteMedia } from '../../lib/sitePublish/store.js';
 import { postMoves, landingMoves, termMoves } from '../../lib/sitePosts/moves.js';
 import { addAuto } from '../../lib/siteRedirects/store.js';
+import { storageRefusal } from '../../lib/arionStorage.js';
 
 export const postsDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
@@ -37,6 +38,8 @@ export const postsDeps = {
   /** An address a change moved redirects to the new one (ARION SEO > Redirects, piece 6). */
   redirect: (pool, siteId, from, to, by) => addAuto(pool, siteId, from, to, by),
   readWordPress: (base) => W.readWordPressPosts(base),
+  /** 3.9: is there room for more? null = yes (lib/arionStorage.js storageRefusal). */
+  storageRefusal: (pool, tenantId) => storageRefusal(pool, tenantId),
   /** How an import keeps the WordPress site's pictures on the platform (arion.site_media). */
   pictureDeps: (pool, siteId) => ({
     fetchImage: (url) => fetchImage(url, { allowSvg: false }),
@@ -224,6 +227,10 @@ router.post('/import-wordpress', async (req, res) => {
   const landingId = req.body?.landingId;
   if (!idOk(landingId)) return err(res, 400, 'LANDING_REQUIRED', 'Choose the landing page the posts go on.');
   try {
+    // 3.9: a WordPress import brings its pictures in; refused once the plan's storage is full
+    // (lib/arionStorage.js). Nothing already stored is touched.
+    const full = await postsDeps.storageRefusal(pool, req.tenant?.tenantId || site.tenant_id);
+    if (full) return res.status(402).json({ error: { code: 'STORAGE_LIMIT_REACHED', message: full.message, status: 402, details: { limitGb: full.limitGb, usedBytes: full.usedBytes } } });
     const base = W.importBase(site, req.body?.address || null, postsDeps.env);
     const all = await postsDeps.store.readAll(pool, site.site_id);
     if (!all.landings.some((l) => String(l.landingId).toLowerCase() === String(landingId).toLowerCase())) {
