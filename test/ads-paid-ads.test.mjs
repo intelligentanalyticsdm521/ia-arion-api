@@ -87,7 +87,7 @@ test('nightly sync writes each business with its own tenant and survives one fai
   assert.equal(out.failed.length, 1);
   assert.equal(out.failed[0].tenantId, 'bbbb');
   assert.deepEqual(marks, [['aaaa', null], ['bbbb', 'USER_PERMISSION_DENIED']]);
-  assert.ok(out.notes.some((n) => /not sent by this run yet/.test(n)), 'says plainly what it does not do');
+  assert.deepEqual(out.wonJobs, { sent: 0, held: 0, stayedHome: 0 }, 'no conversion action on these accounts: no won jobs read');
 });
 
 test('Local Services rows are counts only, no consumer details', () => {

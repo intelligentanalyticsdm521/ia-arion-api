@@ -8,7 +8,7 @@ import { requireIngestKey } from './seoAiTick.js';
 
 let running = false;
 
-/** @param {object} [deps] test seam: { getPool, run(pool, opts) } */
+/** @param {object} [deps] test seam: { getPool, run(pool, opts), runMeta(pool, opts) } */
 export function createAdsTickRouter(deps = {}) {
   const router = Router();
   router.post('/tick', requireIngestKey, async (req, res) => {
@@ -16,8 +16,12 @@ export function createAdsTickRouter(deps = {}) {
     running = true;
     try {
       const pool = deps.getPool ? await deps.getPool() : await (await import('../../db/servicesPool.js')).getServicesPool();
-      const run = deps.run || (await import('../../lib/ads/adsSync.js')).runNightlyAdsSync;
+      const mod = (deps.run && deps.runMeta) ? null : await import('../../lib/ads/adsSync.js');
+      const run = deps.run || mod.runNightlyAdsSync;
+      const runMeta = deps.runMeta || mod.runNightlyMetaSync;
       const summary = await run(pool, { log: (m) => console.log(`[ads-sync] ${m}`) });
+      // Meta (phase 2) after Google; its failure is its own and never hides Google's summary.
+      try { summary.meta = await runMeta(pool, {}); } catch (err) { summary.meta = { error: err.message }; }
       res.json({ ok: true, summary });
     } catch (err) {
       console.error('[internal:ads/tick]', err);
