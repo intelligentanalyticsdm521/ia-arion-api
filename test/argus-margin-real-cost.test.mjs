@@ -71,6 +71,9 @@ test('PATCH /argus/pricing refuses credits_per_call (nothing reads it); the marg
     },
   };
   marginDeps.getServicesPool = async () => fake;
+  // Owner split: the margin report is a founder screen — the PERSON's role.
+  const savedFounder = mod.argusFounderDeps.resolveFounderFacts;
+  mod.argusFounderDeps.resolveFounderFacts = async () => ({ is_founder: true });
   const founder = agency.founderTenantId();
   const app = express();
   app.use(express.json());
@@ -79,7 +82,6 @@ test('PATCH /argus/pricing refuses credits_per_call (nothing reads it); the marg
   const server = await new Promise((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    assert.ok(agency.isFounderTenantId(founder));
     const g = await fetch(`${base}/argus/margin?days=30`);
     assert.equal(g.status, 200);
     const body = (await g.json()).data;
@@ -92,5 +94,6 @@ test('PATCH /argus/pricing refuses credits_per_call (nothing reads it); the marg
   } finally {
     server.close();
     marginDeps.getServicesPool = saved;
+    mod.argusFounderDeps.resolveFounderFacts = savedFounder;
   }
 });

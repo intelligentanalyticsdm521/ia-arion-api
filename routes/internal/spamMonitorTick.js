@@ -12,7 +12,7 @@ import { requireIngestKey } from './seoAiTick.js';
 import { allSites, renderWeekly } from '../../lib/spamMonitor.js';
 import { labels } from '../admin/spamMonitor.js';
 import { queueNotification } from '../../lib/notifyQueue.js';
-import { founderTenantId } from '../../lib/agency.js';
+import { houseAgencyTenantId } from '../../lib/agency.js';
 
 export function isoWeek(nowMs) {
   const d = new Date(nowMs);
@@ -34,7 +34,7 @@ export async function runSpamWeekly(pool, { env = process.env, nowMs = Date.now(
   const { subject, html, text } = renderWeekly(report, label);
   const week = isoWeek(nowMs);
   const r = await (deps.queue || queueNotification)({
-    pool, tenantId: founderTenantId(env), to, categoryKey: 'owner_alerts', ruleKey: 'arion_spam_weekly',
+    pool, tenantId: houseAgencyTenantId(env), to, categoryKey: 'owner_alerts', ruleKey: 'arion_spam_weekly',
     subject, bodyHtml: html, bodyText: text, sourceProduct: 'arion', dedupeKey: `once:spam-weekly:${week}`,
   });
   return { sent: r.status === 'queued', status: r.status, week, flagged: report.sites.filter((s) => s.flagged).length };

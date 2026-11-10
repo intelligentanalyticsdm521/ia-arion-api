@@ -1,6 +1,7 @@
 import sql from "mssql";
 import { getPlatformPool } from "../db/platformPool.js";
-import { founderTenantId as resolveFounderTenantId } from "../lib/agency.js";
+import { houseAgencyTenantId } from "../lib/agency.js";
+import { founderRoleExistsSql } from "../lib/founderClient.js";
 import { GRANT_SERVES_CLIENT_SQL } from "../lib/agencyScope.js";
 import { getEmailFromClaims, getExternalSubject } from "../lib/claims.js";
 
@@ -69,8 +70,11 @@ export async function requireArionAccess(req, res, next) {
     // OR membership in the founder tenant (iadm). The founder can operate on
     // any client tenant by setting x-tenant-key. Audit columns still stamp
     // the founder's identity.
-    // SEAMS PACK 4B — one module holds the GUID (lib/agency.js).
-    const founderTenantId = resolveFounderTenantId();
+    // OWNER SPLIT (10 Nov 2026): the "operate on any business" arm is the
+    // PERSON's founder platform role (platform-api lib/founder.js; SQL form in
+    // lib/founderClient.js founderRoleExistsSql), never membership of
+    // Intelligent Analytics or of a platform_owner business. An IA team member
+    // without the role reaches only their own businesses and their grants.
     // P1-2 (Agency Foundation) — DUAL-READ window. Accept EITHER the legacy
     // FOUNDER_TENANT_ID arm OR the generalized `tenant_kind='platform_owner'`
     // arm. IA is BOTH today (byte-identical); the platform_owner arm only adds
@@ -78,7 +82,6 @@ export async function requireArionAccess(req, res, next) {
     const membership = await platformPool
       .request()
       .input("tenant_id", sql.UniqueIdentifier, tenantId)
-      .input("founder_tenant_id", sql.UniqueIdentifier, founderTenantId || tenantId)
       .input("user_id", sql.UniqueIdentifier, user.user_id)
       .query(`
         SELECT TOP 1 tu.tenant_user_id, tu.tenant_id AS matched_tenant_id,
@@ -88,26 +91,22 @@ export async function requireArionAccess(req, res, next) {
         WHERE tu.user_id = @user_id
           AND (tu.status IS NULL OR tu.status = 'active')
           AND (tu.tenant_id = @tenant_id
-               OR tu.tenant_id = @founder_tenant_id
-               OR t.tenant_kind = 'platform_owner')
+               OR ${founderRoleExistsSql("@user_id")})
         ORDER BY CASE WHEN tu.tenant_id = @tenant_id THEN 0
-                      WHEN tu.tenant_id = @founder_tenant_id THEN 1
-                      ELSE 2 END;
+                      WHEN t.tenant_kind IN ('platform_owner','agency') THEN 1
+                      ELSE 2 END, tu.tenant_id;
       `);
 
     const row = membership.recordset[0];
     let tenantUserId = row?.tenant_user_id || null;
     const matchedTenantUpper = row ? String(row.matched_tenant_id).toUpperCase() : null;
     const targetUpper = String(tenantId).toUpperCase();
-    const actingViaFounderGuid = !!row && matchedTenantUpper === founderTenantId && targetUpper !== founderTenantId;
-    const actingViaPlatformOwner = !!row && row.matched_kind === "platform_owner" && matchedTenantUpper !== targetUpper;
-    let isFounderActingOnClient = actingViaFounderGuid || actingViaPlatformOwner;
+    // A row for a business other than the target can only come from the
+    // founder-role arm above.
+    let isFounderActingOnClient = !!row && matchedTenantUpper !== targetUpper;
     let actingAsConsultant = false;
     if (isFounderActingOnClient) {
-      const arm = actingViaFounderGuid
-        ? (actingViaPlatformOwner ? "founder_guid+platform_owner" : "founder_guid")
-        : "platform_owner";
-      console.log(`[access-dualread:arion] user=${user.user_id} target=${tenantId} arm=${arm}`);
+      console.log(`[access-founder:arion] user=${user.user_id} target=${tenantId} arm=founder_role`);
     }
 
     // 2026-06-27 — consultant_grant fallback. IA team members consulting on
@@ -120,7 +119,7 @@ export async function requireArionAccess(req, res, next) {
         .input("user_id", sql.UniqueIdentifier, user.user_id)
         // RB3 (10 Nov 2026): a grant opens a business only when the agency
         // that serves the business TODAY issued it (lib/agencyScope.js).
-        .input("platform_owner", sql.UniqueIdentifier, founderTenantId || resolveFounderTenantId())
+        .input("platform_owner", sql.UniqueIdentifier, houseAgencyTenantId())
         .query(`
           SELECT TOP 1 g.consultant_grant_id, g.role_key, g.access_level
             FROM core.consultant_grant g

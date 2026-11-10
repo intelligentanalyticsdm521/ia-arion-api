@@ -73,6 +73,7 @@ export async function collectResolvedEmailInputs(servicesPool, platformPool, req
 
   try {
     out.senderTenantId = await resolveAgencyTenantId(request.tenantId);
+    if (!out.senderTenantId) throw new Error("no agency could be determined");
     const t = await platformPool.request()
       .input("tid", sql.UniqueIdentifier, out.senderTenantId)
       .query("SELECT TOP 1 name, full_name FROM core.tenants WHERE tenant_id = @tid");
