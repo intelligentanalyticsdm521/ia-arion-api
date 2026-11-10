@@ -27,7 +27,7 @@ import sql from 'mssql';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { getPlatformPool } from '../../db/platformPool.js';
 import { checkRate, getClientIp } from '../../lib/rateLimiter.js';
-import { BRAND } from "../../lib/brand.js";
+import { BRAND, brandKeyForRequest, portalUrlFor } from "../../lib/brand.js";
 
 const PORTAL_BASE = (process.env.PORTAL_BASE_URL
   || BRAND.portalUrl).replace(/\/+$/, '');
@@ -303,7 +303,12 @@ router.post('/', async (req, res) => {
     // UnifiedSetupCard reads to auto-open the orientation modal. Path B
     // clients (already onboarded by founder) see the card self-suppress via
     // finished_at; Path A self-onboarders see the modal open.
-    const signupUrl = `${PORTAL_BASE}/app/services/command?welcome=1&prefill_email=${encodeURIComponent(email)}`;
+    //
+    // Brand by host (10 Nov 2026): the link goes back to the Portal address
+    // the welcome page is on (portal.getida.ai stays IDA); any other caller
+    // gets PORTAL_BASE exactly as before.
+    const portalBase = portalUrlFor(brandKeyForRequest(req), PORTAL_BASE);
+    const signupUrl = `${portalBase}/app/services/command?welcome=1&prefill_email=${encodeURIComponent(email)}`;
 
     return res.status(200).json({
       ok: true,
