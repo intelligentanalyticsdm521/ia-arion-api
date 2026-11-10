@@ -431,3 +431,14 @@ test('GET /pages/:pageId/proposals/:proposalId: a stored proposal comes back rea
     Object.assign(aiDeps, saved);
   }
 });
+test('a Fast website (static) is refused in words before anything is read or asked', async () => {
+  const s = stubDeps();
+  const row = SITES[0];
+  row.publish_mode = 'static';
+  try {
+    const out = await runWebsiteAction('website.change_text', b({ pageId: 7, instruction: 'Change the hours' }));
+    assert.equal(out.status, 409);
+    assert.equal(out.error, 'fast_website');
+    assert.equal(s.log.fetches.length + s.log.models, 0);
+  } finally { delete row.publish_mode; s.restore(); }
+});
