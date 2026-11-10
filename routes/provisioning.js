@@ -25,6 +25,7 @@ import { transitionState, getJob } from '../lib/provisioningJobs.js';
 import { sendEmail } from '../lib/email.js';
 import { siteReadyEmail, portalAccountInviteEmail } from '../lib/emailTemplates.js';
 import { createPortalUser } from '../lib/entraExternalId.js';
+import { BRAND } from "../lib/brand.js";
 
 const router = Router();
 
@@ -328,7 +329,7 @@ async function sendSiteReadyNotification(pool, { tenant_id, site_id, partial }) 
 
         // Email them the temp credentials
         if (userRes.tempPassword) {
-          const inviteUrl = process.env.IADM_PORTAL_SIGNIN_URL || (process.env.PORTAL_URL || 'https://portal.intelligentanalyticsdm.com');
+          const inviteUrl = process.env.IADM_PORTAL_SIGNIN_URL || (process.env.PORTAL_URL || BRAND.portalUrl);
           const inviteTpl = portalAccountInviteEmail({
             firstName: '',
             email: row.primary_email,

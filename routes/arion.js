@@ -92,6 +92,7 @@ import { attachAgencyContext, isAgencyCaller } from '../lib/agency.js';
 import { createSiteRequest, listSiteRequests, notifyFounderOfSiteRequest } from '../lib/siteRequests.js';
 import { hasSiteToken, siteRefreshToken, siteSearchToken, GbpTokenUnreadable, tokenColumnsSql, hasSiteTokenSql } from '../lib/gbpTokenAtRest.js';
 import { reportSkip, usableValue } from '../lib/configHealth.js';
+import { BRAND } from "../lib/brand.js";
 
 const router = Router();
 
@@ -310,7 +311,7 @@ router.get('/onboarding/checklist', async (req, res) => {
       ...x,
       // SEO step is "locked" behind the IA SEO package until provisioned.
       locked: x.seoAddon === true && !x.done,
-      requiredAddon: x.seoAddon === true && !x.done ? 'Intelligent Analytics SEO package' : null,
+      requiredAddon: x.seoAddon === true && !x.done ? `${BRAND.platformName} SEO package` : null,
     }));
     const total = steps.length;
     const done = steps.filter((x) => x.done).length;
@@ -717,7 +718,7 @@ router.delete('/sites/:siteId/internal-ips', async (req, res) => {
 
     const ip = normalizeIp((req.query.ip || req.body?.ip || '').toString().trim());
     if (platformInternalIps().includes(ip)) {
-      return res.status(403).json({ error: { code: 'platform_entry', message: 'This entry is managed by Intelligent Analytics and cannot be removed here', status: 403 } });
+      return res.status(403).json({ error: { code: 'platform_entry', message: `This entry is managed by ${BRAND.platformName} and cannot be removed here`, status: 403 } });
     }
     const own = siteInternalIps(site).filter((x) => x !== ip);
     await pool.request()

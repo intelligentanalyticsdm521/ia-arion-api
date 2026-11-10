@@ -1,0 +1,9 @@
+{
+  "lib/arionDetail.js": { "count": 2, "group": "d", "why": "the WordPress plugin itself is named 'Intelligent Analytics' (plugin row); renaming it is a plugin release, not a setting" },
+  "lib/configWatch.js": { "count": 1, "group": "b", "why": "config alerts go to Brandon's own IA mailbox" },
+  "lib/devPluginFixtures.js": { "count": 1, "group": "c", "why": "dev fixture: the installed plugin's name and slug" },
+  "lib/hostinger.js": { "count": 1, "group": "c", "why": "dev fixture: the installed plugin's name and slug" },
+  "lib/pluginStack.js": { "count": 1, "group": "d", "why": "WordPress SMTP user fallback noreply@intelligentanalyticsdm.com differs from the platform no-reply noreply@ia-dm.com" },
+  "lib/reserved-slugs.json": { "count": 3, "group": "c", "why": "_note text inside a data file" },
+  "middleware/requireArionAccess.js": { "count": 1, "group": "b", "why": "consultantOrg = IA the agency" }
+}

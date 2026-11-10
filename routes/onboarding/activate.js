@@ -27,9 +27,10 @@ import sql from 'mssql';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { getPlatformPool } from '../../db/platformPool.js';
 import { checkRate, getClientIp } from '../../lib/rateLimiter.js';
+import { BRAND } from "../../lib/brand.js";
 
 const PORTAL_BASE = (process.env.PORTAL_BASE_URL
-  || 'https://portal.intelligentanalyticsdm.com').replace(/\/+$/, '');
+  || BRAND.portalUrl).replace(/\/+$/, '');
 
 // F-SEC2.1 (2026-06-21): rate-limit /onboarding/activate to 5 req/min per IP
 // AND per email (whichever cap hits first → 429). Activate is a public,

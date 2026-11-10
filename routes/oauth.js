@@ -10,6 +10,7 @@ import { completeWalkthroughTaskByKindFor } from '../lib/walkthroughClient.js';
 import { verifyOAuthState, decodeGoogleIdTokenEmail } from '../lib/oauthState.js';
 import { storeGoogleRefreshToken } from '../lib/gbpTokenAtRest.js';
 import { reportSkip, usableValue } from '../lib/configHealth.js';
+import { BRAND } from "../lib/brand.js";
 
 const router = Router();
 
@@ -107,7 +108,7 @@ router.get('/google/callback', async (req, res) => {
               VALUES (@hash, @platform, @tid)`);
   } catch (dedupeErr) {
     if (dedupeErr?.number === 2627 || dedupeErr?.number === 2601) {
-      const portalUrl = process.env.PORTAL_URL || 'https://portal.intelligentanalyticsdm.com';
+      const portalUrl = process.env.PORTAL_URL || BRAND.portalUrl;
       const alreadyTo = returnUrl || `${portalUrl}/app/settings?tab=connected&status=already_processed&siteId=${encodeURIComponent(siteId)}`;
       return res.redirect(alreadyTo);
     }
@@ -377,7 +378,7 @@ router.get('/google/callback', async (req, res) => {
   }
 
   // Redirect back to portal settings with selectProperties flag
-  const portalUrl = process.env.PORTAL_URL || 'https://portal.intelligentanalyticsdm.com';
+  const portalUrl = process.env.PORTAL_URL || BRAND.portalUrl;
   const redirectTo = returnUrl || `${portalUrl}/app/settings?tab=connected&selectProperties=true&siteId=${encodeURIComponent(siteId)}`;
   res.redirect(redirectTo);
 });
