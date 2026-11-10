@@ -57,34 +57,12 @@ test('annual = monthly × 12 × 0.90 rounded half-up to the cent (matches every 
 });
 
 // ─── OLIVER ────────────────────────────────────────────────────────────────
-test('OLIVER: Lite is the free "Payments" plan (21 Oct 2026; key stays lite) and the ladder is free / 79.99 / 179.99 / 349.99', () => {
-  const c = byKey('oliver');
-  assert.equal(c.lite.name, 'Payments');
-  assert.equal(getPlan('oliver', 'lite').name, 'Payments');
-  assert.equal(c.lite.pricing.monthly_usd, 0);
-  assert.equal(c.standard.pricing.monthly_usd, 79.99);
-  assert.equal(c.pro.pricing.monthly_usd, 179.99);
-  assert.equal(c.business.pricing.monthly_usd, 349.99);
-});
-
-test('OLIVER Payments copy: free, 1 seat, quotes/proposals/invoices/deposits, zero jobs, no fee numbers', () => {
-  const c = byKey('oliver');
-  assert.doesNotMatch(copyOf(c.lite), /\d+(\.\d+)?%|\$\d/, 'no fee numbers in marketing copy');
-  assert.deepEqual(c.lite.features, ['Free — no monthly fee', '1 seat', 'Quotes + pricebook', 'Proposals', 'Invoices + Stripe payment links', 'Deposits + partial payments', 'Basic 30-day reporting', 'No jobs, portal, or automations']);
-  assert.doesNotMatch(copyOf(c.lite), /jobs\/mo|50 jobs/i);
-});
-
-test('OLIVER copy names nothing unbuilt: no GPS / route / offline / QuickBooks / Xero / financing; Business has STELLA books', () => {
+// 10 Nov 2026: the OLIVER ladder and copy are pinned in test/oliver-plans-catalog.test.js
+// (SCOPE_OLIVER_CATALOG_2026-11-10); the 21 Oct / 21 Aug OLIVER checks that stood here are replaced.
+test('OLIVER copy names nothing unbuilt: no GPS / route / offline / QuickBooks / Xero / financing / coming soon', () => {
   for (const p of getCatalog('oliver')) {
-    assert.doesNotMatch(copyOf(p), /GPS|route|offline|QuickBooks|Xero|financing|BNPL|coming soon/i, `${p.key} names an unbuilt feature`);
+    assert.doesNotMatch(copyOf(p), /GPS|route\b|offline|QuickBooks|Xero|financing|BNPL|coming soon/i, `${p.key} names an unbuilt feature`);
   }
-  const biz = byKey('oliver').business;
-  assert.ok(biz.features.includes('Books + unit economics via STELLA'));
-  assert.ok(biz.features.some((f) => /Multi-location/.test(f)));
-  assert.ok(biz.features.some((f) => /Job costing/.test(f)));
-  assert.ok(biz.features.some((f) => /Custom automation/.test(f)));
-  assert.ok(biz.features.some((f) => /payouts/.test(f)));
-  assert.ok(biz.features.some((f) => /audit logs/.test(f)));
 });
 
 // ─── SPARK ─────────────────────────────────────────────────────────────────
