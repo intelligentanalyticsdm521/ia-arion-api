@@ -49,6 +49,8 @@ import { createSeoReportTickRouter } from './routes/internal/seoReportTick.js';
 // The nightly copy of the earlier tracker's readings for sites already moved
 // (x-arion-ingest-key), rung by arion-func's timer at 03:40 UTC.
 import { createSeoHistorySyncRouter } from './routes/internal/seoHistorySync.js';
+// Paid ads (HH2, 10 Nov 2026): the nightly Google Ads results copy, rung by arion-func adsNightlySync.
+import { createAdsTickRouter } from './routes/internal/adsTick.js';
 // The cold-email sending domain + mailboxes per Lead Gen business (27 Oct 2026).
 import { createColdSenderRouter } from './routes/internal/coldSender.js';
 import { createNewsletterPostRouter } from './routes/internal/newsletterPost.js';
@@ -189,6 +191,7 @@ app.use('/internal/config-watch', createConfigWatchRouter());
 app.use('/internal/seo-keyword-data', createSeoKeywordDataTickRouter());
 app.use('/internal/seo-reports', createSeoReportTickRouter());
 app.use('/internal/seo-history-sync', createSeoHistorySyncRouter());
+app.use('/internal/ads', createAdsTickRouter());
 // The month plan's timed publisher and the weekly learning review (arion-func timers).
 app.use('/internal/content-plan', createContentPlanTickRouter());
 // "No, change this" from the ARGUS AI chat: the same draft changed (platform internal token).
