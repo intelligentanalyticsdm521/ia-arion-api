@@ -86,7 +86,8 @@ test("the WordPress import asks first; the meter route exists; publish and post 
 });
 
 test("the same SQL as LUMEN's src/lib/arionStorage.js (when it is beside this repo)", async (t) => {
-  const sibs = ["cs-lumen", "ic-lumen"].map((d) => path.join(ROOT, "..", d, "src/lib/arionStorage.js")).filter((p) => fs.existsSync(p));
+  // The first sibling found: the candidate (ic-) is compared with the candidate.
+  const sibs = ["ic-lumen", "cs-lumen"].map((d) => path.join(ROOT, "..", d, "src/lib/arionStorage.js")).filter((p) => fs.existsSync(p)).slice(0, 1);
   if (!sibs.length) return t.skip("no LUMEN checkout beside this repo");
   const { createRequire } = await import("node:module");
   const require = createRequire(import.meta.url);
