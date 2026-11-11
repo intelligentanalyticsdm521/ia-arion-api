@@ -6,6 +6,7 @@
 //   node scripts/dev/getida-site/seed-getida-site.mjs            dry run: prints what it would do
 //   node scripts/dev/getida-site/seed-getida-site.mjs --apply    does it
 //        [--api http://localhost:4014] [--tenant <dev business id>] [--brand <IDA_brand folder>]
+//        [--ask-ida-api http://localhost:4111/api/v1/ida-demo]   (the LUMEN demo API the Ask IDA bubble calls)
 //
 // What it does, through arion-api's own routes where one exists (the dev
 // auth seam, x-dev-tenant), else the same library calls IA staff use
@@ -15,7 +16,8 @@
 //   2. where it publishes: the dev FOLDER target (the Design Builder's dev publish
 //      folder, served by the Portal's scripts/design/dev-publish.mjs on 127.0.0.1:5190),
 //      publishing mode Static
-//   3. Tracking & scripts > head code: the Sora web font (not in the builder's font list)
+//   3. Tracking & scripts > head code: the Sora web font (not in the builder's font list); code
+//      before </body>: the Ask IDA bubble on every page (lib/websiteBuilder/askIdaWidget.js)
 //   4. the design: PUT /arion/sites/:id/design { kind: 'save' } (a version is kept)
 // Publishing is NOT done here: open the site in Website Studio and press Publish.
 //
@@ -34,6 +36,7 @@ import { generateSiteToken, hashSiteToken } from '../../../lib/siteToken.js';
 import { firePlatformEvent } from '../../../lib/platformEvents.js';
 import crypto from 'node:crypto';
 import { buildSite } from './design.mjs';
+import { askIdaEmbed } from '../../../lib/websiteBuilder/askIdaWidget.js';
 import { loadImages, DEFAULT_BRAND_DIR } from './images.mjs';
 
 const args = process.argv.slice(2);
@@ -45,6 +48,7 @@ const TENANT = String(flag('tenant', '1a1a1a1a-0000-4000-8000-00000001a1a1')).to
 const DOMAIN = 'getida.ai';
 const FOLDER = 'getida-ai';
 const PUBLISH_BASE = String(process.env.DESIGN_PUBLISH_BASE || 'http://127.0.0.1:5190').replace(/\/+$/, '');
+const ASK_IDA_API = String(flag('ask-ida-api', 'http://localhost:4111/api/v1/ida-demo'));
 const HEAD_HTML = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap">';
 
 function die(m) { console.error(`REFUSED: ${m}`); process.exit(2); }
@@ -118,9 +122,9 @@ if (tok.recordset[0] && !tok.recordset[0].site_token_raw) {
 }
 console.log('target:', (await listTargets(pool, siteId)).map((t) => `${t.env}:${t.kind}@${t.root_path} -> ${t.public_url}`).join(', '));
 
-// 3. Tracking & scripts > head code: the Sora web font.
-await api('PUT', `/arion/sites/${siteId}/publishing/tracking`, { ga4: null, metaPixel: null, headHtml: HEAD_HTML, bodyHtml: '' });
-console.log('head code: Sora web font');
+// 3. Tracking & scripts > head code: the Sora web font; code before </body>: the Ask IDA bubble.
+await api('PUT', `/arion/sites/${siteId}/publishing/tracking`, { ga4: null, metaPixel: null, headHtml: HEAD_HTML, bodyHtml: askIdaEmbed({ api: ASK_IDA_API }) });
+console.log(`head code: Sora web font; body code: Ask IDA bubble -> ${ASK_IDA_API}`);
 
 // 4. The design (a saved version).
 const put = await api('PUT', `/arion/sites/${siteId}/design?env=production`, { design, kind: 'save' });
