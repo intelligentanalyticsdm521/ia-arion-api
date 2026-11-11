@@ -55,9 +55,9 @@ test('ARION copy follows the gates: Google profile view on Free, full from Stand
   assert.equal(arionLimit('my_brand_social_networks', 'lite'), 1);
   assert.match(copy(a.standard), /Facebook and Instagram, scheduled 30 days ahead/);
   assert.match(copy(a.pro), /scheduled 90 days ahead/);
-  assert.match(copy(a.lite), /Online Store add-on available/);
-  assert.match(copy(a.standard), /Online Store add-on available/);
-  assert.match(copy(a.pro), /Online Store included/);
+  assert.match(copy(a.lite), /IDA Shop add-on available/);
+  assert.match(copy(a.standard), /IDA Shop add-on available/);
+  assert.match(copy(a.pro), /IDA Shop included/);
   assert.match(copy(a.lite), /AI: pay as you go/);
   assert.match(copy(a.pro), /ARION agent add-on \(\$10 a month\)/);
   assert.match(copy(a.business), /ARION agent included/);
