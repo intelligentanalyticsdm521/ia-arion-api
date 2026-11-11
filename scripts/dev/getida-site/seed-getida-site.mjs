@@ -17,7 +17,7 @@
 //      folder, served by the Portal's scripts/design/dev-publish.mjs on 127.0.0.1:5190),
 //      publishing mode Static
 //   3. Tracking & scripts > head code: the Sora web font (not in the builder's font list); code
-//      before </body>: the Ask IDA bubble on every page (lib/websiteBuilder/askIdaWidget.js)
+//      before </body>: the Ask IDA bubble on every page (lib/askIda/askIdaWidget.js)
 //   4. the design: PUT /arion/sites/:id/design { kind: 'save' } (a version is kept)
 // Publishing is NOT done here: open the site in Website Studio and press Publish.
 //
@@ -36,7 +36,7 @@ import { generateSiteToken, hashSiteToken } from '../../../lib/siteToken.js';
 import { firePlatformEvent } from '../../../lib/platformEvents.js';
 import crypto from 'node:crypto';
 import { buildSite } from './design.mjs';
-import { askIdaEmbed } from '../../../lib/websiteBuilder/askIdaWidget.js';
+import { askIdaEmbed } from '../../../lib/askIda/askIdaWidget.js';
 import { loadImages, DEFAULT_BRAND_DIR } from './images.mjs';
 
 const args = process.argv.slice(2);

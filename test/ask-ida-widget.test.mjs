@@ -1,11 +1,11 @@
-// The Ask IDA bubble as a Website Studio site-wide part (lib/websiteBuilder/askIdaWidget.js):
+// The Ask IDA bubble as a Website Studio site-wide part (lib/askIda/askIdaWidget.js):
 // it fits the "code before </body>" box, parses, calls only the demo API it is given, keeps Talk to
 // IDA hidden unless switched on, carries the visit into every Start free link, and its screen
 // words follow the rules (no em dashes, never tenant or credits, IDA without dots).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { askIdaEmbed, bubbleCode, MAX_BODY_CODE } from '../lib/websiteBuilder/askIdaWidget.js';
+import { askIdaEmbed, bubbleCode, MAX_BODY_CODE } from '../lib/askIda/askIdaWidget.js';
 import { injectTracking, normalizeTracking } from '../lib/sitePublish/transforms.js';
 
 const API = 'https://lumen.example.test/api/v1/ida-demo';

@@ -8,7 +8,7 @@
 // off (decided 11 Nov 2026: not shipped until Brandon says switch).
 
 import fs from 'node:fs';
-import { askIdaEmbed } from '../../../lib/websiteBuilder/askIdaWidget.js';
+import { askIdaEmbed } from '../../../lib/askIda/askIdaWidget.js';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
