@@ -48,6 +48,7 @@ import { getKeywordPositions, getProjectCompetitors, getAuditSummary, getProject
 import { getKeywordData as seRankingKeywordData } from '../lib/serankingData.js';
 import { parsePositions, computeAggregateStats, resolveRange, buildEngineMetaMap, computeDecayingKeywords } from '../lib/serankingParse.js';
 import formsRouter, { markSpamHandler } from './arion/forms.js';
+import sitesRouter from './arion/sites.js';
 import bookingsRouter from './arion/bookings.js';
 import gbpRouter from './arion/gbp.js';
 import integrationsRouter from './arion/integrations.js';
@@ -186,6 +187,13 @@ router.use(buildSeoRankRouter({ loadSite: getSiteForTenant, toSiteSummary }));
 // our link strength and its formula. Behind the SEO gate above, which names it
 // arion_seo_competitors. See routes/arion/seoLinks.js.
 router.use(createSeoLinksRouter({ loadSite: getSiteForTenant }));
+
+// Add a website (POST /sites/provision) and its setup progress, Apple's Mark as claimed, the
+// editor link and the storage meter (routes/arion/sites.js). DEFECT 11 Nov 2026: never mounted
+// since April, so all of them answered 404. It goes ahead of every /sites/:siteId router: those
+// would read "provision" or "storage" as a site id (publish.js runs its admin check on every such
+// path). It has no GET '/', so the list below (GET /sites) stays this file's.
+router.use('/sites', sitesRouter);
 
 // Sub-routers for site-scoped data (blueprint routes)
 router.use('/sites/:siteId/forms', formsRouter);
