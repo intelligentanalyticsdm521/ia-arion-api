@@ -113,8 +113,9 @@ test('the shop: included from Pro, the Online Store add-on below it (and the wor
   assert.equal(shopAllowed('lite', { onlineStore: true }), true);
   assert.equal(shopAllowed('standard', { onlineStore: true }), true);
   assert.match(SHOP_LOCKED.text, /ARION Pro/);
-  assert.match(SHOP_LOCKED.text, /Online Store add-on for Free and Standard is coming soon/);
-  assert.equal(arionCapability('arion_online_store').limit_by_tier.price_cents, null, 'its price waits on Brandon');
+  assert.match(SHOP_LOCKED.text, /IDA Shop add-on for Free and Standard, \$9\.99 a month, is coming soon/);
+  assert.match(arionCapability('arion_online_store').name, /^IDA Shop add-on/, 'the Online Store add-on, renamed IDA Shop (Brandon, 10 Nov 2026)');
+  assert.equal(arionCapability('arion_online_store').limit_by_tier.price_cents, 999, 'Brandon, 10 Nov 2026 (T5): $9.99 a month');
 });
 
 // The copy is platform-api's seed, exported (scripts/_export-product-catalog.mjs arion).

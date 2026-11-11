@@ -1347,7 +1347,7 @@
     },
     {
       "key": "arion_online_store",
-      "name": "Online Store add-on (shop and donations; payments through OLIVER Payments; included from Pro)",
+      "name": "IDA Shop add-on (shop and donations; payments through OLIVER Payments; included from Pro)",
       "feature": "arion_feature_website",
       "kind": "addon",
       "min_tier": null,
@@ -1356,7 +1356,8 @@
       "availability": "coming_soon",
       "aliases": [],
       "limit_by_tier": {
-        "price_cents": null
+        "price_cents": 999,
+        "units": 1
       }
     },
     {
