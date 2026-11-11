@@ -23,7 +23,10 @@ const ONDARK = '#AEB8D6';
 const NAVTXT = '#C9D2EE';
 const P = { ARION: '#2D9CDB', SPARK: '#E64A28', OLIVER: '#FEC82C', STELLA: '#C2367F', FORGE: '#27AE7A', ARGUS: '#97CC04' };
 
-export const PORTAL = 'https://portal.getida.ai';
+// Log in and Start free go to the IDA Portal. If portal.getida.ai is not live on launch day, the launch
+// runs with GETIDA_PORTAL_URL=https://portal.intelligentanalyticsdm.com (same app; runbook fallback).
+export const PORTAL = String(process.env.GETIDA_PORTAL_URL || 'https://portal.getida.ai').replace(/\/+$/, '');
+if (!/^https:\/\/portal\.(getida\.ai|intelligentanalyticsdm\.com)$/.test(PORTAL)) throw new Error(`GETIDA_PORTAL_URL must be https://portal.getida.ai or https://portal.intelligentanalyticsdm.com (got ${PORTAL})`);
 // The mockup sends Start free to portal.getida.ai/start (its page 6, not built yet); today the
 // Portal's sign-up starts at /pricing (/signup redirects there), so that is where it goes.
 export const START = `${PORTAL}/pricing`;
@@ -36,6 +39,10 @@ export const START = `${PORTAL}/pricing`;
  */
 const THEME = { skin: 'dispatch', scheme: 'light', preset: 'classic', useBrandColors: false };
 const HELP = `${PORTAL}/app/help`;
+// The sister company (Brandon, 11 Nov 2026): Intelligent Analytics is the consulting agency (consulting
+// and custom software); IDA AI is the software. The two sites link to each other.
+export const IA_SITE = 'https://intelligentanalyticsdm.com/';
+const IA_LINK = `<a href="${IA_SITE}">Intelligent Analytics</a>`;
 
 let n = 0;
 const id = (p) => `${p}-${++n}`;
@@ -219,15 +226,19 @@ function footer(img) {
         footLinks('Products', [['ARION', '/products/', 'Digital presence'], ['SPARK', '/products/', 'CRM and marketing'], ['OLIVER', '/products/', 'Jobs and payments'], ['STELLA', '/products/', 'Books'], ['ARGUS', '/products/', 'Automations'], ['FORGE', '/products/', 'Custom software'], ['View all products &rarr;', '/products/', null, 1]]),
         footLinks('Features', [['Website Studio', '/pricing/#arion'], ['Social media', '/pricing/#arion'], ['SEO tools', '/pricing/#seo'], ['CRM', '/pricing/#spark'], ['Email and text campaigns', '/pricing/#spark'], ['Quotes and proposals', '/pricing/#oliver'], ['Invoices and payments', '/pricing/#oliver'], ['Booking pages', '/pricing/#oliver'], ['Customer portal', '/pricing/#oliver'], ['IDA Shop', '/pricing/#arion'], ['Bank sync and reports', '/pricing/#stella']]),
         footLinks('For agencies', [['Resell IDA', '/agencies/'], ['White label', '/agencies/'], ['Become a partner', '/agencies/#partner'], ['See the agency program &rarr;', '/agencies/', null, 1]]),
-        footLinks('Company', [['Pricing', '/pricing/'], ['How-to library', '/how-to/'], ['Blog', '/how-to/#blog'], ['About', '/about/'], ['Contact', '/about/#contact'], ['Terms &amp; Conditions', '/terms/'], ['Privacy Policy', '/privacy/']]),
+        footLinks('Company', [['Pricing', '/pricing/'], ['How-to library', '/how-to/'], ['Blog', '/how-to/#blog'], ['About', '/about/'], ['Contact', '/about/#contact'], ['Intelligent Analytics', IA_SITE, 'Our sister company'], ['Terms &amp; Conditions', '/terms/'], ['Privacy Policy', '/privacy/']]),
       ],
     },
     {
       id: 'site-footer-legal', tag: 'footer', width: 'contained', label: 'Footer legal line', invert: true,
       style: { base: { background: INK, padding: { top: 14, bottom: 22, left: 24, right: 24 }, border: { width: 0, color: INK } }, phone: { padding: { top: 12, bottom: 18, left: 16, right: 16 } } },
       columns: [
-        col([text('<p>&copy; 2026 IDA AI &middot; [Contact placeholder: city, email and phone]</p>', { color: ONDARK, fontSize: 13 })], { span: 8 }),
-        col([text('<p><a href="/terms/">Terms</a> &middot; <a href="/privacy/">Privacy</a></p>', { color: ONDARK, fontSize: 13, align: 'right' }, { phone: { align: 'left' } })], { span: 4 }),
+        col([text(`<p>&copy; 2026 IDA AI &middot; A sister company of ${IA_LINK}, the consulting agency &middot; [Contact placeholder: city, email and phone]</p>`, { color: ONDARK, fontSize: 13 })], { span: 8 }),
+        // Bottom room for the Ask IDA bubble (fixed, bottom right, about 56 px plus its 16 px margin): at the
+        // end of the page "Terms · Privacy" sits above it, not under it (found 11 Nov 2026). A margin on
+        // the last widget, because the published site ignores a header or footer SECTION's own padding
+        // (footer.ds-s wins over the section's style; defect logged 11 Nov 2026).
+        col([text('<p><a href="/terms/">Terms</a> &middot; <a href="/privacy/">Privacy</a></p>', { color: ONDARK, fontSize: 13, align: 'right', margin: { top: 0, right: 0, bottom: 72, left: 0 } }, { phone: { align: 'left' } })], { span: 4 }),
       ],
     },
   ];
@@ -329,10 +340,11 @@ function products() {
     ['OLIVER', 'Jobs, invoices, payments and booking', ['Quotes and proposals with e-signature', 'Jobs, scheduling and dispatch', 'Invoices, payments and reminders', 'Booking pages and a customer portal', 'A crew app for the field'], 'See OLIVER', '/pricing/#oliver'],
     ['STELLA', 'Books and accounting', ['Bank statements in, or automatic bank sync', 'An expense inbox that learns', 'Books that stay in order', 'Reports, month close and a pack for your accountant'], 'See STELLA', '/pricing/#stella', 'Bill pay: planned for early 2027'],
     ['ARGUS', 'Automations and your watchdog', ['Automations that run the routine work', 'Agents that work inside each product', 'Watches for things that need you', 'You set what it may do, and what needs your OK'], 'See ARGUS', '/pricing/#argus-forge'],
-    ['FORGE', 'Custom software, built for you', ['Custom software on the same platform', 'HESTIA for non-profits', 'IT Solutions'], 'Talk to us about FORGE', '/about/#contact'],
-  ].map(([k, s, items, more, href, soonWords]) => card([
+    ['FORGE', 'Custom software, built for you', ['Custom software on the same platform', 'HESTIA for non-profits', 'IT Solutions'], 'Talk to us about FORGE', '/about/#contact', null, `<p>Custom builds are done with our sister company, ${IA_LINK}, the consulting agency.</p>`],
+  ].map(([k, s, items, more, href, soonWords, extra]) => card([
     pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items),
     ...(soonWords ? [soon(soonWords)] : []),
+    ...(extra ? [text(extra, { color: SLATE, fontSize: 13 })] : []),
     w('button', { label: more, link: link(href) }, { options: { variant: 'ghost', size: 's' }, style: { base: { color: UV, padding: pad(0), margin: { top: 'auto' } } } }),
   ], P[k]));
   return page('products', 'Products', 'products', [
@@ -712,7 +724,7 @@ function pricing() {
       sections.push(seoHead, seoCards);
     }
   });
-  const argus = band('ARGUS and FORGE', [col([note('<p><strong>ARGUS and FORGE.</strong> ARGUS agents live inside each product: included on Business, and Pro can switch one on for $10 a month. FORGE is quoted per project: <a href="/about/#contact">talk to us</a>.</p>')])], { anchor: 'argus-forge' });
+  const argus = band('ARGUS and FORGE', [col([note(`<p><strong>ARGUS and FORGE.</strong> ARGUS agents live inside each product: included on Business, and Pro can switch one on for $10 a month. FORGE is quoted per project: <a href="/about/#contact">talk to us</a>. Custom builds are done with our sister company, ${IA_LINK}.</p>`)])], { anchor: 'argus-forge' });
   argus.style.base.padding.top = 24;
   sections.push(argus, ctaBand('Every product starts free.'));
   return page('pricing', 'Pricing', 'pricing', sections, { seoTitle: 'Pricing: Free, Standard, Pro and Business plans | IDA AI', description: 'Free, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product. AI on every plan, and every feature compared plan by plan.' });
@@ -763,6 +775,7 @@ function about(img) {
       s.style.base.padding.top = 8; s.style.base.gap = 22;
       return s;
     })(),
+    trailing('Sister company', [note(`<p><strong>Our sister company.</strong> IDA AI makes the software. ${IA_LINK} is our sister company and the consulting agency: hands-on help and custom software built for your business. <a href="${IA_SITE}">Visit Intelligent Analytics</a></p>`)]),
     trailing('Our story and contact', [
       placeholder('Placeholder: our story.', 'Who built IDA, why, and where the company is based. Your words go here; nothing is invented.'),
       w('anchor', { name: 'contact' }, {}),
@@ -831,4 +844,4 @@ export function buildSite(images) {
   };
 }
 
-export default { buildSite, PRODUCTS, SEO, compareHtml, CMP_STYLE, PORTAL, START };
+export default { buildSite, PRODUCTS, SEO, compareHtml, CMP_STYLE, PORTAL, START, IA_SITE };
