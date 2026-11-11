@@ -24,6 +24,7 @@ import { incomingProblem } from '../../lib/sitePublish/fileGuard.js';
 import { describeRef } from '../../lib/sitePublish/secretRef.js';
 import { requireArionTenantAdmin } from '../../middleware/requireArionTenantAdmin.js';
 import { featureDecision, logDecision, answerRefusal } from '../../middleware/requireFeature.js';
+import { isFreeSite } from '../../lib/freeSites/policy.js';
 
 /** Test seam: production never changes these. */
 export const publishDeps = {
@@ -113,6 +114,10 @@ router.put('/publishing/tracking', async (req, res) => {
   try {
     const ctx = await withSite(req, res);
     if (!ctx) return;
+    // ARION Free: no own code (lib/freeSites); the measurement ID and the pixel stay.
+    if (isFreeSite(ctx.site) && (tracking.headHtml.trim() || tracking.bodyHtml.trim())) {
+      return err(res, 403, 'FREE_PLAN_LIMIT', 'Your own code is not on the Free plan. Upgrade to add it; your Google Analytics ID and Meta pixel can still be saved.');
+    }
     await publishDeps.store.setTracking(ctx.pool, ctx.site.site_id, tracking);
     res.json({ data: { tracking, note: 'Saved. It goes on the website with the next publish.' } });
   } catch (e) { sendPublishError(res, e, 'publishing/tracking'); }

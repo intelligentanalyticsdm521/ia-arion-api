@@ -173,11 +173,11 @@ test('the free address: a label from the name, IA\'s own labels kept, dev publis
   assert.match(labelProblem('admin'), /kept/);
   assert.equal(labelProblem('summitlawn'), null);
   const dev = freeTargetFor('summitlawn', { SQL_SERVER: 'localhost,1433' });
-  assert.deepEqual([dev.kind, dev.rootPath, dev.publicUrl, dev.address], ['folder', 'ai-summitlawn', 'http://127.0.0.1:5190/__site/ai-summitlawn', 'summitlawn.ia-dm.com']);
+  assert.deepEqual([dev.kind, dev.rootPath, dev.publicUrl, dev.address], ['folder', 'ai-summitlawn', 'http://127.0.0.1:5190/__site/ai-summitlawn', 'summitlawn.idasites.com']);
   const prod0 = freeTargetFor('summitlawn', { NODE_ENV: 'production', SQL_SERVER: 'prod.database.windows.net' });
   assert.match(prod0.problem, /not set up on this server/);
-  const prod = freeTargetFor('summitlawn', { NODE_ENV: 'production', SQL_SERVER: 'prod', ARION_FREE_SITE_SFTP_HOST: 'h', ARION_FREE_SITE_SFTP_USER: 'u', ARION_FREE_SITE_SFTP_SECRET: 'kv:KEY', ARION_FREE_SITE_ROOT: '/home/u/domains/{label}.ia-dm.com/public_html' });
-  assert.deepEqual([prod.kind, prod.rootPath, prod.publicUrl], ['sftp', '/home/u/domains/summitlawn.ia-dm.com/public_html', 'https://summitlawn.ia-dm.com/']);
+  const prod = freeTargetFor('summitlawn', { NODE_ENV: 'production', SQL_SERVER: 'prod', ARION_FREE_SITE_SFTP_HOST: 'h', ARION_FREE_SITE_SFTP_USER: 'u', ARION_FREE_SITE_SFTP_SECRET: 'kv:KEY', ARION_FREE_SITE_ROOT: '/home/u/domains/idasites.com/public_html/sites/{label}' });
+  assert.deepEqual([prod.kind, prod.rootPath, prod.publicUrl], ['sftp', '/home/u/domains/idasites.com/public_html/sites/summitlawn', 'https://summitlawn.idasites.com/']);
   assert.match(freeTargetFor('x', { NODE_ENV: 'production', SQL_SERVER: 'p', ARION_FREE_SITE_SFTP_HOST: 'h', ARION_FREE_SITE_SFTP_USER: 'u', ARION_FREE_SITE_SFTP_SECRET: 'the-key-itself', ARION_FREE_SITE_ROOT: '/r' }).problem, /reference/);
 });
 
@@ -340,6 +340,30 @@ test('the preview refuses server code and host settings files before anything is
       assert.equal((await r.json()).error.code, 'FILE_NOT_ALLOWED', bad);
     }
     assert.equal(state.published.length, 0, 'nothing reached the publisher');
+  });
+});
+
+test('ARION Free on the signup door: nothing is built or goes live until the email is verified; then a static site on the free address, up to 5 pages', async () => {
+  await withApp(async ({ base, state }) => {
+    Object.assign(state.site, { free_site: true, arion_tier: 'lite', free_address: 'summitlawn' });
+    let verified = false;
+    buildDeps.ownerSignInMade = async () => verified;
+    const r1 = await post(`${base}/start`, { ...STEPS_AE, siteType: 'wordpress', pages: ['home', 'services', 'about', 'contact', 'reviews', 'service-area', 'blog'] });
+    assert.equal(r1.status, 403);
+    assert.equal((await r1.json()).error.code, 'EMAIL_NOT_VERIFIED');
+    assert.equal(state.runs.length, 0);
+    verified = true;
+    const r2 = await post(`${base}/start`, { ...STEPS_AE, siteType: 'wordpress', pages: ['home', 'services', 'about', 'contact', 'service-area', 'blog'] });
+    assert.equal(r2.status, 202);
+    const inputs = state.runs[0].inputs;
+    assert.deepEqual([inputs.siteType, inputs.address.kind, inputs.pageLimit], ['static', 'free', 5]);
+    const b = (await r2.json()).data.build;
+    assert.ok(b.steps.filter((s) => /^page:|^pages?:|Writing your/.test(s.id + ' ' + (s.label || ''))).length <= 5);
+    state.builds[0].status = 'ready';
+    verified = false;
+    const p = await post(`${base}/publish-preview`, { session_id: 'cs_test_ok', buildId: state.builds[0].build_id, files: { 'index.html': '<!doctype html><title>x</title>' } });
+    assert.equal(p.status, 403);
+    assert.equal(state.published.length, 0);
   });
 });
 

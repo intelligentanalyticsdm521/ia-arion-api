@@ -26,6 +26,8 @@ import { Router } from 'express';
 import * as D from '../../lib/siteDesign/store.js';
 import { requireArionTenantAdmin } from '../../middleware/requireArionTenantAdmin.js';
 import { featureDecision, logDecision, answerRefusal } from '../../middleware/requireFeature.js';
+import { isFreeSite } from '../../lib/freeSites/policy.js';
+import { designHasRawHtml, designPageCount, FREE_PAGE_LIMIT_DEFAULT } from '../../lib/freeSites/gates.js';
 
 export const designDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
@@ -97,6 +99,33 @@ async function refusePagesOverLimit(req, res, { pool, site, env, text }) {
   return true;
 }
 
+/**
+ * ARION Free (lib/freeSites): a free website's design has no Raw HTML block,
+ * and no more pages than the plan has, decided from the site itself (a free
+ * website is a fact on its row, so this never waits on the plan answer). A save
+ * that keeps or lowers the page count still goes through. Returns true when it answered.
+ */
+export const FREE_RAW_HTML_WORDS = 'Raw HTML blocks are not on the Free plan. Remove the block, or upgrade to use your own code.';
+async function refuseFreeDesign(res, { pool, site, env, text }) {
+  if (!isFreeSite(site)) return false;
+  let design = null;
+  try { design = JSON.parse(text); } catch { design = null; }
+  if (design && designHasRawHtml(design)) {
+    res.status(403).json({ error: { code: 'FREE_PLAN_LIMIT', status: 403, message: FREE_RAW_HTML_WORDS } });
+    return true;
+  }
+  const pages = designPageCount(design);
+  if (pages !== null && pages > FREE_PAGE_LIMIT_DEFAULT) {
+    const before = await designDeps.store.getDesign(pool, site.site_id, env);
+    const had = before ? designPageCount(before.design_json) : 0;
+    if (had === null || pages > had) {
+      res.status(403).json({ error: { code: 'PAGE_LIMIT_REACHED', status: 403, message: PAGE_LIMIT_WORDS(FREE_PAGE_LIMIT_DEFAULT), details: { pages, limit: FREE_PAGE_LIMIT_DEFAULT } } });
+      return true;
+    }
+  }
+  return false;
+}
+
 /** The staging design needs the plan that has staging. Returns true when it answered. */
 async function refuseStaging(req, res, env) {
   if (env !== 'staging') return false;
@@ -133,6 +162,7 @@ router.put('/design', async (req, res) => {
     if (!c) return;
     if (env === 'staging' && !c.site.staging_created_at) return err(res, 409, 'NO_STAGING', 'This website has no staging yet. Create it first.');
     if (await refusePagesOverLimit(req, res, { pool: c.pool, site: c.site, env, text })) return;
+    if (await refuseFreeDesign(res, { pool: c.pool, site: c.site, env, text })) return;
     const row = await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env, text, by: who(req), kind, baseHash });
     if (row && row.conflict) {
       return res.status(409).json({

@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { errorLogObserver } from './middleware/errorLogObserver.js';
 import cors from 'cors';
+import { createFreeSitesPublicRouter, createFreeSiteSignupRouter, createFreeSitesAdminRouter, createFreeSitesInternalRouter, freeSiteOwnerSeen } from './routes/freeSites.js';
 import { PUBLIC_BEACON_PATH, publicBeaconCors, skipForPublicBeacon } from './lib/publicCors.js';
 import express from 'express';
 
@@ -121,6 +122,8 @@ app.use('/public/site-media', publicSiteMediaRouter);
 app.use('/public/site-404', publicSite404Router);
 // A planned blog draft's featured image, by its signed address (routes/publicContentImage.js).
 app.use('/public/content-image', publicContentImageRouter);
+// Free websites on idasites.com (routes/freeSites.js): their visit ping and "Report this site".
+app.use('/public/free-sites', createFreeSitesPublicRouter());
 
 // A published website (any domain) sends its page views to /webhooks/beacon
 // (routes/submit.js). It is public like /public/forms: any origin may POST it,
@@ -217,6 +220,10 @@ app.use('/onboarding/session-info', onboardingSessionInfoRouter);
 // is the key). The signed-in door is /arion/website-build (routes/arion.js).
 app.use('/onboarding/build', createWebsiteBuildRouter({ mode: 'session' }));
 app.use('/internal/website-build', createWebsiteBuildInternalRouter());
+// ARION Free sign-up (robot check, one free website per email; routes/freeSites.js).
+app.use('/onboarding/free-site', createFreeSiteSignupRouter());
+// The free websites' daily check: quiet sites rest, returning businesses wake.
+app.use('/internal/free-sites', createFreeSitesInternalRouter());
 // 2026-06-27 — Resend route mounted BEFORE /onboarding/activate so the
 // `/resend` sub-path doesn't get swallowed by activate.js' `POST /` handler.
 app.use('/onboarding/activate/resend', onboardingActivateResendRouter);
@@ -268,6 +275,8 @@ app.use('/admin', adminOnboardExistingRouter);
 app.use('/admin', adminSiteRequestsRouter);
 // IA's spam monitor (founder only; routes/admin/spamMonitor.js).
 app.use('/admin', adminSpamMonitorRouter);
+// IDA staff: reported free websites, take down and put back (founder only; routes/freeSites.js).
+app.use('/admin', createFreeSitesAdminRouter());
 // Provisioning endpoints (no JWT auth — authenticated via single-use provisioning code in body
 // or the PROVISIONER_SHARED_SECRET header for worker callbacks).
 // Called by the IA Plugin's bootstrap class on a freshly-provisioned client site.
@@ -291,7 +300,7 @@ app.use('/plugin', pluginRouter);
 // Must mount BEFORE the requireAuth-protected /arion namespace so first-match
 // routes /arion/sso/verify to ssoRouter instead of falling into requireAuth.
 app.use('/arion/sso', express.json(), ssoRouter);
-app.use('/arion', requireAuth, enforceEmergencyReadOnly(), enforceViewAsReadOnly(), tenantResolution, requireArionAccess, arionRouteFeatures(), arionRouter);
+app.use('/arion', requireAuth, enforceEmergencyReadOnly(), enforceViewAsReadOnly(), tenantResolution, requireArionAccess, arionRouteFeatures(), freeSiteOwnerSeen(), arionRouter);
 // ARGUS AI credit endpoints — gated by standard tenant resolution, not
 // product-access (every tenant can see their balance even without ARION).
 app.use('/argus', requireAuth, enforceEmergencyReadOnly(), enforceViewAsReadOnly(), tenantResolution, argusRouter);
