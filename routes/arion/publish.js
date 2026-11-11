@@ -20,6 +20,7 @@ import * as S from '../../lib/sitePublish/store.js';
 import { publishSite, restoreRelease, modeOf, PublishError, ENVS } from '../../lib/sitePublish/publisher.js';
 import { normalizeTracking } from '../../lib/sitePublish/transforms.js';
 import { toBuffers } from '../../lib/sitePublish/manifest.js';
+import { incomingProblem } from '../../lib/sitePublish/fileGuard.js';
 import { describeRef } from '../../lib/sitePublish/secretRef.js';
 import { requireArionTenantAdmin } from '../../middleware/requireArionTenantAdmin.js';
 import { featureDecision, logDecision, answerRefusal } from '../../middleware/requireFeature.js';
@@ -122,6 +123,9 @@ router.post('/publish', async (req, res) => {
   if (!ENVS.includes(env)) return err(res, 400, 'BAD_ENV', 'Publish to production or staging.');
   let files;
   try { files = toBuffers(req.body?.files); } catch (e) { return err(res, 400, 'BAD_FILES', e.message); }
+  // Server code and host settings files never go on a website we host (lib/sitePublish/fileGuard.js; the publisher checks again).
+  const bad = incomingProblem(files);
+  if (bad) return err(res, 400, 'FILE_NOT_ALLOWED', bad.message);
   try {
     if (await refuseStaging(req, res, env)) return;
     const ctx = await withSite(req, res);

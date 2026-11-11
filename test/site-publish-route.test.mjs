@@ -79,3 +79,17 @@ test('a staging publish or restore needs the plan that has staging; production d
   assert.equal((await call(app(), 'POST', '/arion/sites/S1/publish', { env: 'qa', files: { 'index.html': 'x' } })).status, 400);
   assert.equal((await call(app(), 'POST', '/arion/sites/S1/publish', { env: 'production', files: { 'index.html': 7 } })).status, 400);
 });
+
+test('hotfix 10 Nov 2026: server code and host settings files are refused at the door with a 400; nothing reaches the publisher', async () => {
+  const calls = fakes();
+  for (const bad of ['x.php', 'shell.PHP5', 'run.cgi', 'x.pl', 'x.py', 'x.sh', 'x.asp', 'x.aspx', 'x.jsp', 'shell.php.jpg', 'x.php.', '.htaccess', 'blog/.htaccess', '.htpasswd', '.user.ini', 'web.config', 'php.ini']) {
+    const r = await call(app(), 'POST', '/arion/sites/S1/publish', { env: 'production', files: { 'index.html': 'x', [bad]: 'x' } });
+    assert.equal(r.status, 400, bad);
+    assert.equal(r.body.error.code, 'FILE_NOT_ALLOWED', bad);
+    assert.match(r.body.error.message, /cannot be on a website we host/, bad);
+  }
+  assert.equal(calls.filter((c) => c[0] === 'publish').length, 0, 'nothing reached the publisher');
+  const ok = await call(app(), 'POST', '/arion/sites/S1/publish', { env: 'production', files: { 'index.html': 'x', 'assets/p-1.css': 'a', 'strings.pl.json': '{}', 'media/0123456789abcdef.png': 'p' } });
+  assert.equal(ok.status, 200, 'a normal site still publishes');
+  assert.deepEqual(calls.at(-1), ['publish', 'production', 4]);
+});
