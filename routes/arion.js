@@ -56,6 +56,7 @@ import pluginRouter from './arion/plugin.js';
 import blocksRouter from './arion/blocks.js';
 import sitePagesRouter from './arion/pages.js';
 import siteWebsiteRouter from './arion/website.js';
+import siteCommentsRouter from './arion/comments.js';
 import intelligenceRouter from './arion/intelligence.js';
 import contentAgentRouter from './arion/contentAgent.js';
 import contentAgentEditRouter from './arion/contentAgentEdit.js';
@@ -211,6 +212,9 @@ router.use('/mailboxes', mailboxesRouter);
 // Publishing (piece 2): one publish interface over the static (SFTP), WordPress
 // and dev folder targets; Settings > ARION's Publishing and Tracking & scripts.
 router.use('/sites/:siteId', sitePublishRouter);
+// Allow comments (11 Nov 2026, Brandon: 'They shouldn't even have comments on at all'):
+// off by default, kept off by the daily visit; Settings > ARION > Publishing (routes/arion/comments.js).
+router.use('/sites/:siteId', siteCommentsRouter);
 // Staging on our own data (piece 3): the design per environment; create, sync, push.
 router.use('/sites/:siteId', siteDesignRouter);
 // AI website in minutes (approved mockup 6 Nov 2026): the same steps and build,

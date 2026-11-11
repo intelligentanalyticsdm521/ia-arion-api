@@ -89,7 +89,19 @@ router.post('/subscription-config-tick', requireIngestKey, async (req, res) => {
     const pool = await getServicesPool();
     const { runSubscriptionConfigTick } = await import('../lib/websiteBuilder/subscriptionConfig.js');
     const summary = await runSubscriptionConfigTick(pool, (m) => console.log(`[subscription-config-sync] ${m}`));
-    res.json({ ok: true, summary });
+    // The same daily visit keeps comments off where the business has not turned
+    // them on (11 Nov 2026): anything WordPress or another plugin turned back on
+    // is closed again and logged (lib/websiteBuilder/commentsConfig.js). Its own
+    // try, so a comments failure never hides the subscription push above.
+    let comments;
+    try {
+      const { runCommentsConfigTick } = await import('../lib/websiteBuilder/commentsConfig.js');
+      comments = await runCommentsConfigTick(pool, (m) => console.log(`[comments-sync] ${m}`));
+    } catch (cErr) {
+      console.error('[internal:subscription-config-tick] comments', cErr);
+      comments = { error: cErr.message };
+    }
+    res.json({ ok: true, summary: { ...summary, comments } });
   } catch (err) {
     console.error('[internal:subscription-config-tick]', err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
@@ -515,6 +527,8 @@ router.post('/runner/advance/plugin-stack', requireIngestKey, async (req, res) =
         installShop,
         iaPluginDownloadUrl,
         provisionCode: codeResult.code,
+        // Comments off unless this business already turned them on (11 Nov 2026).
+        allowComments: site.allow_comments === true || site.allow_comments === 1,
       });
     } catch (e) {
       // installPluginsForTier raises NO_WP_INSTALL when the FIRST wp-cli hits

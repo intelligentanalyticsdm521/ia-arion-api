@@ -79,6 +79,7 @@ import { Router } from 'express';
 import crypto from 'node:crypto';
 import sql from 'mssql';
 import { getServicesPool } from '../../db/servicesPool.js';
+import { postCommentSwitchRefusal } from '../../lib/websiteBuilder/commentsConfig.js';
 import { loadBrandContext, BUSINESS_NAME_NOT_SET } from '../../lib/websiteBuilder/brandContext.js';
 import {
   reduceToSectionList, applyFields, validateFields, extractFields,
@@ -1894,6 +1895,12 @@ function publicPageSettings(data) {
           allCategories: (Array.isArray(data.post_fields.all_categories) ? data.post_fields.all_categories : []).map(String),
         }
       : null,
+    // A blog post's own comment switch (11 Nov 2026). allowed: this post takes
+    // comments; siteAllows: the website's Allow comments setting. null on a
+    // page, and from a plugin older than 2.0.9.
+    comments: data?.comments && data?.type === 'post'
+      ? { allowed: data.comments.status === 'open', siteAllows: !!data.comments.site_allows }
+      : null,
     ...(data?.slug_adjusted ? { slugAdjusted: true } : {}),
     ...(Array.isArray(data?.changed) ? { changed: data.changed } : {}),
   };
@@ -1963,6 +1970,12 @@ router.post('/pages/:pageId/settings', async (req, res) => {
     if (body[key].length > 30) return bad(res, 'TOO_MANY_TERMS', 'That is more than a post needs.');
     payload[key] = body[key].map((t) => String(t || '').trim()).filter(Boolean);
   }
+  // A post's own "Allow comments on this post" switch (11 Nov 2026). Pings
+  // stay closed either way; the plugin refuses it on a page.
+  if (body.allowComments !== undefined) {
+    if (typeof body.allowComments !== 'boolean') return bad(res, 'BAD_SWITCH', 'allowComments must be true or false.');
+    payload.comment_status = body.allowComments ? 'open' : 'closed';
+  }
   if (body.featuredImageId !== undefined) {
     const att = Number(body.featuredImageId);
     if (!Number.isInteger(att) || att < 0) return bad(res, 'BAD_IMAGE', 'That picture reference is not valid.');
@@ -1976,6 +1989,13 @@ router.post('/pages/:pageId/settings', async (req, res) => {
     const pool = await getServicesPool();
     const site = await loadSite(pool, tenantId, siteId);
     if (!site) return notFound(res, 'That website is not on your account.');
+
+    // Comments are off for the whole website unless the business turned them on
+    // (Settings > ARION > Publishing). A post cannot open what the site closed.
+    const commentRefusal = postCommentSwitchRefusal(site, payload);
+    if (commentRefusal) {
+      return res.status(commentRefusal.status).json({ error: commentRefusal });
+    }
 
     const result = await writePageSettings(site, pageId, payload);
     if (!result.ok) return pluginFailure(res, result, 'saving those settings');
