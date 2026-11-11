@@ -72,6 +72,7 @@ import { freePolicy, isFreeSite } from '../lib/freeSites/policy.js';
 import { capPagePlan } from '../lib/freeSites/gates.js';
 import { optOutFrom, stampSignupModelLearning } from '../lib/modelLearning.js';
 import { getAddChoice } from '../lib/addWebsite/store.js';
+import { settingFrom as templateSettingFrom, pictureCapFrom as templatePictureCapFrom } from '../lib/templateLibrary/index.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -128,6 +129,9 @@ export const buildDeps = {
     const { getPlatformPool } = await import('../db/platformPool.js');
     return stampSignupModelLearning(() => getPlatformPool(), tenantId, optOut);
   },
+  /** The template path's setting (ARION_TEMPLATE_CONTENT, default off) and its AI picture cap (ARION_TEMPLATE_PICTURE_CAP, default 0). */
+  templateSetting: () => templateSettingFrom(process.env),
+  templatePictureCap: () => templatePictureCapFrom(process.env),
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -568,6 +572,9 @@ export function createWebsiteBuildRouter({ mode }) {
       buildCost: buildDeps.buildCost,
       // The Shop's products into OLIVER's shop catalog (POST /internal/shop/products).
       createShopProducts: buildDeps.createShopProducts,
+      // The template library (lib/templateLibrary): off unless the setting says so.
+      templateSetting: buildDeps.templateSetting(),
+      templatePictureCap: buildDeps.templatePictureCap(),
       // A business that bought ARION gets its way into the portal and the ready email; IA's client is sent theirs from Ready.
       afterReady: c.path === 'self_serve' && mode === 'session'
         ? async ({ site, previewUrl, businessName }) => {

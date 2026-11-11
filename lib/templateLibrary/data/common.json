@@ -1,0 +1,1082 @@
+{
+  "note": "Variants every industry shares. [[word]] is the industry's word (its words block); {variable} is a business fact (lib/templateLibrary/fill.js). A sentence whose variables are missing is dropped. Never a review, a price, a time, a promise or a credential in these words.",
+  "sections": {
+    "hero": {
+      "services": [
+        {
+          "id": "common.hero.services.1",
+          "voice": [
+            "friendly",
+            "warm"
+          ],
+          "headline": "What we do",
+          "subheadline": [
+            {
+              "any": [
+                "{business_name} offers {services_list} in {city}.",
+                "{business_name} offers {services_list}."
+              ]
+            },
+            "Pick a service to see what it includes."
+          ],
+          "cta": "Ask about a service"
+        },
+        {
+          "id": "common.hero.services.2",
+          "voice": [
+            "professional"
+          ],
+          "headline": {
+            "any": [
+              "Our services in {city}",
+              "Our services"
+            ]
+          },
+          "subheadline": [
+            "Here is the [[job]] {business_name} does.",
+            "Ask us about anything you do not see here."
+          ],
+          "cta": "Request a quote"
+        },
+        {
+          "id": "common.hero.services.3",
+          "voice": [
+            "bold"
+          ],
+          "headline": {
+            "any": [
+              "{service_count_word} ways we help",
+              "How we help"
+            ]
+          },
+          "subheadline": [
+            "Every service below comes from the same {business_name} [[crew]].",
+            "Tell us what your [[place]] needs."
+          ],
+          "cta": "Get in touch"
+        }
+      ],
+      "about": [
+        {
+          "id": "common.hero.about.1",
+          "voice": [
+            "friendly",
+            "warm"
+          ],
+          "headline": {
+            "any": [
+              "Meet {business_name}"
+            ]
+          },
+          "subheadline": [
+            {
+              "any": [
+                "We are a [[job]] [[crew]] working in {city}.",
+                "We are a [[job]] [[crew]]."
+              ]
+            }
+          ],
+          "cta": "Get in touch"
+        },
+        {
+          "id": "common.hero.about.2",
+          "voice": [
+            "professional"
+          ],
+          "headline": "About us",
+          "subheadline": [
+            {
+              "any": [
+                "{business_name} has done [[job]] since {founded_year}.",
+                "Here is a little about {business_name}."
+              ]
+            }
+          ],
+          "cta": "Contact us"
+        },
+        {
+          "id": "common.hero.about.3",
+          "voice": [
+            "bold"
+          ],
+          "headline": {
+            "any": [
+              "Who we are"
+            ]
+          },
+          "subheadline": [
+            {
+              "any": [
+                "{business_name} works on [[places]] across {service_area_list}.",
+                "{business_name} is here to help with your [[place]]."
+              ]
+            }
+          ],
+          "cta": "Talk to us"
+        }
+      ],
+      "contact": [
+        {
+          "id": "common.hero.contact.1",
+          "voice": [
+            "friendly",
+            "warm"
+          ],
+          "headline": "Get in touch",
+          "subheadline": [
+            {
+              "any": [
+                "Call {phone} or send us a message below.",
+                "Send us a message below."
+              ]
+            }
+          ],
+          "cta": "Send a message"
+        },
+        {
+          "id": "common.hero.contact.2",
+          "voice": [
+            "professional"
+          ],
+          "headline": "Contact {business_name}",
+          "subheadline": [
+            "Tell us about your [[place]] and what you need.",
+            "We will get back to you."
+          ],
+          "cta": "Send a message"
+        },
+        {
+          "id": "common.hero.contact.3",
+          "voice": [
+            "bold"
+          ],
+          "headline": "Let's talk",
+          "subheadline": [
+            {
+              "any": [
+                "Questions about [[job]]? Call {phone} or use the form.",
+                "Questions about [[job]]? Use the form below."
+              ]
+            }
+          ],
+          "cta": "Send a message"
+        }
+      ],
+      "service-area": [
+        {
+          "id": "common.hero.area.1",
+          "voice": [
+            "friendly",
+            "warm",
+            "professional"
+          ],
+          "headline": {
+            "any": [
+              "[[job]] in {city} and nearby",
+              "Where we work"
+            ]
+          },
+          "subheadline": [
+            "Here is where {business_name} works.",
+            "Not sure if we come to you? Look for your town below."
+          ],
+          "cta": "Check your area"
+        },
+        {
+          "id": "common.hero.area.2",
+          "voice": [
+            "bold"
+          ],
+          "headline": {
+            "any": [
+              "Proud to work in {city}",
+              "Our service area"
+            ]
+          },
+          "subheadline": [
+            "Not sure if we come to you? Ask us.",
+            {
+              "any": [
+                "We work within {area_radius_miles} miles of {area_center}."
+              ]
+            }
+          ],
+          "cta": "Ask about your area"
+        }
+      ],
+      "reviews": [
+        {
+          "id": "common.hero.reviews.1",
+          "voice": [
+            "friendly",
+            "warm",
+            "professional",
+            "bold"
+          ],
+          "headline": "What customers say",
+          "subheadline": [
+            "See what our customers say about {business_name}, in their own words."
+          ],
+          "cta": "Get in touch"
+        },
+        {
+          "id": "common.hero.reviews.2",
+          "voice": [
+            "friendly",
+            "warm",
+            "professional",
+            "bold"
+          ],
+          "headline": "Hear it from our customers",
+          "subheadline": [
+            "Our customers share their own words about {business_name} on the page linked below."
+          ],
+          "cta": "Contact us"
+        }
+      ],
+      "blog": [
+        {
+          "id": "common.hero.blog.1",
+          "voice": [
+            "friendly",
+            "warm",
+            "professional",
+            "bold"
+          ],
+          "headline": "News and tips",
+          "subheadline": [
+            "Notes from {business_name} about [[job]] and your [[place]]."
+          ],
+          "cta": "Get in touch"
+        },
+        {
+          "id": "common.hero.blog.2",
+          "voice": [
+            "friendly",
+            "warm",
+            "professional",
+            "bold"
+          ],
+          "headline": "From the {business_name} [[crew]]",
+          "subheadline": [
+            "Tips, news and ideas for your [[place]]."
+          ],
+          "cta": "Contact us"
+        }
+      ],
+      "shop": [
+        {
+          "id": "common.hero.shop.1",
+          "voice": [
+            "friendly",
+            "warm",
+            "professional",
+            "bold"
+          ],
+          "headline": "Shop {business_name}",
+          "subheadline": [
+            "Browse the products below."
+          ],
+          "cta": "Contact us"
+        },
+        {
+          "id": "common.hero.shop.2",
+          "voice": [
+            "friendly",
+            "warm",
+            "professional",
+            "bold"
+          ],
+          "headline": "Our shop",
+          "subheadline": [
+            "Products from {business_name}, ready to order."
+          ],
+          "cta": "Contact us"
+        }
+      ],
+      "service": [
+        {
+          "id": "common.hero.service.1",
+          "voice": [
+            "friendly",
+            "warm"
+          ],
+          "headline": "{service_name}",
+          "subheadline": [
+            {
+              "any": [
+                "{service_name} from {business_name} in {city}.",
+                "{service_name} from {business_name}."
+              ]
+            }
+          ],
+          "cta": "Ask about {service_name_lower}"
+        },
+        {
+          "id": "common.hero.service.2",
+          "voice": [
+            "professional"
+          ],
+          "headline": {
+            "any": [
+              "{service_name} in {city}",
+              "{service_name}"
+            ]
+          },
+          "subheadline": [
+            "Here is how {business_name} handles {service_name_lower}."
+          ],
+          "cta": "Request a quote"
+        },
+        {
+          "id": "common.hero.service.3",
+          "voice": [
+            "bold"
+          ],
+          "headline": "{service_name}, done with care",
+          "subheadline": [
+            "Tell us about your [[place]] and we will talk through {service_name_lower} with you."
+          ],
+          "cta": "Get in touch"
+        },
+        {
+          "id": "common.hero.service.4",
+          "voice": [
+            "friendly",
+            "professional"
+          ],
+          "headline": "{service_name} for your [[place]]",
+          "subheadline": [
+            {
+              "any": [
+                "{business_name} offers {service_name_lower} across {service_area_list}.",
+                "{business_name} offers {service_name_lower}."
+              ]
+            }
+          ],
+          "cta": "Request a quote"
+        }
+      ]
+    },
+    "process": [
+      {
+        "id": "common.process.1",
+        "voice": [
+          "friendly",
+          "warm"
+        ],
+        "headline": "How it works",
+        "subheadline": "Getting started is simple.",
+        "steps": [
+          {
+            "title": "Get in touch",
+            "description": {
+              "any": [
+                "Call {phone} or send us a message.",
+                "Send us a message on our contact page."
+              ]
+            }
+          },
+          {
+            "title": "Tell us what you need",
+            "description": "We ask a few questions about your [[place]] and the work you want done."
+          },
+          {
+            "title": "Get your quote",
+            "description": "We tell you what the work includes and what it costs."
+          },
+          {
+            "title": "We get to work",
+            "description": "We set a time that suits you and get it done."
+          }
+        ]
+      },
+      {
+        "id": "common.process.2",
+        "voice": [
+          "professional"
+        ],
+        "headline": "Our process",
+        "subheadline": "Clear steps from the first call to the finished job.",
+        "steps": [
+          {
+            "title": "Reach out",
+            "description": {
+              "any": [
+                "Contact {business_name} by phone at {phone} or online.",
+                "Contact {business_name} online."
+              ]
+            }
+          },
+          {
+            "title": "Talk it through",
+            "description": "We go over your [[place]], your goals and any questions."
+          },
+          {
+            "title": "Agree on the plan",
+            "description": "You see the scope and the price before work begins."
+          },
+          {
+            "title": "Work completed",
+            "description": "Our [[crew]] does the work and checks it with you."
+          }
+        ]
+      },
+      {
+        "id": "common.process.3",
+        "voice": [
+          "bold"
+        ],
+        "headline": "Three steps to a better [[place]]",
+        "subheadline": "No runaround. Here is the whole thing.",
+        "steps": [
+          {
+            "title": "Ask",
+            "description": "Tell us what your [[place]] needs."
+          },
+          {
+            "title": "Plan",
+            "description": "Get a clear quote for the work."
+          },
+          {
+            "title": "Done",
+            "description": "Our [[crew]] shows up and does the job right."
+          }
+        ]
+      },
+      {
+        "id": "common.process.4",
+        "voice": [
+          "friendly",
+          "warm",
+          "professional"
+        ],
+        "headline": "What to expect",
+        "subheadline": {
+          "any": [
+            "Working with {business_name} in {city} is easy.",
+            "Working with {business_name} is easy."
+          ]
+        },
+        "steps": [
+          {
+            "title": "A quick hello",
+            "description": "Send a message or call and tell us a little about the job."
+          },
+          {
+            "title": "Straight answers",
+            "description": "We answer your questions in plain words."
+          },
+          {
+            "title": "A clear quote",
+            "description": "You know what is included before you say yes."
+          },
+          {
+            "title": "Good work",
+            "description": "We take care of your [[place]] like it is our own."
+          }
+        ]
+      }
+    ],
+    "service_areas": [
+      {
+        "id": "common.area.1",
+        "voice": [
+          "friendly",
+          "warm"
+        ],
+        "headline": "Where we work",
+        "body": [
+          "{business_name} works in {service_area_list}.",
+          "Not sure if we come to you? Ask us."
+        ]
+      },
+      {
+        "id": "common.area.2",
+        "voice": [
+          "professional"
+        ],
+        "headline": {
+          "any": [
+            "Serving {city} and nearby",
+            "Our service area"
+          ]
+        },
+        "body": [
+          "Our [[crew]] works in {service_area_list}.",
+          {
+            "any": [
+              "We also work within {area_radius_miles} miles of {area_center}."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "common.area.3",
+        "voice": [
+          "bold"
+        ],
+        "headline": {
+          "any": [
+            "Proud to work in {city}"
+          ]
+        },
+        "body": [
+          "You will find {business_name} on [[places]] across {service_area_list}."
+        ]
+      },
+      {
+        "id": "common.area.4",
+        "voice": [
+          "friendly",
+          "professional"
+        ],
+        "headline": "Is your [[place]] in our area?",
+        "body": [
+          "We work in {service_area_list}.",
+          "If your town is not on the list, send us a message and ask."
+        ]
+      },
+      {
+        "id": "common.area.5",
+        "voice": [
+          "warm"
+        ],
+        "headline": "Your neighbors in {city}",
+        "body": [
+          "{business_name} is part of the community we serve.",
+          "We work in {service_area_list}."
+        ]
+      },
+      {
+        "id": "common.area.6",
+        "voice": [
+          "professional",
+          "bold"
+        ],
+        "headline": "Areas we serve",
+        "body": [
+          "{business_name} offers [[job]] in {service_area_list}."
+        ]
+      },
+      {
+        "id": "common.area.7",
+        "voice": [
+          "friendly"
+        ],
+        "headline": "Close to home",
+        "body": [
+          {
+            "any": [
+              "Our home base is {city}, and we work in {service_area_list}.",
+              "We work in {service_area_list}."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "common.area.8",
+        "voice": [
+          "bold",
+          "professional"
+        ],
+        "headline": "On the map",
+        "body": [
+          "Here are the places {business_name} works.",
+          "Call or write to check your address."
+        ]
+      }
+    ],
+    "contact": [
+      {
+        "id": "common.contact.1",
+        "voice": [
+          "friendly",
+          "warm"
+        ],
+        "headline": "Send us a message",
+        "subheadline": "Tell us about your [[place]] and what you need. We will get back to you.",
+        "submit": "Send message"
+      },
+      {
+        "id": "common.contact.2",
+        "voice": [
+          "professional"
+        ],
+        "headline": "Request a quote",
+        "subheadline": "Share a few details and {business_name} will follow up.",
+        "submit": "Request a quote"
+      },
+      {
+        "id": "common.contact.3",
+        "voice": [
+          "bold"
+        ],
+        "headline": "Let's get it done",
+        "subheadline": "Fill in the form and we will be in touch.",
+        "submit": "Send it"
+      },
+      {
+        "id": "common.contact.4",
+        "voice": [
+          "friendly",
+          "professional"
+        ],
+        "headline": "Ask us anything",
+        "subheadline": "Questions about [[job]]? Send them here.",
+        "submit": "Send message"
+      },
+      {
+        "id": "common.contact.5",
+        "voice": [
+          "warm"
+        ],
+        "headline": "We would love to hear from you",
+        "subheadline": "Write a few lines about the job and how to reach you.",
+        "submit": "Send"
+      },
+      {
+        "id": "common.contact.6",
+        "voice": [
+          "professional",
+          "bold"
+        ],
+        "headline": "Start your project",
+        "subheadline": "Tell us what you have in mind for your [[place]].",
+        "submit": "Get started"
+      },
+      {
+        "id": "common.contact.7",
+        "voice": [
+          "friendly"
+        ],
+        "headline": "Say hello",
+        "subheadline": {
+          "any": [
+            "Call {phone} or use the form.",
+            "Use the form and we will reply."
+          ]
+        },
+        "submit": "Send message"
+      },
+      {
+        "id": "common.contact.8",
+        "voice": [
+          "professional",
+          "warm"
+        ],
+        "headline": "Contact {business_name}",
+        "subheadline": "Use the form to tell us about your [[place]].",
+        "submit": "Send"
+      }
+    ],
+    "cta": [
+      {
+        "id": "common.cta.1",
+        "voice": [
+          "friendly",
+          "warm"
+        ],
+        "headline": "Ready when you are",
+        "subheadline": "Tell us what you need and we will take it from there.",
+        "primary": "Request a quote"
+      },
+      {
+        "id": "common.cta.2",
+        "voice": [
+          "professional"
+        ],
+        "headline": "Talk to {business_name}",
+        "subheadline": "Get a clear plan and a clear price for your [[place]].",
+        "primary": "Request a quote"
+      },
+      {
+        "id": "common.cta.3",
+        "voice": [
+          "bold"
+        ],
+        "headline": "Let's get started",
+        "subheadline": {
+          "any": [
+            "Your [[place]] in {city} is in good hands.",
+            "Your [[place]] is in good hands."
+          ]
+        },
+        "primary": "Get in touch"
+      },
+      {
+        "id": "common.cta.4",
+        "voice": [
+          "friendly",
+          "professional"
+        ],
+        "headline": "Questions? Just ask.",
+        "subheadline": "We are happy to talk it through.",
+        "primary": "Contact us"
+      }
+    ],
+    "service_about": [
+      {
+        "id": "common.svcabout.1",
+        "voice": [
+          "friendly",
+          "warm"
+        ],
+        "headline": "About our {service_name_lower}",
+        "paragraphs": [
+          [
+            "{service_details}.",
+            "{business_name} offers {service_name_lower} for [[places]] in {service_area_list}."
+          ],
+          [
+            "Every [[place]] is different, so we start by asking what you want.",
+            "Then we tell you what the work includes and what it costs."
+          ]
+        ],
+        "image_alt": "{service_name} by {business_name}"
+      },
+      {
+        "id": "common.svcabout.2",
+        "voice": [
+          "professional"
+        ],
+        "headline": "{service_name} with {business_name}",
+        "paragraphs": [
+          [
+            "{service_details}.",
+            {
+              "any": [
+                "Our [[crew]] handles {service_name_lower} across {service_area_list}.",
+                "Our [[crew]] handles {service_name_lower} for our customers."
+              ]
+            }
+          ],
+          [
+            "Before we start, we agree on the scope of the work with you.",
+            "You will know what to expect from the start."
+          ]
+        ],
+        "image_alt": "{service_name} work by {business_name}"
+      },
+      {
+        "id": "common.svcabout.3",
+        "voice": [
+          "bold"
+        ],
+        "headline": "Why choose us for {service_name_lower}",
+        "paragraphs": [
+          [
+            "{service_details}.",
+            "We focus on doing {service_name_lower} well."
+          ],
+          [
+            "Tell us about your [[place]] and we will give you a straight answer."
+          ]
+        ],
+        "image_alt": "{service_name} job by {business_name}"
+      },
+      {
+        "id": "common.svcabout.4",
+        "voice": [
+          "friendly",
+          "professional"
+        ],
+        "headline": "How {service_name_lower} works",
+        "paragraphs": [
+          [
+            "{service_details}.",
+            "It starts with a quick talk about your [[place]]."
+          ],
+          [
+            {
+              "any": [
+                "Call {phone} or send a message to ask about {service_name_lower}.",
+                "Send a message to ask about {service_name_lower}."
+              ]
+            }
+          ]
+        ],
+        "image_alt": "{service_name} at a customer's [[place]]"
+      },
+      {
+        "id": "common.svcabout.5",
+        "voice": [
+          "warm"
+        ],
+        "headline": "{service_name}, the {business_name} way",
+        "paragraphs": [
+          [
+            "{service_details}.",
+            "We treat your [[place]] with care from start to finish."
+          ],
+          [
+            "Ask us anything about {service_name_lower}. We are glad to help."
+          ]
+        ],
+        "image_alt": "The {business_name} [[crew]] on a {service_name_lower} job"
+      },
+      {
+        "id": "common.svcabout.6",
+        "voice": [
+          "professional",
+          "bold"
+        ],
+        "headline": "What you get with {service_name_lower}",
+        "paragraphs": [
+          [
+            "{service_details}.",
+            "{business_name} brings the tools and the know-how to the job."
+          ],
+          [
+            "We go over the details with you before any work begins."
+          ]
+        ],
+        "image_alt": "Finished {service_name_lower} by {business_name}"
+      }
+    ],
+    "service_faq": [
+      {
+        "id": "common.svcfaq.1",
+        "voice": [
+          "friendly",
+          "warm"
+        ],
+        "headline": "Questions about {service_name_lower}",
+        "items": [
+          {
+            "q": "How do I get a quote for {service_name_lower}?",
+            "a": {
+              "any": [
+                "Call us at {phone} or send a message on our contact page.",
+                "Send us a message on our contact page."
+              ]
+            }
+          },
+          {
+            "q": "Do you offer {service_name_lower} in {city}?",
+            "a": "Yes. We work in {service_area_list}."
+          },
+          {
+            "q": "What is included in {service_name_lower}?",
+            "a": "It depends on your [[place]]. We go over what is included before we start."
+          },
+          {
+            "q": "Can I add {service_name_lower} to other work?",
+            "a": "Yes. Tell us everything you need and we will put it in one plan."
+          },
+          {
+            "q": "Who does the {service_name_lower} work?",
+            "a": "The {business_name} [[crew]] does the work."
+          }
+        ]
+      },
+      {
+        "id": "common.svcfaq.2",
+        "voice": [
+          "professional"
+        ],
+        "headline": "{service_name}: common questions",
+        "items": [
+          {
+            "q": "What does {service_name_lower} cost?",
+            "a": "Each [[place]] is different, so we quote each job on its own. Send us a few details to get yours."
+          },
+          {
+            "q": "Where do you offer {service_name_lower}?",
+            "a": "We offer {service_name_lower} in {service_area_list}."
+          },
+          {
+            "q": "How do I book {service_name_lower}?",
+            "a": {
+              "any": [
+                "Call {phone} or use the form on our contact page.",
+                "Use the form on our contact page."
+              ]
+            }
+          },
+          {
+            "q": "What should I tell you before {service_name_lower}?",
+            "a": "Tell us about your [[place]], anything we should watch out for and the best way to reach you."
+          },
+          {
+            "q": "What are your hours?",
+            "a": "Our hours are {hours_line}."
+          }
+        ]
+      },
+      {
+        "id": "common.svcfaq.3",
+        "voice": [
+          "bold"
+        ],
+        "headline": "{service_name}, answered",
+        "items": [
+          {
+            "q": "Why hire {business_name} for {service_name_lower}?",
+            "a": "{differentiators}."
+          },
+          {
+            "q": "Can you start {service_name_lower} soon?",
+            "a": "Get in touch and we will tell you when we can start."
+          },
+          {
+            "q": "Do you come to {city}?",
+            "a": "Yes. We work in {service_area_list}."
+          },
+          {
+            "q": "How do I reach you about {service_name_lower}?",
+            "a": {
+              "any": [
+                "Call {phone} or send us a message.",
+                "Send us a message on our contact page."
+              ]
+            }
+          },
+          {
+            "q": "Do I get a quote first?",
+            "a": "Yes. You see the price for {service_name_lower} before we start."
+          }
+        ]
+      },
+      {
+        "id": "common.svcfaq.4",
+        "voice": [
+          "friendly",
+          "professional"
+        ],
+        "headline": "Good to know",
+        "items": [
+          {
+            "q": "Is {service_name_lower} right for my [[place]]?",
+            "a": "Tell us about your [[place]] and we will give you an honest answer."
+          },
+          {
+            "q": "Do you do {service_name_lower} near me?",
+            "a": "We work in {service_area_list}. Ask us if your town is not listed."
+          },
+          {
+            "q": "What is the first step for {service_name_lower}?",
+            "a": "Send a message or call us. We will ask a few questions about the job."
+          },
+          {
+            "q": "Are you licensed for {service_name_lower}?",
+            "a": "{licenses}."
+          },
+          {
+            "q": "How do I ask about {service_name_lower}?",
+            "a": {
+              "any": [
+                "Email us at {email}.",
+                "Use the form on our contact page."
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "common.svcfaq.5",
+        "voice": [
+          "warm"
+        ],
+        "headline": "Your questions about {service_name_lower}",
+        "items": [
+          {
+            "q": "Can you help with {service_name_lower} this season?",
+            "a": "Get in touch and we will let you know when we can come out."
+          },
+          {
+            "q": "How do you price {service_name_lower}?",
+            "a": "We look at the size of the job and what it needs, then tell you the price."
+          },
+          {
+            "q": "Where does {business_name} work?",
+            "a": "We work in {service_area_list}."
+          },
+          {
+            "q": "Can I talk to someone about {service_name_lower}?",
+            "a": {
+              "any": [
+                "Of course. Call us at {phone}.",
+                "Of course. Send us a message and we will reply."
+              ]
+            }
+          },
+          {
+            "q": "Who runs {business_name}?",
+            "a": "{owner_name} runs {business_name}."
+          }
+        ]
+      },
+      {
+        "id": "common.svcfaq.6",
+        "voice": [
+          "professional",
+          "bold"
+        ],
+        "headline": "Before you book {service_name_lower}",
+        "items": [
+          {
+            "q": "What details do you need for {service_name_lower}?",
+            "a": "Your address, a short note about the job and the best way to reach you."
+          },
+          {
+            "q": "Do you serve {city}?",
+            "a": "Yes. Our service area is {service_area_list}."
+          },
+          {
+            "q": "When can you do {service_name_lower}?",
+            "a": "Contact us and we will find a time that works."
+          },
+          {
+            "q": "How long has {business_name} been around?",
+            "a": "{business_name} started in {founded_year}."
+          },
+          {
+            "q": "Can I get {service_name_lower} with another service?",
+            "a": "Yes. We also offer {services_list}."
+          }
+        ]
+      }
+    ],
+    "service_cta": [
+      {
+        "id": "common.svccta.1",
+        "voice": [
+          "friendly",
+          "warm"
+        ],
+        "headline": "Want {service_name_lower} for your [[place]]?",
+        "subheadline": "Tell us a little about the job and we will take it from there.",
+        "primary": "Ask about {service_name_lower}"
+      },
+      {
+        "id": "common.svccta.2",
+        "voice": [
+          "professional"
+        ],
+        "headline": "Book {service_name_lower} with {business_name}",
+        "subheadline": "Get a clear quote for {service_name_lower} before any work begins.",
+        "primary": "Request a quote"
+      },
+      {
+        "id": "common.svccta.3",
+        "voice": [
+          "bold"
+        ],
+        "headline": "Ready for {service_name_lower}?",
+        "subheadline": "Send us the details and we will get you on the schedule.",
+        "primary": "Get started"
+      },
+      {
+        "id": "common.svccta.4",
+        "voice": [
+          "friendly",
+          "professional"
+        ],
+        "headline": "Questions about {service_name_lower}?",
+        "subheadline": "We are happy to walk you through {service_name_lower} for your [[place]].",
+        "primary": "Contact us"
+      }
+    ]
+  }
+}
