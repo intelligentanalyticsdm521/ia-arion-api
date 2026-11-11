@@ -24,7 +24,9 @@ const NAVTXT = '#C9D2EE';
 const P = { ARION: '#2D9CDB', SPARK: '#E64A28', OLIVER: '#FEC82C', STELLA: '#C2367F', FORGE: '#27AE7A', ARGUS: '#97CC04' };
 
 export const PORTAL = 'https://portal.getida.ai';
-export const START = `${PORTAL}/start`;
+// The mockup sends Start free to portal.getida.ai/start (its page 6, not built yet); today the
+// Portal's sign-up starts at /pricing (/signup redirects there), so that is where it goes.
+export const START = `${PORTAL}/pricing`;
 /**
  * The theme: Dispatch, Classic, not following the Brand kit. A link and an
  * Outline or Text-only button take the theme's action color, and the site
@@ -806,7 +808,7 @@ function howTo() {
 const legal = (pid, title, slug, what) => page(pid, title, slug, [
   pageHeaderBand('Legal', title, `The ${what} for IDA AI.`),
   trailing(title, [placeholder(`Placeholder: ${what}.`, 'The legal text goes here once it is written and approved. Nothing is invented. Questions until then: <a href="/about/#contact">contact us</a>.')]),
-], { noindex: true, seoTitle: `${title}: the legal terms of IDA AI`, description: `The ${what} for IDA AI, the software that runs your website, marketing, jobs, invoices and books in one place.` });
+], { noindex: true, seoTitle: pid === 'privacy' ? 'Privacy Policy: how IDA AI handles your data' : 'Terms and Conditions for using IDA AI', description: `The ${what} for IDA AI, the software that runs your website, marketing, jobs, invoices and books in one place.` });
 
 /** The whole site. `images` = { mark, hero, icon } image slot values (src as data:image/svg+xml). */
 export function buildSite(images) {
