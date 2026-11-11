@@ -2,8 +2,6 @@ import { Router } from 'express';
 import sql from 'mssql';
 import crypto from 'node:crypto';
 import { getServicesPool } from '../../db/servicesPool.js';
-import { generateSiteToken, hashSiteToken } from '../../lib/siteToken.js';
-import { firePlatformEvent } from '../../lib/platformEvents.js';
 import { buildAiPrompt } from '../../lib/promptBuilder.js';
 import { verifyHostingerNameservers } from '../../lib/dnsVerifier.js';
 import { createWebsite } from '../../lib/hostinger.js';
@@ -11,11 +9,8 @@ import { createJob, transitionState, getLatestJobForSite, PHASE_PROGRESS } from 
 import { dispatchJob } from '../../lib/workerClient.js';
 import { createProvisionCode } from '../../lib/provisionCodes.js';
 import { highestBaseTier } from '../../lib/tierCheck.js';
-import { syncSiteTiersFromPurchase, syncSiteTiersFromTenantSubscription } from '../../lib/purchaseTierSync.js';
-import formsRouter from './forms.js';
-import bookingsRouter from './bookings.js';
-import gbpRouter from './gbp.js';
-import integrationsRouter from './integrations.js';
+import { syncSiteTiersFromPurchase } from '../../lib/purchaseTierSync.js';
+import { requireArionTenantAdmin } from '../../middleware/requireArionTenantAdmin.js';
 // Onboarding V3 Phase 3 (Batch 14+) — close the "Set up a custom domain"
 // walkthrough task when a BYOD site's nameservers have propagated to
 // Hostinger (the moment ARION will actually start the build). Cross-product
@@ -39,11 +34,12 @@ export const TIER_SITE_LIMITS = {
   enterprise: null,
 };
 
-// Mount sub-routers for site-scoped resources
-router.use('/:siteId/forms', formsRouter);
-router.use('/:siteId/bookings', bookingsRouter);
-router.use('/:siteId/gbp', gbpRouter);
-router.use('/:siteId', integrationsRouter);
+// Mounted by routes/arion.js at /arion/sites, BEFORE its /sites/:siteId routers (DEFECT 11 Nov
+// 2026: from April to November this file was never mounted, so Add a website, Apple's Mark as
+// claimed and the editor link all answered 404). Forms, bookings, the Google profile and the
+// integrations are mounted by routes/arion.js itself, and the list (GET /arion/sites) is its
+// handler too, so this router carries neither: a GET '/' here would shadow the list the whole
+// Portal reads.
 
 // ---------------------------------------------------------------------------
 // POST /arion/sites/provision
@@ -55,7 +51,7 @@ router.use('/:siteId', integrationsRouter);
 // Body: { domain: { mode, domain }, answers: { ...questionnaire }, whois?: {...} }
 // Returns: { site_id, job_id, state }
 // ---------------------------------------------------------------------------
-router.post('/provision', async (req, res) => {
+router.post('/provision', requireArionTenantAdmin, async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const { domain, answers, whois } = req.body || {};
 
@@ -304,42 +300,6 @@ function phasePreferringIaBootstrap(workerState, siteState) {
   return workerState;
 }
 
-// GET /arion/sites - list sites for tenant
-router.get('/', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const page = Math.max(1, parseInt(req.query.page) || 1);
-  const perPage = Math.min(100, Math.max(1, parseInt(req.query.per_page) || 25));
-  const offset = (page - 1) * perPage;
-  try {
-    const pool = await getServicesPool();
-    const [dataRes, countRes] = await Promise.all([
-      pool.request()
-        .input('tenantId', sql.UniqueIdentifier, tenantId)
-        .input('offset', sql.Int, offset)
-        .input('perPage', sql.Int, perPage)
-        .query(`
-          SELECT site_id, domain, hosting_plan, status, ssl_expiry, arion_tier,
-                 gbp_connected, gsc_connected, google_ads_linked, apple_claimed,
-                 plugin_version, created_at, updated_at
-          FROM arion.site
-          WHERE tenant_id = @tenantId
-          ORDER BY created_at DESC
-          OFFSET @offset ROWS FETCH NEXT @perPage ROWS ONLY
-        `),
-      pool.request()
-        .input('tenantId', sql.UniqueIdentifier, tenantId)
-        .query('SELECT COUNT(*) AS total FROM arion.site WHERE tenant_id = @tenantId')
-    ]);
-    res.json({
-      data: dataRes.recordset,
-      meta: { total: countRes.recordset[0].total, page, per_page: perPage }
-    });
-  } catch (err) {
-    console.error('[sites:list]', err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
-  }
-});
-
 // GET /arion/sites/:siteId - site detail
 router.get('/:siteId', async (req, res) => {
   const tenantId = req.tenant.tenantId;
@@ -369,70 +329,10 @@ router.get('/:siteId', async (req, res) => {
   }
 });
 
-// POST /arion/sites - provision new site
-router.post('/', async (req, res) => {
-  const tenantId = req.tenant.tenantId;
-  const { domain, hosting_plan, arion_tier } = req.body;
-  if (!domain) {
-    return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'domain is required', status: 400 } });
-  }
-  try {
-    const pool = await getServicesPool();
-    const siteId = crypto.randomUUID();
-    const rawToken = generateSiteToken();
-    const tokenHash = hashSiteToken(rawToken);
-    const now = new Date().toISOString();
-
-    const transaction = pool.transaction();
-    await transaction.begin();
-    try {
-      await transaction.request()
-        .input('siteId', sql.UniqueIdentifier, siteId)
-        .input('tenantId', sql.UniqueIdentifier, tenantId)
-        .input('domain', sql.NVarChar(253), domain)
-        .input('hostingPlan', sql.NVarChar(50), hosting_plan || 'starter')
-        .input('tier', sql.NVarChar(20), arion_tier || 'lite')
-        .input('tokenHash', sql.NVarChar(64), tokenHash)
-        .input('status', sql.NVarChar(30), 'provisioning')
-        .query(`
-          INSERT INTO arion.site
-            (site_id, tenant_id, domain, hosting_plan, arion_tier, site_token_hash,
-             site_token_last_rotated, status, gbp_connected, gsc_connected,
-             google_ads_linked, apple_claimed, publish_mode, created_at, updated_at)
-          VALUES
-            (@siteId, @tenantId, @domain, @hostingPlan, @tier, @tokenHash,
-             SYSDATETIMEOFFSET(), @status, 0, 0, 0, 0,
-             N'wordpress', SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
-        `);
-
-      await firePlatformEvent(transaction, {
-        tenantId,
-        eventType: 'arion.site.provisioned',
-        eventRefId: siteId,
-        payload: { site_id: siteId, domain, arion_tier: arion_tier || 'lite' }
-      });
-
-      await transaction.commit();
-    } catch (txErr) {
-      await transaction.rollback();
-      throw txErr;
-    }
-
-    // Phase B1 (2026-08-22): after the commit, raise arion_tier /
-    // seo_addon_tier from the tenant's Stripe subscription line items when
-    // the arion.tenant row carries one (raise-only, best-effort — never
-    // throws, never rolls back the site).
-    await syncSiteTiersFromTenantSubscription(pool, { tenantId, siteId, source: 'create_site' });
-
-    res.status(202).json({
-      data: { site_id: siteId, domain, status: 'provisioning', site_token: rawToken },
-      meta: { tenant_id: tenantId, timestamp: now }
-    });
-  } catch (err) {
-    console.error('[sites:create]', err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
-  }
-});
+// POST /arion/sites (a bare site row with a site token, the plan taken from the request body) was
+// deleted on 11 Nov 2026 when this router was first mounted: nothing called it, and once reachable
+// it would have let a caller name its own plan and skip the site limit. Adding a website is
+// POST /arion/sites/provision above.
 
 // ---------------------------------------------------------------------------
 // POST /arion/sites/:siteId/apple/mark-claimed
@@ -444,7 +344,7 @@ router.post('/', async (req, res) => {
 // Body: { claimed?: boolean }  // defaults to true; pass false to UNMARK
 // Returns: { ok: true, apple_claimed, apple_claimed_at }
 // ---------------------------------------------------------------------------
-router.post('/:siteId/apple/mark-claimed', async (req, res) => {
+router.post('/:siteId/apple/mark-claimed', requireArionTenantAdmin, async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const { siteId } = req.params;
   const claimed = req.body?.claimed === false ? false : true; // default true
