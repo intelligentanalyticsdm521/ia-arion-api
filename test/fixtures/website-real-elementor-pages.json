@@ -10,7 +10,7 @@
      "id": "hbhero1",
      "elType": "section",
      "settings": {
-      "_title": "Workshop banner (built in Elementor)",
+      "_title": "Workshop banner (made on the website)",
       "background_image": {
        "url": "http://localhost:8084/wp-content/uploads/fernbrook-hero.jpg",
        "id": ""
@@ -68,7 +68,7 @@
      "id": "hbsvc1",
      "elType": "section",
      "settings": {
-      "_title": "Three things we make (built in Elementor)",
+      "_title": "Three things we make (made on the website)",
       "structure": "30"
      },
      "elements": [
@@ -182,7 +182,7 @@
      "id": "hbcon1",
      "elType": "section",
      "settings": {
-      "_title": "Get a quote (built in Elementor)",
+      "_title": "Get a quote (made on the website)",
       "structure": "20"
      },
      "elements": [
@@ -301,7 +301,7 @@
      "id": "hbvid1",
      "elType": "section",
      "settings": {
-      "_title": "See one being built (built in Elementor)",
+      "_title": "See one being built (made on the website)",
       "structure": "10"
      },
      "elements": [
@@ -354,7 +354,7 @@
      "id": "hand001",
      "elType": "section",
      "settings": {
-      "_title": "Awards strip (built in Elementor)",
+      "_title": "Awards strip (made on the website)",
       "structure": "20",
       "gap": "default"
      },
@@ -566,7 +566,7 @@
      "id": "hand001",
      "elType": "section",
      "settings": {
-      "_title": "Awards strip (built in Elementor)",
+      "_title": "Awards strip (made on the website)",
       "structure": "20",
       "gap": "default"
      },

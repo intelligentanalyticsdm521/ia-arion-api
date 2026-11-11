@@ -397,7 +397,7 @@ describe('5. a real page, read and written back', () => {
     for (const node of page.elementor_data) {
       assert.equal(isForeignSection(node), true);
       assert.equal(readsAsForeign(node), true);
-      assert.match(String(node.settings._title), /built in Elementor/);
+      assert.match(String(node.settings._title), /made on the website/);
     }
     // Before B-168 every one of those five was `editable: false`, and the
     // Pages screen said "Built on the website itself" with Edit greyed out.

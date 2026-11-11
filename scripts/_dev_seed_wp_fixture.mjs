@@ -188,7 +188,7 @@ function handBuiltHero() {
     id: 'hbhero1',
     elType: 'section',
     settings: {
-      _title: 'Workshop banner (built in Elementor)',
+      _title: 'Workshop banner (made on the website)',
       background_image: { url: `http://${DOMAIN}/wp-content/uploads/fernbrook-hero.jpg`, id: '' },
       background_background: 'classic',
       layout: 'full_width',
@@ -226,7 +226,7 @@ function handBuiltServices() {
   return {
     id: 'hbsvc1',
     elType: 'section',
-    settings: { _title: 'Three things we make (built in Elementor)', structure: '30' },
+    settings: { _title: 'Three things we make (made on the website)', structure: '30' },
     elements: [
       {
         id: 'hbsvchcol', elType: 'column', settings: { _column_size: 100 },
@@ -254,7 +254,7 @@ function handBuiltSection() {
   return {
     id: 'hand001',
     elType: 'section',
-    settings: { _title: 'Awards strip (built in Elementor)', structure: '20', gap: 'default' },
+    settings: { _title: 'Awards strip (made on the website)', structure: '20', gap: 'default' },
     elements: [
       {
         id: 'handcol1', elType: 'column', settings: { _column_size: 50 },
@@ -284,7 +284,7 @@ function handBuiltVideoBand() {
   return {
     id: 'hbvid1',
     elType: 'section',
-    settings: { _title: 'See one being built (built in Elementor)', structure: '10' },
+    settings: { _title: 'See one being built (made on the website)', structure: '10' },
     elements: [{
       id: 'hbvidcol', elType: 'column', settings: { _column_size: 100 },
       elements: [
@@ -318,7 +318,7 @@ function handBuiltContact() {
   return {
     id: 'hbcon1',
     elType: 'section',
-    settings: { _title: 'Get a quote (built in Elementor)', structure: '20' },
+    settings: { _title: 'Get a quote (made on the website)', structure: '20' },
     elements: [
       {
         id: 'hbconcol1', elType: 'column', settings: { _column_size: 50 },

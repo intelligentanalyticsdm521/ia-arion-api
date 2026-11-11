@@ -51,7 +51,7 @@ const widgetBound = (node, binding) =>
 const HAND_BUILT = Object.freeze({
   id: 'hand001',
   elType: 'section',
-  settings: { _title: 'Awards strip (built in Elementor)', structure: '20', gap: 'default' },
+  settings: { _title: 'Awards strip (made on the website)', structure: '20', gap: 'default' },
   elements: [{
     id: 'handcol1', elType: 'column', settings: { _column_size: 100 },
     elements: [{
@@ -81,7 +81,7 @@ test('a page reduces to one entry per top-level section, in page order', () => {
   assert.equal(list[1].editable, true);
   assert.equal(list[1].reason, null);
   assert.equal(list[1].foreign, true);
-  assert.equal(list[1].label, 'Awards strip (built in Elementor)');
+  assert.equal(list[1].label, 'Awards strip (made on the website)');
   assert.ok(Array.isArray(list[1].fields.blocks) && list[1].fields.blocks.length > 0,
     'their widgets are read, not counted');
   assert.equal(list[2].kind, 'faq');
