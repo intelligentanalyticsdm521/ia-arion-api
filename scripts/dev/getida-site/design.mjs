@@ -25,8 +25,10 @@ const P = { ARION: '#2D9CDB', SPARK: '#E64A28', OLIVER: '#FEC82C', STELLA: '#C23
 
 // Log in and Start free go to the IDA Portal. If portal.getida.ai is not live on launch day, the launch
 // runs with GETIDA_PORTAL_URL=https://portal.intelligentanalyticsdm.com (same app; runbook fallback).
+// The private preview for the demo (scripts/getida-site/preview-getida-site.mjs) uses the UAT Portal,
+// https://uat-portal.getida.ai, where the demo business lives.
 export const PORTAL = String(process.env.GETIDA_PORTAL_URL || 'https://portal.getida.ai').replace(/\/+$/, '');
-if (!/^https:\/\/portal\.(getida\.ai|intelligentanalyticsdm\.com)$/.test(PORTAL)) throw new Error(`GETIDA_PORTAL_URL must be https://portal.getida.ai or https://portal.intelligentanalyticsdm.com (got ${PORTAL})`);
+if (!/^https:\/\/(portal\.getida\.ai|uat-portal\.getida\.ai|portal\.intelligentanalyticsdm\.com)$/.test(PORTAL)) throw new Error(`GETIDA_PORTAL_URL must be https://portal.getida.ai, https://uat-portal.getida.ai (the private preview) or https://portal.intelligentanalyticsdm.com (got ${PORTAL})`);
 // The mockup sends Start free to portal.getida.ai/start (its page 6, not built yet); today the
 // Portal's sign-up starts at /pricing (/signup redirects there), so that is where it goes.
 export const START = `${PORTAL}/pricing`;
