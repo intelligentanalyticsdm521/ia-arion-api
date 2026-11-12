@@ -30,6 +30,7 @@ const problems = [];
 if (!/^[0-9a-f-]{36}$/i.test(t.siteId || '')) problems.push('--site <site id>');
 if (!['production', 'staging'].includes(t.env)) problems.push('--env production|staging');
 if (!['sftp', 'wordpress', 'folder'].includes(t.kind)) problems.push('--kind sftp|wordpress|folder');
+if (t.env === 'staging' && t.kind === 'wordpress') problems.push('--env staging --kind wordpress is refused: a WordPress target writes to the live website (no WordPress staging yet)');
 if (t.kind === 'sftp' && (!t.host || !t.username || !t.rootPath)) problems.push('sftp needs --host --user --root');
 // Git Bash turns /www/html into C:/Program Files/Git/www/html unless MSYS_NO_PATHCONV=1 (found on dev 22 Oct 2026).
 if (t.kind === 'sftp' && t.rootPath && !/^\/[^:]*$/.test(t.rootPath)) problems.push(`--root must be the host's own path, starting with / (got ${t.rootPath}; on Git Bash run with MSYS_NO_PATHCONV=1)`);
