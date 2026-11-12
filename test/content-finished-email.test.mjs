@@ -3,6 +3,7 @@
 // finished batch, only when something new waits in Needs you, through the
 // preference gate and LUMEN's templated email door (a fake door here).
 
+import "./helpers/hermetic-env.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
