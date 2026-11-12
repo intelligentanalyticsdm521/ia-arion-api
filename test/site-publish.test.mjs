@@ -364,3 +364,16 @@ test('publisher, second net: a refused file that did not come from the caller (a
   }
   assert.equal(sent.length, 0, 'nothing was sent');
 });
+
+// 12 Nov 2026 (register F1, found reading the code): a WordPress target always writes to the live
+// website, so a 'wordpress' row under staging would have put staging pages on the live site.
+test('a WordPress target under staging is refused, in the publisher and in the target script', async () => {
+  await assert.rejects(
+    () => resolveTarget({}, { site_id: 'S', publish_mode: 'wordpress' }, 'staging', fakeStore({ staging: { kind: 'wordpress' } })),
+    (e) => e instanceof PublishError && e.code === 'STAGING_WORDPRESS_REFUSED' && /change the live website/.test(e.message),
+  );
+  // production on WordPress still works
+  assert.equal((await resolveTarget({}, { site_id: 'S', publish_mode: 'wordpress' }, 'production', fakeStore({ production: { kind: 'wordpress' } }))).kind, 'wordpress');
+  const script = fs.readFileSync(path.join(process.cwd(), 'scripts', 'site-publish-target.mjs'), 'utf8');
+  assert.match(script, /if \(t\.env === 'staging' && t\.kind === 'wordpress'\) problems\.push\(/);
+});
