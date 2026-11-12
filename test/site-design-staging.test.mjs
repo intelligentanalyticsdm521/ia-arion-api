@@ -59,6 +59,8 @@ function app(w, { role = 'admin', staging = 'run' } = {}) {
     loadSite: async () => w.site,
     store: w.store,
     featureDecision: async (t, key) => (staging === 'run' ? { action: 'run' } : { action: 'refuse', feature: key, body: { error: 'feature_not_in_plan', feature: key } }),
+    // A WordPress website: Create staging copies the design as before (test/staging-static-host.test.mjs has the static one).
+    stagingHost: { plan: async () => ({ kind: 'wordpress' }), setUp: async () => { throw new Error('not for WordPress'); }, view: async () => ({ kind: 'wordpress', ready: false }) },
   });
   const a = express();
   a.use(express.json({ limit: '10mb' }));
