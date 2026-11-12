@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { cleanPostHtml, excerptOf, slugify, safeHref, safeSrc } from '../lib/sitePosts/html.js';
-import { checkLanding, checkPost, checkTerm, landingLimit, landingLimitRefusal, isLive, publishView } from '../lib/sitePosts/store.js';
+import { checkLanding, checkLook, checkPost, checkTerm, landingLimit, landingLimitRefusal, isLive, publishView, LOOK_MAX_BYTES } from '../lib/sitePosts/store.js';
 import { importBase, mapWordPressPost, importWordPressPosts, readWordPressPosts, isOwnPicture, keepPictures } from '../lib/sitePosts/wordpressImport.js';
 import { isSignedStorageUrl, mediaPath, fetchImage, copySignedMedia, MAX_MEDIA_BYTES } from '../lib/sitePublish/media.js';
 import router, { postsDeps } from '../routes/arion/sitePosts.js';
@@ -56,7 +56,10 @@ test('landing pages: a name, an address the website does not keep for itself, a 
 });
 
 test('the landing page limit per plan (IA Posts: Lite 0, Standard 1, Pro 3, Business 5); an unknown plan is not capped', () => {
-  assert.equal(landingLimit('lite'), 0);
+  // Brandon, 12 Nov 2026: "Every plan gets 1 blog page" (Lite included; it was 0, so + New post never worked on Lite).
+  assert.equal(landingLimit('lite'), 1);
+  assert.equal(landingLimitRefusal(0, landingLimit('lite')), null, 'a Lite business makes its first blog page');
+  assert.equal(landingLimitRefusal(1, landingLimit('lite')).code, 'LANDING_LIMIT', 'and only one');
   assert.equal(landingLimit('Standard'), 1);
   assert.equal(landingLimit('pro'), 3);
   assert.equal(landingLimit('business'), 5);
@@ -260,7 +263,7 @@ test('a read-only member looks and never changes; anyone else writes', async () 
 test('a new landing page carries the plan\'s limit to the store; a bad post is 400 in plain words', async () => {
   const calls = fakes({ tier: 'lite' });
   await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/landings`, { name: 'Lawn Tips' });
-  assert.deepEqual(calls[0], ['landing', 'lawn-tips', 0]);
+  assert.deepEqual(calls[0], ['landing', 'lawn-tips', 1]);
   const r = await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/posts`, { landingId: LANDING });
   assert.equal(r.status, 400);
   assert.equal(r.body.error.message, 'Give the post a title.');
@@ -368,4 +371,28 @@ test('saving a post keeps its library pictures (signed addresses) on the platfor
   assert.match(saved[0].bodyHtml, /src="https:\/\/cdn\.example\.org\/b\.png"/);
   assert.equal(kept.length, 1, 'the same picture kept once');
   assert.equal(kept[0][1], signed);
+});
+
+test("a blog page keeps its look: the Posts widget's own settings, checked; absent leaves the saved look alone", () => {
+  assert.equal('look' in checkLanding({ name: 'Blog' }), false, 'no look sent: the Edit pop-up never wipes the saved look');
+  assert.equal(checkLanding({ name: 'Blog', look: null }).look, null, 'null clears it');
+  const look = checkLanding({ name: 'Blog', look: { options: { post_skin: 'archive', show_subscribe: true, posts_per_page: 9, 'card_gap@tablet': 16 }, content: { hero_bg_image: { src: '/media/a.jpg' } } } }).look;
+  assert.deepEqual(look.options, { post_skin: 'archive', show_subscribe: true, posts_per_page: 9, 'card_gap@tablet': 16 });
+  assert.deepEqual(look.content, { hero_bg_image: { src: '/media/a.jpg' } });
+  assert.throws(() => checkLook([]), (e) => e.code === 'BAD_LOOK');
+  assert.throws(() => checkLook({ options: { 'Bad Key': 1 } }), (e) => e.code === 'BAD_LOOK');
+  assert.throws(() => checkLook({ options: { post_skin: { nested: 1 } } }), (e) => e.code === 'BAD_LOOK');
+  assert.throws(() => checkLook({ options: { hero_title: 'x'.repeat(1000) }, content: { big: 'y'.repeat(LOOK_MAX_BYTES) } }), (e) => e.code === 'LOOK_TOO_BIG' && e.status === 413);
+});
+
+test('a new blog page with its look reaches the store; the publish view carries the look to the Portal', async () => {
+  const calls = fakes({ tier: 'lite', store: { createLanding: async (pool, siteId, input, o) => { calls.push(['landing', input.slug, o.limit, input.look]); return LANDING; } } });
+  const r = await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/landings`, { name: 'Lawn Tips', look: { options: { post_skin: 'horizon', show_stats: true } } });
+  assert.equal(r.status, 201);
+  assert.deepEqual(calls[0], ['landing', 'lawn-tips', 1, { options: { post_skin: 'horizon', show_stats: true } }]);
+  const bad = await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/landings`, { name: 'Lawn Tips', look: { options: { post_skin: [1] } } });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.error.code, 'BAD_LOOK');
+  const v = publishView({ landings: [{ landingId: LANDING, name: 'B', slug: 'blog', kind: 'blog', intro: null, look: { options: { post_skin: 'archive' } }, posts: 0 }], posts: [], terms: [] });
+  assert.deepEqual(v.landings[0].look, { options: { post_skin: 'archive' } });
 });
