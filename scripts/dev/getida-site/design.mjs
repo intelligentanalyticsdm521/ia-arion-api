@@ -33,9 +33,12 @@ export const START = `${PORTAL}/pricing`;
 /**
  * The theme: Dispatch, Classic, not following the Brand kit. A link and an
  * Outline or Text-only button take the theme's action color, and the site
- * settings cannot change it; Dispatch Classic's is indigo on light bands and
- * lavender on dark ones, the nearest to IDA's Ultraviolet. The Brand kit is
- * the BUSINESS's (here Intelligent Analytics), so it cannot carry IDA's colors.
+ * settings cannot change it (gap G3); Dispatch Classic's is indigo on light
+ * bands and lavender on dark ones, the nearest to IDA's Ultraviolet.
+ * The site has its own Brand kit (Site settings > Brand kit for this site,
+ * gap G2, built 12 Nov 2026): IDA's colors and the IDA mark, not Intelligent
+ * Analytics' (the business's). Buttons in my brand color stays off so links
+ * and outline buttons keep the look Brandon approved.
  */
 const THEME = { skin: 'dispatch', scheme: 'light', preset: 'classic', useBrandColors: false };
 const HELP = `${PORTAL}/app/help`;
@@ -120,7 +123,18 @@ const stepCard = (num, title, body) => col([
   text(`<p>${body}</p>`, { color: BODY2, fontSize: 14 }),
 ], { style: { base: { background: '#FFFFFF', border: { width: 1, color: LINE }, radius: 14, padding: pad(16), gap: 4 } } });
 
-const DARK_BG = { background: MID, gradient: { from: '#24135A', to: MID, angle: 210 } };
+// The mockup's dark band (.dark): two radial glows, Ultraviolet top right and Aqua bottom left, over Midnight
+// (Style > Background > Glows, gap G7, built 12 Nov 2026).
+const DARK_BG = {
+  background: MID,
+  glows: [
+    { color: 'rgba(139,61,255,.34)', x: 82, y: 18, width: 900, height: 460, fade: 62 },
+    { color: 'rgba(34,195,214,.16)', x: 10, y: 95, width: 700, height: 400, fade: 60 },
+  ],
+};
+// The mockup's gradient words (.grad): Heading > Highlight these words (gap G5, built 12 Nov 2026).
+const GRAD = { hlLook: 'gradient', hlFrom: '#B9F5FF', hlVia: AQUA, hlTo: UV, hlAngle: 90 };
+const highlight = (wd, words) => ({ ...wd, content: { ...wd.content, highlight: words }, options: { ...wd.options, ...GRAD } });
 
 /** A band: dark (Midnight, flipped scheme), mist, or plain white. */
 const band = (label, columns, { tone = 'white', anchor, perRow, perRowPhone, padY = 44, width, align, center } = {}) => ({
@@ -178,7 +192,8 @@ const NAV = [['Home', '/'], ['Products', '/products/'], ['Pricing', '/pricing/']
 
 function header(img) {
   return [{
-    id: 'site-header', tag: 'header', width: 'full', label: 'Header', invert: true, perRowPhone: 3,
+    // On a phone: one row, the mark beside "IDA AI", the menu button, Start free (gap G15, built 12 Nov 2026).
+    id: 'site-header', tag: 'header', width: 'full', label: 'Header', invert: true, phoneLayout: 'fit',
     style: { base: { background: MID, padding: { top: 12, bottom: 12, left: 24, right: 24 }, alignItems: 'center' }, phone: { padding: { top: 10, bottom: 10, left: 16, right: 16 } } },
     columns: [
       col([
@@ -190,7 +205,8 @@ function header(img) {
         style: { base: {}, parts: { links: { color: NAVTXT, fontSize: 14 }, linksHover: { color: '#FFFFFF' }, linkCurrent: { color: '#FFFFFF' }, pointer: { background: AQUA }, toggle: { color: '#FFFFFF' } } },
       })], { span: 7 }),
       col([
-        w('button', { label: 'Log in', link: link(`${PORTAL}/`) }, { options: { variant: 'ghost', size: 's' }, style: { base: { color: NAVTXT, background: 'transparent', border: { width: 0, color: 'transparent' } }, hideOn: { phone: true } } }),
+        // Hidden on a phone (no room), and a row of the phone menu there (Also show it in the phone menu, G15).
+        w('button', { label: 'Log in', link: link(`${PORTAL}/`) }, { options: { variant: 'ghost', size: 's', phoneMenu: true }, style: { base: { color: NAVTXT, background: 'transparent', border: { width: 0, color: 'transparent' } }, hideOn: { phone: true } } }),
         w('button', { label: 'Start free', link: link(START) }, { options: { variant: 'primary', size: 's' }, style: { base: { background: UV, color: '#FFFFFF', radius: 10 } } }),
       ], { span: 3, flex: { direction: 'row', justify: 'end', align: 'center', gap: 14, wrap: false } }),
     ],
@@ -256,7 +272,7 @@ function home(img) {
   const hero = band('Hero', [
     col([
       kicker('IDA AI', true),
-      heading('Your business, run with AI.', { level: 'h1', size: 50, color: '#FFFFFF', weight: 800, phone: { fontSize: 34 } }),
+      highlight(heading('Your business, run with AI.', { level: 'h1', size: 50, color: '#FFFFFF', weight: 800, phone: { fontSize: 34 } }), 'run with AI.'),
       lead('Everything you need to run your business in one place: website, marketing, jobs, invoices and books. No more juggling separate tools. AI is built into every plan, Free included.', true, { fontSize: 17 }),
       w('buttons', { items: [{ label: 'Start free', link: link(START), variant: 'primary' }, { label: 'See how it works', link: link('/#how-it-works'), variant: 'outline' }] }, {
         options: { size: 'l', gap: 10 }, style: { base: {}, parts: {} },
@@ -682,48 +698,60 @@ function planCard(p, j) {
   })]);
 }
 
+/** A Container widget with a CSS id (an anchor a link can open, /pricing/#arion). */
+const anchored = (g, cssId) => ({ ...g, style: { ...(g.style ?? {}), cssId } });
+
+/** One product's tab: its name and line, the four plan cards, Compare all features, and (ARION) the SEO levels. */
+function productPanel(p, i) {
+  const cards = group([0, 1, 2, 3].map((j) => planCard(p, j).widgets[0]), { dir: 'grid', gap: 14 });
+  cards.options.columns = 4;
+  cards.options['columns@tablet'] = 2;
+  cards.options['columns@phone'] = 1;
+  const kids = [
+    group([dotName(p.k, p.c, { size: 16 }), text(`<p>${p.tag}</p>`, { color: SLATE, fontSize: 14 })], { dir: 'row', align: 'center', gap: 10 }),
+    cards,
+    w('html', { code: compareHtml(p, i === 0) }, { label: `Compare all ${p.k} features` }),
+  ];
+  if (p.seo) {
+    const seoCards = group(SEO.map(([nm, price, plus, items], j) => w('price-table', {
+      name: `SEO ${nm}`, price, period: 'a month', features: [...(plus ? [plus] : []), ...items].map((t) => ({ text: t })),
+      button: `Add SEO ${nm}`, link: link(START),
+    }, { style: { base: { background: '#FFFFFF', radius: 16, border: { width: j === 1 ? 2 : 1, color: j === 1 ? UV : LINE }, padding: pad(18) },
+      parts: { name: { color: MID, fontSize: 15 }, price: { color: MID, fontSize: 30 }, period: { color: SLATE, fontSize: 13 }, features: { color: BODY2, fontSize: 14 }, checks: { color: UV },
+        button: j === 1 ? { background: UV, color: '#FFFFFF', border: { width: 1, color: UV }, radius: 10 } : { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 }, ribbon: { background: UV, color: '#FFFFFF' } } } })), { dir: 'grid', gap: 14 });
+    seoCards.options.columns = 3;
+    kids.push(anchored(group([
+      kicker('Power up your search', false),
+      heading('Want to rank higher? Switch on SEO tools.', { level: 'h3', size: 18 }),
+      text('<p>Three levels that sit on top of ARION Standard, Pro or Business. Pick the one that fits and move up when you are ready.</p>', { color: SLATE, fontSize: 14 }),
+      seoCards,
+    ], { gap: 10, style: { background: MIST, radius: 16, padding: pad(20) } }), 'seo'));
+  }
+  return anchored(group(kids, { gap: 14 }), p.k.toLowerCase());
+}
+
 function pricing() {
+  // One product at a time, picked with tabs (the mockup's product tabs; gap G10, built 12 Nov 2026: a Tabs
+  // widget whose tabs hold widgets). /pricing/#arion, #spark, #oliver, #stella and #seo open their tab.
+  const panels = PRODUCTS.map((p, i) => productPanel(p, i));
+  const tabs = w('tabs', { items: PRODUCTS.map((p, i) => ({ title: p.k, panel: panels[i].id })) }, {
+    children: panels,
+    style: {
+      base: {},
+      parts: {
+        tablist: { gap: 8, border: { width: 0, color: 'transparent' }, margin: { top: 0, right: 0, bottom: 18, left: 0 } },
+        tab: { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 999, padding: { top: 8, right: 16, bottom: 8, left: 16 }, fontFamily: 'heading', fontWeight: 700, fontSize: 13, letterSpacing: 0.8 },
+        tabActive: { background: MID, color: '#FFFFFF', border: { width: 1, color: MID } },
+      },
+    },
+  });
+  const plans = band('Plans by product', [col([tabs])]);
+  plans.style.base.padding.top = 24;
+  plans.style.base.padding.bottom = 12;
   const sections = [
     pageHeaderBand('Pricing', 'Simple plans. The same four on every product.', 'Free $0, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product. Pick a product to see its plans. Start free and move up when you are ready.'),
-    (() => {
-      const s = band('Product picker', [col([w('buttons', { items: PRODUCTS.map((p) => ({ label: p.k, link: link(`#${p.k.toLowerCase()}`), variant: 'outline' })) }, {
-        options: { size: 's', gap: 8 }, style: { base: {}, },
-      })])]);
-      s.style.base.padding.bottom = 0;
-      return s;
-    })(),
+    plans,
   ];
-  PRODUCTS.forEach((p, i) => {
-    const head = band(`${p.k} plans`, [col([
-      dotName(p.k, p.c, { size: 16 }),
-      text(`<p>${p.tag}</p>`, { color: SLATE, fontSize: 14 }),
-    ], { flex: { direction: 'row', align: 'center', gap: 10, wrap: true } })], { anchor: p.k.toLowerCase() });
-    head.style.base.padding.top = i === 0 ? 24 : 40;
-    head.style.base.padding.bottom = 10;
-    sections.push(head);
-    const cards = band(`${p.k} plan cards`, [0, 1, 2, 3].map((j) => planCard(p, j)), { perRow: 4, perRowPhone: 1 });
-    cards.style.base.padding.top = 4; cards.style.base.padding.bottom = 8; cards.style.base.gap = 14;
-    sections.push(cards);
-    const cmp = band(`${p.k} compare all features`, [col([w('html', { code: compareHtml(p, i === 0) }, { label: `Compare all ${p.k} features` })])]);
-    cmp.style.base.padding.top = 4; cmp.style.base.padding.bottom = p.seo ? 12 : 8;
-    sections.push(cmp);
-    if (p.seo) {
-      const seoHead = band('SEO power-up', [col([
-        kicker('Power up your search', false),
-        heading('Want to rank higher? Switch on SEO tools.', { level: 'h3', size: 18 }),
-        text('<p>Three levels that sit on top of ARION Standard, Pro or Business. Pick the one that fits and move up when you are ready.</p>', { color: SLATE, fontSize: 14 }),
-      ], { style: { base: { gap: 10 } } })], { anchor: 'seo', tone: 'mist' });
-      seoHead.style.base.padding.top = 22; seoHead.style.base.padding.bottom = 6;
-      const seoCards = band('SEO levels', SEO.map(([nm, price, plus, items], j) => col([w('price-table', {
-        name: `SEO ${nm}`, price, period: 'a month', features: [...(plus ? [plus] : []), ...items].map((t) => ({ text: t })),
-        button: `Add SEO ${nm}`, link: link(START),
-      }, { style: { base: { background: '#FFFFFF', radius: 16, border: { width: j === 1 ? 2 : 1, color: j === 1 ? UV : LINE }, padding: pad(18) },
-        parts: { name: { color: MID, fontSize: 15 }, price: { color: MID, fontSize: 30 }, period: { color: SLATE, fontSize: 13 }, features: { color: BODY2, fontSize: 14 }, checks: { color: UV },
-          button: j === 1 ? { background: UV, color: '#FFFFFF', border: { width: 1, color: UV }, radius: 10 } : { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 }, ribbon: { background: UV, color: '#FFFFFF' } } } })])), { tone: 'mist', perRow: 3, perRowPhone: 1 });
-      seoCards.style.base.padding.top = 6; seoCards.style.base.padding.bottom = 24; seoCards.style.base.gap = 14;
-      sections.push(seoHead, seoCards);
-    }
-  });
   const argus = band('ARGUS and FORGE', [col([note(`<p><strong>ARGUS and FORGE.</strong> ARGUS agents live inside each product: included on Business, and Pro can switch one on for $10 a month. FORGE is quoted per project: <a href="/about/#contact">talk to us</a>. Custom builds are done with our sister company, ${IA_LINK}.</p>`)])], { anchor: 'argus-forge' });
   argus.style.base.padding.top = 24;
   sections.push(argus, ctaBand('Every product starts free.'));
@@ -733,7 +761,7 @@ function pricing() {
 function agencies() {
   const hero = band('Hero', [col([
     kicker('For agencies', true),
-    heading('Sell IDA as your own software.', { level: 'h1', size: 46, color: '#FFFFFF', weight: 800, phone: { fontSize: 32 } }),
+    highlight(heading('Sell IDA as your own software.', { level: 'h1', size: 46, color: '#FFFFFF', weight: 800, phone: { fontSize: 32 } }), 'your own software.'),
     lead('Resell the whole platform under your name. Your logo, your colors, your address, your prices. Your clients log in to your brand, and you keep the relationship.', true, { fontSize: 17 }),
     w('buttons', { items: [{ label: 'Become a partner', link: link('#partner'), variant: 'primary' }, { label: 'See how white label works', link: link('#white-label'), variant: 'outline' }] }, { options: { size: 'l', gap: 10 } }),
   ], { style: { base: { gap: 18 } } })], { tone: 'dark', padY: 48 });
@@ -832,6 +860,8 @@ export function buildSite(images) {
     header: header(images), footer: footer(images),
     pages: [home(images), products(), pricing(), agencies(), about(images), howTo(), legal('terms', 'Terms and Conditions', 'terms', 'terms and conditions'), legal('privacy', 'Privacy Policy', 'privacy', 'privacy policy')],
     settings: {
+      // This website's own Brand kit (gap G2): IDA's colors and the IDA mark on getida.ai only.
+      brand: { primary: UV, secondary: AQUA, accent: AQUA, text: INK, background: '#FFFFFF', logo: { src: images.mark.src, alt: images.mark.alt || 'IDA AI' } },
       colors: [
         { token: '@g1', name: 'Midnight', value: MID }, { token: '@g2', name: 'Ultraviolet', value: UV }, { token: '@g3', name: 'Aqua', value: AQUA },
         { token: '@g4', name: 'Ink', value: INK }, { token: '@g5', name: 'Slate', value: SLATE }, { token: '@g6', name: 'Mist', value: MIST },
