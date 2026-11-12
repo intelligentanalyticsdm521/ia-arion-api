@@ -28,12 +28,15 @@ import { requireArionTenantAdmin } from '../../middleware/requireArionTenantAdmi
 import { featureDecision, logDecision, answerRefusal } from '../../middleware/requireFeature.js';
 import { isFreeSite } from '../../lib/freeSites/policy.js';
 import { designHasRawHtml, designPageCount, FREE_PAGE_LIMIT_DEFAULT } from '../../lib/freeSites/gates.js';
+import { planStagingHost, setUpStagingHost, stagingHostView, StagingSetupError, STEP_LABELS, STUDIO_ONLY } from '../../lib/sitePublish/stagingHost.js';
 
 export const designDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
   loadSite: async (pool, tenantId, siteId) => (await import('../../lib/hosting/store.js')).loadSite(pool, tenantId, siteId),
   store: D,
   featureDecision,
+  // Staging's own address and host for a static website (lib/sitePublish/stagingHost.js, 12 Nov 2026).
+  stagingHost: { plan: (pool, site) => planStagingHost(pool, site), setUp: (pool, site, plan) => setUpStagingHost(pool, site, plan), view: (pool, site) => stagingHostView(pool, site) },
 };
 
 const err = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
@@ -65,6 +68,16 @@ async function status(pool, site) {
     designDeps.store.getDesign(pool, site.site_id, 'staging'),
   ]);
   return designDeps.store.stagingStatus({ site, production, staging });
+}
+
+/** The status plus staging's address (Website > Staging shows it with Preview and Copy link). */
+async function statusWithHost(pool, site) {
+  const [s, host] = await Promise.all([status(pool, site), designDeps.stagingHost.view(pool, site)]);
+  return { ...s, host };
+}
+
+function sendStagingError(res, e, steps) {
+  return res.status(e.status || 409).json({ error: { code: e.code, message: e.message, status: e.status || 409, steps, made: e.made || [] } });
 }
 
 const router = Router({ mergeParams: true });
@@ -250,21 +263,44 @@ router.get('/staging', async (req, res) => {
   try {
     const c = await ctx(req, res);
     if (!c) return;
-    res.json({ data: await status(c.pool, c.site) });
+    res.json({ data: await statusWithHost(c.pool, c.site) });
   } catch (e) { console.error('[arion/staging GET]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
 });
 
+// Create staging (12 Nov 2026). Any website built in Website Studio (static or WordPress): every check first (planStagingHost reads only), then the copy, staging's address on the
+// website's Hostinger hosting, its publish target and HTTPS (lib/sitePublish/stagingHost.js); staging
+// only counts as made (staging_created_at) once its host is there. Pressed again it carries on: the
+// copy is kept, an address or host already made is reused, HTTPS is checked again. The Portal then
+// publishes the first staging version, as a static preview for a WordPress website too (production still
+// publishes to its plugin). A website built inside WordPress (no design on the account) gets no staging.
 router.post('/staging/create', async (req, res) => {
   try {
     const c = await ctx(req, res);
     if (!c) return;
     const prod = await designDeps.store.getDesign(c.pool, c.site.site_id, 'production');
-    if (!prod) return err(res, 409, 'NO_PRODUCTION_DESIGN', 'Save your website in the Design Builder first; staging starts as a copy of it.');
+    if (!prod) return err(res, 409, 'NO_PRODUCTION_DESIGN', STUDIO_ONLY);
+    let plan;
+    try { plan = await designDeps.stagingHost.plan(c.pool, c.site); } catch (e) {
+      if (e instanceof StagingSetupError) return sendStagingError(res, e, [{ key: 'copy', label: STEP_LABELS.copy, status: 'not_started', text: '' }]);
+      throw e;
+    }
     const existing = await designDeps.store.getDesign(c.pool, c.site.site_id, 'staging');
-    if (!existing) await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: prod.design_json, by: who(req), syncedFrom: prod.updated_at, kind: 'create' });
+    // A copy left by a create whose host step failed is not staging yet: it is made fresh from production.
+    const keep = !!(existing && c.site.staging_created_at);
+    if (!keep) await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: prod.design_json, by: who(req), syncedFrom: prod.updated_at, kind: 'create' });
+    const copy = { key: 'copy', label: STEP_LABELS.copy, status: 'done', text: keep ? 'Your staging copy was already made; it is kept as it is.' : 'Your website was copied into staging.' };
+    let out;
+    try { out = await designDeps.stagingHost.setUp(c.pool, c.site, plan); } catch (e) {
+      if (e instanceof StagingSetupError) {
+        console.warn('[arion/staging/create] host not made', c.site.site_id, e.code, e.message);
+        return sendStagingError(res, e, [{ ...copy, text: `${copy.text} It becomes your staging once its address is made.` }, ...e.steps]);
+      }
+      throw e;
+    }
     await designDeps.store.markStagingCreated(c.pool, c.site.site_id);
     const site = await designDeps.loadSite(c.pool, req.tenant.tenantId, req.params.siteId);
-    res.json({ data: await status(c.pool, site) });
+    const steps = [copy, ...out.steps];
+    res.json({ data: { ...(await statusWithHost(c.pool, site)), steps, retry: steps.some((s) => s.status === 'failed'), https: out.https } });
   } catch (e) { console.error('[arion/staging/create]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
 });
 

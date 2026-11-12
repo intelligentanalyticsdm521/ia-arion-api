@@ -232,7 +232,7 @@ test('publisher: a failed target leaves a failed release and says why; no host a
   assert.match(store.releases[0].error, /refused/);
 
   await assert.rejects(() => resolveTarget({}, { site_id: 'S', publish_mode: 'static' }, 'production', fakeStore()), /no host to publish to/);
-  await assert.rejects(() => resolveTarget({}, { site_id: 'S', publish_mode: 'static' }, 'staging', fakeStore()), /Staging has no host/);
+  await assert.rejects(() => resolveTarget({}, { site_id: 'S', publish_mode: 'static' }, 'staging', fakeStore()), /Staging has no address yet. Open Website > Staging and press Set up staging address/);
   assert.equal((await resolveTarget({}, { site_id: 'S', publish_mode: null }, 'production', fakeStore())).kind, 'wordpress', 'a WordPress site publishes to itself');
   await assert.rejects(() => resolveTarget({}, { site_id: 'S', publish_mode: 'wordpress' }, 'production', fakeStore({ production: { kind: 'sftp' } })), /set to WordPress/);
   await assert.rejects(() => resolveTarget({}, { site_id: 'S', publish_mode: 'static' }, 'production', fakeStore({ production: { kind: 'wordpress' } })), /set to Static/);
