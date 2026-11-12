@@ -1,19 +1,22 @@
-// test/staging-static-host.test.mjs - Create staging for a STATIC website does it
-// all in one click (lib/sitePublish/stagingHost.js, routes/arion/siteDesign.js;
-// 12 Nov 2026): the copy, staging.<domain> on the website's own Hostinger
-// hosting, the staging publish target with production's SFTP connection, and
-// HTTPS. A failure leaves nothing half made, or says exactly what is left and
-// Retry carries on. A WordPress website behaves as before. Hostinger is a mock
-// here: no test ever calls the real API.
+// test/staging-static-host.test.mjs - Create staging for any Website Studio
+// website does it all in one click (lib/sitePublish/stagingHost.js,
+// routes/arion/siteDesign.js; 12 Nov 2026): the copy, staging.<domain> on the
+// website's own Hostinger hosting, the staging publish target (production's
+// SFTP connection for a static website; the website's Hostinger account and
+// IA's SSH host for a WordPress one), and HTTPS. Staging is always a static
+// preview; a WordPress website's production still publishes to its plugin. A
+// failure leaves nothing half made, or says exactly what is left and Retry
+// carries on. A website not built in Website Studio gets no staging.
+// Hostinger is a mock here: no test ever calls the real API.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import * as D from '../lib/siteDesign/store.js';
 import router, { designDeps } from '../routes/arion/siteDesign.js';
 import {
-  planStagingHost, setUpStagingHost, stagingHostView, hostingerWebsiteOf, isInside, StagingSetupError, WORDPRESS_NOTE,
+  planStagingHost, setUpStagingHost, stagingHostView, hostingerWebsiteOf, isInside, bareDomain, StagingSetupError, STUDIO_ONLY,
 } from '../lib/sitePublish/stagingHost.js';
-import { resolveTarget, PublishError } from '../lib/sitePublish/publisher.js';
+import { resolveTarget, publishSite, PublishError } from '../lib/sitePublish/publisher.js';
 
 const PROD_ENV = { NODE_ENV: 'production', SERVICES_SQL_SERVER: 'sql-iadm-prod.database.windows.net' };
 const ROOT = '/home/u111/domains/acme.com/public_html';
@@ -48,6 +51,11 @@ function hostinger(o = {}) {
         made = false;
         return { ok: true, data: { message: 'Request accepted' } };
       },
+      findWebsite: async (d) => {
+        calls.push(['findWebsite', d]);
+        if (o.findFails) return { ok: false, error: 'HTTP 500', status: 500 };
+        return { ok: true, data: { data: o.notOnHosting ? [] : [{ domain: 'acme.com', vhost_type: 'main', username: 'u111', root_directory: ROOT, website_type: 'wordpress' }], meta: {} } };
+      },
       sslStatus: async (u, d) => { calls.push(['sslStatus', u, d]); return { ok: true, data: { status: o.ssl || 'not_installed', provider: null } }; },
       sslSetup: async (u, d) => {
         calls.push(['sslSetup', u, d]);
@@ -76,7 +84,9 @@ function targetStore(initial = [PROD], o = {}) {
   };
 }
 
-const deps = (h, s) => ({ store: s.api, hostinger: h.api, sleep: async () => {}, waits: [0, 1, 1] });
+const IA = { host: 'ssh.ia-hosting.example', port: 65002, username: 'u999', secretRef: 'kv:ARION-HOSTINGER-SSH-PRIVATE-KEY-PEM' };
+const deps = (h, s, iaHost = async () => IA) => ({ store: s.api, hostinger: h.api, sleep: async () => {}, waits: [0, 1, 1], iaHost });
+const WP_SITE = { site_id: 'S2', tenant_id: 'T1', publish_mode: 'wordpress', domain: 'https://www.Acme.com/' };
 const SITE = { site_id: 'S1', tenant_id: 'T1', publish_mode: 'static', domain: 'acme.com' };
 
 /* ── Pure pieces ─────────────────────────────────────────────────────────── */
@@ -89,17 +99,86 @@ test('a Hostinger website folder names its account and domain; anything else is 
   assert.equal(isInside(ROOT, ROOT), true);
   assert.equal(isInside(STG_ROOT, ROOT), false);
   assert.equal(isInside('/home/u111/domains/acme.com/public_html2', ROOT), false, 'a neighbor with the same start is not inside');
+  assert.equal(bareDomain('https://www.Acme.com/about'), 'acme.com');
+  assert.equal(bareDomain(''), null);
 });
 
 /* ── What staging can be (reads only) ────────────────────────────────────── */
 
-test('a WordPress website is not made here: the plan says wordpress and Hostinger is never asked', async () => {
+test('a Website Studio website that publishes to WordPress: staging is static, on the website\'s Hostinger account, over IA\'s SSH host', async () => {
+  for (const rows of [[], [{ env: 'production', kind: 'wordpress' }]]) {
+    const h = hostinger();
+    const plan = await planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(h, targetStore(rows)));
+    assert.equal(plan.kind, 'static');
+    assert.equal(plan.live, 'wordpress');
+    assert.equal(plan.mode, 'hostinger');
+    assert.equal(plan.domain, 'acme.com');
+    assert.equal(plan.stagingDomain, 'staging.acme.com');
+    assert.equal(plan.username, 'u111', 'the account Hostinger lists the website under');
+    assert.equal(plan.liveRoot, ROOT);
+    assert.deepEqual(plan.connection, { host: IA.host, port: IA.port, username: 'u111', secretRef: IA.secretRef });
+    assert.deepEqual(h.calls, [['findWebsite', 'acme.com']], 'only a read');
+  }
+});
+
+test('a WordPress website not on our hosting, with no domain, or with Hostinger down: refused before anything is made', async () => {
+  const h = hostinger({ notOnHosting: true });
+  await assert.rejects(planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(h, targetStore([]))), (e) => e.code === 'STAGING_HOST_UNSUPPORTED' && /not on our Hostinger hosting/.test(e.message));
+  await assert.rejects(planStagingHost({}, { ...WP_SITE, domain: null }, { env: PROD_ENV }, deps(hostinger(), targetStore([]))), (e) => e.code === 'NO_DOMAIN');
+  await assert.rejects(planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(hostinger({ findFails: true }), targetStore([]))), (e) => e.code === 'HOSTINGER_UNAVAILABLE' && /Nothing was made/.test(e.message));
+  await assert.rejects(planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(hostinger(), targetStore([]), async () => { throw new Error('KEY_VAULT_URI is not set'); })), (e) => e.code === 'STATIC_HOST_NOT_SET');
+  assert.equal(h.calls.some((c) => c[0] !== 'findWebsite'), false);
+});
+
+test('a WordPress website, one click: staging.<domain> made next to it, a static (sftp) staging target, never a wordpress one', async () => {
   const h = hostinger();
-  const plan = await planStagingHost({}, { site_id: 'S1', publish_mode: 'wordpress' }, { env: PROD_ENV }, deps(h, targetStore([])));
-  assert.deepEqual(plan, { kind: 'wordpress' });
-  const wpTarget = await planStagingHost({}, { site_id: 'S1', publish_mode: 'wordpress' }, { env: PROD_ENV }, deps(h, targetStore([{ env: 'production', kind: 'wordpress' }])));
-  assert.equal(wpTarget.kind, 'wordpress');
-  assert.equal(h.calls.length, 0);
+  const s = targetStore([]);
+  const out = await setUpStagingHost({}, WP_SITE, await planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(h, s)), deps(h, s));
+  assert.deepEqual(h.calls.find((c) => c[0] === 'create'), ['create', 'u111', 'acme.com', 'staging']);
+  assert.equal(s.writes.length, 1);
+  const t = s.writes[0];
+  assert.deepEqual([t.env, t.kind, t.host, t.port, t.username, t.secretRef, t.rootPath, t.publicUrl], ['staging', 'sftp', IA.host, IA.port, 'u111', IA.secretRef, STG_ROOT, 'https://staging.acme.com/']);
+  assert.match(out.steps.find((x) => x.key === 'host').text, /live WordPress website is not touched/);
+  assert.equal(s.rows.some((r) => r.env === 'production'), false, 'production is not touched');
+});
+
+test('a WordPress website whose subdomain lands inside the live folder: removed again', async () => {
+  const h = hostinger({ root: `${ROOT}/staging` });
+  const s = targetStore([]);
+  await assert.rejects(setUpStagingHost({}, WP_SITE, await planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(h, s)), deps(h, s)), (e) => e.code === 'SUBDOMAIN_FOLDER');
+  assert.ok(h.calls.some((c) => c[0] === 'delete'));
+  assert.equal(s.writes.length, 0);
+});
+
+test('a WordPress website: staging publishes static files to its staging folder; production still goes to the plugin', async () => {
+  const targets = { staging: { env: 'staging', kind: 'sftp', secret_ref: 'kv:K', public_url: 'https://staging.acme.com/', root_path: STG_ROOT } };
+  const releases = [];
+  const store = {
+    getTarget: async (pool, siteId, env) => targets[env] || null,
+    runningRelease: async () => null,
+    lastLive: async () => null,
+    startRelease: async (pool, a) => { releases.push(a); return { releaseId: `R${releases.length}`, version: releases.length }; },
+    finishRelease: async () => {},
+    saveBlobs: async () => {},
+    saveStorage: async () => {},
+  };
+  const seen = [];
+  const run = (kind) => async (p) => { seen.push({ kind, env: p.config.env || null, files: p.files }); return { uploaded: p.files.size, removed: 0, skipped: 0 }; };
+  const d = { store, resolveSecret: async () => ({ privateKey: 'k' }), freeContext: async () => null, targets: { sftp: run('sftp'), folder: run('folder'), wordpress: run('wordpress') }, env: {} };
+  const files = new Map([['index.html', Buffer.from('<!doctype html><html><head><title>Hi</title></head><body>Hi</body></html>')]]);
+  const site = { site_id: 'S2', tenant_id: 'T1', publish_mode: 'wordpress', domain: 'acme.com' };
+  const stg = await publishSite({ pool: {}, site, env: 'staging', files }, d);
+  assert.equal(stg.kind, 'sftp');
+  assert.equal(seen[0].kind, 'sftp');
+  assert.match(seen[0].files.get('index.html').toString(), /noindex/, 'staging is never in search engines');
+  assert.ok(seen[0].files.has('.htaccess'), 'the static host files');
+  const prod = await publishSite({ pool: {}, site, env: 'production', files }, d);
+  assert.equal(prod.kind, 'wordpress');
+  assert.equal(seen[1].kind, 'wordpress', 'production still goes to the WordPress plugin');
+  assert.doesNotMatch(seen[1].files.get('index.html').toString(), /noindex/);
+  // And a wordpress row under staging is still refused (the main line's guard).
+  targets.staging = { env: 'staging', kind: 'wordpress' };
+  await assert.rejects(publishSite({ pool: {}, site, env: 'staging', files }, d), (e) => e.code === 'STAGING_WORDPRESS_REFUSED');
 });
 
 test('a static website with no host, a host that is not a Hostinger website, or a dev copy without the stand-in: refused before anything is made', async () => {
@@ -255,14 +334,13 @@ test('Website > Staging is told whether staging has its address', async () => {
   assert.equal(none.ready, false);
   assert.equal(none.kind, 'static');
   const wp = await stagingHostView({}, { site_id: 'S1', publish_mode: 'wordpress' }, { store: targetStore([]).api });
-  assert.equal(wp.kind, 'wordpress');
-  assert.equal(wp.note, WORDPRESS_NOTE);
+  assert.deepEqual(wp, { kind: 'wordpress', ready: false, address: null, url: null, note: null }, 'a WordPress website is offered Set up staging address too');
 });
 
-test('publishing staging without its address says where to set it up (static) and keeps the IA words for WordPress', async () => {
+test('publishing staging without its address says where to set it up, static or WordPress', async () => {
   const store = { getTarget: async () => null };
   await assert.rejects(resolveTarget({}, SITE, 'staging', store), (e) => e instanceof PublishError && /Set up staging address/.test(e.message));
-  await assert.rejects(resolveTarget({}, { ...SITE, publish_mode: 'wordpress' }, 'staging', store), (e) => /IA sets it up when staging is created/.test(e.message));
+  await assert.rejects(resolveTarget({}, { ...SITE, publish_mode: 'wordpress' }, 'staging', store), (e) => /Set up staging address/.test(e.message));
 });
 
 /* ── The route: Website > Staging > Create staging ───────────────────────── */
@@ -355,17 +433,25 @@ test('route: a static website with no host is refused before anything is copied 
   assert.equal(w.h.calls.length, 0);
 });
 
-test('route: a WordPress website behaves as before (the copy) and says IA sets up its staging', async () => {
-  const w = world({ site: { site_id: 'S1', tenant_id: 'T1', publish_mode: 'wordpress', staging_created_at: null }, s: targetStore([]) });
+test('route: a Website Studio website that publishes to WordPress gets the same one click: a static staging next to it', async () => {
+  const w = world({ site: { ...WP_SITE, site_id: 'S1', staging_created_at: null }, s: targetStore([]) });
   await call(w.a, 'PUT', '/arion/sites/S1/design?env=production', { design: DESIGN('One') });
   const r = await call(w.a, 'POST', '/arion/sites/S1/staging/create');
   assert.equal(r.status, 200);
   assert.equal(r.body.data.exists, true);
-  assert.equal(r.body.data.note, WORDPRESS_NOTE);
-  assert.match(WORDPRESS_NOTE, /set up by IA/);
-  assert.deepEqual(r.body.data.steps.map((x) => x.key), ['copy']);
+  assert.deepEqual(r.body.data.steps.map((x) => [x.key, x.status]), [['copy', 'done'], ['address', 'done'], ['host', 'done'], ['https', 'done']]);
+  assert.deepEqual(r.body.data.host, { kind: 'wordpress', ready: true, address: 'staging.acme.com', url: 'https://staging.acme.com/', note: null });
+  assert.equal(w.s.writes[0].kind, 'sftp');
+});
+
+test('route: a website not built in Website Studio (built inside WordPress) gets no staging, and is told why', async () => {
+  const w = world({ site: { ...WP_SITE, site_id: 'S1', staging_created_at: null }, s: targetStore([]) });
+  const r = await call(w.a, 'POST', '/arion/sites/S1/staging/create');
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error.message, STUDIO_ONLY);
+  assert.match(STUDIO_ONLY, /Staging is for websites built in Website Studio/);
   assert.equal(w.h.calls.length, 0);
-  assert.equal(w.s.writes.length, 0);
+  assert.equal(w.rows.has('staging'), false);
 });
 
 test('route: pressed again after HTTPS failed, the copy is kept and only HTTPS is asked again', async () => {
@@ -404,6 +490,7 @@ test('the Hostinger client calls the documented paths with the documented body',
   };
   try {
     const H = await import(`../lib/hostinger.js?staging-test=${Date.now()}`);
+    await H.findHostingWebsite('acme.com');
     await H.listWebsiteSubdomains('u111', 'acme.com');
     await H.createWebsiteSubdomain('u111', 'acme.com', 'staging');
     await H.deleteWebsiteSubdomain('u111', 'acme.com', 'staging');
@@ -412,12 +499,13 @@ test('the Hostinger client calls the documented paths with the documented body',
   } finally { globalThis.fetch = realFetch; }
   const base = 'https://hostinger.invalid/api/hosting/v1/accounts/u111/websites';
   assert.deepEqual(sent.map((x) => [x.method, x.url]), [
+    ['GET', 'https://hostinger.invalid/api/hosting/v1/websites?domain_filter=acme.com&per_page=100'],
     ['GET', `${base}/acme.com/subdomains`],
     ['POST', `${base}/acme.com/subdomains`],
     ['DELETE', `${base}/acme.com/subdomains/staging`],
     ['GET', `${base}/staging.acme.com/ssl/status`],
     ['POST', `${base}/staging.acme.com/ssl/setup`],
   ]);
-  assert.deepEqual(sent[1].body, { subdomain: 'staging', is_using_public_directory: false }, 'its own folder, never the live website\'s public folder');
+  assert.deepEqual(sent[2].body, { subdomain: 'staging', is_using_public_directory: false }, 'its own folder, never the live website\'s public folder');
   assert.ok(sent.every((x) => x.auth === 'Bearer test-token-not-real'));
 });

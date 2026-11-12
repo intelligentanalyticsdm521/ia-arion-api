@@ -80,6 +80,8 @@ function app(w, { staging = 'run' } = {}) {
     loadSite: async (pool, tenantId, siteId) => (siteId === 'S1' && tenantId === 'T1' ? w.site : null),
     store: w.store,
     featureDecision: async (t, key) => (staging === 'run' ? { action: 'run' } : { action: 'refuse', feature: key, body: { error: 'feature_not_in_plan', feature: key } }),
+    // Staging's address and host stand in here (test/staging-static-host.test.mjs has them).
+    stagingHost: { plan: async () => ({ kind: 'static', mode: 'stub' }), setUp: async () => ({ steps: [], url: null, address: 'staging', https: 'stand-in' }), view: async () => ({ kind: 'static', ready: true, address: null, url: null, note: null }) },
   });
   const a = express();
   a.use(express.json({ limit: '10mb' }));

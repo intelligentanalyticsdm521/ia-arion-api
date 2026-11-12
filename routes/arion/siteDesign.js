@@ -28,7 +28,7 @@ import { requireArionTenantAdmin } from '../../middleware/requireArionTenantAdmi
 import { featureDecision, logDecision, answerRefusal } from '../../middleware/requireFeature.js';
 import { isFreeSite } from '../../lib/freeSites/policy.js';
 import { designHasRawHtml, designPageCount, FREE_PAGE_LIMIT_DEFAULT } from '../../lib/freeSites/gates.js';
-import { planStagingHost, setUpStagingHost, stagingHostView, StagingSetupError, STEP_LABELS, WORDPRESS_NOTE } from '../../lib/sitePublish/stagingHost.js';
+import { planStagingHost, setUpStagingHost, stagingHostView, StagingSetupError, STEP_LABELS, STUDIO_ONLY } from '../../lib/sitePublish/stagingHost.js';
 
 export const designDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
@@ -267,18 +267,18 @@ router.get('/staging', async (req, res) => {
   } catch (e) { console.error('[arion/staging GET]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
 });
 
-// Create staging (12 Nov 2026). WordPress: the copy, as before, with the note that IA sets up its address.
-// Static: every check first (planStagingHost reads only), then the copy, staging's address on the
+// Create staging (12 Nov 2026). Any website built in Website Studio (static or WordPress): every check first (planStagingHost reads only), then the copy, staging's address on the
 // website's Hostinger hosting, its publish target and HTTPS (lib/sitePublish/stagingHost.js); staging
 // only counts as made (staging_created_at) once its host is there. Pressed again it carries on: the
 // copy is kept, an address or host already made is reused, HTTPS is checked again. The Portal then
-// publishes the first staging version.
+// publishes the first staging version, as a static preview for a WordPress website too (production still
+// publishes to its plugin). A website built inside WordPress (no design on the account) gets no staging.
 router.post('/staging/create', async (req, res) => {
   try {
     const c = await ctx(req, res);
     if (!c) return;
     const prod = await designDeps.store.getDesign(c.pool, c.site.site_id, 'production');
-    if (!prod) return err(res, 409, 'NO_PRODUCTION_DESIGN', 'Save your website in the Design Builder first; staging starts as a copy of it.');
+    if (!prod) return err(res, 409, 'NO_PRODUCTION_DESIGN', STUDIO_ONLY);
     let plan;
     try { plan = await designDeps.stagingHost.plan(c.pool, c.site); } catch (e) {
       if (e instanceof StagingSetupError) return sendStagingError(res, e, [{ key: 'copy', label: STEP_LABELS.copy, status: 'not_started', text: '' }]);
@@ -286,14 +286,9 @@ router.post('/staging/create', async (req, res) => {
     }
     const existing = await designDeps.store.getDesign(c.pool, c.site.site_id, 'staging');
     // A copy left by a create whose host step failed is not staging yet: it is made fresh from production.
-    const keep = existing && (plan.kind === 'wordpress' || c.site.staging_created_at);
+    const keep = !!(existing && c.site.staging_created_at);
     if (!keep) await designDeps.store.putDesign(c.pool, { siteId: c.site.site_id, env: 'staging', text: prod.design_json, by: who(req), syncedFrom: prod.updated_at, kind: 'create' });
     const copy = { key: 'copy', label: STEP_LABELS.copy, status: 'done', text: keep ? 'Your staging copy was already made; it is kept as it is.' : 'Your website was copied into staging.' };
-    if (plan.kind === 'wordpress') {
-      await designDeps.store.markStagingCreated(c.pool, c.site.site_id);
-      const site = await designDeps.loadSite(c.pool, req.tenant.tenantId, req.params.siteId);
-      return res.json({ data: { ...(await statusWithHost(c.pool, site)), steps: [copy], note: WORDPRESS_NOTE } });
-    }
     let out;
     try { out = await designDeps.stagingHost.setUp(c.pool, c.site, plan); } catch (e) {
       if (e instanceof StagingSetupError) {
