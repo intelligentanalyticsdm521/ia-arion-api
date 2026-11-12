@@ -81,6 +81,7 @@ import siteHostingRouter from './arion/hosting.js';
 import mailboxesRouter from './arion/mailboxes.js';
 import sitePublishRouter from './arion/publish.js';
 import siteDesignRouter from './arion/siteDesign.js';
+import siteMigrationRouter from './arion/siteMigration.js';
 import { createWebsiteBuildRouter } from './websiteBuild.js';
 import spamSummaryRouter from './arion/spamSummary.js';
 import sitePostsRouter from './arion/sitePosts.js';
@@ -213,6 +214,8 @@ router.use('/mailboxes', mailboxesRouter);
 router.use('/sites/:siteId', sitePublishRouter);
 // Staging on our own data (piece 3): the design per environment; create, sync, push.
 router.use('/sites/:siteId', siteDesignRouter);
+// Bring your current site over (12 Nov 2026): read the old website into Staging (lib/siteMigration/*).
+router.use('/sites/:siteId', siteMigrationRouter);
 // AI website in minutes (approved mockup 6 Nov 2026): the same steps and build,
 // signed in (the owner, or IA's consultant in the consulting wizard).
 router.use('/website-build', createWebsiteBuildRouter({ mode: 'tenant' }));

@@ -1,0 +1,833 @@
+{
+ "page_id": 3143,
+ "title": "B-168 kinds drive 03:02:47",
+ "slug": "b-168-kinds-drive-030247__trashed",
+ "type": "page",
+ "permalink": "http://localhost:8084/?page_id=3143",
+ "elementor_data": [
+  {
+   "id": "0f7ee2c",
+   "elType": "container",
+   "settings": {
+    "container_type": "flex",
+    "content_width": "boxed",
+    "flex_direction": "column",
+    "flex_gap": {
+     "unit": "px",
+     "size": 24,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "48",
+     "right": "20",
+     "bottom": "48",
+     "left": "20",
+     "isLinked": false
+    },
+    "_ia_field_section": "content.blocks",
+    "_title": "ia:content:scratch:51065c62-6a6c-4d3c-ade2-2d85b8e8fc4f"
+   },
+   "elements": [
+    {
+     "id": "a66d2e0-row",
+     "elType": "container",
+     "settings": {
+      "container_type": "flex",
+      "content_width": "full",
+      "flex_direction": "row",
+      "flex_wrap": "wrap",
+      "flex_gap": {
+       "unit": "px",
+       "size": 32,
+       "sizes": []
+      },
+      "flex_align_items": "flex-start",
+      "_ia_row": 1
+     },
+     "elements": [
+      {
+       "id": "a66d2e0-col-0",
+       "elType": "container",
+       "settings": {
+        "container_type": "flex",
+        "content_width": "full",
+        "flex_direction": "column",
+        "flex_gap": {
+         "unit": "px",
+         "size": 16,
+         "sizes": []
+        },
+        "_ia_col": 0,
+        "width": {
+         "unit": "%",
+         "size": 100,
+         "sizes": []
+        }
+       },
+       "elements": [
+        {
+         "id": "a66d2e0-w-0-0",
+         "elType": "widget",
+         "widgetType": "heading",
+         "settings": {
+          "title": "Summit Lawn &amp; Landscape",
+          "header_size": "h2",
+          "align": "center",
+          "_ia_field": "content.blocks",
+          "_ia_w": "heading"
+         }
+        },
+        {
+         "id": "a66d2e0-w-0-1",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "<p>We mow, we plough, we show up.</p>",
+          "align": "left",
+          "_ia_field": "content.blocks",
+          "_ia_w": "paragraph"
+         }
+        },
+        {
+         "id": "98e1fpj",
+         "elType": "widget",
+         "widgetType": "image",
+         "settings": {
+          "image": {
+           "url": "http://localhost:8084/wp-content/uploads/lawn.jpg",
+           "id": "",
+           "alt": "A cut lawn"
+          },
+          "image_size": "large",
+          "caption": "",
+          "_ia_field": "content.blocks",
+          "_ia_w": "image"
+         }
+        },
+        {
+         "id": "98e1fpk",
+         "elType": "widget",
+         "widgetType": "image-box",
+         "settings": {
+          "_ia_widget": "image_box",
+          "image": {
+           "url": "",
+           "id": ""
+          },
+          "thumbnail_size": "full",
+          "title_text": "Spring clean-up",
+          "description_text": "Beds edged, borders mulched.",
+          "link": {
+           "url": "",
+           "is_external": "",
+           "nofollow": ""
+          },
+          "title_size": "h3",
+          "image_object_fit": "",
+          "image_border_border": "",
+          "image_border_color": "",
+          "image_opacity": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "title_color": "",
+          "description_color": "",
+          "title_typography_font_weight": "",
+          "position": "top",
+          "position_tablet": "top",
+          "position_mobile": "top",
+          "content_vertical_alignment": "top",
+          "content_vertical_alignment_tablet": "top",
+          "content_vertical_alignment_mobile": "top",
+          "text_align": "center",
+          "text_align_tablet": "",
+          "text_align_mobile": "",
+          "image_space": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_space_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_space_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "title_bottom_space": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "title_bottom_space_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "title_bottom_space_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_size": {
+           "unit": "%",
+           "size": "",
+           "sizes": []
+          },
+          "image_size_tablet": {
+           "unit": "%",
+           "size": "",
+           "sizes": []
+          },
+          "image_size_mobile": {
+           "unit": "%",
+           "size": "",
+           "sizes": []
+          },
+          "image_height": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_height_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_height_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_border_width": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "image_border_width_tablet": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "image_border_width_mobile": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "image_border_radius": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_border_radius_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_border_radius_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "title_typography_font_size": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "title_typography_font_size_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "title_typography_font_size_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "description_typography_font_size": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "description_typography_font_size_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "description_typography_font_size_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "_ia_field": "content.blocks",
+          "_ia_w": "image_box",
+          "_ia_props": {
+           "title_text": "Spring clean-up",
+           "description_text": "Beds edged, borders mulched.",
+           "text_align": "center"
+          }
+         }
+        },
+        {
+         "id": "98e1fpl",
+         "elType": "widget",
+         "widgetType": "button",
+         "settings": {
+          "text": "",
+          "link": {
+           "url": "",
+           "is_external": "",
+           "nofollow": ""
+          },
+          "align": "center",
+          "size": "md",
+          "_ia_field": "content.blocks",
+          "_ia_w": "button"
+         }
+        },
+        {
+         "id": "98e1fpm",
+         "elType": "widget",
+         "widgetType": "icon-box",
+         "settings": {
+          "_ia_widget": "icon_box",
+          "selected_icon": {
+           "value": "fas fa-leaf",
+           "library": "fa-solid"
+          },
+          "view": "stacked",
+          "shape": "circle",
+          "title_text": "Weekly mowing",
+          "description_text": "Every Tuesday, rain or shine.",
+          "link": {
+           "url": "",
+           "is_external": "",
+           "nofollow": ""
+          },
+          "title_size": "h3",
+          "text_align": "start",
+          "primary_color": "",
+          "secondary_color": "",
+          "title_color": "",
+          "description_color": "",
+          "_ia_field": "content.blocks",
+          "_ia_w": "icon_box",
+          "_ia_props": {
+           "title_text": "Weekly mowing",
+           "description_text": "Every Tuesday, rain or shine.",
+           "selected_icon": "leaf",
+           "view": "stacked",
+           "shape": "circle",
+           "text_align": "left"
+          }
+         }
+        },
+        {
+         "id": "98e1fpn",
+         "elType": "widget",
+         "widgetType": "nested-accordion",
+         "settings": {
+          "items": [
+           {
+            "_id": "a0",
+            "item_title": "Do you salt?"
+           },
+           {
+            "_id": "a1",
+            "item_title": "When do you plough?"
+           }
+          ],
+          "title_tag": "div",
+          "_ia_field": "content.blocks",
+          "_ia_w": "accordion",
+          "_ia_props": {
+           "items": [
+            {
+             "title": "Do you salt?",
+             "content": "Every visit, included."
+            },
+            {
+             "title": "When do you plough?",
+             "content": "After two inches."
+            }
+           ]
+          }
+         },
+         "elements": [
+          {
+           "id": "98e1fpn-p0",
+           "elType": "container",
+           "settings": {
+            "_title": "Do you salt?",
+            "content_width": "full"
+           },
+           "elements": [],
+           "isInner": true
+          },
+          {
+           "id": "98e1fpn-p1",
+           "elType": "container",
+           "settings": {
+            "_title": "When do you plough?",
+            "content_width": "full"
+           },
+           "elements": [],
+           "isInner": true
+          }
+         ]
+        },
+        {
+         "id": "98e1fpo",
+         "elType": "widget",
+         "widgetType": "counter",
+         "settings": {
+          "_ia_widget": "counter",
+          "starting_number": 0,
+          "ending_number": 240,
+          "prefix": "",
+          "suffix": "+",
+          "title": "Lawns cut this season",
+          "title_tag": "div",
+          "thousand_separator": "yes",
+          "title_position": "after",
+          "_ia_field": "content.blocks",
+          "_ia_w": "counter",
+          "_ia_props": {
+           "ending_number": 240,
+           "prefix": "",
+           "suffix": "+",
+           "title": "Lawns cut this season",
+           "title_position": "bottom"
+          }
+         }
+        },
+        {
+         "id": "98e1fpp",
+         "elType": "widget",
+         "widgetType": "testimonial",
+         "settings": {
+          "_ia_widget": "testimonial",
+          "testimonial_content": "Best crew in town.",
+          "testimonial_name": "Dana R.",
+          "testimonial_job": "Homeowner",
+          "testimonial_image": {
+           "url": "",
+           "id": ""
+          },
+          "testimonial_image_position": "aside",
+          "testimonial_alignment": "center",
+          "testimonial_alignment_tablet": "",
+          "testimonial_alignment_mobile": "",
+          "link": {
+           "url": "",
+           "is_external": "",
+           "nofollow": ""
+          },
+          "content_content_color": "",
+          "content_typography_typography": "",
+          "content_typography_font_weight": "",
+          "content_typography_text_transform": "",
+          "content_typography_font_style": "",
+          "content_typography_text_decoration": "",
+          "content_typography_font_size": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_font_size_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_font_size_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_line_height": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_line_height_tablet": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_line_height_mobile": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_letter_spacing": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_letter_spacing_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_letter_spacing_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_word_spacing": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_word_spacing_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "content_typography_word_spacing_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_text_color": "",
+          "name_typography_typography": "",
+          "name_typography_font_weight": "",
+          "name_typography_text_transform": "",
+          "name_typography_font_style": "",
+          "name_typography_text_decoration": "",
+          "name_typography_font_size": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_font_size_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_font_size_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_line_height": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_line_height_tablet": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_line_height_mobile": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_letter_spacing": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_letter_spacing_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_letter_spacing_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_word_spacing": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_word_spacing_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "name_typography_word_spacing_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_text_color": "",
+          "job_typography_typography": "",
+          "job_typography_font_weight": "",
+          "job_typography_text_transform": "",
+          "job_typography_font_style": "",
+          "job_typography_text_decoration": "",
+          "job_typography_font_size": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_font_size_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_font_size_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_line_height": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_line_height_tablet": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_line_height_mobile": {
+           "unit": "em",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_letter_spacing": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_letter_spacing_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_letter_spacing_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_word_spacing": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_word_spacing_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "job_typography_word_spacing_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_border_border": "",
+          "image_border_color": "",
+          "image_size": {
+           "unit": "px",
+           "size": 80,
+           "sizes": []
+          },
+          "image_border_width": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "image_border_radius": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "image_size_tablet": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_border_width_tablet": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "image_border_radius_tablet": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "image_size_mobile": {
+           "unit": "px",
+           "size": "",
+           "sizes": []
+          },
+          "image_border_width_mobile": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "image_border_radius_mobile": {
+           "unit": "px",
+           "top": "",
+           "right": "",
+           "bottom": "",
+           "left": "",
+           "isLinked": true
+          },
+          "_ia_field": "content.blocks",
+          "_ia_w": "testimonial",
+          "_ia_props": {
+           "quote": "Best crew in town.",
+           "attribution": "Dana R.",
+           "job": "Homeowner",
+           "testimonial_image_position": "aside",
+           "image_size": 80
+          }
+         }
+        },
+        {
+         "id": "98e1fqq",
+         "elType": "widget",
+         "widgetType": "google_maps",
+         "settings": {
+          "address": "1 Summit Way, Minneapolis MN",
+          "zoom": {
+           "unit": "px",
+           "size": 10,
+           "sizes": []
+          },
+          "_ia_field": "content.blocks",
+          "_ia_w": "map"
+         }
+        },
+        {
+         "id": "98e1fqr",
+         "elType": "container",
+         "settings": {
+          "container_type": "flex",
+          "content_width": "boxed",
+          "flex_direction": "row",
+          "flex_align_items": "stretch",
+          "flex_justify_content": "center",
+          "flex_wrap": "nowrap",
+          "flex_gap": {
+           "unit": "px",
+           "size": 16,
+           "sizes": [],
+           "column": "16",
+           "row": "16",
+           "isLinked": true
+          },
+          "flex_direction_mobile": "column",
+          "grid_gaps": {
+           "unit": "px",
+           "size": 16,
+           "sizes": [],
+           "column": "16",
+           "row": "16",
+           "isLinked": true
+          },
+          "_ia_field": "content.blocks",
+          "_ia_w": "container",
+          "_ia_props": {
+           "__style": {
+            "direction": "row",
+            "justify": "center",
+            "gap": 16
+           }
+          }
+         },
+         "elements": [
+          {
+           "id": "98e1fqs",
+           "elType": "widget",
+           "widgetType": "alert",
+           "settings": {
+            "_ia_widget": "alert",
+            "alert_type": "info",
+            "alert_title": "Heads up",
+            "alert_description": "We plough after two inches.",
+            "show_dismiss": "show",
+            "dismiss_icon": {
+             "value": "",
+             "library": "fa-solid"
+            },
+            "background": "",
+            "border_color": "",
+            "border_left-width": {
+             "unit": "px",
+             "size": "",
+             "sizes": []
+            },
+            "title_color": "",
+            "alert_title_font_weight": "",
+            "description_color": "",
+            "dismiss_icon_normal_color": "",
+            "_ia_field": "content.blocks",
+            "_ia_w": "alert",
+            "_ia_props": {
+             "title": "Heads up",
+             "description": "We plough after two inches.",
+             "alert_type": "info"
+            }
+           }
+          },
+          {
+           "id": "98e1fqt",
+           "elType": "widget",
+           "widgetType": "star-rating",
+           "settings": {
+            "_ia_widget": "star_rating",
+            "rating": 5,
+            "rating_scale": "5",
+            "title": "Rated by 84 neighbours",
+            "star_style": "star_fontawesome",
+            "align": "",
+            "_ia_field": "content.blocks",
+            "_ia_w": "star_rating",
+            "_ia_props": {
+             "rating": 5,
+             "title": "Rated by 84 neighbours"
+            }
+           }
+          }
+         ],
+         "isInner": true
+        }
+       ],
+       "isInner": true
+      }
+     ],
+     "isInner": true
+    }
+   ],
+   "isInner": false
+  }
+ ]
+}
