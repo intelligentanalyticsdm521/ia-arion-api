@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import * as D from '../lib/siteDesign/store.js';
 import router, { designDeps } from '../routes/arion/siteDesign.js';
+import { folderVerdict } from '../lib/sitePublish/stagingHost.js';
 import {
   planStagingHost, setUpStagingHost, stagingHostView, hostingerWebsiteOf, isInside, bareDomain, StagingSetupError, STUDIO_ONLY,
 } from '../lib/sitePublish/stagingHost.js';
@@ -85,7 +86,7 @@ function targetStore(initial = [PROD], o = {}) {
 }
 
 const IA = { host: 'ssh.ia-hosting.example', port: 65002, username: 'u999', secretRef: 'kv:ARION-HOSTINGER-SSH-PRIVATE-KEY-PEM' };
-const deps = (h, s, iaHost = async () => IA) => ({ store: s.api, hostinger: h.api, sleep: async () => {}, waits: [0, 1, 1], iaHost });
+const deps = (h, s, iaHost = async () => IA, inspectFolder = async () => []) => ({ store: s.api, hostinger: h.api, sleep: async () => {}, waits: [0, 1, 1], iaHost, inspectFolder });
 const WP_SITE = { site_id: 'S2', tenant_id: 'T1', publish_mode: 'wordpress', domain: 'https://www.Acme.com/' };
 const SITE = { site_id: 'S1', tenant_id: 'T1', publish_mode: 'static', domain: 'acme.com' };
 
@@ -508,4 +509,48 @@ test('the Hostinger client calls the documented paths with the documented body',
   ]);
   assert.deepEqual(sent[2].body, { subdomain: 'staging', is_using_public_directory: false }, 'its own folder, never the live website\'s public folder');
   assert.ok(sent.every((x) => x.auth === 'Bearer test-token-not-real'));
+});
+
+
+// 12 Nov 2026 (runbook RUNBOOK_SITE_MIGRATION_2026-11-12 step 1.4): IA, RII and Midwest Ag each have an old
+// Hostinger WordPress staging copy at staging.<domain>. A staging.<domain> that was already on the hosting is
+// read first; anything IDA did not make stops the click with nothing changed.
+test('a staging.<domain> already holding an old WordPress copy is refused, nothing changed', async () => {
+  const h = hostinger({ alreadyThere: true });
+  const s = targetStore();
+  const wp = async () => ['wp-config.php', 'wp-admin', 'wp-content', 'index.php'];
+  await assert.rejects(setUpStagingHost({}, SITE, await planStagingHost({}, SITE, { env: PROD_ENV }, deps(h, s, undefined, wp)), deps(h, s, undefined, wp)),
+    (e) => e.code === 'SUBDOMAIN_IN_USE' && /old WordPress copy/.test(e.message) && /nothing was changed/i.test(e.message));
+  assert.equal(s.writes.length, 0, 'no staging target registered');
+  assert.equal(h.calls.some((c) => c[0] === 'create' || c[0] === 'delete' || c[0] === 'sslSetup'), false, 'Hostinger not changed');
+});
+
+test('an existing staging folder that cannot be read is not used (fails closed); other files are refused too', async () => {
+  for (const [inspect, word] of [[async () => { throw new Error('SFTP refused'); }, /could not be read/], [async () => ['about.html', 'img'], /other files/]]) {
+    const h = hostinger({ alreadyThere: true });
+    const s = targetStore();
+    await assert.rejects(setUpStagingHost({}, SITE, await planStagingHost({}, SITE, { env: PROD_ENV }, deps(h, s, undefined, inspect)), deps(h, s, undefined, inspect)),
+      (e) => e.code === 'SUBDOMAIN_IN_USE' && word.test(e.message));
+    assert.equal(s.writes.length, 0);
+  }
+});
+
+test('an existing staging folder that is ours (manifest) or a fresh empty one is reused (Retry still works)', async () => {
+  for (const names of [['.ia-manifest.json', 'index.html'], [], ['default.php', '.htaccess']]) {
+    const h = hostinger({ alreadyThere: true });
+    const s = targetStore();
+    const inspect = async () => names;
+    const out = await setUpStagingHost({}, SITE, await planStagingHost({}, SITE, { env: PROD_ENV }, deps(h, s, undefined, inspect)), deps(h, s, undefined, inspect));
+    assert.equal(s.writes.length, 1, `reused for ${JSON.stringify(names)}`);
+    assert.match(out.steps[0].text, /already on your hosting/);
+  }
+});
+
+test('folderVerdict: WordPress, ours, empty, placeholders, other, unreadable', () => {
+  assert.equal(folderVerdict(['wp-config.php']), 'wordpress');
+  assert.equal(folderVerdict(['wp-content', '.ia-manifest.json']), 'ours-or-empty');
+  assert.equal(folderVerdict([]), 'ours-or-empty');
+  assert.equal(folderVerdict(['default.php', '.well-known']), 'ours-or-empty');
+  assert.equal(folderVerdict(['index.html']), 'other');
+  assert.equal(folderVerdict(null), 'unreadable');
 });
