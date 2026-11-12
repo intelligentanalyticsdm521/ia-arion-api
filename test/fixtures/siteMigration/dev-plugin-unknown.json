@@ -1,0 +1,278 @@
+{
+ "page_id": 3123,
+ "title": "B-168 pictures and media",
+ "slug": "b-168-pictures-and-media__trashed",
+ "type": "page",
+ "permalink": "http://localhost:8084/?page_id=3123",
+ "elementor_data": [
+  {
+   "id": "1b94d32",
+   "elType": "container",
+   "settings": {
+    "_ia_node": "b168f2-sec",
+    "container_type": "flex",
+    "content_width": "boxed",
+    "flex_direction": "column",
+    "padding": {
+     "unit": "px",
+     "top": "48",
+     "right": "20",
+     "bottom": "48",
+     "left": "20",
+     "isLinked": false
+    },
+    "flex_gap": {
+     "unit": "px",
+     "size": 24,
+     "sizes": []
+    },
+    "_title": "Pictures and media"
+   },
+   "elements": [
+    {
+     "id": "ccd22b7",
+     "elType": "widget",
+     "widgetType": "gallery",
+     "settings": {
+      "_ia_widget": "pro_gallery",
+      "gallery_type": "single",
+      "gallery": [
+       {
+        "id": "",
+        "url": "https://placehold.co/600x400"
+       },
+       {
+        "id": "",
+        "url": "https://placehold.co/600x401"
+       },
+       {
+        "id": "",
+        "url": "https://placehold.co/600x402"
+       }
+      ],
+      "gallery_layout": "masonry",
+      "columns": 3,
+      "gap": {
+       "unit": "px",
+       "size": 16,
+       "sizes": []
+      },
+      "aspect_ratio": "16:9",
+      "open_lightbox": "default",
+      "lazyload": "",
+      "overlay_background": "yes",
+      "overlay_title": "title",
+      "overlay_description": "",
+      "image_border_radius": {
+       "unit": "px",
+       "size": 0,
+       "sizes": []
+      },
+      "image_border_width": {
+       "unit": "px",
+       "size": 0,
+       "sizes": []
+      },
+      "image_border_color": "",
+      "_ia_node": "b168f2-0"
+     }
+    },
+    {
+     "id": "6b5022e",
+     "elType": "widget",
+     "widgetType": "video-playlist",
+     "settings": {
+      "_ia_widget": "video_playlist",
+      "playlist_title": "How we do it",
+      "playlist_title_tag": "h3",
+      "tabs": [
+       {
+        "_id": "vp0",
+        "type": "youtube",
+        "youtube_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "title": "Spring clean-up",
+        "duration": "2:10",
+        "thumbnail": {
+         "url": "",
+         "id": ""
+        }
+       },
+       {
+        "_id": "vp1",
+        "type": "youtube",
+        "youtube_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "title": "Aeration",
+        "duration": "1:40",
+        "thumbnail": {
+         "url": "",
+         "id": ""
+        }
+       }
+      ],
+      "show_image_overlay": "",
+      "image_overlay": {
+       "url": "",
+       "id": ""
+      },
+      "autoplay_on_load": "",
+      "autoplay_next": "",
+      "show_video_count": "yes",
+      "show_duration": "yes",
+      "show_thumbnail": "",
+      "tabs_alignment": "end",
+      "playlist_name_color": "",
+      "playlist_name_background": "",
+      "normal_color": "",
+      "normal_background": "",
+      "_ia_node": "b168f2-1"
+     }
+    },
+    {
+     "id": "212566c",
+     "elType": "widget",
+     "widgetType": "audio",
+     "settings": {
+      "_ia_widget": "audio",
+      "link": {
+       "url": "https://soundcloud.com/a-business/a-track",
+       "is_external": "",
+       "nofollow": ""
+      },
+      "visual": "yes",
+      "sc_auto_play": "",
+      "sc_buying": "",
+      "sc_liking": "",
+      "sc_download": "",
+      "sc_show_artwork": "",
+      "sc_sharing": "",
+      "sc_show_comments": "",
+      "sc_show_playcount": "",
+      "sc_show_user": "",
+      "sc_color": "",
+      "_ia_node": "b168f2-2"
+     }
+    },
+    {
+     "id": "40990f4",
+     "elType": "widget",
+     "widgetType": "lottie",
+     "settings": {
+      "_ia_widget": "lottie",
+      "source": "external_url",
+      "source_json": {
+       "url": "",
+       "id": ""
+      },
+      "source_external_url": {
+       "url": "https://example.test/animation.json",
+       "is_external": "",
+       "nofollow": ""
+      },
+      "align": "center",
+      "caption_source": "custom",
+      "caption": "Watch it grow",
+      "link_to": "none",
+      "custom_link": {
+       "url": "",
+       "is_external": "",
+       "nofollow": ""
+      },
+      "trigger": "on_hover",
+      "loop": "yes",
+      "number_of_times": "",
+      "reverse_animation": "",
+      "renderer": "svg",
+      "lazyload": "",
+      "width": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "opacity": {
+       "unit": "px",
+       "size": 1,
+       "sizes": []
+      },
+      "caption_align": "center",
+      "text_color": "",
+      "_ia_node": "b168f2-3"
+     }
+    },
+    {
+     "id": "98dc2a9",
+     "elType": "widget",
+     "widgetType": "hotspot",
+     "settings": {
+      "_ia_widget": "hotspot",
+      "image": {
+       "url": "https://placehold.co/800x500",
+       "id": ""
+      },
+      "image_size": "large",
+      "hotspot": [
+       {
+        "_id": "hs0",
+        "hotspot_label": "Edging",
+        "hotspot_link": {
+         "url": "",
+         "is_external": "",
+         "nofollow": ""
+        },
+        "hotspot_tooltip_content": "Cut along every bed",
+        "hotspot_offset_x": {
+         "unit": "%",
+         "size": 20,
+         "sizes": []
+        },
+        "hotspot_offset_y": {
+         "unit": "%",
+         "size": 30,
+         "sizes": []
+        }
+       },
+       {
+        "_id": "hs1",
+        "hotspot_label": "Mulch",
+        "hotspot_link": {
+         "url": "",
+         "is_external": "",
+         "nofollow": ""
+        },
+        "hotspot_tooltip_content": "Two inches, no more",
+        "hotspot_offset_x": {
+         "unit": "%",
+         "size": 70,
+         "sizes": []
+        },
+        "hotspot_offset_y": {
+         "unit": "%",
+         "size": 60,
+         "sizes": []
+        }
+       }
+      ],
+      "hotspot_animation": "",
+      "hotspot_sequenced_animation": "",
+      "tooltip_position": "right",
+      "tooltip_trigger": "mouseenter",
+      "width": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "style_hotspot_color": "",
+      "style_hotspot_size": {
+       "unit": "px",
+       "size": 0,
+       "sizes": []
+      },
+      "style_tooltip_text_color": "",
+      "style_tooltip_color": "",
+      "_ia_node": "b168f2-4"
+     }
+    }
+   ],
+   "isInner": false
+  }
+ ]
+}

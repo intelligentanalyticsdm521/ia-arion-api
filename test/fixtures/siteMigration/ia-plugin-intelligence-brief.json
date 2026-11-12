@@ -1,0 +1,85 @@
+{
+ "page_id": 3758,
+ "title": "The Intelligence Brief",
+ "slug": "intelligence-brief",
+ "type": "page",
+ "permalink": "https://intelligentanalyticsdm.com/intelligence-brief/",
+ "elementor_data": [
+  {
+   "id": "3030ff1",
+   "elType": "container",
+   "settings": {
+    "content_width": "full",
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "194a71a",
+     "elType": "widget",
+     "settings": {
+      "html": "<style>\n.ib-hero{background:#0B1C24;padding:72px 0 56px;position:relative;overflow:hidden;}\n.ib-hero::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 20% 50%,rgba(12,74,96,0.35) 0%,transparent 65%);pointer-events:none;}\n.ib-hero-wrap{max-width:1200px;margin:0 auto;padding:0 48px;position:relative;z-index:1;}\n.ib-hero-kicker{display:flex;align-items:center;gap:10px;margin-bottom:18px;}\n.ib-hero-kicker::before{content:'';width:18px;height:2px;background:#EF6C33;border-radius:1px;display:block;}\n.ib-hero-kicker span{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#EF6C33;}\n.ib-hero h1{font-family:'Manrope',sans-serif;font-size:clamp(32px,3.5vw,52px);font-weight:800;line-height:1.1;color:#fff;margin:0 0 20px;}\n.ib-hero-sub{font-size:18px;line-height:1.6;color:rgba(255,255,255,0.72);max-width:620px;margin:0;}\n</style>\n<section class=\"ib-hero\">\n  <div class=\"ib-hero-wrap\">\n    <div class=\"ib-hero-kicker\"><span>Intelligent Analytics &mdash; Monthly Newsletter</span></div>\n    <h1>The Intelligence Brief</h1>\n    <p class=\"ib-hero-sub\">Platform updates, curated reads, and practical thinking for business owners. Written monthly by the people building the platform.</p>\n  </div>\n</section>"
+     },
+     "elements": [],
+     "widgetType": "html"
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "3d61e683",
+   "elType": "container",
+   "settings": [],
+   "elements": [
+    {
+     "id": "3834ce5e",
+     "elType": "widget",
+     "settings": {
+      "editor": "\n<p>The Intelligence Brief is Intelligent Analytics' monthly publication — covering platform progress, curated reads, IL spotlights, and a look ahead. Each issue is written for business owners who want to stay informed without wading through noise.</p>\n<p>Browse past issues below or <a href=\"/get-started\">subscribe</a> to get the next one in your inbox.</p>\n<!-- ia_posts widget: skin=E2_Broadsheet, category=intelligence-brief -->\n",
+      "post_type": "post",
+      "include_by": "terms",
+      "include_term_ids": [
+       {
+        "id": 186,
+        "text": "The Intelligence Brief"
+       }
+      ]
+     },
+     "elements": [],
+     "widgetType": "text-editor"
+    },
+    {
+     "id": "a326b85",
+     "elType": "widget",
+     "settings": {
+      "post_skin": "broadsheet",
+      "post_type": "post",
+      "filter_bar": "no",
+      "title_tag": "h2",
+      "posts_per_page": 12,
+      "filter_more_label": "More topics",
+      "read_more_text": "Read",
+      "subscribe_title": "Subscribe",
+      "subscribe_name_label": "Your name",
+      "subscribe_email_label": "Your email address",
+      "subscribe_button_text": "Subscribe free",
+      "subscribe_success_msg": "You're subscribed! Check your inbox.",
+      "archive_label": "View all articles",
+      "category_ids": [
+       186
+      ]
+     },
+     "elements": [],
+     "widgetType": "ia_posts"
+    }
+   ],
+   "isInner": false
+  }
+ ]
+}

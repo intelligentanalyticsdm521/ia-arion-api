@@ -81,6 +81,8 @@ export const ROUTE_FEATURES = Object.freeze([
 
   // Website, Hosting
   { re: /\/staging\b/i, key: 'arion_website_staging' },
+  // Bring your current site over lands in Staging (routes/arion/siteMigration.js, 12 Nov 2026).
+  { re: /\/sites\/[^/]+\/migration\b/i, key: 'arion_website_staging' },
   // A website's posts on the platform (routes/arion/sitePosts.js, 22 Oct 2026).
   { re: /\/site-posts\b/i, key: 'arion_website_posts' },
   // ARION SEO > Redirects & 404s (routes/arion/seoRedirects.js, 22 Oct 2026).
