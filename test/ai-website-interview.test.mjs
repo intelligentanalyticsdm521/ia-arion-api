@@ -35,7 +35,7 @@ import { createShopProducts } from '../lib/websiteBuilder/oliverShop.js';
 import { estimateCostUsd, callAnthropic } from '../lib/websiteBuilder/anthropicClient.js';
 import { PROVIDER_COSTS } from '../lib/argus/callWrapper.js';
 import { getEmitter } from '../lib/websiteBuilder/emitterRegistry.js';
-import { createWebsiteBuildRouter, buildDeps, cleanInputs, connectedDomain } from '../routes/websiteBuild.js';
+import { createWebsiteBuildRouter, buildDeps, cleanInputs, connectedDomain, updateAddress } from '../routes/websiteBuild.js';
 import * as Domains from '../lib/websiteBuilder/domainBuy.js';
 
 const TENANT = 'a0000001-0000-0000-0000-000000000001';
@@ -672,4 +672,34 @@ test('a correction in the interview wins: every writing call gets the question w
   const text = siteRulesText(rules);
   assert.match(text, /Asked "The form says Bismarck[^"]*" - the owner answered: Des Moines area/);
   assert.match(text, /the owner is right: use the owner's answer and never repeat what it corrected/);
+});
+
+// Demo defect 13 Nov 2026 (#3 in the recording notes): "Update my whole site with AI" on a website that has a
+// domain but is not live at it. The wizard says "Your website stays at goldenhour.example.com" and sends
+// { mode: 'update', address: { kind: 'buy', domain: <the site's domain> } }; Build answered 409 "Buy the domain
+// first (step E)" (the update has no step E). MUTATION CHECK: the `kept` branch in /start removed -> RED (409).
+test('update my whole site: a website with a domain but no live address is built (nothing bought, the domain kept)', async () => {
+  const done = { build_id: '44444444-4444-4444-4444-444444444444', site_id: SITE_ID, tenant_id: TENANT, status: 'ready', path: 'self_serve', site_type: 'static', look: 'classic', steps_json: '[]', created_at: '2026-11-01T10:00:00Z' };
+  const body = { ...STEPS_AE, session_id: undefined, mode: 'update', address: { kind: 'buy', label: 'goldenhour', domain: 'goldenhour.example.com' } };
+  // No publish target at all: its free address is set up, as for a first build.
+  await withApp({ mode: 'tenant', site: { domain: 'goldenhour.example.com', free_address: 'goldenhour' }, builds: [done] }, async ({ base, state }) => {
+    const r = await post(`${base}/start`, body);
+    assert.equal(r.status, 202, 'no 409 "Buy the domain first (step E)"');
+    assert.deepEqual(state.runs[0].inputs.address, { kind: 'free', label: 'goldenhour', domain: '' });
+    assert.deepEqual(state.bought, [], 'nothing bought');
+    assert.ok(!state.queries.some((x) => /UPDATE arion\.site SET domain/i.test(x.q)), 'the domain on the site is never changed');
+  });
+  // Published somewhere (its free address) but not at the domain: it keeps publishing there.
+  await withApp({ mode: 'tenant', site: { domain: 'goldenhour.example.com' }, builds: [done], target: { kind: 'sftp', public_url: 'https://goldenhour.ia-dm.com/' } }, async ({ base, state }) => {
+    const r = await post(`${base}/start`, body);
+    assert.equal(r.status, 202);
+    assert.deepEqual(state.runs[0].inputs.address, { kind: 'connected', label: '', domain: 'goldenhour.example.com', url: 'https://goldenhour.ia-dm.com/' });
+    assert.equal((await r.json()).data.build.steps.find((s) => s.id === 'address').label, 'Keeping your address (goldenhour.example.com)');
+  });
+  // A NEW build that names a domain nobody bought is still refused (step E exists there).
+  await withApp({ mode: 'tenant', site: { domain: '' } }, async ({ base }) => {
+    const r = await post(`${base}/start`, { ...STEPS_AE, session_id: undefined, address: { kind: 'buy', domain: 'nobought.com' } });
+    assert.equal(r.status, 409);
+  });
+  assert.equal(updateAddress({ site: { domain: '' }, target: null }), null);
 });

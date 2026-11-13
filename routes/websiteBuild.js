@@ -271,6 +271,27 @@ export function connectedDomain({ site, target, order }) {
   return { domain, url: target.public_url || (target.kind === 'wordpress' ? `https://${domain}/` : null), siteType: site.publish_mode === 'wordpress' || target.kind === 'wordpress' ? 'wordpress' : 'static' };
 }
 
+/**
+ * "Update my whole site with AI" on a website that has a domain but is not
+ * live at it (13 Nov 2026, demo recording: the wizard said "Your website
+ * stays at goldenhour.example.com" and Build answered 409 "Buy the domain
+ * first (step E)", a step the update does not have). The update keeps the
+ * address the website has and buys nothing: where it publishes now, if it
+ * publishes anywhere; else its free address is set up, as for a first build.
+ * The domain on the site is never changed. Pure.
+ */
+export function updateAddress({ site, target, businessName }) {
+  const domain = String(site?.domain || '').toLowerCase().trim().replace(/^www\./, '');
+  if (!domain) return null;
+  if (target) {
+    return {
+      address: { kind: 'connected', label: '', domain, url: target.public_url || null },
+      siteType: site.publish_mode === 'wordpress' || target.kind === 'wordpress' ? 'wordpress' : 'static',
+    };
+  }
+  return { address: { kind: 'free', label: site.free_address || freeLabelFor(businessName || domain), domain: '' }, siteType: null };
+}
+
 async function readConnected(pool, site) {
   if (!site?.domain) return null;
   const target = await buildDeps.getTarget(pool, site.site_id, 'production');
@@ -462,9 +483,15 @@ export function createWebsiteBuildRouter({ mode }) {
     const inputs = freeBuildInputs(clean.inputs, free);
     // A website already at its own domain keeps it, and its type: no purchase, no new host, no new WordPress.
     const connected = await readConnected(c.pool, c.site);
+    const kept = !connected && req.body?.mode === 'update'
+      ? updateAddress({ site: c.site, target: await buildDeps.getTarget(c.pool, c.site.site_id, 'production'), businessName: inputs.business.name })
+      : null;
     if (connected) {
       inputs.address = { kind: 'connected', label: '', domain: connected.domain, url: connected.url };
       inputs.siteType = connected.siteType;
+    } else if (kept) {
+      inputs.address = kept.address;
+      if (kept.siteType) inputs.siteType = kept.siteType;
     } else if (inputs.address.kind === 'buy') {
       const order = await buildDeps.domains.orderFor(c.pool, c.site.site_id, inputs.address.domain);
       if (!order) return err(res, 409, 'DOMAIN_NOT_BOUGHT', 'Buy the domain first (step E), or pick the free address.');
@@ -476,8 +503,9 @@ export function createWebsiteBuildRouter({ mode }) {
     const fullPlan = pagePlan({ picked: inputs.pages, services: inputs.business.services, reviewsUrl: inputs.business.reviewsUrl || '', tier: inputs.tier });
     // Free: up to the plan's pages (5); the required ones first.
     const plan = free ? capPagePlan(fullPlan, inputs.pageLimit) : fullPlan;
-    const addressLabel = connected ? connected.domain : inputs.address.kind === 'buy' && inputs.address.domain ? inputs.address.domain : `${inputs.address.label || freeLabelFor(inputs.business.name)}.${freeDomain()}`;
-    const steps = stepsFor({ siteType: inputs.siteType, plan, addressLabel, connected: !!connected });
+    const keeping = connected || inputs.address.kind === 'connected';
+    const addressLabel = keeping ? inputs.address.domain : inputs.address.kind === 'buy' && inputs.address.domain ? inputs.address.domain : `${inputs.address.label || freeLabelFor(inputs.business.name)}.${freeDomain()}`;
+    const steps = stepsFor({ siteType: inputs.siteType, plan, addressLabel, connected: !!keeping });
     const row = await buildDeps.store.createBuild(c.pool, { siteId: c.site.site_id, tenantId: c.tenantId, path: c.path, siteType: inputs.siteType, look: inputs.look, inputs, steps, by: c.by });
     const build = { ...row, steps };
     const deps = {
