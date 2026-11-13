@@ -144,3 +144,21 @@ test('the design accepts the UAT Portal for the private preview and still refuse
   for (const ok of ['https://portal.getida.ai', 'https://uat-portal.getida.ai', 'https://portal.intelligentanalyticsdm.com']) assert.ok(re.test(ok), ok);
   for (const bad of ['https://evil.example', 'http://uat-portal.getida.ai', 'https://uat-portal.getida.ai.evil.example']) assert.ok(!re.test(bad), bad);
 });
+
+test("IDA's own marks wear IDA's colors (Ultraviolet / Aqua glow), never a product's: the IDA question tag and the caption label (Brandon, 13 Nov 2026: \"IDA in the panel is FORGE green\")", () => {
+  const code = presenceCode();
+  const ida = code.match(/ida: \{ svg: 'core', name: 'IDA', color: '(#[0-9A-F]{6})', text: '(#[0-9A-F]{6})'/i);
+  assert.ok(ida, 'the IDA node is defined');
+  assert.equal(ida[1].toUpperCase(), '#8B3DFF', 'IDA is Ultraviolet');
+  const products = [...code.matchAll(/(arion|spark|oliver|stella|forge|argus): \{ svg: '\w+', name: '\w+', color: '(#[0-9A-F]{6})', text: '(#[0-9A-F]{6})'/gi)].flatMap((m) => [m[2].toUpperCase(), m[3].toUpperCase()]);
+  assert.equal(products.length, 12);
+  assert.ok(!products.includes(ida[1].toUpperCase()) && !products.includes(ida[2].toUpperCase()));
+  // The question tags: every tag takes its node's color, IDA's included (no special Aqua for IDA).
+  assert.match(code, /tag\.style\.setProperty\('--c', NODES\[node\]\.color\);/);
+  assert.doesNotMatch(code, /node === 'ida' \? '#22C3D6'/, 'MUTATION guard: the old Aqua tag for IDA');
+  // The caption label says IDA in IDA's purple until someone else speaks.
+  const html = presencePage({ api: UAT });
+  const capRule = html.match(/\.cap b\{[^}]*\}/)[0];
+  assert.match(capRule, /color:#B48CFF/i);
+  for (const c of ['#27AE7A', '#3CCB92', '#22C3D6', 'var(--aqua)']) assert.ok(!capRule.includes(c), c);
+});
