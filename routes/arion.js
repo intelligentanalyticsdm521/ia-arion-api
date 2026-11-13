@@ -98,6 +98,12 @@ import { createSiteRequest, listSiteRequests, notifyFounderOfSiteRequest } from 
 import { hasSiteToken, siteRefreshToken, siteSearchToken, GbpTokenUnreadable, tokenColumnsSql, hasSiteTokenSql } from '../lib/gbpTokenAtRest.js';
 import { reportSkip, usableValue } from '../lib/configHealth.js';
 import { BRAND } from "../lib/brand.js";
+import { agencyNameFor } from '../lib/agencyName.js';
+
+/** A DNS record the platform keeps: whose it is and who changes it, named from data (defect 13 Nov 2026). PURE. */
+export function managedRecordWords(agencyName) {
+  return `${agencyName} manages this record so your website and email keep working. Ask ${agencyName} to change it.`;
+}
 
 const router = Router();
 
@@ -3773,7 +3779,7 @@ router.post('/seo/market-monitor/watchlist', async (req, res) => {
       return res.status(422).json({
         error: {
           code: 'LIMIT_EXCEEDED',
-          message: `Limit exceeded — Authority tier allows up to ${MM_LIMITS.own} own-site pages and ${MM_LIMITS.competitorPool} competitor pages. For larger watchlists, contact IA Consulting or request an Enterprise plan.`,
+          message: `Limit exceeded — Authority tier allows up to ${MM_LIMITS.own} own-site pages and ${MM_LIMITS.competitorPool} competitor pages. For larger watchlists, contact ${await agencyNameFor(req.tenant?.tenantId)} or request an Enterprise plan.`,
           status: 422,
           details: {
             submitted: { own: ownCount, competitor: compCount },
@@ -6432,7 +6438,7 @@ router.post('/hosting/dns', async (req, res) => {
     // A record we manage (the website's A/www, SPF, DKIM, DMARC) is locked:
     // adding a second one or changing it could take the website or mail down.
     if (records.some((r) => isManagedRecord(r, site.domain))) {
-      return res.status(409).json({ error: { code: 'MANAGED_RECORD', message: 'IA manages this record so your website and email keep working. Ask IA to change it.', status: 409 } });
+      return res.status(409).json({ error: { code: 'MANAGED_RECORD', message: managedRecordWords(await agencyNameFor(req.tenant?.tenantId)), status: 409 } });
     }
 
     const result = await createDnsRecords(site.domain, records, !!overwrite);
@@ -6461,7 +6467,7 @@ router.delete('/hosting/dns', async (req, res) => {
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
     if (!site.domain) return res.status(400).json({ error: { code: 'NO_DOMAIN', message: 'Site has no domain configured', status: 400 } });
     if (records.some((r) => isManagedRecord(r, site.domain))) {
-      return res.status(409).json({ error: { code: 'MANAGED_RECORD', message: 'IA manages this record so your website and email keep working. Ask IA to change it.', status: 409 } });
+      return res.status(409).json({ error: { code: 'MANAGED_RECORD', message: managedRecordWords(await agencyNameFor(req.tenant?.tenantId)), status: 409 } });
     }
 
     const result = await deleteDnsRecords(site.domain, records);

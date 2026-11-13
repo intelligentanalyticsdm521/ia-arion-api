@@ -5,5 +5,5 @@
   "lib/hostinger.js": { "count": 1, "group": "c", "why": "dev fixture: the installed plugin's name and slug" },
   "lib/pluginStack.js": { "count": 1, "group": "d", "why": "WordPress SMTP user fallback noreply@intelligentanalyticsdm.com differs from the platform no-reply noreply@ia-dm.com" },
   "lib/reserved-slugs.json": { "count": 3, "group": "c", "why": "_note text inside a data file" },
-  "middleware/requireArionAccess.js": { "count": 1, "group": "b", "why": "consultantOrg = IA the agency" }
+  "lib/agencyName.js": { "count": 1, "group": "c", "why": "the attribution prefix stored on notes written before 13 Nov 2026 (read to recognise them), never shown by itself" }
 }

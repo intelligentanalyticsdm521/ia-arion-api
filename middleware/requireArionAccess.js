@@ -3,6 +3,7 @@ import { getPlatformPool } from "../db/platformPool.js";
 import { houseAgencyTenantId } from "../lib/agency.js";
 import { founderRoleExistsSql } from "../lib/founderClient.js";
 import { GRANT_SERVES_CLIENT_SQL } from "../lib/agencyScope.js";
+import { consultantOrgFor } from "../lib/agencyName.js";
 import { getEmailFromClaims, getExternalSubject } from "../lib/claims.js";
 
 async function getIdentityProviderId(platformPool, providerKey) {
@@ -139,7 +140,9 @@ export async function requireArionAccess(req, res, next) {
     }
     req.isFounderActingOnClient = isFounderActingOnClient;
     req.actingAsConsultant = actingAsConsultant;
-    req.consultantOrg = actingAsConsultant ? 'Intelligent Analytics' : null;
+    // The agency serving this business (it issued the grant), named from data
+    // (lib/agencyName.js), never a hard-coded agency name (defect 13 Nov 2026).
+    req.consultantOrg = actingAsConsultant ? await consultantOrgFor(tenantId) : null;
     // P1-3 (Agency Foundation) — generalized provider context (byte-identical
     // today; forward-compatible for multi-agency).
     req.isProvider = row?.matched_kind === "platform_owner" || row?.matched_kind === "agency";

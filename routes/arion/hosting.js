@@ -11,6 +11,7 @@
 // Mounted in routes/arion.js under /sites/:siteId/hosting.
 
 import { Router } from 'express';
+import { BRAND, brandForKey, businessBrandKey } from '../../lib/brand.js';
 import * as C from '../../lib/hosting/checks.js';
 import * as S from '../../lib/hosting/store.js';
 import { checkSiteNow } from '../../lib/hosting/runner.js';
@@ -45,7 +46,7 @@ function parseJson(s) {
  * The health answer for one site. Pure over what was read, so the problem
  * rules are testable.
  */
-export function buildHealth({ site, recent, month, open, nowMs, storage }) {
+export function buildHealth({ site, recent, month, open, nowMs, storage, teamName = BRAND.platformShortName }) {
   const last = recent[0] || null;
   const isUp = last ? (last.up === true || last.up === 1) : null;
   const downOpen = open.find((a) => a.kind === 'site_down') || null;
@@ -57,7 +58,7 @@ export function buildHealth({ site, recent, month, open, nowMs, storage }) {
   const autoRenew = site.domain_auto_renew === true || site.domain_auto_renew === 1 ? true : site.domain_auto_renew === false || site.domain_auto_renew === 0 ? false : null;
   const dns = parseJson(site.dns_health_json);
   const problems = [];
-  if (downOpen) problems.push({ kind: 'site_down', text: `Your website is not answering (since ${new Date(downOpen.opened_at).toUTCString()}). We check every few minutes and IA has been told.` });
+  if (downOpen) problems.push({ kind: 'site_down', text: `Your website is not answering (since ${new Date(downOpen.opened_at).toUTCString()}). We check every few minutes and ${teamName} has been told.` });
   else if (isUp === false) problems.push({ kind: 'site_check_failed', text: 'The last check could not reach your website. One more failed check and we call it down.' });
   if (certDays != null && certDays < 0) problems.push({ kind: 'cert_expired', text: 'The security certificate has ended: visitors see a warning instead of your website.' });
   else if (certDays != null && certDays <= 14) problems.push({ kind: 'cert_expiring', text: `The security certificate ends in ${certDays} day${certDays === 1 ? '' : 's'} and has not renewed by itself.` });
@@ -100,7 +101,10 @@ async function healthFor(pool, site) {
     hostingDeps.store.openAlerts(pool, site.site_id),
     hostingDeps.publishedStorage(pool, site).catch(() => null),
   ]);
-  return buildHealth({ site, recent, month, open, nowMs, storage });
+  // The team that is told, in the business's own brand (IA or IDA; defect 13 Nov 2026).
+  let teamName = BRAND.platformShortName;
+  try { teamName = brandForKey(await businessBrandKey(() => hostingDeps.getPlatformPool(), site.tenant_id)).platformShortName; } catch { /* white-label name */ }
+  return buildHealth({ site, recent, month, open, nowMs, storage, teamName });
 }
 
 const router = Router({ mergeParams: true });
