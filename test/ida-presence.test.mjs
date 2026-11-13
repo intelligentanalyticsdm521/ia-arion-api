@@ -173,3 +173,16 @@ test("the browser voices by gender (Brandon, 13 Nov 2026: \"OLIVER is supposed t
   const slots = Object.values(table).map((g) => g.join(':'));
   assert.equal(new Set(slots).size, slots.length, 'no two nodes share a voice slot');
 });
+
+test('personalities: IDA Presence asks and speaks with surface "presence" (the approved voices); the Ask IDA bubble never does (plain answers)', () => {
+  const code = presenceCode();
+  assert.match(code, /var SURFACE = 'presence';/);
+  assert.match(code, /post\('\/ask', body\)/);
+  assert.match(code, /var body = \{ visitId: v\.visitId, inputMode: o\.voice \? 'voice' : 'typed', surface: SURFACE \};/, 'every question from Presence carries the surface');
+  assert.match(code, /post\('\/speak', \{ visitId: visit\.visitId, turnId: turnId, part: part, surface: SURFACE \}\)/, 'the hand-off and the answer are said in the Presence voices');
+  // MUTATION guard: the bubble (Ask IDA: question and answer, no personality) sends no surface at all.
+  const bubble = fs.readFileSync(new URL('../lib/askIda/ask-ida.browser.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(bubble, /surface/);
+  assert.doesNotMatch(code, /I did not catch that/, 'IDA says it in her own voice');
+  assert.match(code, /Didn't catch that\. Tap the mic and try again, or type it\./);
+});
