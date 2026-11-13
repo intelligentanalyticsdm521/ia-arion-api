@@ -11,6 +11,9 @@
 //
 // Pure: buildSite(images) returns the JSON; nothing is written here.
 
+import { termsSections, privacySections, legalHtml, LEGAL_BRANDS } from './legal.mjs';
+import { videosHtml } from './videos.mjs';
+
 const MID = '#0F1630';
 const UV = '#8B3DFF';
 const AQUA = '#22C3D6';
@@ -23,12 +26,16 @@ const ONDARK = '#AEB8D6';
 const NAVTXT = '#C9D2EE';
 const P = { ARION: '#2D9CDB', SPARK: '#E64A28', OLIVER: '#FEC82C', STELLA: '#C2367F', FORGE: '#27AE7A', ARGUS: '#97CC04' };
 
-// Log in and Start free go to the IDA Portal. If portal.getida.ai is not live on launch day, the launch
-// runs with GETIDA_PORTAL_URL=https://portal.intelligentanalyticsdm.com (same app; runbook fallback).
-// The private preview for the demo (scripts/getida-site/preview-getida-site.mjs) uses the UAT Portal,
-// https://uat-portal.getida.ai, where the demo business lives.
-export const PORTAL = String(process.env.GETIDA_PORTAL_URL || 'https://portal.getida.ai').replace(/\/+$/, '');
-if (!/^https:\/\/(portal\.getida\.ai|uat-portal\.getida\.ai|portal\.intelligentanalyticsdm\.com)$/.test(PORTAL)) throw new Error(`GETIDA_PORTAL_URL must be https://portal.getida.ai, https://uat-portal.getida.ai (the private preview) or https://portal.intelligentanalyticsdm.com (got ${PORTAL})`);
+// Log in and Start free go to the IDA app. Its address is app.getida.ai (Brandon, 13 Nov 2026; it was
+// portal.getida.ai). If it is not live on launch day, the launch runs with
+// GETIDA_PORTAL_URL=https://portal.intelligentanalyticsdm.com (same app; runbook fallback). The private
+// preview for the demo (scripts/getida-site/preview-getida-site.mjs) uses the UAT Portal,
+// https://uat-portal.getida.ai (or https://uat-app.getida.ai once renamed), where the demo business lives.
+export const PORTAL = String(process.env.GETIDA_PORTAL_URL || 'https://app.getida.ai').replace(/\/+$/, '');
+if (!/^https:\/\/(app\.getida\.ai|uat-app\.getida\.ai|portal\.getida\.ai|uat-portal\.getida\.ai|portal\.intelligentanalyticsdm\.com)$/.test(PORTAL)) throw new Error(`GETIDA_PORTAL_URL must be https://app.getida.ai, https://uat-app.getida.ai or https://uat-portal.getida.ai (the private preview), https://portal.getida.ai (the old name) or https://portal.intelligentanalyticsdm.com (got ${PORTAL})`);
+// IDA Ultra (proactive: IDA comes to you) is priced and packaged (13 Nov 2026) but not built yet, so the
+// site says "coming soon" for it. Set GETIDA_ULTRA_LIVE=1 for the launch build once it is.
+export const ULTRA_LIVE = process.env.GETIDA_ULTRA_LIVE === '1';
 // The mockup sends Start free to portal.getida.ai/start (its page 6, not built yet); today the
 // Portal's sign-up starts at /pricing (/signup redirects there), so that is where it goes.
 export const START = `${PORTAL}/pricing`;
@@ -244,7 +251,7 @@ function footer(img) {
         footLinks('Products', [['ARION', '/products/', 'Digital presence'], ['SPARK', '/products/', 'CRM and marketing'], ['OLIVER', '/products/', 'Jobs and payments'], ['STELLA', '/products/', 'Books'], ['ARGUS', '/products/', 'Automations'], ['FORGE', '/products/', 'Custom software'], ['View all products &rarr;', '/products/', null, 1]]),
         footLinks('Features', [['Website Studio', '/pricing/#arion'], ['Social media', '/pricing/#arion'], ['SEO tools', '/pricing/#seo'], ['CRM', '/pricing/#spark'], ['Email and text campaigns', '/pricing/#spark'], ['Quotes and proposals', '/pricing/#oliver'], ['Invoices and payments', '/pricing/#oliver'], ['Booking pages', '/pricing/#oliver'], ['Customer portal', '/pricing/#oliver'], ['IDA Shop', '/pricing/#arion'], ['Bank sync and reports', '/pricing/#stella']]),
         footLinks('For agencies', [['Resell IDA', '/agencies/'], ['White label', '/agencies/'], ['Become a partner', '/agencies/#partner'], ['See the agency program &rarr;', '/agencies/', null, 1]]),
-        footLinks('Company', [['Pricing', '/pricing/'], ['How-to library', '/how-to/'], ['Blog', '/how-to/#blog'], ['About', '/about/'], ['Contact', '/about/#contact'], ['Intelligent Analytics', IA_SITE, 'Our sister company'], ['Terms &amp; Conditions', '/terms/'], ['Privacy Policy', '/privacy/']]),
+        footLinks('Company', [['Pricing', '/pricing/'], ['How-to library', '/how-to/'], ['Blog', '/how-to/#blog'], ['About', '/about/'], ['Contact', '/about/#contact'], ['Intelligent Analytics', IA_SITE, 'Our sister company'], ['Terms of Service', '/terms/'], ['Privacy Policy', '/privacy/']]),
       ],
     },
     {
@@ -288,10 +295,10 @@ function home(img) {
   const aiCards = [
     card([heading('IDA Basic', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>On every plan, Free included</p>', { color: SLATE, fontSize: 13 }),
       ul(['Answers "what is an email campaign, and how do I set one up?"', 'Walks you through every screen, step by step', 'Finds the insights in your own numbers', 'Runs the tools you already have'])], AQUA),
-    card([heading('IDA Advanced', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>Included on Pro and Business</p>', { color: SLATE, fontSize: 13 }),
-      ul(['Writes your posts, emails and proposals', 'Plans your marketing and checks the results', 'Does the work across products, then asks for your OK', 'Uses the most capable AI models for the hard jobs'])], UV),
-    card([heading('IDA Ultra', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>Coming soon</p>', { color: SLATE, fontSize: 13 }),
-      ul(['The next level of AI models', 'For businesses that want IDA running more on its own']), soon('Coming soon')], MID),
+    card([heading('IDA Advanced', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>Included on Pro. Add it to Free or Standard for $29 a month.</p>', { color: SLATE, fontSize: 13 }),
+      ul(['You ask, IDA writes: posts, emails and proposals', 'Plans your marketing and checks the results', 'Does the work across products, then asks for your OK', 'Uses the most capable AI models for the hard jobs'])], UV),
+    card([heading('IDA Ultra', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text(`<p>${ULTRA_LIVE ? 'Included on Business. Add it to any plan for $149 a month.' : 'Coming soon: included on Business, $149 a month on any other plan.'}</p>`, { color: SLATE, fontSize: 13 }),
+      ul(['IDA comes to you: "No blog post in 30 days. Want me to write one?"', 'A monthly plan and report, with ideas each week', 'Does the work for your OK, like Advanced']), ...(ULTRA_LIVE ? [] : [soon('Coming soon')])], MID),
   ];
 
   const prodCards = [
@@ -328,7 +335,7 @@ function home(img) {
 
   return page('home', 'Home', null, [
     hero,
-    titleBand('AI on every plan', { kicker: 'AI on every plan', title: 'Pick how much AI you want. Every plan starts with it.', lead: 'IDA is the AI inside every product. It comes in levels, so you start free and step up when your business needs more.', tone: 'dark' }),
+    titleBand('AI on every plan', { kicker: 'AI on every plan', title: 'Pick how much AI you want. Every plan starts with it.', lead: 'IDA is the AI inside every product. It comes in levels, so you start free and step up when your business needs more. Your highest plan sets your level.', tone: 'dark' }),
     ...cardsBand('IDA levels', aiCards, { tone: 'dark', padTop: 8 }),
     titleBand('Six products', { kicker: 'One place, six products', title: 'Everything a small business runs on' }),
     ...cardsBand('Product cards', prodCards),
@@ -346,6 +353,8 @@ function home(img) {
       stepCard(null, 'One login, one customer list', 'Every product shares the same customers, so nothing is typed twice.'),
       stepCard(null, 'Honest about what is live', 'If a feature is not ready, the site says "coming soon".'),
     ]),
+    titleBand('Watch IDA work', { kicker: 'Watch IDA work', title: 'A couple of minutes each. See IDA run a business.', lead: 'Short videos, one series per job. Every business in them is made up for the demo.', tone: 'mist', anchor: 'videos' }),
+    trailing('Videos', [w('html', { code: videosHtml({ firstOnly: true }) }, { label: 'Demo videos (the first of each series)' }), text('<p><a href="/how-to/#videos">See every video &rarr;</a></p>', { color: UV, fontSize: 14 })], 'mist'),
     trailing('Customer stories', [placeholder('Placeholder: customer stories.', 'Real quotes from real customers go here once we have them, with their permission. Nothing is shown until then.')]),
     ctaBand('Start free today.', '$0 a month on every product\'s Free plan. Upgrade only when you need more.'),
   ], { seoTitle: 'IDA AI: your business, run with AI', description: 'IDA AI runs your website, marketing, jobs, invoices and books in one place, with AI on every plan. Start free.' });
@@ -375,7 +384,13 @@ function products() {
 /* ── pricing: copied from the mockup's data (the four catalog scopes of 10 Nov 2026, IDA Shop $9.99) ── */
 const PRICES = ['$0', '$49.99', '$99.99', '$199.99'];
 const TIERS = ['Free', 'Standard', 'Pro', 'Business'];
-const ADV = '+Can be added to Free or Standard at any time. Ask us for the price.';
+const ADV = '+Add IDA Advanced to Free or Standard any time for $29/mo. Includes the Lite data plan.';
+const ULT = '+Add IDA Ultra to Free, Standard or Pro any time for $149/mo. Includes the Standard data plan.';
+const ULTRA_ROW = () => (ULTRA_LIVE
+  ? ['IDA Ultra: comes to you with a monthly plan and weekly ideas', null, ULT, ULT, ULT, 'Y']
+  : ['IDA Ultra: comes to you with a monthly plan and weekly ideas', 'Coming soon: included on Business, $149/mo on any other plan.', 'soon', 'soon', 'soon', 'soon']);
+const BIZ_AI = ULTRA_LIVE ? 'IDA Ultra and the Standard data plan' : 'IDA Advanced and the Standard data plan (IDA Ultra when it opens)';
+const DATA_ROW = ['Data plan included, shared by every product', 'Your highest plan sets it. Need more? Standard $29, Extra $59 or Max $149 a month.', 'Free', 'Free', 'Lite', 'Standard'];
 const STORE = 'Add 100 GB to any plan for $4.99/mo.';
 const SEOT = '+Add SEO tools any time, from $49.99/mo. See the three levels below.';
 const SHOP = '+Add to Free or Standard any time for $9.99/mo.';
@@ -385,15 +400,17 @@ const USERS = '+Add to Standard, Pro or Business any time for $15/mo each.';
 const AI = (agent, agentTip) => ['AI', [
   ['IDA Basic: answers, guided steps and insights', null, 'Y', 'Y', 'Y', 'Y'],
   ['IDA Advanced: writes, plans and does the work for your OK', null, ADV, ADV, 'Y', 'Y'],
+  ULTRA_ROW(),
+  DATA_ROW,
   [agent, null, '-', '-', `+${agentTip}`, 'Y']]];
 
 export const PRODUCTS = [
   { k: 'ARION', c: P.ARION, tag: 'Websites and your whole digital presence',
     lim: ['1 website on a free IDA address', '1 website on your own domain', '1 website with staging', '3 websites'],
-    f: [['Website Studio builder, up to 5 pages', 'Forms that feed your customer list', 'Google profile: connect and view', 'Social: 1 network, 10 posts a month', 'Design Studio', 'IDA Basic'],
-      ['Your own domain and a business mailbox', 'Full Google Business Profile and reviews', 'Facebook and Instagram, 30 days ahead', 'Google Analytics and Search Console', 'Media Library and brand voice', 'IDA Basic'],
-      ['Change your site by asking IDA', 'X, LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', 'IDA Advanced'],
-      ['Multiple locations', 'Several accounts per network, approvals', 'Analytics reports', 'ARION agent included', 'IDA Advanced']],
+    f: [['Website Studio builder, up to 5 pages', 'Forms that feed your customer list', 'Google profile: connect and view', 'Social: 1 network, 10 posts a month', 'Design Studio', 'IDA Basic and the Free data plan'],
+      ['Your own domain and a business mailbox', 'Full Google Business Profile and reviews', 'Facebook and Instagram, 30 days ahead', 'Google Analytics and Search Console', 'Media Library and brand voice', 'IDA Basic and the Free data plan'],
+      ['Change your site by asking IDA', 'X, LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', 'IDA Advanced and the Lite data plan'],
+      ['Multiple locations', 'Several accounts per network, approvals', 'Analytics reports', 'ARION agent included', BIZ_AI]],
     t: [['Website', [
       ['Website Studio builder: pages, posts, menus, brand and layout', null, 'Up to 5 pages', 'Y', 'Y', 'Y'],
       ['Websites', null, '1', '1', '1', '3'],
@@ -440,10 +457,10 @@ export const PRODUCTS = [
     seo: true },
   { k: 'SPARK', c: P.SPARK, tag: 'CRM, outreach and marketing',
     lim: ['500 contacts &middot; 1,000 emails a month', '2,500 contacts &middot; 10,000 emails a month', '10,000 contacts &middot; 50,000 emails a month', '25,000 contacts &middot; 150,000 emails a month'],
-    f: [['Contacts, lists and import', 'Email campaigns and templates', 'Forms and QR codes', 'Conversations inbox', 'IDA Basic'],
-      ['Your own sending domain', 'Newsletter Studio', 'Starter journeys that follow up for you', 'Reviews hub and growth scorecard', 'IDA Basic'],
-      ['Full journey builder and workflows', 'Sales pipelines, deals and forecast', 'Landing pages and A/B tests', '500 texts a month', 'IDA Advanced'],
-      ['Unlimited pipelines and rep forecast', 'Health scores and scoring rules', 'NPS surveys', '1,500 texts a month', 'SPARK agent included', 'IDA Advanced']],
+    f: [['Contacts, lists and import', 'Email campaigns and templates', 'Forms and QR codes', 'Conversations inbox', 'IDA Basic and the Free data plan'],
+      ['Your own sending domain', 'Newsletter Studio', 'Starter journeys that follow up for you', 'Reviews hub and growth scorecard', 'IDA Basic and the Free data plan'],
+      ['Full journey builder and workflows', 'Sales pipelines, deals and forecast', 'Landing pages and A/B tests', '500 texts a month', 'IDA Advanced and the Lite data plan'],
+      ['Unlimited pipelines and rep forecast', 'Health scores and scoring rules', 'NPS surveys', '1,500 texts a month', 'SPARK agent included', BIZ_AI]],
     t: [['CRM', [
       ['Contacts included', null, '500', '2,500', '10,000', '25,000'],
       ['Contacts, lists and import', null, 'Y', 'Y', 'Y', 'Y'],
@@ -489,10 +506,10 @@ export const PRODUCTS = [
       'Direct mail postcards: $1.29 each.'] },
   { k: 'OLIVER', c: P.OLIVER, tag: 'Jobs, invoices, payments and booking',
     lim: ['1 user', '1 user', '5 users', '10 users'],
-    f: [['Invoices with card and bank payments', 'Proposals with e-signature', 'Automatic payment reminders', 'Customer list, shared with SPARK', 'IDA Basic'],
-      ['Unlimited jobs and a job board', 'Calendar and scheduling', 'Customer portal on your own domain', 'Recurring invoices', 'IDA Basic'],
-      ['Service plans: recurring jobs and billing', 'Crew App and time tracking', 'Booking pages included', 'Automations and auto-invoice', 'IDA Advanced'],
-      ['Dispatch board, territories and routing', 'Job costing and profit', 'Contractor payouts', 'No IDA payment fee', 'OLIVER agent included', 'IDA Advanced']],
+    f: [['Invoices with card and bank payments', 'Proposals with e-signature', 'Automatic payment reminders', 'Customer list, shared with SPARK', 'IDA Basic and the Free data plan'],
+      ['Unlimited jobs and a job board', 'Calendar and scheduling', 'Customer portal on your own domain', 'Recurring invoices', 'IDA Basic and the Free data plan'],
+      ['Service plans: recurring jobs and billing', 'Crew App and time tracking', 'Booking pages included', 'Automations and auto-invoice', 'IDA Advanced and the Lite data plan'],
+      ['Dispatch board, territories and routing', 'Job costing and profit', 'Contractor payouts', 'No IDA payment fee', 'OLIVER agent included', BIZ_AI]],
     t: [['Invoices and payments', [
       ['Invoices with card and bank links', null, 'Y', 'Y', 'Y', 'Y'],
       ['Deposits and partial payments', null, 'Y', 'Y', 'Y', 'Y'],
@@ -542,6 +559,8 @@ export const PRODUCTS = [
     ['AI', [
       ['IDA Basic: answers, guided steps and insights', null, 'Y', 'Y', 'Y', 'Y'],
       ['IDA Advanced: writes, plans and does the work for your OK', null, ADV, ADV, 'Y', 'Y'],
+      ULTRA_ROW(),
+      DATA_ROW,
       ['OLIVER agent: Virtual Assistant, Customer Outreach, Scheduling', null, '-', '-', '+Add to Pro any time: $10/mo for the first agent, $5/mo for each one after.', 'Y'],
       ['AI phone answering and routing', null, '-', '-', 'soon', 'soon']]],
     ['Reports and insights', [
@@ -565,10 +584,10 @@ export const PRODUCTS = [
       'More Property Maps measurements: $4.99 per 25.'] },
   { k: 'STELLA', c: P.STELLA, tag: 'Books and accounting',
     lim: ['Import your bank statements', 'Automatic bank sync', 'Automatic bank sync', 'Automatic bank sync'],
-    f: [['Bank statements in by CSV or PDF', 'Sales-tax and estimated-tax reminders', 'IDA Basic'],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'IDA Basic'],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'IDA Advanced'],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'AI bookkeeper agent included', 'IDA Advanced']],
+    f: [['Bank statements in by CSV or PDF', 'Sales-tax and estimated-tax reminders', 'IDA Basic and the Free data plan'],
+      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'IDA Basic and the Free data plan'],
+      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'IDA Advanced and the Lite data plan'],
+      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'AI bookkeeper agent included', BIZ_AI]],
     noplus: true,
     t: [['Bank data', [
       ['Import bank statements (CSV or PDF)', null, 'Y', 'Y', 'Y', 'Y'],
@@ -754,9 +773,47 @@ function pricing() {
     pageHeaderBand('Pricing', 'Simple plans. The same four on every product.', 'Free $0, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product. Pick a product to see its plans. Start free and move up when you are ready.'),
     plans,
   ];
+  // IDA's levels and the data plans (Brandon, 13 Nov 2026): Free and Standard -> IDA Basic + Free data;
+  // Pro -> IDA Advanced + Lite; Business -> IDA Ultra + Standard; the highest plan sets both; upgrades
+  // $29 (Advanced, includes Lite) and $149 (Ultra, includes Standard); more usage Standard $29, Extra
+  // $59, Max $149 a month. Prices match platform-api's catalog and oliver-api's price script.
+  const priceCard = (name, price, period, line, items, { pop = false, soonWords = null } = {}) => w('price-table', {
+    name, subtitle: line, price, period, features: items.map((t) => ({ text: t })), button: 'Start free', link: link(START),
+  }, { style: { base: { background: '#FFFFFF', radius: 16, border: { width: pop ? 2 : 1, color: pop ? UV : LINE }, padding: pad(18) },
+    parts: { name: { color: MID, fontSize: 15 }, subtitle: { color: MID, fontSize: 13, background: MIST, radius: 10, padding: { top: 8, right: 10, bottom: 8, left: 10 }, fontWeight: 700 },
+      price: { color: MID, fontSize: 30 }, period: { color: SLATE, fontSize: 13 }, features: { color: BODY2, fontSize: 14 }, checks: { color: UV },
+      button: pop ? { background: UV, color: '#FFFFFF', border: { width: 1, color: UV }, radius: 10 } : { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 } } } });
+  const idaCards = group([
+    priceCard('IDA Basic', '$0', 'on every plan', 'Free and Standard plans', ['Answers from your own business data', 'Walks you through every screen', 'Finds the insights in your numbers', 'Includes the Free data plan']),
+    priceCard('IDA Advanced', '$29', 'a month on Free or Standard', 'Included on Pro', ['You ask, IDA writes and does the work', 'Posts, emails, proposals and plans', 'Asks for your OK before anything goes out', 'Includes the Lite data plan'], { pop: true }),
+    priceCard('IDA Ultra', '$149', ULTRA_LIVE ? 'a month on Free, Standard or Pro' : 'a month, coming soon', 'Included on Business', ['IDA comes to you with ideas and the work', 'A monthly plan and report, ideas each week', 'Reviews monthly; weekly if you choose', 'Includes the Standard data plan']),
+  ], { dir: 'grid', gap: 14 });
+  idaCards.options.columns = 3; idaCards.options['columns@tablet'] = 3; idaCards.options['columns@phone'] = 1;
+  const idaBand = band('IDA levels', [col([
+    kicker('AI on every plan', false),
+    heading('IDA comes with every plan. Step up when you want more.', { level: 'h2', size: 26, phone: { fontSize: 21 } }),
+    lead('Your highest plan on any product sets your IDA level and your data plan. On a lower plan, add the level you want on its own.', false),
+    idaCards,
+    ...(ULTRA_LIVE ? [] : [text('<p>IDA Ultra is coming soon. Until it opens, Business plans have IDA Advanced with the Standard data plan.</p>', { color: SLATE, fontSize: 13 })]),
+  ], { style: { base: { gap: 14 } } })], { tone: 'mist', anchor: 'ida' });
+  const dataRows = [
+    ['Free', '$0', 'with your plan', 'With Free and Standard plans', '1x usage each month'],
+    ['Lite', '$0', 'with your plan', 'With Pro plans, or IDA Advanced', '1.5x usage each month'],
+    ['Standard', '$29', 'a month', 'Included with Business, or IDA Ultra', '3x usage each month'],
+    ['Extra', '$59', 'a month', 'For busy months and bigger teams', '6x usage each month'],
+    ['Max', '$149', 'a month', 'For heavy AI work across products', '15x usage each month'],
+  ];
+  const dataCards = group(dataRows.map(([nm, price, period, who, size], j) => priceCard(nm, price, period, who, [size, j < 2 ? 'Comes with your plan' : 'Add it any time, cancel any time'], { pop: j === 2 })), { dir: 'grid', gap: 12 });
+  dataCards.options.columns = 5; dataCards.options['columns@tablet'] = 3; dataCards.options['columns@phone'] = 1;
+  const dataBand = band('Data plans', [col([
+    kicker('Data plans', false),
+    heading('How much AI work IDA does each month.', { level: 'h2', size: 26, phone: { fontSize: 21 } }),
+    lead('One data plan is shared by every product you have. When a month runs out, work waits until the next month or until you add more; nothing is ever charged without your OK.', false),
+    dataCards,
+  ], { style: { base: { gap: 14 } } })], { anchor: 'data-plans' });
   const argus = band('ARGUS and FORGE', [col([note(`<p><strong>ARGUS and FORGE.</strong> ARGUS agents live inside each product: included on Business, and Pro can switch one on for $10 a month. FORGE is quoted per project: <a href="/about/#contact">talk to us</a>. Custom builds are done with our sister company, ${IA_LINK}.</p>`)])], { anchor: 'argus-forge' });
   argus.style.base.padding.top = 24;
-  sections.push(argus, ctaBand('Every product starts free.'));
+  sections.push(idaBand, dataBand, argus, ctaBand('Every product starts free.'));
   return page('pricing', 'Pricing', 'pricing', sections, { seoTitle: 'Pricing: Free, Standard, Pro and Business plans | IDA AI', description: 'Free, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product. AI on every plan, and every feature compared plan by plan.' });
 }
 
@@ -844,14 +901,19 @@ function howTo() {
   return page('how-to', 'How-to library', 'how-to', [
     titleBand('How-to library', { kicker: 'How-to library', title: 'The same guides you see inside IDA\'s Help', lead: 'Step by step, with a video for each.', level: 'h1' }),
     ...cardsBand('Guides', guideCards, { perRow: 3, perRowPhone: 1, extra: [trailing('Guide count', [text('<p>Showing 12 of the 35 guides. Every guide is in IDA\'s Help once you log in.</p>', { color: SLATE, fontSize: 13 })])] }),
+    titleBand('Video series', { kicker: 'Videos', title: 'Watch IDA work, one series at a time', lead: 'Each video is a couple of minutes, with captions. Every business in them is made up for the demo.', anchor: 'videos' }),
+    trailing('Every video', [w('html', { code: videosHtml() }, { label: 'Demo videos (every series)' })]),
     post,
   ], { seoTitle: 'How-to library: step-by-step guides and videos | IDA AI', description: 'Step-by-step guides for IDA, with a video for each: websites, SEO, email campaigns, quotes, invoices, bank feeds and Ask IDA.' });
 }
 
-const legal = (pid, title, slug, what) => page(pid, title, slug, [
-  pageHeaderBand('Legal', title, `The ${what} for IDA AI.`),
-  trailing(title, [placeholder(`Placeholder: ${what}.`, 'The legal text goes here once it is written and approved. Nothing is invented. Questions until then: <a href="/about/#contact">contact us</a>.')]),
-], { noindex: true, seoTitle: pid === 'privacy' ? 'Privacy Policy: how IDA AI handles your data' : 'Terms and Conditions for using IDA AI', description: `The ${what} for IDA AI, the software that runs your website, marketing, jobs, invoices and books in one place.` });
+// Terms and Privacy in plain words (LAUNCH_LIST_IDA_2026-11-13 item B; text in legal.mjs, shared with
+// the Intelligent Analytics site). Real text, so the pages are indexed and in the sitemap.
+const legalBody = (sections) => text(legalHtml(sections), { color: BODY2, fontSize: 15, lineHeight: 1.6, maxWidth: 820 });
+const legal = (pid, title, slug, lead, sections) => page(pid, title, slug, [
+  pageHeaderBand('Legal', title, lead),
+  trailing(title, [legalBody(sections)]),
+], { seoTitle: pid === 'privacy' ? 'Privacy Policy: your data is yours | IDA AI' : 'Terms of Service in plain words | IDA AI', description: pid === 'privacy' ? 'How IDA AI handles your data: it is yours, we never sell or share it, and IDA learns from activity, never from names, emails or phone numbers.' : 'The terms for using IDA AI, in plain words: your data is yours, you pay for your plan and the usage you choose, and you can cancel any time.' });
 
 /** The whole site. `images` = { mark, hero, icon } image slot values (src as data:image/svg+xml). */
 export function buildSite(images) {
@@ -860,7 +922,7 @@ export function buildSite(images) {
     schema: 'ia-design-site', version: 1, id: 'getida-ai', name: 'getida.ai', lang: 'en', origin: 'https://getida.ai',
     theme: THEME,
     header: header(images), footer: footer(images),
-    pages: [home(images), products(), pricing(), agencies(), about(images), howTo(), legal('terms', 'Terms and Conditions', 'terms', 'terms and conditions'), legal('privacy', 'Privacy Policy', 'privacy', 'privacy policy')],
+    pages: [home(images), products(), pricing(), agencies(), about(images), howTo(), legal('terms', 'Terms of Service', 'terms', 'The agreement for using IDA, in plain words.', termsSections(LEGAL_BRANDS.ida)), legal('privacy', 'Privacy Policy', 'privacy', 'Your data is yours. Here is how we look after it.', privacySections(LEGAL_BRANDS.ida))],
     settings: {
       // This website's own Brand kit (gap G2): IDA's colors and the IDA mark on getida.ai only.
       brand: { primary: UV, secondary: AQUA, accent: AQUA, text: INK, background: '#FFFFFF', logo: { src: images.mark.src, alt: images.mark.alt || 'IDA AI' } },
