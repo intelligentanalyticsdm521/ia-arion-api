@@ -124,7 +124,7 @@ test('a Website Studio website that publishes to WordPress: staging is static, o
 
 test('a WordPress website not on our hosting, with no domain, or with Hostinger down: refused before anything is made', async () => {
   const h = hostinger({ notOnHosting: true });
-  await assert.rejects(planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(h, targetStore([]))), (e) => e.code === 'STAGING_HOST_UNSUPPORTED' && /not on our Hostinger hosting/.test(e.message));
+  await assert.rejects(planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(h, targetStore([]))), (e) => e.code === 'STAGING_HOST_UNSUPPORTED' && /not on our hosting/.test(e.message));
   await assert.rejects(planStagingHost({}, { ...WP_SITE, domain: null }, { env: PROD_ENV }, deps(hostinger(), targetStore([]))), (e) => e.code === 'NO_DOMAIN');
   await assert.rejects(planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(hostinger({ findFails: true }), targetStore([]))), (e) => e.code === 'HOSTINGER_UNAVAILABLE' && /Nothing was made/.test(e.message));
   await assert.rejects(planStagingHost({}, WP_SITE, { env: PROD_ENV }, deps(hostinger(), targetStore([]), async () => { throw new Error('KEY_VAULT_URI is not set'); })), (e) => e.code === 'STATIC_HOST_NOT_SET');
@@ -185,7 +185,7 @@ test('a WordPress website: staging publishes static files to its staging folder;
 test('a static website with no host, a host that is not a Hostinger website, or a dev copy without the stand-in: refused before anything is made', async () => {
   const h = hostinger();
   await assert.rejects(planStagingHost({}, SITE, { env: PROD_ENV }, deps(h, targetStore([]))), (e) => e instanceof StagingSetupError && e.code === 'NO_PRODUCTION_HOST');
-  await assert.rejects(planStagingHost({}, SITE, { env: PROD_ENV }, deps(h, targetStore([{ ...PROD, root_path: '/var/www/acme' }]))), (e) => e.code === 'STAGING_HOST_UNSUPPORTED' && /IA sets staging up/.test(e.message));
+  await assert.rejects(planStagingHost({}, SITE, { env: PROD_ENV }, deps(h, targetStore([{ ...PROD, root_path: '/var/www/acme' }]))), (e) => e.code === 'STAGING_HOST_UNSUPPORTED' && /Your service provider sets staging up/.test(e.message));
   await assert.rejects(planStagingHost({}, SITE, { env: { SERVICES_SQL_SERVER: 'localhost' } }, deps(h, targetStore())), (e) => e.code === 'DEV_NO_REAL_HOST');
   assert.equal(h.calls.length, 0);
   const plan = await planStagingHost({}, SITE, { env: PROD_ENV }, deps(h, targetStore()));
@@ -273,7 +273,7 @@ test('the target cannot be saved: the subdomain this click made is removed; when
   const s2 = targetStore([PROD], { upsertFails: true });
   await assert.rejects(setUpStagingHost({}, SITE, await planStagingHost({}, SITE, { env: PROD_ENV }, deps(h2, s2)), deps(h2, s2)), (e) => {
     assert.deepEqual(e.made, ['staging.acme.com']);
-    assert.match(e.message, /still on your Hostinger hosting/);
+    assert.match(e.message, /still on your hosting/);
     assert.match(e.message, /Retry uses it/);
     return true;
   });
@@ -553,4 +553,17 @@ test('folderVerdict: WordPress, ours, empty, placeholders, other, unreadable', (
   assert.equal(folderVerdict(['default.php', '.well-known']), 'ours-or-empty');
   assert.equal(folderVerdict(['index.html']), 'other');
   assert.equal(folderVerdict(null), 'unreadable');
+});
+
+// 13 Nov 2026: the staging messages are read by the business on Website > Staging. They never
+// name the hosting vendor or the IA brand (rule: no vendor names on client screens; IA vs IDA paths).
+test('no staging message a business reads names the hosting vendor or IA', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lib/sitePublish/stagingHost.js', import.meta.url), 'utf8');
+  const shown = src.split(/\r?\n/)
+    .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+    .filter((l) => /(StagingSetupError\(|fail\(|step\(|return '|\? `|: `|push\(\[?`)/.test(l))
+    .filter((l) => !/DEV_NO_REAL_HOST/.test(l));
+  const bad = shown.filter((l) => /Hostinger|\bIA\b/.test(l.replace(/hostingerWords|setUpHostinger|HOSTINGER_[A-Z_]+|hostingerStub[A-Za-z]*/g, '')));
+  assert.deepEqual(bad.map((l) => l.trim().slice(0, 120)), []);
 });
