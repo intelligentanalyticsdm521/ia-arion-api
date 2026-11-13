@@ -1,4 +1,5 @@
 {
+  "lib/timeZoneFromAddress.js": {"count":3,"group":"c","why":"Iowa, the US state abbreviation (state to time zone tables)"},
   "lib/ads/adsActions.js": {"count":1,"group":"b","why":"Intelligent Analytics' own account or books (its master Google/Hostinger/Stripe/Ads accounts, staff), where IA itself is the subject"},
   "lib/ads/adsSync.js": {"count":1,"group":"b","why":"Intelligent Analytics' own account or books (its master Google/Hostinger/Stripe/Ads accounts, staff), where IA itself is the subject"},
   "lib/arionCatalog.json": {"count":5,"group":"d","why":"a copy of platform-api's catalog names (lib catalog JSON); renamed by a platform-api catalog change, not here"},
