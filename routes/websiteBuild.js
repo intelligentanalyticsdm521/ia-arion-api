@@ -70,6 +70,7 @@ import { getEntitlements, clearEntitlementCache } from '../lib/entitlements.js';
 import * as Logo from '../lib/websiteBuilder/buildLogo.js';
 import { freePolicy, isFreeSite } from '../lib/freeSites/policy.js';
 import { capPagePlan } from '../lib/freeSites/gates.js';
+import { optOutFrom, stampSignupModelLearning } from '../lib/modelLearning.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -115,6 +116,14 @@ export const buildDeps = {
     const r = await (await getPlatformPool()).request().input('t', sql.UniqueIdentifier, tenantId)
       .query('SELECT TOP 1 business_name FROM core.tenants WHERE tenant_id = @t');
     return String(r.recordset?.[0]?.business_name || '').trim();
+  },
+  /**
+   * Step A's unchecked box "Opt out: don't use my data to make IDA smarter." (Brandon, 13 Nov 2026;
+   * lib/modelLearning.js, platform-api migration 174). Never throws.
+   */
+  stampModelLearning: async (tenantId, optOut) => {
+    const { getPlatformPool } = await import('../db/platformPool.js');
+    return stampSignupModelLearning(() => getPlatformPool(), tenantId, optOut);
   },
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
@@ -455,6 +464,11 @@ export function createWebsiteBuildRouter({ mode }) {
     // A build left behind by a stopped process is closed as failed, so this start makes a new one.
     const latest = found ? await (buildDeps.store.settleAbandoned || Store.settleAbandoned)(c.pool, found) : found;
     if (latest && ['queued', 'running'].includes(latest.status)) return res.json({ data: { build: Store.viewOf(latest), reused: true } });
+    // The business that just bought ARION answers the learning box on step A (self-serve only;
+    // IA building for a client never shows it). Stamped before the inputs are checked, so a refused build still keeps the answer.
+    if (mode === 'session' && c.path === 'self_serve' && req.body && 'modelLearningOptOut' in req.body) {
+      await buildDeps.stampModelLearning(c.tenantId, optOutFrom(req.body.modelLearningOptOut));
+    }
     const clean = cleanInputs(req.body, c.site);
     if (clean.problem) return err(res, 400, 'VALIDATION_ERROR', clean.problem);
     if (await refuseUnverifiedFree(res, c, mode)) return;
