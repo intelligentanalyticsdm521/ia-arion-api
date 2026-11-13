@@ -73,12 +73,33 @@ function getJwksFromUri(jwksUri) {
   return jwks;
 }
 
-function resolveSurfaceFromClientId(clientId) {
-  const iadmPortal = (process.env.IADM_PORTAL_CLIENT_ID || "").trim();
-  const employeePortal = (process.env.EMPLOYEE_PORTAL_CLIENT_ID || "").trim();
-  const customerPortal = (process.env.CUSTOMER_PORTAL_CLIENT_ID || "").trim();
+// IDA's own sign-in app (13 Nov 2026, RUNBOOK_IDA_APP_DOMAIN_2026-11-13.md):
+// the Portal on app.getida.ai may sign in through its own app registration in
+// the SAME directory (so the Microsoft sign-in page shows IDA's branding
+// theme). Its client id is IDA_PORTAL_CLIENT_ID (optional, a CSV); a token
+// from it is the same Portal surface as IADM_PORTAL_CLIENT_ID, and a set
+// AUTH_ALLOWED_CLIENT_IDS admits it without a second edit. Unset (today): the
+// two lists below are exactly what they were, so IA's sign-in is unchanged.
 
-  if (clientId && iadmPortal && clientId === iadmPortal) return "iadm_portal";
+/** The Portal's sign-in apps: IADM_PORTAL_CLIENT_ID plus IDA_PORTAL_CLIENT_ID. */
+export function portalClientIds(env = process.env) {
+  const ids = [(env?.IADM_PORTAL_CLIENT_ID || "").trim(), ...parseCsv(env?.IDA_PORTAL_CLIENT_ID)];
+  return [...new Set(ids.filter(Boolean))];
+}
+
+/** AUTH_ALLOWED_CLIENT_IDS, plus IDA's Portal app when the list is in use (empty stays "no extra check"). */
+export function allowedClientIds(env = process.env) {
+  const list = parseCsv(env?.AUTH_ALLOWED_CLIENT_IDS);
+  if (!list.length) return list;
+  return [...new Set([...list, ...parseCsv(env?.IDA_PORTAL_CLIENT_ID)])];
+}
+
+export function resolveSurfaceFromClientId(clientId, env = process.env) {
+  const iadmPortals = portalClientIds(env);
+  const employeePortal = (env?.EMPLOYEE_PORTAL_CLIENT_ID || "").trim();
+  const customerPortal = (env?.CUSTOMER_PORTAL_CLIENT_ID || "").trim();
+
+  if (clientId && iadmPortals.includes(clientId)) return "iadm_portal";
   if (clientId && employeePortal && clientId === employeePortal) return "employee_portal";
   if (clientId && customerPortal && clientId === customerPortal) return "customer_portal";
   return "unknown";
@@ -140,7 +161,7 @@ export async function requireAuth(req, res, next) {
 
     // Determine calling client (authorized party) to derive surface.
     const clientId = (payload?.azp || payload?.appid || "")?.toString?.() || "";
-    const allowedClients = parseCsv(process.env.AUTH_ALLOWED_CLIENT_IDS);
+    const allowedClients = allowedClientIds();
 
     if (allowedClients.length && (!clientId || !allowedClients.includes(clientId))) {
       return res.status(401).json({

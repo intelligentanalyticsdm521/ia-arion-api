@@ -78,6 +78,7 @@ import argusRouter from './routes/argus.js';
 import intelligenceRouter from './routes/intelligence.js';
 import auditRouter, { startAuditSweep } from './routes/audit.js';
 import { startColdSenderCarryOn } from './lib/coldSenderCarryOn.js';
+import { makeBrandPortalOriginTest } from './lib/brandCors.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -96,11 +97,14 @@ function isAllowedScmOrigin(origin) {
 }
 
 const allowedOrigins = getCorsOrigins();
+const isBrandPortalOrigin = makeBrandPortalOriginTest();
 const corsOptions = {
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
     if (allowedOrigins.includes(origin)) return callback(null, true);
     if (isAllowedScmOrigin(origin)) return callback(null, true);
+    // The two Portal addresses (IA's and IDA's app.getida.ai), whatever CORS_ORIGINS says (lib/brandCors.js).
+    if (isBrandPortalOrigin(origin)) return callback(null, true);
     return callback(new Error('CORS blocked for origin: ' + origin));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
