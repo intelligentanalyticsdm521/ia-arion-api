@@ -65,7 +65,7 @@ export function termsSections(b) {
       'We never sell your data. We never share your real business data with anyone, except the service providers that run parts of the software for us (named in the Privacy Policy), and only so they can do that job.',
     ] },
     { h: `How ${b.product} gets smarter`, ps: LEARNING_PRINCIPLE(b), items: [
-      `Everyone who signs up is included by default. To opt out, tick "Opt out: don't use my data to make ${b.product} smarter" when you review your information at sign-up, or switch it off any time under Settings, then IDA. Opting out changes nothing else about your account.`,
+      `Everyone who signs up is included by default. To opt out, tick "Opt out: don't use my data to make ${b.product} smarter" when you review your information at sign-up, or switch it off any time under Settings, then IDA. If you opt out, nothing of yours goes into the pooled learning; IDA still learns your own business, for you alone. Nothing else about your account changes.`,
       'Businesses that were customers before these terms are told before their data is used this way.',
     ] },
     { h: 'AI work and your approval', ps: [
@@ -122,7 +122,7 @@ export function privacySections(b) {
       'To tell you about your account and, if you agree, about new features. You can unsubscribe from marketing email at any time.',
     ] },
     { h: `How ${b.product} learns`, ps: LEARNING_PRINCIPLE(b), items: [
-      `Everyone is included by default. Opt out at sign-up ("Opt out: don't use my data to make ${b.product} smarter") or any time under Settings, then IDA.`,
+      `Everyone is included by default. Opt out at sign-up ("Opt out: don't use my data to make ${b.product} smarter") or any time under Settings, then IDA. Opted out, nothing of yours goes into the pooled learning; IDA still learns your own business, for you alone.`,
     ] },
     { h: 'Who we share it with', ps: [
       'We never sell your data or your customers\' data, and never share it with anyone for their own use. The only companies that handle it are the ones that run parts of the software for us, and only to do that job: Microsoft Azure (hosting and storage), Amazon Web Services and Azure Communication Services (sending your email and texts), Stripe (payments), Plaid (bank connections), and the AI model providers that do IDA Advanced work (Anthropic, OpenAI and Google), which receive only what a task needs.',
