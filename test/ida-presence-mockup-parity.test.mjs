@@ -4,7 +4,9 @@
 // knowledge-base/projects/PRESENCE_MOCKUP_PARITY_2026-11-13.md. Each test names the parity rows it holds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { presencePage, presenceCode, orbCode, PRESENCE_CSS } from '../lib/askIda/presencePage.js';
+import fs from 'node:fs';
+import { presencePage, presenceCode, orbCode, orbSvg, orbSceneSvg, markIconSvg, PRESENCE_CSS } from '../lib/askIda/presencePage.js';
+import { presenceOrb, fullSceneSvg } from '../scripts/getida-site/ida-orb-v2.mjs';
 import { orbStagePage, orbStageCode } from '../lib/askIda/orbStage.js';
 import { readArgs } from '../scripts/getida-site/orb-stage.mjs';
 
@@ -99,7 +101,7 @@ test('rows L1-L9: the layout: the orb at the prototype\'s full size, the speaker
   assert.ok(order.every((x) => x >= 0), 'all in the orb column');
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'orb, who, meter, tier, caption, bar, legal');
   assert.match(html, /<small id="whoState">Idle<\/small>/);
-  assert.match(PRESENCE_CSS, /#orb\{width:100%;max-width:440px;/);
+  assert.match(PRESENCE_CSS, /\.orbwrap\{position:relative;width:100%;max-width:440px;aspect-ratio:1\/1/);
   assert.match(html, /<section class="side"[\s\S]*Or tap any colored node on the logo to see that product's voice\.[\s\S]*>Transcript<\/h2>[\s\S]*id="tr"[\s\S]*<input type="checkbox" id="sound" checked>/);
   assert.match(PRESENCE_CSS, /\.side\{background:rgba\(8,12,26,\.55\)/);
   assert.match(PRESENCE_CSS, /\.tr\{display:flex;flex-direction:column;gap:8px;min-height:230px/);
@@ -109,7 +111,6 @@ test('rows L1-L9: the layout: the orb at the prototype\'s full size, the speaker
   assert.match(PRESENCE_CSS, /h1\{font-size:clamp\(1\.5rem,3vw,2\.1rem\)/);
   // nothing moves while IDA talks: the caption box has a fixed height
   assert.match(PRESENCE_CSS, /\.cap\{[^}]*height:104px;/);
-  assert.match(PRESENCE_CSS, /aspect-ratio:1\/1/);
 });
 
 test('row C3: tap a node to hear that product: each node is a button with the prototype\'s line; it spends no question and never calls the demo API', () => {
@@ -154,4 +155,54 @@ test('the orb stage (for videos): Part 1 with its controls and window.IDAOrb; ba
   assert.doesNotThrow(() => new Function('C', `${orbCode()}\n${code}`));
   assert.equal(readArgs(['--bare', '--out', 'x.html']).bare, true);
   assert.throws(() => readArgs(['--upload']), /unknown option/);
+});
+
+// Brandon, 13 Nov 2026: the orb must be the APPROVED HD vector v2 ("you took the chatgpt HD image and
+// actually improved it"), not the first vector: textured glowing nodes, glowing beams, the starfield and
+// the hologram rings and base under the orb (knowledge-base/sales-and-marketing/IDA_brand/IDA_logo_HD_vector.svg).
+const APPROVED_V2 = 'C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/IDA_brand/IDA_logo_HD_vector.svg';
+
+test('row O1 (v2): the orb is the approved HD vector v2: the copied generator still writes the approved file byte for byte, and the shipped files are its output', { skip: !fs.existsSync(APPROVED_V2) && 'the approved v2 file is not on this machine' }, () => {
+  assert.equal(fullSceneSvg(), fs.readFileSync(APPROVED_V2, 'utf8'));
+});
+
+test('row O1 (v2): the shipped orb files are what the v2 generator makes (rerun scripts/getida-site/ida-orb-v2.mjs after any change)', () => {
+  const o = presenceOrb();
+  assert.equal(orbSvg(), o.mark);
+  assert.equal(orbSceneSvg(), o.scene);
+  assert.equal(markIconSvg(), o.icon);
+});
+
+test('rows O2, O3 (v2): the mark keeps every part the movement needs and the v2 detail: textured glass, veins, scan lines, glowing beams with sparks; MUTATION guard against the v1 mark', () => {
+  const m = orbSvg();
+  assert.match(m, /^<svg id="orb" /);
+  for (const id of ['arion', 'spark', 'oliver', 'stella', 'forge', 'argus']) {
+    const g = m.slice(m.indexOf(`<g id="${id}" class="node"`));
+    assert.ok(m.includes(`<g id="${id}" class="node"`), id);
+    for (const c of ['class="halo"', 'class="beam"', 'class="orb"', 'class="orb-texture"', 'class="orb-veins"', 'class="beam-sparks"']) assert.ok(g.includes(c), `${id} ${c}`);
+  }
+  assert.match(m, /<g id="core" class="node"[\s\S]*class="halo"[\s\S]*class="orb"[\s\S]*<g id="core-spark" class="spark">/);
+  assert.match(m, /<filter id="orb-texture"[^>]*><feTurbulence/);
+  assert.ok(m.length > 90_000, 'the v2 mark is the detailed one (v1 was 18 KB)');
+  assert.doesNotMatch(m, /stop-color="#12a0f1"/, 'not the v1 ARION glass');
+});
+
+test('rows O10, O11 (v2): the scene behind the orb: starfield, hologram rings and the projector base; its own ids (s-), the same viewBox, still', () => {
+  const sc = orbSceneSvg();
+  assert.match(sc, /^<svg id="orb-scene" [^>]*viewBox="-5\.93 -4\.815 43\.88 43\.88" aria-hidden="true"/);
+  assert.match(orbSvg(), /viewBox="-5\.93 -4\.815 43\.88 43\.88"/);
+  for (const id of ['s-particles', 's-holo-rings', 's-projector', 's-projector-rings', 's-background']) assert.ok(sc.includes(`id="${id}"`), id);
+  const ids = (s) => [...s.matchAll(/\sid="([^"]+)"/g)].map((x) => x[1]);
+  const clash = ids(sc).filter((i) => ids(orbSvg()).includes(i) || ids(markIconSvg()).includes(i));
+  assert.deepEqual(clash, [], 'no id is used twice on the page');
+  assert.ok(!/url\(#(?!s-)/.test(sc), 'the scene only points at its own defs');
+  // the scene sits under the mark in one square box; the mark is its own layer
+  assert.match(html, /<div class="orbwrap"><svg id="orb-scene"[\s\S]*?<\/svg><svg id="orb" /);
+  assert.match(PRESENCE_CSS, /#orb\{will-change:transform\}/);
+});
+
+test('the header carries the approved small icon, not a second live copy of the orb', () => {
+  assert.doesNotMatch(html, /<use href="#mark"/);
+  assert.ok(html.includes(markIconSvg()));
+  assert.ok(orbStagePage({}).includes('<div class="orbwrap"><svg id="orb-scene"'));
 });
