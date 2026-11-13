@@ -162,3 +162,14 @@ test("IDA's own marks wear IDA's colors (Ultraviolet / Aqua glow), never a produ
   assert.match(capRule, /color:#B48CFF/i);
   for (const c of ['#27AE7A', '#3CCB92', '#22C3D6', 'var(--aqua)']) assert.ok(!capRule.includes(c), c);
 });
+
+test("the browser voices by gender (Brandon, 13 Nov 2026: \"OLIVER is supposed to be a male voice\"): female IDA, ARION, STELLA; male SPARK, OLIVER, FORGE, ARGUS; each its own slot", () => {
+  const code = presenceCode();
+  const m = code.match(/var NODE_GENDER = (\{[^}]+\});/);
+  assert.ok(m, 'the gender table is in the page code');
+  const table = Function(`return ${m[1]};`)();
+  for (const n of ['ida', 'arion', 'stella']) assert.equal(table[n][0], 'f', n);
+  for (const n of ['spark', 'oliver', 'forge', 'argus']) assert.equal(table[n][0], 'm', n);
+  const slots = Object.values(table).map((g) => g.join(':'));
+  assert.equal(new Set(slots).size, slots.length, 'no two nodes share a voice slot');
+});
