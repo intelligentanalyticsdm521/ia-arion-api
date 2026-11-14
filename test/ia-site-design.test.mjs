@@ -65,6 +65,7 @@ test('the copy rules: no em dashes, no IDA product names, no sign-up', () => {
   assert.doesNotMatch(json, /\u2014|&mdash;/);
   assert.doesNotMatch(json, /\b(ARION|SPARK|OLIVER|STELLA|ARGUS|FORGE)\b/);
   assert.doesNotMatch(json, /[Ss]ign up|Start free/);
+  assert.doesNotMatch(json, / seo\b/, 'SEO keeps its capitals (a track page said "website design and seo", clicked 14 Nov)');
 });
 
 test('the redirect map: the two Rank Math redirects, no chains, no loops', () => {

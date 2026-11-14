@@ -786,7 +786,7 @@ function trackPage(t, i) {
     band('Engagements', [col([engGrid(t)])], { bg: SAND, top: 40 }),
     band('How long and what it costs', [
       col([eyebrow('How long and what it costs'), heading('Fixed price, agreed before we start.', { size: 30, phone: 26 }), para(`${pg.faq.find(([q]) => /How long/.test(q))?.[1] || ''} Most single engagements run $3,000 to $15,000; a full track runs $12,000 to $50,000. ${fill('confirm both ranges')}`), arrowLink('See pricing', '/pricing/')], { span: 7, style: { base: { gap: 14 } } }),
-      aside([h3('The service that builds it', { size: 18 }), para(`When the plan is ready, ${s.name.toLowerCase()} is how we set it up.`, { fontSize: 15 }), arrowLink(s.name, p(s.slug), { fontSize: 15 })]),
+      aside([h3('The service that builds it', { size: 18 }), para(`When the plan is ready, ${s.name[0].toLowerCase()}${s.name.slice(1)} is how we set it up.`, { fontSize: 15 }), arrowLink(s.name, p(s.slug), { fontSize: 15 })]),
     ], { gap: 48, align: 'start' }),
     band('Questions', [col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(pg.faq)], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
     callBlock(),
