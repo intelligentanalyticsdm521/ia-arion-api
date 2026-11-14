@@ -68,14 +68,6 @@ export const ICONS = {
   host: ic('ia-host', '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
   brand: ic('ia-brand', '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/><path d="M12 21c-1.5 0-2-1-2-2s1-1.5 2-1.5 2.5-1 2.5-2"/>'),
 };
-/** Numbers in a soft circle (the hero card's list): drawn as icons, since an Icon box takes an icon, not a number. */
-const numIcon = (k, d) => ({ name: `ia-num-${k}`, svg: `<circle cx="12" cy="12" r="12" fill="currentColor" fill-opacity="0.1" stroke="none"/><path d="${d}" stroke-width="1.7"/>`, viewBox: '0 0 24 24', paint: 'stroke' });
-const NUM_ICONS = [
-  numIcon(1, 'M10.4 9.2 12.6 7.6V16.4'),
-  numIcon(2, 'M9.6 9.6a2.6 2.6 0 1 1 4.4 1.9L9.6 16.4h5'),
-  numIcon(3, 'M9.6 7.8h4.8l-2.6 3.3a2.65 2.65 0 1 1-2.4 4.1'),
-  numIcon(4, 'M13.4 16.4V7.6L9 13.6h6'),
-];
 /** A filled dot (the eyebrow and trust-line marks). */
 const DOT = { name: 'ia-dot', svg: '<circle cx="12" cy="12" r="10"/>', viewBox: '0 0 24 24', paint: 'fill' };
 /** The ticks list's ring. */
@@ -204,7 +196,9 @@ const arrowLink = (words, href, base = {}) => w('button', { label: words, link: 
 /** The eyebrow: an orange dot and small capitals (an Icon list of one line). */
 const eyebrow = (words, { color = BLUE2 } = {}) => w('icon-list', { items: [{ text: words, icon: DOT }] }, {
   options: { iconSize: 8, gap: 0 },
-  style: { base: { margin: pad(0) }, parts: { icon: { color: ORANGE }, text: { color, fontSize: 13, fontWeight: 700, letterSpacing: 1.6, textTransform: 'uppercase', fontFamily: 'heading' } } },
+  // Letter spacing on the list itself (the words inherit it), so a phone can tighten it: the hero's
+  // "BUSINESS CONSULTING · URBANDALE, IOWA" stays on one line at 375 px, as the mockup.
+  style: { base: { margin: pad(0), letterSpacing: 1.56 }, phone: { letterSpacing: 1.3 }, parts: { icon: { color: ORANGE }, text: { color, fontSize: 13, fontWeight: 700, textTransform: 'uppercase', fontFamily: 'heading' } } },
 });
 
 /** "[Brandon: ...]" typed in a line becomes the highlighted mark. */
@@ -253,6 +247,14 @@ const group = (children, { dir = 'column', gap = 8, cols, style, phone, tablet, 
   ...(style ? { style: { base: style } } : {}),
 });
 
+/** Side by side, no wrapping, lined up at the top: a number beside its words, a label beside its value. */
+const rowBox = (children, { gap = 12, phoneColumn = false, phoneGap, style, align = 'start', wrap = false } = {}) => w('group', {}, {
+  options: { direction: 'row', gap, align, wrap, ...(phoneColumn ? { 'direction@phone': 'column' } : {}), ...(phoneGap != null ? { 'gap@phone': phoneGap } : {}) },
+  children,
+  ...(style ? { style: { base: style } } : {}),
+});
+const inline = (x) => ({ ...x, style: { ...x.style, base: { ...x.style?.base, widthMode: 'inline' } } });
+
 /* ── sections ────────────────────────────────────────────────────────────── */
 const col = (widgets, extra = {}) => ({ id: id('c'), widgets, ...extra });
 const SEC_PAD = { top: 88, bottom: 88, left: 32, right: 32 };
@@ -262,7 +264,7 @@ const SEC_PAD_PHONE = { top: 56, bottom: 56, left: 16, right: 16 };
 const band = (label, columns, { bg = WHITE, top = 88, bottom = 88, perRow, perRowPhone, gap, anchor, align, phoneTop, phoneBottom } = {}) => ({
   id: id('s'), label, ...(anchor ? { anchor } : {}), ...(perRow ? { perRow } : {}), ...(perRowPhone ? { perRowPhone } : {}),
   style: {
-    base: { background: bg, padding: { ...SEC_PAD, top, bottom }, ...(gap != null ? { gap } : {}), ...(align ? { alignItems: align } : {}) },
+    base: { background: bg, padding: { ...SEC_PAD, top, bottom }, ...(gap != null ? { gap } : {}), ...(align ? { alignItems: align } : perRow ? { alignItems: 'stretch' } : {}) },
     phone: { padding: { ...SEC_PAD_PHONE, top: phoneTop ?? Math.min(56, top), bottom: phoneBottom ?? Math.min(56, bottom) } },
   },
   columns,
@@ -309,8 +311,8 @@ const serviceIcon = (key) => w('icon', { icon: ICONS[key], label: '' }, { option
 const tile = (s) => col([linkCard({ icon: ICONS[s.key], title: s.name, body: s.line, href: p(s.slug) })]);
 
 /** A numbered step (.step). */
-const numberDot = (num, { bg = BLUE, color = WHITE } = {}) => text(`<p><strong>${num}</strong></p>`, {
-  background: bg, color, radius: 999, width: 34, widthMode: 'custom', align: 'center', fontFamily: 'heading', fontSize: 15, lineHeight: 1.47, padding: pad(6, 0),
+const numberDot = (num, { bg = BLUE, color = WHITE, size = 34 } = {}) => text(`<p><strong>${num}</strong></p>`, {
+  background: bg, color, radius: 999, width: size, widthMode: 'custom', align: 'center', fontFamily: 'heading', fontSize: size === 34 ? 15 : 14, lineHeight: size === 34 ? 1.47 : 1.43, padding: pad(6, 0),
 });
 const step = (num, title, body) => card([numberDot(num), h3(title, { size: 18 }), para(body, { fontSize: 15 })]);
 const stepsBand = (label, eb, title, list, { bg = MIST, perRow = 4, link: l } = {}) => [
@@ -358,9 +360,15 @@ const callBlock = ({ title = "Let's talk about your business.", words = "Book a 
   ],
 });
 
+/** Breadcrumbs (.crumbs): each link in Blue 2 (an Icon list's link takes its words' color), the slashes and this page muted. */
+const crumbsRow = (crumbs) => rowBox(crumbs.flatMap(([t, h], i) => [
+  ...(i ? [inline(text('<p>/</p>', { color: MUTED, fontSize: 13 }))] : []),
+  inline(h ? linkList([[t, h]], { color: BLUE2, size: 13 }) : text(`<p>${t}</p>`, { color: MUTED, fontSize: 13 })),
+]), { gap: 6, align: 'center', wrap: true });
+
 /** The page hero for inner pages (.phero): sand, breadcrumbs, eyebrow, H1, lead, buttons. */
 const pageHero = ({ crumbs, eb, title, sub, btns = [BOOK_ITEM, TALK_ITEM] }) => band('Page title', [flowCol([
-  ...(crumbs ? [text(`<p>${crumbs.map(([t, h]) => (h ? `<a href="${h}">${t}</a>` : t)).join(' / ')}</p>`, { color: MUTED, fontSize: 13 })] : []),
+  ...(crumbs ? [crumbsRow(crumbs)] : []),
   ...(eb ? [eyebrow(eb)] : []),
   heading(title, { level: 'h1', size: 48, phone: 34, spacing: -1 }),
   lead(sub),
@@ -412,7 +420,7 @@ function header(img) {
       phone: { padding: { top: 0, bottom: 0, left: 12, right: 12 } },
     },
     columns: [
-      col([w('site-logo', { image: img.logo, link: link('/') }, { options: { height: 30 }, style: { base: { width: 210, widthMode: 'custom', margin: pad(0) } } })], { span: 2 }),
+      col([w('site-logo', { image: img.logo, link: link('/') }, { options: { height: 30 }, style: { base: { width: 210, widthMode: 'custom', margin: pad(0) }, phone: { maxWidth: 168, maxWidthUnit: 'px' } } })], { span: 2 }),
       col([
         w('nav-menu', {
           items: NAV.map(([label, href, kids]) => ({ label, link: link(href), ...(kids ? { children: kids.map(([l2, h2]) => ({ label: l2, link: link(h2) })) } : {}) })),
@@ -502,10 +510,10 @@ function home() {
   const heroCard = col([
     h3('What we cover on the first call', { size: 18 }),
     para('Free, and all about your business.', { fontSize: 14, margin: { top: 0, right: 0, bottom: 10, left: 0 } }),
-    ...[["What's working", 'So we build on it.'], ["What isn't", 'Where time and money leak out.'], ["What you've tried", 'So we start from where you are.'], ["What we'd do first", 'A clear plan you can act on.']].map(([b, t], i) => w('icon-box', { icon: NUM_ICONS[i], title: b, body: `<p>${t}</p>` }, {
-      options: { layout: 'left', iconSize: 32, vAlign: 'top' },
-      style: { base: { gap: 12, margin: pad(0) }, parts: { icon: { color: BLUE }, title: { color: INK, fontSize: 15, fontWeight: 700, fontFamily: 'heading', margin: pad(0) }, text: { color: MUTED, fontSize: 15, lineHeight: 1.45 } } },
-    })),
+    ...[["What's working", 'So we build on it.'], ["What isn't", 'Where time and money leak out.'], ["What you've tried", 'So we start from where you are.'], ["What we'd do first", 'A clear plan you can act on.']].map(([b, t], i) => rowBox([
+      numberDot(i + 1, { bg: MIST, color: BLUE, size: 32 }),
+      group([heading(b, { level: 'p', size: 15, weight: 700, spacing: 0, lineHeight: 1.45 }), para(t, { fontSize: 15, lineHeight: 1.45 })], { gap: 0 }),
+    ])),
     para(`Call length: ${fill('20 or 30 minutes?')}`, { fontSize: 14, padding: { top: 16, right: 0, bottom: 0, left: 0 }, margin: { top: 6, right: 0, bottom: 0, left: 0 }, boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: LINE, inset: true } }),
   ], { span: 5, style: { base: { background: WHITE, border: { width: 1, color: LINE }, radius: 18, padding: pad(28), gap: 12, boxShadow: { x: 0, y: 20, blur: 50, spread: 0, color: 'rgba(11,28,36,.08)' } }, phone: { padding: pad(22) } } });
 
@@ -948,7 +956,10 @@ function insights() {
 }
 
 function contact() {
-  const row = (label, value) => text(`<p><strong>${label}</strong><br>${value}</p>`, { color: INK, fontSize: 15, padding: pad(12, 0), boxShadow: { x: 0, y: -1, blur: 0, spread: 0, color: LINE, inset: true } }, {});
+  const row = (label, value) => rowBox([
+    text(`<p>${label}</p>`, { color: MUTED, fontSize: 15, fontWeight: 600, fontFamily: 'heading', width: 110, widthMode: 'custom' }),
+    text(`<p>${value}</p>`, { color: INK, fontSize: 15 }),
+  ], { phoneColumn: true, phoneGap: 2, style: { padding: pad(12, 0), boxShadow: { x: 0, y: -1, blur: 0, spread: 0, color: LINE, inset: true } } });
   return page('contact', 'Contact', 'contact', [
     pageHero({ eb: 'Contact', title: 'Talk to us.', sub: "The fastest way to start is a free call. Tell us what's going on and we'll tell you straight what we'd do.", btns: [] }),
     band('Contact', [
@@ -957,7 +968,7 @@ function contact() {
           eyebrow('Book a call', { color: WHITE }),
           heading('Pick a time that works.', { size: 30, color: WHITE, phone: 26 }),
           para("We'll ask what's working, what isn't and what you've tried. You'll leave with a clear next step.", { color: 'rgba(255,255,255,.85)' }),
-          ...buttons([BOOK_ITEM], { stackPhone: false }),
+          ...buttons([BOOK_ITEM]),
         ], { gap: 12, style: { background: BLUE, radius: 18, padding: pad(36) } }),
         group([
           h3(`Send us a note`, { size: 20 }),

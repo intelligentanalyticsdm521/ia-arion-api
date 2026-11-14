@@ -120,3 +120,54 @@ test('the call block buttons stack full width on a phone (mockup .btns .btn{flex
   const btns = widgets(call).filter((n) => n.type === 'button');
   assert.deepEqual(btns.map((b) => b.style.phone?.widthMode), ['full', 'full']);
 });
+
+/* -- 15 Nov 2026: second pass, with Studio keeping Width Inline/Custom in a side-by-side Container ---- */
+test('cards in a row are one height: every band of cards lines its columns up as Fill', () => {
+  const grids = [];
+  for (const pg of site.pages) for (const s of pg.sections) if (s.perRow) grids.push(s);
+  assert.ok(grids.length > 10);
+  for (const s of grids) assert.equal(s.style.base.alignItems, 'stretch', s.label);
+});
+
+test('the phone header logo is 168 px wide (about 22 px tall), as the mockup', () => {
+  const logo = widgets(site.header).find((n) => n.type === 'site-logo');
+  assert.deepEqual(logo.style.phone, { maxWidth: 168, maxWidthUnit: 'px' });
+});
+
+test('breadcrumbs: the links in Blue 2, the slashes and this page muted', () => {
+  const hero = pageById('track-clarity').sections[0];
+  const row = widgets(hero).find((n) => n.type === 'group');
+  const kids = row.children;
+  assert.deepEqual(kids.map((k) => k.type), ['icon-list', 'text', 'text']);
+  assert.equal(kids[0].content.items[0].link.href, '/build-your-business/');
+  assert.equal(kids[0].style.parts.text.color, '#28667C');
+  for (const k of kids) assert.equal(k.style.base.widthMode, 'inline');
+  assert.equal(kids[2].content.body, '<p>Build Your Clarity</p>');
+});
+
+test('the first-call card: real numbers in a 32 px circle beside the words', () => {
+  const rows = widgets(pageById('home').sections[0]).filter((n) => n.type === 'group' && n.options.direction === 'row');
+  assert.equal(rows.length, 4);
+  rows.forEach((r, i) => {
+    assert.equal(r.children[0].content.body, `<p><strong>${i + 1}</strong></p>`);
+    assert.equal(r.children[0].style.base.width, 32);
+    assert.equal(r.children[0].style.base.widthMode, 'custom');
+  });
+});
+
+test('contact: Book a call full width on a phone; each row a 110 px label beside its value, stacked on a phone', () => {
+  const pg = pageById('contact');
+  const book = widgets(pg).find((n) => n.type === 'button' && n.content.label === 'Book a call');
+  assert.equal(book.style.phone.widthMode, 'full');
+  const rows = widgets(pg).filter((n) => n.type === 'group' && n.options['direction@phone'] === 'column');
+  assert.deepEqual(rows.map((r) => r.children[0].content.body), ['<p>Phone</p>', '<p>Email</p>', '<p>Hours</p>', '<p>Replies</p>', '<p>Where</p>']);
+  for (const r of rows) assert.equal(r.children[0].style.base.width, 110);
+});
+
+test('eyebrows: letter spacing on the list (the words inherit it), tighter on a phone so the hero line fits at 375 px', () => {
+  const eb = widgets(pageById('home').sections[0]).find((n) => n.type === 'icon-list');
+  assert.equal(eb.content.items[0].text, 'Business consulting · Urbandale, Iowa');
+  assert.equal(eb.style.base.letterSpacing, 1.56);
+  assert.equal(eb.style.phone.letterSpacing, 1.3);
+  assert.equal(eb.style.parts.text.letterSpacing, undefined, 'a part value would beat the phone one');
+});
