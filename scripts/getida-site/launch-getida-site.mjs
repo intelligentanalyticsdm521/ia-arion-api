@@ -13,7 +13,7 @@
 //            --ask-ida-api https://demo-api.getida.ai/api/v1/ida-demo (default)
 //            --ga4 G-XXXXXXX     (the GA4 measurement ID, when Brandon has one)
 //            --brand <IDA_brand folder>   --over-limit-ok (Brandon allowed a site over the plan's limit)
-//   env GETIDA_PORTAL_URL=https://portal.intelligentanalyticsdm.com  when portal.getida.ai is not live yet
+//   env GETIDA_PORTAL_URL=https://portal.intelligentanalyticsdm.com  when app.getida.ai is not live yet
 //   test on the local dev stack: --dev (local container only; the dev folder target)
 //
 // What it writes, with the same library calls the Portal's routes use (no route makes a second

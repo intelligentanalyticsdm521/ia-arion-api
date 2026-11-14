@@ -141,7 +141,7 @@ test('the subdomain call: a parent that is not a website on the hosting is repor
 test('the design accepts the UAT Portal for the private preview and still refuses any other address', () => {
   const src = fs.readFileSync(new URL('../scripts/dev/getida-site/design.mjs', import.meta.url), 'utf8');
   const re = new RegExp(src.match(/if \(!(\/\^https:.*?\$\/)\.test\(PORTAL\)\)/)[1].slice(1, -1));
-  for (const ok of ['https://portal.getida.ai', 'https://uat-portal.getida.ai', 'https://portal.intelligentanalyticsdm.com']) assert.ok(re.test(ok), ok);
+  for (const ok of ['https://app.getida.ai', 'https://uat-app.getida.ai', 'https://portal.getida.ai', 'https://uat-portal.getida.ai', 'https://portal.intelligentanalyticsdm.com']) assert.ok(re.test(ok), ok);
   for (const bad of ['https://evil.example', 'http://uat-portal.getida.ai', 'https://uat-portal.getida.ai.evil.example']) assert.ok(!re.test(bad), bad);
 });
 
