@@ -1158,7 +1158,7 @@ async function registerPurchasedDomain({ domain, whois, sessionEmail }) {
   if (!itemId) {
     return {
       ok: false,
-      error: `No catalog item ID configured for .${tld}. Run scripts/smoke-test.js to discover and set HOSTINGER_DOMAIN_ITEM_${tld.toUpperCase()}.`,
+      error: `No catalog item ID configured for .${tld}. Run scripts/hostinger-smoke-check.js to discover and set HOSTINGER_DOMAIN_ITEM_${tld.toUpperCase()}.`,
     };
   }
 

@@ -10,7 +10,7 @@
  *   5. You have at least one WHOIS profile (or know how to create one)
  *
  * Usage:
- *   HOSTINGER_API_TOKEN=... node scripts/smoke-test.js
+ *   HOSTINGER_API_TOKEN=... node scripts/hostinger-smoke-check.js
  *
  * Exit codes:
  *   0 = all checks passed
@@ -169,7 +169,7 @@ async function main() {
     console.log('Next steps:');
     console.log('  1. Set HOSTINGER_DEFAULT_ORDER_ID from the subscriptions list above');
     console.log('  2. Set HOSTINGER_DOMAIN_ITEM_<TLD> for each TLD you want to sell');
-    console.log('  3. Run:  node scripts/test-worker.js  (manually triggers a provisioning job)');
+    console.log('  3. Run:  node scripts/dev-worker-trigger.js  (manually triggers a provisioning job)');
     process.exit(0);
   } else {
     console.log(`${RED}${BOLD}${failed} check(s) failed.${RESET} Fix the above before testing the full flow.`);

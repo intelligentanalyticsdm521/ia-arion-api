@@ -16,7 +16,7 @@
  *   PROVISIONER_URL=http://localhost:8080 \
  *   PROVISIONER_SHARED_SECRET=devsecret \
  *   IA_PLUGIN_ARCHIVE_URL=https://.../intelligent-analytics-2.1.0.zip \
- *   node scripts/test-worker.js \
+ *   node scripts/dev-worker-trigger.js \
  *     --domain=test.com \
  *     --wpAdminUrl=https://test.com/wp-admin/ \
  *     --wpUser=admin \
@@ -60,7 +60,7 @@ async function main() {
   const args = parseArgs();
   if (process.argv.includes('--help') || process.argv.length < 3) {
     console.log(`Usage:
-  node scripts/test-worker.js \\
+  node scripts/dev-worker-trigger.js \\
     --domain=test.com \\
     --wpAdminUrl=https://test.com/wp-admin/ \\
     --wpUser=admin \\
