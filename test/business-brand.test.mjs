@@ -70,7 +70,7 @@ test("a business that signed up on portal.getida.ai reads IDA, and brandForBusin
   clearBusinessBrandCache();
   const b = await brandForBusiness(async () => pool, BIZ, {}, { log: quiet });
   assert.equal(b.platformName, IDA_BRAND.platformName);
-  assert.equal(b.portalUrl, "https://portal.getida.ai");
+  assert.equal(b.portalUrl, "https://app.getida.ai");
 });
 
 test("the read is cached for five minutes and a failed read is not cached", async () => {
@@ -90,8 +90,8 @@ test("the read is cached for five minutes and a failed read is not cached", asyn
 
 test("sign-up: the Portal address decides; a sent brand fills in when the address is not a Portal address; a bad value is refused", () => {
   const from = (origin) => ({ headers: { origin } });
-  assert.deepEqual(signupBrandFor("ida", from("https://portal.getida.ai")), { ok: true, key: "ida" });
-  assert.deepEqual(signupBrandFor(undefined, from("https://portal.getida.ai")), { ok: true, key: "ida" }, "an older Portal that sends nothing");
+  assert.deepEqual(signupBrandFor("ida", from("https://app.getida.ai")), { ok: true, key: "ida" });
+  assert.deepEqual(signupBrandFor(undefined, from("https://app.getida.ai")), { ok: true, key: "ida" }, "an older Portal that sends nothing");
   assert.deepEqual(signupBrandFor("ia", from("https://portal.intelligentanalyticsdm.com")), { ok: true, key: "ia" });
   assert.deepEqual(signupBrandFor(undefined, from("https://portal.intelligentanalyticsdm.com")), { ok: true, key: "ia" });
   assert.deepEqual(signupBrandFor("ida", from("https://portal.intelligentanalyticsdm.com")), { ok: true, key: "ia" }, "the address wins over the body");
@@ -99,7 +99,7 @@ test("sign-up: the Portal address decides; a sent brand fills in when the addres
   assert.deepEqual(signupBrandFor(undefined, from("http://localhost:5173"), {}), { ok: true, key: "ia" }, "nothing known: today's brand");
   assert.deepEqual(signupBrandFor(null, null), { ok: true, key: "ia" });
   for (const bad of ["acme", "IA DM", 1, true, {}, ["ida"], "ida;drop"]) {
-    assert.deepEqual(signupBrandFor(bad, from("https://portal.getida.ai")), { ok: false, error: "invalid_signup_brand" }, `refuses ${JSON.stringify(bad)}`);
+    assert.deepEqual(signupBrandFor(bad, from("https://app.getida.ai")), { ok: false, error: "invalid_signup_brand" }, `refuses ${JSON.stringify(bad)}`);
   }
   assert.equal(parseBrandKey(" IDA "), "ida");
   assert.equal(parseBrandKey("ida2"), null);
@@ -128,14 +128,14 @@ test("both statements work before and after migration 167 (the column is only na
   }
 });
 
-test("Portal links in background mail: IA exactly as given, IDA moved to portal.getida.ai", () => {
+test("Portal links in background mail: IA exactly as given, IDA moved to app.getida.ai", () => {
   const ia = "https://portal.intelligentanalyticsdm.com";
   for (const url of [`${ia}/app/services/spark_leads`, `${ia}`, `${ia}?x=1`, "https://example.com/a", "", null]) {
     assert.equal(portalLinkFor("ia", url, ia, {}), url);
   }
-  assert.equal(portalLinkFor("ida", `${ia}/app/services/oliver_schedule`, ia, {}), "https://portal.getida.ai/app/services/oliver_schedule");
-  assert.equal(portalLinkFor("ida", `${ia}/`, `${ia}/`, {}), "https://portal.getida.ai/");
+  assert.equal(portalLinkFor("ida", `${ia}/app/services/oliver_schedule`, ia, {}), "https://app.getida.ai/app/services/oliver_schedule");
+  assert.equal(portalLinkFor("ida", `${ia}/`, `${ia}/`, {}), "https://app.getida.ai/");
   assert.equal(portalLinkFor("ida", "https://example.com/a", ia, {}), "https://example.com/a", "not a Portal link: left alone");
   assert.equal(portalLinkFor("ida", `${ia}.evil.test/x`, ia, {}), `${ia}.evil.test/x`, "a look-alike host is not the Portal");
-  assert.equal(portalLinkFor("ida", "https://dev-portal.test/app/x", "https://dev-portal.test", {}), "https://portal.getida.ai/app/x", "the caller's IA origin (PORTAL_URL) is what is swapped");
+  assert.equal(portalLinkFor("ida", "https://dev-portal.test/app/x", "https://dev-portal.test", {}), "https://app.getida.ai/app/x", "the caller's IA origin (PORTAL_URL) is what is swapped");
 });

@@ -45,7 +45,7 @@ test("the IA white label is today's defaults byte for byte, and no setting chang
 test("the IDA brand: approved name and addresses; IA's working mail and app hosts until Brandon decides", () => {
   assert.deepEqual(Object.keys(IDA_BRAND), Object.keys(BRAND_DEFAULTS));
   assert.equal(IDA_BRAND.platformName, "IDA");
-  assert.equal(IDA_BRAND.portalUrl, "https://portal.getida.ai");
+  assert.equal(IDA_BRAND.portalUrl, "https://app.getida.ai");
   assert.equal(IDA_BRAND.marketingSiteUrl, "https://getida.ai");
   assert.deepEqual([...IDA_PENDING_FIELDS], [
     "legalEntityName", "supportEmail", "contactEmail", "senderName", "senderDomain", "noReplyAddress",
@@ -54,7 +54,7 @@ test("the IDA brand: approved name and addresses; IA's working mail and app host
   for (const f of IDA_PENDING_FIELDS) assert.equal(IDA_BRAND[f], TODAY[f], f);
   const ida = brandForKey("ida", { BRAND_SUPPORT_EMAIL: "help@ida.test" });
   assert.equal(ida.supportEmail, "help@ida.test", "a BRAND_* setting fills an IDA field");
-  assert.equal(ida.portalUrl, "https://portal.getida.ai");
+  assert.equal(ida.portalUrl, "https://app.getida.ai");
 });
 
 test("each Portal address gets its brand; anything else is not a Portal address", () => {
@@ -69,10 +69,10 @@ test("each Portal address gets its brand; anything else is not a Portal address"
 });
 
 test("a request takes the brand of the Portal address it came from (Origin, else Referer)", () => {
-  assert.equal(brandKeyForRequest({ headers: { origin: "https://portal.getida.ai" } }, {}), "ida");
+  assert.equal(brandKeyForRequest({ headers: { origin: "https://app.getida.ai" } }, {}), "ida");
   assert.equal(brandKeyForRequest({ headers: { origin: "https://portal.intelligentanalyticsdm.com" } }, {}), "ia");
-  assert.equal(brandKeyForRequest({ headers: { referer: "https://portal.getida.ai/pricing" } }, {}), "ida");
-  assert.equal(brandKeyForRequest({ headers: { origin: "https://evil.example", referer: "https://portal.getida.ai/" } }, {}), "ida");
+  assert.equal(brandKeyForRequest({ headers: { referer: "https://app.getida.ai/pricing" } }, {}), "ida");
+  assert.equal(brandKeyForRequest({ headers: { origin: "https://evil.example", referer: "https://app.getida.ai/" } }, {}), "ida");
   assert.equal(brandKeyForRequest({ headers: { origin: "https://evil.example" } }, {}), null);
   assert.equal(brandKeyForRequest({}, {}), null);
   assert.equal(brandKeyForRequest(undefined, {}), null);
@@ -87,17 +87,18 @@ test("a business's brand follows the agency serving it; unknown is today's brand
   assert.equal(brandKeyForServingAgency(IDA_ID, null), "ia");
 });
 
-test("portalUrlFor: IA keeps the caller's existing address exactly; IDA is portal.getida.ai", () => {
+test("portalUrlFor: IA keeps the caller's existing address exactly; IDA is app.getida.ai", () => {
   assert.equal(portalUrlFor("ia", "https://portal.intelligentanalyticsdm.com/", {}), "https://portal.intelligentanalyticsdm.com");
   assert.equal(portalUrlFor("ia", "https://staging-portal.example/", {}), "https://staging-portal.example", "an IA env override is kept");
   assert.equal(portalUrlFor("ia", undefined, {}), "https://portal.intelligentanalyticsdm.com");
-  assert.equal(portalUrlFor("ida", "https://portal.intelligentanalyticsdm.com", {}), "https://portal.getida.ai");
+  assert.equal(portalUrlFor("ida", "https://portal.intelligentanalyticsdm.com", {}), "https://app.getida.ai");
   assert.equal(portalUrlFor(null, "https://portal.intelligentanalyticsdm.com", {}), "https://portal.intelligentanalyticsdm.com");
 });
 
 test("the Portal and this API list the same Portal addresses", () => {
   assert.deepEqual({ ...BRAND_HOSTS }, {
     "portal.intelligentanalyticsdm.com": "ia",
+    "app.getida.ai": "ida",
     "portal.getida.ai": "ida",
     "ida.localhost": "ida",
   });

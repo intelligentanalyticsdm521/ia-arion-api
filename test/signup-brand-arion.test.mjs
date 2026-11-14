@@ -38,7 +38,7 @@ test("onboarding emails: IA is today's name and Portal link (with or without a b
     const ida = T[fn]({ ...args, brandKey: "ida" });
     assert.doesNotMatch(ida.subject + ida.html, /Intelligent Analytics/, `${fn}: no IA name for an IDA business`);
     assert.match(ida.subject + ida.html, /\bIDA\b/, `${fn}: IDA name`);
-    assert.ok(ida.html.includes("https://portal.getida.ai"), `${fn}: IDA Portal link`);
+    assert.ok(ida.html.includes("https://app.getida.ai"), `${fn}: IDA Portal link`);
     assert.ok(!ida.html.includes(IA_PORTAL), `${fn}: no IA Portal link`);
   }
 });
@@ -46,13 +46,13 @@ test("onboarding emails: IA is today's name and Portal link (with or without a b
 test("the content agent's Needs you link and the activation links follow the brand", () => {
   const env = { PORTAL_BASE_URL: "https://portal.intelligentanalyticsdm.com" };
   assert.equal(needsYouUrl(env), "https://portal.intelligentanalyticsdm.com/app/services/argus_agent_arion?tab=needs-you");
-  assert.equal(needsYouUrl(env, "ida"), "https://portal.getida.ai/app/services/argus_agent_arion?tab=needs-you");
+  assert.equal(needsYouUrl(env, "ida"), "https://app.getida.ai/app/services/argus_agent_arion?tab=needs-you");
   const ia = buildActivationUrl({ email: "a@b.co", setupToken: null, tenantId: "T" });
   assert.equal(buildActivationUrl({ email: "a@b.co", setupToken: null, tenantId: "T", brandKey: "ia" }), ia);
-  assert.match(buildActivationUrl({ email: "a@b.co", setupToken: null, tenantId: "T", brandKey: "ida" }), /^https:\/\/portal\.getida\.ai\/app\?welcome=1/);
+  assert.match(buildActivationUrl({ email: "a@b.co", setupToken: null, tenantId: "T", brandKey: "ida" }), /^https:\/\/app\.getida\.ai\/app\?welcome=1/);
   const pw = paymentWelcome({ email: "a@b.co", tenantId: "T", sessionId: "cs_1", brandKey: "ida" });
-  assert.match(pw.onboardingLink, /^https:\/\/portal\.getida\.ai\/pricing\/onboarding\?session_id=cs_1$/);
-  assert.match(pw.signInLink, /^https:\/\/portal\.getida\.ai\/app\?/);
+  assert.match(pw.onboardingLink, /^https:\/\/app\.getida\.ai\/pricing\/onboarding\?session_id=cs_1$/);
+  assert.match(pw.signInLink, /^https:\/\/app\.getida\.ai\/app\?/);
   assert.deepEqual(paymentWelcome({ email: "a@b.co", tenantId: "T", sessionId: "cs_1", brandKey: "ia" }), paymentWelcome({ email: "a@b.co", tenantId: "T", sessionId: "cs_1" }));
 });
 
@@ -60,9 +60,9 @@ test("brandLinks: IA hands the context back untouched; IDA moves every Portal li
   const ctx = { vars: { welcome_link: `${IA_PORTAL}/app?welcome=1`, other: "https://example.com" }, list: [`${IA_PORTAL}/x`], n: 1 };
   assert.equal(brandLinks(ctx, "ia", IA_PORTAL), ctx, "the same object");
   const ida = brandLinks(ctx, "ida", IA_PORTAL);
-  assert.equal(ida.vars.welcome_link, "https://portal.getida.ai/app?welcome=1");
+  assert.equal(ida.vars.welcome_link, "https://app.getida.ai/app?welcome=1");
   assert.equal(ida.vars.other, "https://example.com");
-  assert.deepEqual(ida.list, ["https://portal.getida.ai/x"]);
+  assert.deepEqual(ida.list, ["https://app.getida.ai/x"]);
   assert.equal(ida.n, 1);
 });
 
