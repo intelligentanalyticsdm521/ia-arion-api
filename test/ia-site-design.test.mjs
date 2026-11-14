@@ -70,10 +70,52 @@ test('the copy rules: no em dashes, no IDA product names, no sign-up', () => {
 test('the redirect map: the two Rank Math redirects, no chains, no loops', () => {
   const by = new Map(REDIRECTS.map((r) => [r.from, r.to]));
   assert.equal(by.get('/book-a-call'), 'https://book.intelligentanalyticsdm.com');
-  assert.equal(by.get('/sharethelove'), '/spreadthelove/');
+  // /spreadthelove has no page on the old site either: both go home, temporarily, until Brandon names a target.
+  assert.deepEqual(REDIRECTS.filter((r) => /love$/.test(r.from)).map((r) => [r.from, r.to, r.code]), [['/sharethelove', '/', 302], ['/spreadthelove', '/', 302]]);
   for (const r of REDIRECTS) {
     assert.ok(!by.has(r.to), `no chain from ${r.from}`);
     assert.notEqual(r.from, r.to);
-    if (r.to.startsWith('/') && r.to !== '/spreadthelove/') assert.ok(PATHS.has(r.to), `${r.from} lands on a page of the site (${r.to})`);
+    if (r.to.startsWith('/')) assert.ok(PATHS.has(r.to), `${r.from} lands on a page of the site (${r.to})`);
   }
+});
+
+/* -- 14 Nov 2026: the gaps against the approved mockup ------------------------- */
+const pageById = (id) => site.pages.find((p) => p.id === id);
+const widgets = (node) => { const out = []; walk(node, (n) => { if (n.type && n.content) out.push(n); }); return out; };
+
+test('search titles are 60 characters or fewer (Pages flags longer ones)', () => {
+  const long = site.pages.filter((p) => p.meta.title.length > 60).map((p) => `${p.id} ${p.meta.title.length}`);
+  assert.deepEqual(long, []);
+});
+
+test('cards that are links in the mockup are clickable all over: Icon boxes with a Link (service tiles, engagements)', () => {
+  const tiles = widgets(pageById('home')).filter((n) => n.type === 'icon-box' && n.content.link);
+  assert.equal(tiles.length, 10, 'the ten service tiles');
+  for (const t of tiles) assert.ok(PATHS.has(t.content.link.href), t.content.link.href);
+  assert.equal(tiles[0].style.base.border.width, 1, 'the card look is on the Icon box itself');
+  const engs = widgets(pageById('track-brand')).filter((n) => n.type === 'icon-box' && n.content.link);
+  assert.deepEqual(engs.map((n) => n.content.title), ['Website Strategy', 'SEO Strategy', 'Lead Generation Strategy', 'Digital Brand Audit']);
+  assert.equal(engs[0].style.parts.icon.hidden, true, 'no icon on an engagement card');
+});
+
+test('links: inline links are not underlined (Decoration: None); the footer getida.ai line is', () => {
+  const linked = widgets(site).filter((n) => n.type === 'text' && /<a\s/.test(n.content.body));
+  assert.ok(linked.length > 5);
+  for (const n of linked) assert.equal(n.style.base.textDecoration, 'none', n.content.body.slice(0, 60));
+  const ida = widgets(site.footer).find((n) => n.type === 'icon-list' && n.content.items[0].text === 'Visit getida.ai');
+  assert.equal(ida.style.parts.text.textDecoration, 'underline');
+  for (const n of widgets(site).filter((x) => x.type === 'accordion')) assert.equal(n.style.parts.content.textDecoration, 'none');
+});
+
+test('the phone header row shows Book a call (the header button), not Call', () => {
+  const nav = widgets(site.header).find((n) => n.type === 'nav-menu');
+  assert.equal(nav.options.phoneMenu, 'button');
+  const first = widgets(site.header).find((n) => n.type === 'button');
+  assert.equal(first.content.label, 'Book a call');
+});
+
+test('the call block buttons stack full width on a phone (mockup .btns .btn{flex:1 1 100%})', () => {
+  const call = pageById('home').sections.find((s) => s.label === 'Call block');
+  const btns = widgets(call).filter((n) => n.type === 'button');
+  assert.deepEqual(btns.map((b) => b.style.phone?.widthMode), ['full', 'full']);
 });

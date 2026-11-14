@@ -109,7 +109,7 @@ export const TRACKS = [
       ['digital-brand-audit', 'Digital Brand Audit', 'A full look at how you show up online, with fixes in order.'],
     ],
     page: {
-      seoTitle: 'Build Your Brand: Marketing Consulting | Intelligent Analytics',
+      seoTitle: 'Brand Track: Marketing Consulting | Intelligent Analytics',
       meta: 'Website strategy, SEO strategy, lead generation and a digital brand audit for small businesses. Fixed-price engagements after a free call.',
       sub: 'Build the system under your marketing first, so every ad, post and email has somewhere to land.',
       first: "Most marketing jumps straight to tactics. They work for a month, then the energy runs out and you're back to referrals. We build the website, the search foundation and the follow-up first. Then the tactics add up.",
@@ -128,7 +128,7 @@ export const TRACKS = [
       ['portal-strategy', 'Portal Strategy', 'Plan what customers and your team see and do.'],
     ],
     page: {
-      seoTitle: 'Build Your Foundation: Operations Consulting | Intelligent Analytics',
+      seoTitle: 'Foundation Track: Process Consulting | Intelligent Analytics',
       meta: 'Process mapping, workflow design, an operations audit and portal planning for service businesses. Fixed-price engagements after a free call.',
       sub: 'Map how your operation really works, then design how it should, before anyone configures software.',
       first: 'Most businesses buy software first and figure out how they run later. Six months on, half of it is ignored and the team works around it. We flip the order: map it, design it, then set it up.',
@@ -148,7 +148,7 @@ export const TRACKS = [
       [null, 'Analytics Audit', `What your data already says about your business. ${fill('keep and write its page, or drop')}`],
     ],
     page: {
-      seoTitle: 'Build Your Clarity: Analytics Consulting | Intelligent Analytics',
+      seoTitle: 'Clarity Track: Analytics Consulting | Intelligent Analytics',
       meta: 'Data strategy, a KPI framework and report design so you know which numbers matter and can read them. Fixed-price engagements after a free call.',
       sub: 'Decide what to measure before anyone builds a dashboard.',
       first: 'The expensive mistake is buying a dashboard before deciding what to measure. It gets opened once a week, nobody acts on it, and it quietly dies. We start with the questions you need answered.',
@@ -167,7 +167,7 @@ export const TRACKS = [
       ['microsoft-solutions', 'Microsoft Solutions', 'Microsoft 365 set up for how your business works.'],
     ],
     page: {
-      seoTitle: 'Build Your Engine: Automation Consulting | Intelligent Analytics',
+      seoTitle: 'Engine Track: Automation Consulting | Intelligent Analytics',
       meta: 'Tech stack assessment, integration planning, automation strategy and Microsoft 365. Fewer subscriptions, real automation. Fixed price after a free call.',
       sub: 'Fewer tools, properly connected, doing the repeat work for you.',
       first: "Tools pile up one vendor pitch at a time. Soon you've got eight that overlap and nobody can say what the software costs each month. We sort out what you have, connect what stays and automate what's worth it.",
@@ -191,7 +191,8 @@ const heading = (words, { level = 'h2', size = 36, color = INK, weight = 800, ph
 };
 const h3 = (words, o = {}) => heading(words, { level: 'h3', size: 20, weight: 700, spacing: 0, lineHeight: 1.25, ...o });
 
-const text = (body, base = {}, more = {}) => w('text', { body }, { style: { base: { margin: pad(0), ...base }, ...more } });
+/** Text. A line holding a link gets Style > Decoration: None (the mockup's links, .link, are never underlined). */
+const text = (body, base = {}, more = {}) => w('text', { body }, { style: { base: { margin: pad(0), ...(/<a\s/.test(body) ? { textDecoration: 'none' } : {}), ...base }, ...more } });
 const para = (words, base = {}) => text(`<p>${words}</p>`, { color: MUTED, fontSize: 16, lineHeight: 1.6, ...base });
 const lead = (words, base = {}) => text(`<p>${words}</p>`, { color: MUTED, fontSize: 20, lineHeight: 1.55, ...base }, { phone: { fontSize: 18 } });
 /** A bold blue text link with an arrow (the mockup's .link). */
@@ -285,13 +286,27 @@ const cardStyle = ({ edge, edgeColor = BLUE, p = 24, bg = WHITE, border = true }
 });
 const card = (widgets, o = {}) => col(widgets, { style: cardStyle(o) });
 
-/** The service tile: icon on a mist square, name (linked), one line. */
+/** A whole-card link (the mockup's .tile / .eng a): the line darkens to Core Blue and the card lifts 2 px under the pointer. */
+const CARD_HOVER = { border: { width: 1, color: BLUE }, transform: { y: -2 } };
+/**
+ * A card that is a link (.tile, .eng a): an Icon box with a Link, so the whole card is clickable
+ * (Studio, 14 Nov 2026). The card's look is on the Icon box itself. `icon` null hides the icon.
+ */
+const linkCard = ({ icon, title, body, href, p: padPx = 20, titleSize = 17, textSize = 14, radius = 14 }) => w('icon-box', { icon: icon || 'dot', title, body: `<p>${body}</p>`, link: link(href) }, {
+  options: { layout: 'top', iconSize: 22 },
+  style: {
+    base: { background: WHITE, border: { width: 1, color: LINE }, radius, padding: pad(padPx), gap: 6, margin: pad(0) },
+    hover: CARD_HOVER, transition: 150,
+    parts: {
+      icon: icon ? { color: BLUE, background: MIST, radius: 10, padding: pad(9), width: 40, height: 40, margin: { top: 0, right: 0, bottom: 8, left: 0 } } : { hidden: true },
+      title: { color: INK, fontSize: titleSize, fontWeight: 700, fontFamily: 'heading', lineHeight: 1.25, margin: pad(0) },
+      text: { color: MUTED, fontSize: textSize, lineHeight: 1.5 },
+    },
+  },
+});
+/** The service tile: icon on a mist square, name, one line; the whole tile links to the service. */
 const serviceIcon = (key) => w('icon', { icon: ICONS[key], label: '' }, { options: { size: 22, view: 'stacked', shape: 'square' }, style: { base: { color: BLUE, background: MIST, radius: 10, padding: pad(9) } } });
-const tile = (s) => card([
-  serviceIcon(s.key),
-  h3(s.name, { size: 17, href: p(s.slug) }),
-  para(s.line, { fontSize: 14, lineHeight: 1.5 }),
-], { p: 20 });
+const tile = (s) => col([linkCard({ icon: ICONS[s.key], title: s.name, body: s.line, href: p(s.slug) })]);
 
 /** A numbered step (.step). */
 const numberDot = (num, { bg = BLUE, color = WHITE } = {}) => text(`<p><strong>${num}</strong></p>`, {
@@ -339,7 +354,7 @@ const callBlock = ({ title = "Let's talk about your business.", words = "Book a 
       para(words, { color: 'rgba(255,255,255,.85)', fontSize: 17, maxWidth: 620, maxWidthUnit: 'px' }),
       para(`Or call ${PHONE}, Monday to Friday, 9 to 5 Central.`, { color: 'rgba(255,255,255,.7)', fontSize: 14 }),
     ], { span: 8, style: { base: { gap: 12 } } }),
-    col([button('Book a call', BOOK), button('Talk to us', '/contact/', 'lineWhite')], { span: 4, flex: { direction: 'row', justify: 'end', align: 'center', gap: 12, wrap: true } }),
+    col([button('Book a call', BOOK), button('Talk to us', '/contact/', 'lineWhite')].map((b) => ({ ...b, style: { ...b.style, phone: { widthMode: 'full' } } })), { span: 4, flex: { direction: 'row', justify: 'end', align: 'center', gap: 12, wrap: true } }),
   ],
 });
 
@@ -363,7 +378,7 @@ const faqList = (items) => w('accordion', { items: items.map(([q, a]) => ({ titl
       item: { border: { width: 0, color: LINE }, boxShadow: { x: 0, y: -1, blur: 0, spread: 0, color: LINE, inset: true }, padding: pad(18, 0), background: 'transparent' },
       title: { fontFamily: 'heading', fontWeight: 700, fontSize: 18, color: INK, background: 'transparent', padding: pad(0) },
       icon: { color: ORANGE, fontSize: 22 },
-      content: { color: MUTED, padding: { top: 10, right: 0, bottom: 0, left: 0 } },
+      content: { color: MUTED, padding: { top: 10, right: 0, bottom: 0, left: 0 }, textDecoration: 'none' },
     },
   },
 });
@@ -403,7 +418,7 @@ function header(img) {
           items: NAV.map(([label, href, kids]) => ({ label, link: link(href), ...(kids ? { children: kids.map(([l2, h2]) => ({ label: l2, link: link(h2) })) } : {}) })),
           label: 'Main',
         }, {
-          options: { align: 'end', pointer: 'underline', indicator: 'chevron', breakpoint: 'tablet', phoneMenu: 'screen' },
+          options: { align: 'end', pointer: 'underline', indicator: 'chevron', breakpoint: 'tablet', phoneMenu: 'button' },
           style: {
             base: { margin: pad(0) },
             parts: {
@@ -429,9 +444,9 @@ function header(img) {
 const footHead = (words) => text(`<p><strong>${words}</strong></p>`, { color: WHITE, fontSize: 14, letterSpacing: 0.8, textTransform: 'uppercase', fontFamily: 'heading' });
 /** Links in a list with no marks (an Icon list whose icons are hidden: its links take the list's own color). */
 const NO_ICON = { name: 'ia-none', svg: '<g/>', viewBox: '0 0 24 24', paint: 'fill' };
-const linkList = (rows, { color = ON_DARK, size = 14, inline = false, gap = 8 } = {}) => w('icon-list', { items: rows.map(([words, href]) => ({ text: words, icon: NO_ICON, ...(href ? { link: link(href) } : {}) })) }, {
+const linkList = (rows, { color = ON_DARK, size = 14, inline = false, gap = 8, underline = false, weight } = {}) => w('icon-list', { items: rows.map(([words, href]) => ({ text: words, icon: NO_ICON, ...(href ? { link: link(href) } : {}) })) }, {
   options: { inline, iconSize: 8, gap },
-  style: { base: { margin: pad(0) }, parts: { icon: { hidden: true }, text: { color, fontSize: size, lineHeight: 1.5 } } },
+  style: { base: { margin: pad(0) }, parts: { icon: { hidden: true }, text: { color, fontSize: size, lineHeight: 1.5, ...(weight ? { fontWeight: weight } : {}), ...(underline ? { textDecoration: 'underline' } : {}) } } },
 });
 const footLinks = (title, rows, extra = []) => col([
   footHead(title),
@@ -461,7 +476,7 @@ function footer(img) {
       style: FOOT_PAD(20, 20),
       columns: [col([
         text("<p>Intelligent Analytics is the agency that founded IDA. We run our clients' businesses on it every day.</p>", { color: ON_DARK, fontSize: 14 }),
-        linkList([['Visit getida.ai', IDA]], { color: WHITE }),
+        linkList([['Visit getida.ai', IDA]], { color: WHITE, underline: true, weight: 600 }),
       ], { flex: { direction: 'row', wrap: true, align: 'center', gap: 8 }, style: { base: { padding: { top: 20, right: 0, bottom: 0, left: 0 }, boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: 'rgba(255,255,255,.12)', inset: true } } } })],
     },
     {
@@ -626,7 +641,7 @@ function servicePages() {
       ],
       related: ['brand', 'leads', 'host'], track: ['Website Strategy and SEO Strategy are engagements in', '/build-your-business/brand/', 'Build Your Brand'],
       call: "Let's talk about your website.",
-      seoTitle: 'Website Design and SEO for Small Businesses | Intelligent Analytics', meta: 'Small business website design and local SEO. A fast, clear site that gets found, captures leads and sends them where they get answered. Book a free call.',
+      seoTitle: 'Small Business Websites and SEO | Intelligent Analytics', meta: 'Small business website design and local SEO. A fast, clear site that gets found, captures leads and sends them where they get answered. Book a free call.',
     }),
     servicePage(svc('leads'), {
       h1: 'Every lead answered. Every customer remembered.', sub: "Most businesses don't have a lead problem. They have a follow-up problem. We set up the CRM, the campaigns and the follow-up so nothing slips.",
@@ -667,7 +682,7 @@ function servicePages() {
       stepsTitle: 'How a build goes.',
       faq: [['How do I scope a project?', 'Start on one page. Read <a href="/scope-software-project/">How to Scope a Custom Software Project on One Page</a>, or bring it to a free call.'], ['Who owns the code?', fill('code ownership terms, checked with your attorney')]],
       related: ['link', 'chart', 'auto'],
-      seoTitle: 'Custom Software Development for Small Business | Intelligent Analytics', meta: 'Custom apps, data engineering and reporting built for how your business works. Fixed-price proposals after a free call. Urbandale, Iowa.',
+      seoTitle: 'Custom Software for Small Business | Intelligent Analytics', meta: 'Custom apps, data engineering and reporting built for how your business works. Fixed-price proposals after a free call. Urbandale, Iowa.',
     }),
     servicePage(svc('chart'), {
       h1: 'Know your numbers without opening a spreadsheet.', sub: "Most dashboards get opened twice and forgotten. We start with the questions you need answered, pick the few numbers that answer them, and build reports your team will actually read.",
@@ -675,7 +690,7 @@ function servicePages() {
       steps: [['Questions first', 'What you need to know to run the business.'], ['Then data', 'Where the numbers live and how to trust them.'], ['Then the dashboard', 'Built for the person who reads it.']],
       faq: [['My data is a mess. Can we still start?', "That's the normal starting point. We find what's worth cleaning and clean that first."], ['Can you review the numbers with us each month?', 'Yes, on a monthly retainer.']],
       related: ['code', 'track:clarity'],
-      seoTitle: 'KPI Dashboards and Business Reporting | Intelligent Analytics', meta: 'Pick the numbers that matter, get your data in one place and read it at a glance. KPI frameworks, dashboards and reports for small businesses.',
+      seoTitle: 'KPI Dashboards and Business Reports | Intelligent Analytics', meta: 'Pick the numbers that matter, get your data in one place and read it at a glance. KPI frameworks, dashboards and reports for small businesses.',
     }),
     servicePage(svc('link'), {
       h1: 'Keep the tools you like. Stop retyping.', sub: "When your tools don't talk, people do the typing. We map how data should move, then connect it so it moves on its own.",
@@ -710,7 +725,7 @@ function servicePages() {
       what: ['Logo', 'Brand kit: colors, fonts and how to use them', 'Brand voice: how you sound in writing', 'Templates for the things you send most', '[Brandon: print, signage, vehicle wraps: only if offered]'],
       faq: [['We already have a logo. Can you work with it?', "Usually, yes. We'll show you how to get the most out of it."]],
       related: ['web', 'leads'],
-      seoTitle: 'Branding and Logo Design for Small Business | Intelligent Analytics', meta: "Logo, colors, fonts and a voice that's yours, used the same way on your website, emails, trucks and invoices. Small business branding. Book a free call.",
+      seoTitle: 'Small Business Branding and Logos | Intelligent Analytics', meta: "Logo, colors, fonts and a voice that's yours, used the same way on your website, emails, trucks and invoices. Small business branding. Book a free call.",
     }),
   ];
 }
@@ -741,10 +756,7 @@ const trackBlock = (t, i, { first } = {}) => {
   if (!first) s.style.base.boxShadow = { x: 0, y: 1, blur: 0, spread: 0, color: LINE, inset: true };
   return s;
 };
-const engGrid = (t) => group(t.engagements.map(([slug, name, line]) => group([
-  h3(name, { size: 16, href: engUrl(t, slug) }),
-  text(`<p>${line}</p>`, { color: MUTED, fontSize: 14, lineHeight: 1.45 }),
-], { gap: 4, style: { background: WHITE, border: { width: 1, color: LINE }, radius: 12, padding: pad(16) } })), { dir: 'grid', cols: 2, gap: 12 });
+const engGrid = (t) => group(t.engagements.map(([slug, name, line]) => linkCard({ icon: null, title: name, body: line, href: engUrl(t, slug), p: 16, titleSize: 16, radius: 12 })), { dir: 'grid', cols: 2, gap: 12 });
 
 function byb() {
   const how = [
@@ -761,7 +773,7 @@ function byb() {
     idaBox('What it costs', `Most single engagements run $3,000 to $15,000. A full track runs $12,000 to $50,000. You get a fixed number before anything starts. ${fill('confirm both ranges')}`, 'See pricing', '/pricing/', { bg: SAND, bottom: 88 }),
     statement('Not sure where to start', 'Not sure where to start?', "That's what the first call is for. Most people start with the track that's costing them the most right now. We'll help you pick."),
     callBlock(),
-  ], { seoTitle: 'Build Your Business: Four Consulting Tracks | Intelligent Analytics', description: 'Four consulting tracks that cover the whole business: Brand, Foundation, Clarity and Engine. Fixed-price engagements after a free call.' });
+  ], { seoTitle: 'Build Your Business: Four Tracks | Intelligent Analytics', description: 'Four consulting tracks that cover the whole business: Brand, Foundation, Clarity and Engine. Fixed-price engagements after a free call.' });
 }
 
 function trackPage(t, i) {
@@ -852,7 +864,7 @@ function pricing() {
     idaBox('Software', `Your business runs on IDA, the platform we founded. Your IDA subscription is separate from our work and priced on getida.ai. ${KEEP_TOOLS()}`, 'See IDA pricing', 'https://getida.ai/pricing/', { bottom: 24 }),
     idaBox('Nonprofits', "Preferred pricing, set case by case on a call. No standard discount; we look at what you need and what makes sense.", 'Our commitment to nonprofits', '/non-profit-commitment/'),
     callBlock(),
-  ], { seoTitle: 'Pricing: Projects, Retainers and Hourly | Intelligent Analytics', description: 'Three ways to work with Intelligent Analytics: fixed-price projects, monthly retainers and hourly help. Every price is agreed before work starts.' });
+  ], { seoTitle: 'Pricing: Projects, Retainers, Hourly | Intelligent Analytics', description: 'Three ways to work with Intelligent Analytics: fixed-price projects, monthly retainers and hourly help. Every price is agreed before work starts.' });
 }
 
 function caseStudies() {
@@ -884,7 +896,7 @@ function about() {
     idaBox('The software we run on', IDA_LINE, undefined, undefined, { top: 88, bottom: 24 }),
     band('Facts', [col([para(fill('year founded, people on the team, clients served. Only real ones; leave the block out if none.'), { fontSize: 15 })])], { top: 0 }),
     callBlock(),
-  ], { seoTitle: 'About Intelligent Analytics | Business Consultants in Urbandale, Iowa', description: 'Intelligent Analytics is a business consulting firm in Urbandale, Iowa. We help small businesses and nonprofits set up how they run, and stay to keep it running.' });
+  ], { seoTitle: 'About Intelligent Analytics | Consultants in Urbandale, Iowa', description: 'Intelligent Analytics is a business consulting firm in Urbandale, Iowa. We help small businesses and nonprofits set up how they run, and stay to keep it running.' });
 }
 
 function nonprofits() {
@@ -916,7 +928,7 @@ function insights() {
       band('Newest posts', [col([eyebrow('Newest posts'), para(`Filter by topic: Operations and Admin; CRM and Marketing; SEO and Digital Presence; Business Finance and Unit Economics; Automation and Orchestration; Custom Software and Integrations; Build Your Business; Brandon's Take.`, { fontSize: 15 }), para(POSTS_NOTE, { fontSize: 15 })], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })], { bg: SAND }),
       band('Newsletter sign-up', [col([h3('Get The Intelligence Brief.', { size: 24 }), para('One email a month. Unsubscribe any time.'), para(fill('keep a sign-up form? It posts to IA\'s CRM.'), { fontSize: 14 })], { style: { base: { gap: 10, maxWidth: 820, maxWidthUnit: 'px' } } })]),
       callBlock(),
-    ], { seoTitle: 'Insights: Articles, How-To and Newsletter | Intelligent Analytics', description: 'Plain-English articles, how-tos and a monthly newsletter on running a small business: marketing, operations, numbers, automation and software.' }),
+    ], { seoTitle: 'Articles, How-To and Newsletter | Intelligent Analytics', description: 'Plain-English articles, how-tos and a monthly newsletter on running a small business: marketing, operations, numbers, automation and software.' }),
     page('articles', 'Articles', 'articles', [
       pageHero({ crumbs: [['Insights', '/insights/'], ['Articles']], eb: 'Insights', title: 'Articles', sub: 'Straight talk on running a small business.', btns: [] }),
       band('Posts', [col([para(POSTS_NOTE)], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),

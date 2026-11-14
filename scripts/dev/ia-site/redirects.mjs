@@ -12,7 +12,11 @@ const r = (from, to, note) => ({ from, to, code: 301, ...(note ? { note } : {}) 
 export const REDIRECTS = [
   // Rank Math (runbook site notes): both kept.
   r('/book-a-call', 'https://book.intelligentanalyticsdm.com'),
-  r('/sharethelove', '/spreadthelove/', '[Brandon: /spreadthelove/ needs a page or a target]'),
+  // /sharethelove went to /spreadthelove, which has no page on the old site either (404 on the live
+  // site, in no sitemap, 14 Nov 2026). Both go to the home page, temporarily (302), until Brandon names
+  // a target or approves a page: no chain, nothing invented.
+  { from: '/sharethelove', to: '/', code: 302, note: '[Brandon: a target or a page for /spreadthelove]' },
+  { from: '/spreadthelove', to: '/', code: 302, note: '[Brandon: a target or a page for /spreadthelove]' },
   // Consulting hub and tracks: prefix swap to Build Your Business, one hop.
   r('/ia-consulting/', '/build-your-business/'),
   ...Object.entries(TRACKS).flatMap(([t, engs]) => [
