@@ -6,8 +6,8 @@
 //   node scripts/getida-site/upload-getida-videos.mjs --host preview.getida.ai --upload       the private preview (subdomain folder)
 //   node scripts/getida-site/upload-getida-videos.mjs --host getida.ai --upload --confirm getida.ai   the public site: Brandon's go only
 //
-// What: every video the site lists (scripts/dev/getida-site/videos.mjs VIDEO_SERIES), .mp4 and its
-// .vtt captions, from knowledge-base/sales-and-marketing/demo-videos/series/<series>/, to
+// What: every video the site lists (scripts/dev/getida-site/videos.mjs VIDEO_SERIES), .mp4, its
+// .vtt captions and its .jpg poster (14 Nov 2026), from knowledge-base/sales-and-marketing/demo-videos/series/<series>/, to
 // <site folder>/videos/<series>/<file>. Only files that are not there at the same size are sent.
 // Nothing else on the host is touched: it never writes the site's release manifest
 // (.ia-manifest.json), so a later Website Studio publish leaves the videos alone (a swap publish
@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { VIDEO_SERIES, videoFiles } from '../dev/getida-site/videos.mjs';
+import { VIDEO_SERIES, HELD, videoFiles } from '../dev/getida-site/videos.mjs';
 
 export const DEFAULTS = Object.freeze({
   seriesDir: 'C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/demo-videos/series',
@@ -40,13 +40,13 @@ export function uploadPlan({ seriesDir, exists = fs.existsSync, size = (p) => fs
   const files = [];
   const missing = [];
   for (const v of videoFiles()) {
-    for (const [kind, sitePath] of [['mp4', v.mp4], ['vtt', v.vtt]]) {
+    for (const [kind, sitePath] of [['mp4', v.mp4], ['vtt', v.vtt], ['jpg', v.poster]]) {
       const local = path.join(seriesDir, v.series, `${v.file}.${kind}`);
       if (!exists(local)) { missing.push(local); continue; }
       files.push({ local, remote: sitePath.replace(/^\//, ''), bytes: size(local) });
     }
   }
-  const listed = new Set(videoFiles().map((v) => `${v.series}/${v.file}`));
+  const listed = new Set([...videoFiles().map((v) => `${v.series}/${v.file}`), ...HELD]);
   const unlisted = [];
   for (const s of listDir(seriesDir)) {
     for (const f of listDir(path.join(seriesDir, s))) {

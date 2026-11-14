@@ -11,6 +11,12 @@
 // SEO, Marketing, Get paid, Your numbers). A series episode that is not recorded yet is simply not
 // listed; the upload script refuses a listed file that is missing and names any recorded episode
 // not listed yet. No running times here: the series is still being re-recorded, the player shows them.
+// 14 Nov 2026 (Brandon approved the v5 batch on the locked HD v2 orb: "keep rolling on demo videos"):
+// every approved episode plus the new ones (Marketing 3 Journeys, Your numbers 3 Q4 plan vs actual,
+// Automations 2), and a POSTER picture per video (<NN_Name>.jpg beside the .mp4, the opening card with
+// the title: maker posters.sh), so a video shows its title card, not black, until it is played.
+// HELD: recorded episodes the site must NOT list yet (Custom software 1, HESTIA: re-recorded after
+// HESTIA's new UI ships, Brandon 14 Nov); the upload script does not name them as missing from the list.
 // Pure data.
 
 export const VIDEO_BASE = '/videos';
@@ -28,24 +34,36 @@ export const VIDEO_SERIES = Object.freeze([
   ] },
   { key: 'marketing', title: 'Marketing', blurb: 'SPARK sends your campaigns and follows up for you.', episodes: [
     { file: '01_Your_first_campaign', title: 'Your first campaign' },
+    { file: '02_Leads', title: 'Leads' },
+    { file: '03_Journeys', title: 'Journeys' },
   ] },
   { key: 'get-paid', title: 'Get paid', blurb: 'OLIVER sends the invoice and chases what is owed.', episodes: [
+    { file: '01_Quotes_to_invoices', title: 'Quotes to invoices' },
     { file: '02_Who_owes_me_money', title: 'Who owes me money' },
   ] },
   { key: 'your-numbers', title: 'Your numbers', blurb: 'STELLA and Insights show how the business is doing.', episodes: [
     { file: '01_Your_books', title: 'Your books' },
     { file: '02_Insights', title: 'Insights' },
+    { file: '03_Q4_plan_vs_actual', title: 'Q4: the plan vs what happened' },
+  ] },
+  { key: 'automations', title: 'Automations', blurb: 'ARGUS runs the work that happens on its own, by your rules.', episodes: [
+    { file: '01_What_IDA_may_do', title: 'What IDA may do' },
+    { file: '02_The_invoice_makes_itself', title: 'The invoice makes itself' },
   ] },
 ]);
+
+/** Recorded but held off the site (series/file). Pure data. */
+export const HELD = Object.freeze(['custom-software/01_HESTIA_for_nonprofits']);
 
 /** "2:16" from seconds. Pure. */
 export const runtime = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
-/** Every file the site needs, as { series, file, mp4, vtt } site paths. Pure. */
+/** Every file the site needs, as { series, file, mp4, vtt, poster } site paths. Pure. */
 export function videoFiles(series = VIDEO_SERIES) {
   return series.flatMap((s) => s.episodes.map((e) => ({
     series: s.key, file: e.file,
     mp4: `${VIDEO_BASE}/${s.key}/${e.file}.mp4`, vtt: `${VIDEO_BASE}/${s.key}/${e.file}.vtt`,
+    poster: `${VIDEO_BASE}/${s.key}/${e.file}.jpg`,
   })));
 }
 
@@ -67,7 +85,7 @@ export function videosHtml({ series = VIDEO_SERIES, firstOnly = false } = {}) {
 .ida-vid figcaption{padding:10px 12px;font-size:14px;color:#0B1020}
 .ida-vid figcaption small{display:block;color:#5A6478;font-size:12px;margin-top:2px}
 </style>`;
-  const fig = (s, e, n) => `<figure><video controls preload="none" playsinline src="${attr(`${VIDEO_BASE}/${s.key}/${e.file}.mp4`)}" title="${attr(`${s.title} ${n}: ${e.title}`)}"><track kind="captions" srclang="en" label="English" src="${attr(`${VIDEO_BASE}/${s.key}/${e.file}.vtt`)}" default></video><figcaption>${s.title} ${n}: ${e.title}</figcaption></figure>`;
+  const fig = (s, e, n) => `<figure><video controls preload="none" playsinline poster="${attr(`${VIDEO_BASE}/${s.key}/${e.file}.jpg`)}" src="${attr(`${VIDEO_BASE}/${s.key}/${e.file}.mp4`)}" title="${attr(`${s.title} ${n}: ${e.title}`)}"><track kind="captions" srclang="en" label="English" src="${attr(`${VIDEO_BASE}/${s.key}/${e.file}.vtt`)}" default></video><figcaption>${s.title} ${n}: ${e.title}</figcaption></figure>`;
   // Home: one row, the first video of each series. How-to: each series with all its videos.
   if (firstOnly) return `${css}<div class="ida-vid"><div class="row">${series.map((s) => fig(s, s.episodes[0], Number(s.episodes[0].file.slice(0, 2)) || 1)).join('')}</div></div>`;
   const body = series.map((s) => {
@@ -76,4 +94,4 @@ export function videosHtml({ series = VIDEO_SERIES, firstOnly = false } = {}) {
   return `${css}<div class="ida-vid">${body}</div>`;
 }
 
-export default { VIDEO_BASE, VIDEO_SERIES, videoFiles, videosHtml, runtime };
+export default { VIDEO_BASE, VIDEO_SERIES, HELD, videoFiles, videosHtml, runtime };
