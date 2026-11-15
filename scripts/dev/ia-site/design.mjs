@@ -354,10 +354,10 @@ const idaSister = (img) => ({
       // together from a phone to an ultra-wide screen (Brandon's 15 Nov screenshots at about 1900 px).
       inline(group([
         w('image', { image: img.idaLogo, link: link(IDA) }, { style: { base: { width: 88, widthMode: 'custom', radius: 20, margin: pad(0) } } }),
-        group([
+        inline(group([
           text('<p>Our sister company</p>', { color: IDA_UV, fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'heading' }),
           heading('IDA AI', { level: 'p', size: 22, weight: 800, spacing: -0.3, color: IDA_MIDNIGHT, lineHeight: 1.2 }),
-        ], { gap: 0 }),
+        ], { gap: 0 })),
       ], { dir: 'row', gap: 14, align: 'center' })),
       group([
         h3('We run your business on IDA AI.', { size: 22 }),

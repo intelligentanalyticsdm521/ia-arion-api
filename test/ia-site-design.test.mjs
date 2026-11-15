@@ -248,6 +248,8 @@ test('IDA AI is our sister company (Brandon 15 Nov 2026): Home section with its 
   assert.equal(row.children[0].style.base.widthMode, 'inline');
   assert.equal(row.children[2].style.base.widthMode, 'inline');
   assert.notEqual(row.children[1].style?.base?.widthMode, 'inline');
+  // The logo and its name sit side by side (the name block keeps its width, so it never wraps under the logo).
+  assert.equal(row.children[0].children[1].style.base.widthMode, 'inline');
   assert.match(j, /Our sister company/);
   assert.match(j, /https:\/\/getida\.ai\//);
   assert.ok(!home.sections.some((x) => x.label === 'The software we run on'), 'the old line box is gone from Home');
