@@ -157,13 +157,15 @@ const cardStyle = (topColor, { radius = 16, p = 18 } = {}) => ({
   },
 });
 // AMBIENT EFFECT E4 (lift on hover) belongs on card() and glassCard().
-const card = (widgets, topColor, o) => col(widgets, { style: cardStyle(topColor, o) });
+// E4 ON (15 Nov 2026): Style > Hover: the card lifts 4 px (0.2 s); the top line stays.
+const LIFT = { hover: { transform: { y: -4 } }, transition: 200 };
+const card = (widgets, topColor, o) => col(widgets, { style: { ...cardStyle(topColor, o), ...LIFT } });
 /** A card on a dark band (.dark .pcard): faint glass, a soft edge, the colored top line (AMBIENT EFFECT E9: its glow). */
 const GLASS = { background: 'rgba(255,255,255,.04)', gradient: { from: 'rgba(255,255,255,.06)', to: 'rgba(255,255,255,.02)', angle: 180 }, border: { width: 1, color: 'rgba(160,170,255,.18)' } };
 const glassCard = (widgets, topColor) => col(widgets, { style: { base: {
   ...GLASS, radius: 16, padding: pad(18), gap: 8,
   ...(topColor ? { boxShadow: { x: 0, y: 4, blur: 0, spread: 0, color: topColor, inset: true } } : {}),
-} } });
+}, ...LIFT } });
 /** A card's name and line on a dark band: the name in white, the line in Ice. */
 const glassHead = (name, line) => [
   heading(name, { level: 'h3', size: 17, weight: 800, spacing: 1, color: '#FFFFFF' }),
@@ -275,7 +277,8 @@ const DEEP_BG = {
 // the gradient Ice, Aqua, UV, Lilac; the Highlight takes three colors, so it is Ice, Aqua, UV.
 // AMBIENT EFFECT E2 (the shimmer, 9 s) belongs on every highlight.
 const GRAD = { hlLook: 'gradient', hlFrom: ICE, hlVia: AQUA, hlTo: UV, hlAngle: 90 };
-const highlight = (wd, words) => ({ ...wd, content: { ...wd.content, highlight: words }, options: { ...wd.options, ...GRAD } });
+// E2 ON (15 Nov 2026): Motion effects > Ambient effect = Shimmer, Bold: a glint sweeps through the highlighted words.
+const highlight = (wd, words) => ({ ...wd, content: { ...wd.content, highlight: words }, options: { ...wd.options, ...GRAD }, style: { ...wd.style, ambient: { name: 'shimmer', strength: 'bold' } } });
 
 /**
  * A band: dark (Midnight, flipped scheme), deep (the darker Midnight of v4), mist, or plain white.
@@ -292,6 +295,8 @@ const band = (label, columns, { tone = 'white', anchor, perRow, perRowPhone, pad
       ...(align ? { alignItems: align } : {}), ...(center ? { align: 'center' } : {}),
     },
     phone: { padding: { top: Math.round(padY * 0.8), bottom: Math.round(padY * 0.8), left: 16, right: 16 } },
+    // E1 ON (15 Nov 2026): Ambient effect = Gradient drift, Bold, on every dark and deep band (the light moves slowly).
+    ...(tone === 'dark' || tone === 'deep' ? { ambient: { name: 'drift', strength: 'bold' } } : {}),
   },
   columns,
 });
@@ -487,10 +492,11 @@ function home(img) {
     // The HD hologram logo, large, its background clear so it floats on Midnight (v4). A soft UV and Aqua
     // halo sits behind it (.holo::before). AMBIENT EFFECT E3 belongs here: the logo floats (7 s) and the
     // halo pulses (5.5 s).
-    col([w('image', { image: img.hero }, { style: { base: { maxWidth: 500, alignSelf: 'center' }, phone: { maxWidth: 300 } } })], { span: 6, style: { base: {
+    // E3 ON (15 Nov 2026): the logo floats (Ambient effect = Float, Bold, 7 s) and its halo pulses (Glow pulse, Bold, 5.5 s).
+    col([w('image', { image: img.hero }, { style: { base: { maxWidth: 500, alignSelf: 'center' }, phone: { maxWidth: 300 }, ambient: { name: 'float', strength: 'bold' } } })], { span: 6, style: { base: {
       alignItems: 'center',
       glows: [{ color: 'rgba(139,61,255,.5)', x: 50, y: 50, width: 380, fade: 70 }, { color: 'rgba(34,195,214,.16)', x: 50, y: 50, width: 520, fade: 70 }],
-    } } }),
+    }, ambient: { name: 'glow', strength: 'bold' } } }),
   ], { tone: 'dark', align: 'center', padY: 48 });
   hero.style.base.padding.bottom = 56;
 

@@ -268,3 +268,15 @@ test('the upload plan: listed files only, missing ones refuse, recorded-but-unli
   assert.ok(targetFor('intelligentanalyticsdm.com').refused);
   assert.ok(targetFor('www.getida.ai').refused);
 });
+
+test('getida.ai v4 effects are on (Brandon 15 Nov: "more shimmer and other effects in more places"): Bold shimmer on highlights, drift on dark bands, floating hero logo with a pulsing halo, cards lift on hover', async () => {
+  const m = await import('../scripts/dev/getida-site/design.mjs');
+  const im = await import('../scripts/dev/getida-site/images.mjs');
+  const d = JSON.stringify(m.buildSite(im.loadImages ? im.loadImages() : {}));
+  const n = (re) => (d.match(re) || []).length;
+  assert.ok(n(/"ambient":\{"name":"shimmer","strength":"bold"\}/g) >= 3, 'shimmer on the highlights');
+  assert.ok(n(/"ambient":\{"name":"drift","strength":"bold"\}/g) >= 5, 'drift on dark bands');
+  assert.equal(n(/"ambient":\{"name":"float","strength":"bold"\}/g), 1, 'the hero logo floats');
+  assert.equal(n(/"ambient":\{"name":"glow","strength":"bold"\}/g), 1, 'its halo pulses');
+  assert.ok(n(/"hover":\{"transform":\{"y":-4\}\}/g) >= 6, 'cards lift on hover');
+});
