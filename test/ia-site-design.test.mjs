@@ -171,3 +171,53 @@ test('eyebrows: letter spacing on the list (the words inherit it), tighter on a 
   assert.equal(eb.style.phone.letterSpacing, 1.3);
   assert.equal(eb.style.parts.text.letterSpacing, undefined, 'a part value would beat the phone one');
 });
+
+/* -- 14 Nov 2026: the engagement pages' body text (the live pages, edited to the new voice) ---- */
+const ENG = site.pages.filter((p) => p.id.startsWith('eng-'));
+/** The words a reader sees on a page between the header and the footer (headings, text, lists, buttons, questions). */
+const pageWords = (pg) => {
+  const out = [];
+  for (const n of widgets(pg.sections)) {
+    const c = n.content;
+    for (const k of ['text', 'body', 'label', 'title']) if (typeof c[k] === 'string') out.push(c[k]);
+    for (const it of c.items || []) for (const k of ['text', 'title', 'body', 'label']) if (typeof it[k] === 'string') out.push(it[k]);
+  }
+  return out.join(' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').split(/\s+/).filter(Boolean).length;
+};
+
+test('no page is left with a "[Next pass" placeholder (only the Insights pages keep the post-import note)', () => {
+  // The four Insights pages say where the posts come from (the WordPress post import, a later step).
+  const POST_IMPORT_NOTE = ['insights', 'articles', 'how-to', 'intelligence-brief'];
+  const left = site.pages.filter((p) => JSON.stringify(p).includes('[Next pass')).map((p) => p.id);
+  assert.deepEqual(left.filter((x) => !POST_IMPORT_NOTE.includes(x)), []);
+  assert.equal(ENG.length, 15, 'the fifteen engagement pages');
+  for (const pg of ENG) assert.doesNotMatch(JSON.stringify(pg), /\[Next pass|<mark>/, pg.id);
+});
+
+test('every engagement page carries its live body text: 500 to 650 words, the live sections, four questions as FAQ', () => {
+  for (const pg of ENG) {
+    const words = pageWords(pg);
+    assert.ok(words >= 500 && words <= 650, `${pg.id} has ${words} words`);
+    assert.deepEqual(pg.sections.map((s) => s.label), ['Page title', 'What this is', 'What you get', 'Questions', 'Call block'], pg.id);
+    const what = widgets(pg.sections[1].columns[0]);
+    assert.equal(what.filter((n) => n.type === 'text').length, 4, `${pg.id}: the intro and three paragraphs`);
+    const lists = widgets(pg.sections[2]).filter((n) => n.type === 'icon-list' && n.content.items.length > 1);
+    assert.deepEqual(lists.map((l) => l.content.items.length), [7, 4], `${pg.id}: seven deliverables, four "right fit" lines`);
+    const faq = widgets(pg.sections[3]).find((n) => n.type === 'accordion');
+    assert.equal(faq.options.faq, true, `${pg.id}: FAQ schema kept`);
+    assert.equal(faq.content.items.length, 4, pg.id);
+    assert.ok(faq.content.items.some((it) => it.title === 'What does this engagement cost?'), pg.id);
+  }
+});
+
+test('engagement pages follow the copy rule: no product names, "a free call", no hourly or retainer line, nothing negative about us', () => {
+  for (const pg of ENG) {
+    const j = JSON.stringify(pg);
+    assert.doesNotMatch(j, /\b(ARION|SPARK|OLIVER|STELLA|ARGUS|FORGE|IDA)\b/, `${pg.id}: product name`);
+    assert.doesNotMatch(j, /getida\.ai|IA platform/, pg.id);
+    assert.doesNotMatch(j, /[Dd]iscovery [Cc]all/, `${pg.id}: "a free call", not Discovery Call`);
+    assert.doesNotMatch(j, /hourly|retainer/i, pg.id);
+    assert.doesNotMatch(j, /SE Ranking|ServiceTitan|Housecall/, `${pg.id}: no tool or competitor names the copy cannot confirm`);
+    assert.match(j, /free call/, pg.id);
+  }
+});

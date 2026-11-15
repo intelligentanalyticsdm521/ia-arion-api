@@ -18,6 +18,8 @@
 //
 // Pure: buildSite(images) returns the JSON; nothing is written here.
 
+import { ENGAGEMENT_BODY, TRACK_LINE } from './engagements.mjs';
+
 /* ── brand ───────────────────────────────────────────────────────────────── */
 export const BLUE = '#0C4A60';
 export const BLUE2 = '#28667C';
@@ -802,9 +804,11 @@ function trackPage(t, i) {
 }
 
 /**
- * The engagement pages keep their old body text (500 to 650 words, live since May 2026), edited to the
- * new voice: that edit is the next pass (copy section 8). This pass builds the frame from the copy
- * (H1, card line, what's next, the call block) so every menu and card link answers.
+ * The engagement pages keep their live body text (live since May 2026), edited to the new voice
+ * (copy 4.5; the words are in engagements.mjs). The live page's sections, in its order: the engagement
+ * (heading, intro, three paragraphs) beside What's next; Deliverables (What you get) and "the right fit
+ * if" (Who it's for) side by side; the four questions (FAQ schema) beside the "Part of the track" line;
+ * the closing question and line as the call block.
  */
 function engagementPages() {
   const out = [];
@@ -812,18 +816,32 @@ function engagementPages() {
     const real = t.engagements.filter(([slug]) => slug);
     real.forEach(([slug, name, line], i) => {
       const next = real[i + 1];
+      const b = ENGAGEMENT_BODY[slug];
+      if (!b) throw new Error(`no body text for the engagement page ${slug}`);
       const title = `${name} | ${t.name} | Intelligent Analytics`;
       out.push(page(`eng-${slug}`, name, `build-your-business/${t.key}/${slug}`, [
         pageHero({ crumbs: [['Build Your Business', '/build-your-business/'], [t.name, trackUrl(t)], [name]], eb: t.name, title: name, sub: line }),
         band('What this is', [
-          col([eyebrow('What this is'), para(`<mark>[Next pass: the live page's body text (500 to 650 words, live since May 2026), edited to this voice: no platform product names, no "no hourly billing", "a free call" for "Discovery Call", FAQ kept.]</mark>`)], { span: 7, style: { base: { gap: 14 } } }),
+          col([eyebrow('What this is'), heading(b.heading, { size: 30, phone: 26 }), para(b.intro, { color: INK, fontSize: 18 }), ...b.paras.map((x) => para(x))], { span: 7, style: { base: { gap: 14 } } }),
           aside([
             h3("What's next", { size: 18 }),
             ...(next ? [para('The next engagement in the track:', { fontSize: 15 }), arrowLink(next[1], engUrl(t, next[0]), { fontSize: 15 })] : [para('The last engagement in the track. See the whole track:', { fontSize: 15 }), arrowLink(t.name, trackUrl(t), { fontSize: 15 })]),
             para('The service that builds it:', { fontSize: 15 }), arrowLink(svc(t.page.service).name, p(svc(t.page.service).slug), { fontSize: 15 }),
           ]),
         ], { gap: 48, align: 'start' }),
-        callBlock(),
+        band('What you get', [
+          card([eyebrow('What you get'), h3('Deliverables', { size: 22 }), ticks(b.get, { fontSize: 15 })], { p: 28 }),
+          card([eyebrow("Who it's for"), h3('This engagement is the right fit if...', { size: 22 }), ticks(b.fit, { fontSize: 15 })], { p: 28 }),
+        ], { bg: SAND, perRow: 2, gap: 20 }),
+        band('Questions', [
+          col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(b.faq)], { span: 7, style: { base: { gap: 14 } } }),
+          aside([
+            h3('Part of a track', { size: 18 }),
+            para(`Part of ${t.name}, ${TRACK_LINE[t.key]}.`, { fontSize: 15 }),
+            arrowLink(`All ${t.name} engagements`, trackUrl(t), { fontSize: 15 }),
+          ], { bg: WHITE, border: true }),
+        ], { gap: 48, align: 'start' }),
+        callBlock({ title: b.call, words: `${b.close} You'll leave with a clear next step.` }),
       ], { seoTitle: title.length > 60 ? `${name} | Intelligent Analytics` : title, description: `${line} A fixed-price engagement after a free call.` }));
     });
   }
