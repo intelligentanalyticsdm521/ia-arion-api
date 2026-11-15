@@ -65,3 +65,16 @@ test('a publish carries it; a failure to read the facts never stops a publish', 
   await publishSite({ pool: {}, site: { site_id: 'S1', tenant_id: 'T1', publish_mode: 'static' }, env: 'production', files }, { ...base, structuredFacts: async () => { throw new Error('db down'); } });
   assert.equal(seen.length, 2, 'published anyway');
 });
+
+test('another brand of the business speaks for itself: getida.ai under Intelligent Analytics is IDA AI to search engines (15 Nov 2026)', async () => {
+  const { brandForSite, homeGraph } = await import('../lib/sitePublish/structuredData.js');
+  const ia = { business_name: 'Intelligent Analytics', location: 'Urbandale, Iowa', email: 'x@ia.example', description: 'consulting', logo_url: '/ia.png' };
+  const ida = brandForSite(ia, { who: 'brand', brand_choice: 'new', site_name: 'IDA AI' });
+  const g = JSON.stringify(homeGraph('https://getida.ai', ida));
+  assert.match(g, /"name":"IDA AI"/);
+  assert.doesNotMatch(g, /Intelligent Analytics|Urbandale|ia\.example|LocalBusiness/);
+  // A location of the same business, or the same brand, keeps the business.
+  assert.equal(brandForSite(ia, { who: 'location', brand_choice: 'same', site_name: 'Ankeny' }), ia);
+  assert.equal(brandForSite(ia, { who: 'brand', brand_choice: 'same', site_name: 'Shop' }), ia);
+  assert.equal(brandForSite(ia, null), ia);
+});
