@@ -304,8 +304,7 @@ const drawIn = (wd) => ({ ...wd, options: { ...wd.options, hlWipe: true } });
 // Approved 15 Nov 2026 (effect 1): Ambient effect > Aurora, Ultraviolet, Aqua and Lilac, kept dim behind the words on the
 // left. Bold on Home's hero; Subtle (dimmer, slower) on every other page's first band. It takes the band's place for
 // Gradient drift (one Ambient effect a section), which it outshines.
-// How-to's title band is white: there the light is dimmed evenly, so its Ultraviolet kicker keeps 4.5:1.
-const aurora = (s, strength = 'subtle', dim) => { s.style.ambient = { name: 'aurora', strength, colors: [UV, AQUA, LILAC], ...(dim ? { dim } : {}) }; return s; };
+const aurora = (s, strength = 'subtle') => { s.style.ambient = { name: 'aurora', strength, colors: [UV, AQUA, LILAC] }; return s; };
 
 /**
  * A band: dark (Midnight, flipped scheme), deep (the darker Midnight of v4), mist, or plain white.
@@ -1643,7 +1642,8 @@ function howTo() {
   ], { tone: 'mist', anchor: 'blog' });
   post.style.base.gap = 22;
   return page('how-to', 'How-to library', 'how-to', [
-    aurora(titleBand('How-to library', { kicker: 'How-to library', title: 'The same guides you see inside IDA\'s Help', lead: 'Step by step, with a video for each.', level: 'h1' }), 'subtle', 'even'),
+    // No Aurora here: this title band is white, and even dimmed evenly the light took its Ultraviolet kicker to 4.15:1 (under 4.5:1).
+    titleBand('How-to library', { kicker: 'How-to library', title: 'The same guides you see inside IDA\'s Help', lead: 'Step by step, with a video for each.', level: 'h1' }),
     ...cardsBand('Guides', guideCards, { perRow: 3, perRowPhone: 1, extra: [trailing('Guide count', [text('<p>Showing 12 of the 35 guides. Every guide is in IDA\'s Help once you log in.</p>', { color: SLATE, fontSize: 13 })])] }),
     titleBand('Video series', { kicker: 'Videos', title: 'Watch IDA work, one series at a time', lead: 'Each video is a couple of minutes, with captions. Every business in them is made up for the demo.', anchor: 'videos' }),
     (() => { const s = trailing('Every video', everyVideo()); s.columns[0].style.base.gap = 28; return s; })(),

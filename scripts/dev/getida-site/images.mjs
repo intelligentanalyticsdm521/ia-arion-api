@@ -42,6 +42,8 @@ export function loadImages(dir = DEFAULT_BRAND_DIR) {
     icon: { src: mark, alt: 'IDA AI logo', width: 264, height: 264, origin: 'url' },
     cta: { src: webp(dir, CTA_FILE), alt: 'IDA AI', width: 240, height: 240, origin: 'url' },
     siteIcon: siteIcon(dir),
+    // The Ask IDA example's icon (the hero, approved 15 Nov 2026): the six-node mark at 48 px, as the bubble draws it.
+    orb: { src: `data:image/png;base64,${b64(readFileSync(path.join(dir, 'icons', 'site-icon-nodes', 'site-icon-48.png')))}`, alt: '', width: 48, height: 48, origin: 'url' },
   };
 }
 
