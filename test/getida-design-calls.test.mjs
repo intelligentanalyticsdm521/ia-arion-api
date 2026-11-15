@@ -74,3 +74,10 @@ test('G15: the phone header keeps one row and Log in is in the phone menu', () =
   assert.equal(login.style.hideOn.phone, true);
   assert.equal(h.columns[0].flex.wrap, false, 'the mark stays beside "IDA AI"');
 });
+
+test('every page description fits a search result (160 characters at most; Website Studio Pages flagged Home 165 and Pricing 180, 15 Nov)', () => {
+  for (const pg of site.pages) {
+    const d = pg.meta?.description || '';
+    assert.ok(d.length > 50 && d.length <= 160, `${pg.meta?.slug ?? pg.id}: ${d.length} characters`);
+  }
+});

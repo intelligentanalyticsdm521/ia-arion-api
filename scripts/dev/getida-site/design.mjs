@@ -666,7 +666,7 @@ function home(img) {
     ], { tone: 'deep', perRow: 4, perRowPhone: 1, extra: [trustEnd] }),
     iaBlockHome(),
     ctaBand('Start free today.', '$0 a month on every product\'s Free plan, with IDA Basic included. Upgrade only when you need more.', 'Start free', START, 'bold'),
-  ], { seoTitle: 'IDA AI: the tools to run your business and grow it', description: 'Website, customers, jobs, invoices, books and reports in one place, with AI on every plan. IDA shows where each answer came from and asks before it acts. Start free.' });
+  ], { seoTitle: 'IDA AI: the tools to run your business and grow it', description: 'Website, customers, jobs, invoices, books and reports in one place, with AI on every plan. IDA shows its sources and asks before it acts. Start free.' });
 }
 
 function products() {
@@ -1548,7 +1548,7 @@ function pricing() {
     idaBand,
     meterBand,
     ctaBand('Every product starts free.'),
-  ], { seoTitle: 'Pricing: start free, pay monthly or yearly | IDA AI', description: 'Start free and pay for what you use: ARION, OLIVER and STELLA plans from Free, SPARK by how much you send, ARGUS and FORGE. Monthly or yearly, about 10% off, with AI on every plan.' });
+  ], { seoTitle: 'Pricing: start free, pay monthly or yearly | IDA AI', description: 'Start free, pay for what you use: ARION, OLIVER and STELLA from Free, SPARK by how much you send, plus ARGUS and FORGE. Pay yearly to save about 10%.' });
 }
 
 function agencies() {
