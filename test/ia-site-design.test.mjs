@@ -64,7 +64,9 @@ test('only Website Studio widgets: no Raw HTML block, no inline script or style'
 test('the copy rules: no em dashes, no IDA product names, no sign-up', () => {
   assert.doesNotMatch(json, /\u2014|&mdash;/);
   assert.doesNotMatch(json, /\b(ARION|SPARK|OLIVER|STELLA|ARGUS|FORGE)\b/);
-  assert.doesNotMatch(json, /[Ss]ign up|Start free/);
+  // The legal pages are the 13 Nov Terms and Privacy (about the IDA account a client signs up for); every other page never says sign up.
+  const LEGAL = new Set(['privacy-policy', 'terms', 'data-deletion']);
+  for (const pg of site.pages.filter((x) => !LEGAL.has(x.id))) assert.doesNotMatch(JSON.stringify(pg), /[Ss]ign up|Start free/, pg.id);
   assert.doesNotMatch(json, / seo\b/, 'SEO keeps its capitals (a track page said "website design and seo", clicked 14 Nov)');
 });
 
@@ -225,9 +227,12 @@ test('engagement pages follow the copy rule: no product names, "a free call", no
 });
 
 test('Brandon 15 Nov 2026: no call length, no email address, IDA booking host, plain copyright', () => {
-  const all = JSON.stringify(buildSite({ logo: 'l', logoWhite: 'w' }));
+  const built = buildSite({ logo: 'l', logoWhite: 'w' });
+  const all = JSON.stringify(built);
   assert.doesNotMatch(all, /Call length/);
-  assert.doesNotMatch(all, /mailto:|info@intelligentanalyticsdm\.com/);
+  // No email anywhere except the Data deletion page, copied word for word from the live site (Brandon's answer).
+  for (const pg of built.pages.filter((x) => x.id !== 'data-deletion')) assert.doesNotMatch(JSON.stringify(pg), /mailto:|info@intelligentanalyticsdm\.com/, pg.id);
+  assert.doesNotMatch(JSON.stringify([built.header, built.footer]), /mailto:|info@intelligentanalyticsdm\.com/);
   assert.doesNotMatch(all, /book\.intelligentanalyticsdm\.com/);
   assert.equal(BOOK, 'https://book.getida.ai/intelligent-analytics/');
   assert.match(all, /&copy; 2026 Intelligent Analytics</);
@@ -316,4 +321,18 @@ test("How-to's IDA AI demo series: one Studio card per getida.ai series, linking
   assert.equal(band.perRowPhone, 1, 'one column on a phone');
   for (const s of [title, band]) assert.ok(!widgets(s).some((n) => n.type === 'html'), `${s.label}: no Raw HTML`);
   assert.doesNotMatch(JSON.stringify([title, band]), /—|tenant|credits|add-on|#8B3DFF|Sora/i, 'no em dash, banned word or IDA brand color/font');
+});
+
+test("Brandon's answers, 15 Nov 2026: no prices or charges, no placeholders, legal pages filled", () => {
+  const built = buildSite(IMG);
+  const all = JSON.stringify(built);
+  assert.doesNotMatch(all, /\[Brandon:|<mark>/, 'no highlighted questions left');
+  assert.doesNotMatch(all, /\$\d/, 'no dollar amounts anywhere');
+  assert.doesNotMatch(all, /What does it cost\?|What does an automation cost|long contract/, 'no cost questions');
+  const by = (id) => JSON.stringify(built.pages.find((p) => p.id === id));
+  assert.match(by('terms'), /The short version/);
+  assert.match(by('privacy-policy'), /Intelligent Analytics/);
+  assert.match(by('data-deletion'), /Data Deletion Request/);
+  assert.doesNotMatch(by('contact'), /"type":"form"/, 'no message form on Contact');
+  assert.ok(!built.pages.find((p) => p.id === 'home').sections.some((x) => /Work we have done/.test(x.label)), 'Work we have done hidden');
 });

@@ -20,6 +20,7 @@
 
 import { ENGAGEMENT_BODY, TRACK_LINE } from './engagements.mjs';
 import { SERVICES_MEGA, BYB_MEGA } from './megaMenus.mjs';
+import { termsSections, privacySections, LEGAL_BRANDS, UPDATED as LEGAL_UPDATED } from '../getida-site/legal.mjs';
 import { VIDEO_SERIES } from '../getida-site/videos.mjs';
 
 /* ── brand ───────────────────────────────────────────────────────────────── */
@@ -87,9 +88,9 @@ export const SERVICES = [
   { key: 'code', slug: 'services/custom-software', name: 'Custom software', line: 'Built for the work only you do.', bullets: ['Custom apps', 'Data engineering and reporting', 'HESTIA for nonprofits'] },
   { key: 'chart', slug: 'services/reporting-and-insights', name: 'Reporting and insights', line: "The few numbers that tell you how you're doing.", bullets: ['KPI framework', 'Dashboards and reports', 'Clean data underneath'] },
   { key: 'link', slug: 'services/integrations', name: 'Integrations', line: 'Your tools talking to each other. No retyping.', bullets: ['Connect the tools you keep', 'Move data from old systems', 'One place for your numbers'] },
-  { key: 'it', slug: 'services/it-services', name: 'IT work', line: 'Email, accounts and the tech underneath, set up right.', bullets: ['Microsoft 365 set up and cleaned up', 'Domains and business email', fill('third item')] },
+  { key: 'it', slug: 'services/it-services', name: 'IT work', line: 'Email, accounts and the tech underneath, set up right.', bullets: ['Microsoft 365 set up and cleaned up', 'Domains and business email'] },
   { key: 'host', slug: 'services/hosting-and-care', name: 'Hosting and care', line: 'Your site kept fast, safe and up to date.', bullets: ['Hosting and domains handled', 'Updates and backups', 'Quick fixes and changes when you need them'] },
-  { key: 'brand', slug: 'services/branding-and-design', name: 'Branding and design', line: "A look that's yours, used the same way everywhere.", bullets: ['Logo and brand kit', 'Colors, fonts and voice', fill('third item, only if offered')] },
+  { key: 'brand', slug: 'services/branding-and-design', name: 'Branding and design', line: "A look that's yours, used the same way everywhere.", bullets: ['Logo and brand kit', 'Colors, fonts and voice'] },
 ];
 const svc = (key) => SERVICES.find((s) => s.key === key);
 const p = (slug) => `/${slug}/`;
@@ -141,8 +142,6 @@ export const TRACKS = [
       ['data-strategy', 'Data Strategy', 'What to track, where it lives and how to trust it.'],
       ['kpi-framework', 'KPI Framework', 'The few numbers that actually drive your business.'],
       ['reporting-design', 'Reporting Design', 'Reports built for the person who reads them.'],
-      // Analytics Audit has no page today (copy 7, item 24): its card stays, with Brandon's question.
-      [null, 'Analytics Audit', `What your data already says about your business. ${fill('keep and write its page, or drop')}`],
     ],
     page: {
       seoTitle: 'Clarity Track: Analytics Consulting | Intelligent Analytics',
@@ -612,8 +611,6 @@ function home(img) {
     band('Who we work with title', [secHead('Who we work with', 'Businesses that are ready to stop patching things together.')], { bottom: 0 }),
     band('Who we work with', who, { top: 40, bottom: 40, perRow: 3, gap: 20 }),
     idaSister(img),
-    // Work we've done: the mockup's placeholder, shown until a client agrees to be named (copy 4.1).
-    band('Work we have done (placeholder)', [col([text(`<p><strong>Work we've done</strong><br>Hidden until a client agrees to be named. ${fill("one or two real clients, with their OK")}</p>`, { color: MUTED, align: 'center', fontSize: 15 })], { style: { base: { border: { width: 2, color: '#C9C2BD', style: 'dashed' }, radius: 14, padding: pad(28), background: '#FBF9F7' } } })], { top: 0, bottom: 88 }),
     callBlock(),
   ], {
     seoTitle: 'Small Business Consulting in Iowa | Intelligent Analytics',
@@ -621,7 +618,7 @@ function home(img) {
   });
 }
 
-const KEEP_TOOLS = (fee = fill('one-time or monthly')) => `Already on Mailchimp, Brevo or another tool you like? Keep it. We connect it into IDA for a ${fee} integration fee, so your numbers still land in one place.`;
+const KEEP_TOOLS = () => 'Already on Mailchimp, Brevo or another tool you like? Keep it. We connect it into IDA, so your numbers still land in one place.';
 const IDA_LINE = "IDA AI is our sister company's software. We run our clients' businesses on it every day.";
 const BOOKKEEPING = 'Because you run on IDA, your bookkeeping and invoicing tools live in the same place as your jobs and customers.';
 
@@ -687,13 +684,13 @@ function servicePages() {
         ['Lead capture.', 'Forms and booking that land in your CRM, not a forgotten inbox.'],
         ['Moving an old site.', "We keep the addresses that already rank and redirect the rest, so you keep the traffic you've earned."],
       ],
-      get: ['A site you can edit yourself, or have us edit for you.', 'Search Console and analytics set up in your name. [Brandon: confirm]', 'A short list of what to do next for SEO, in plain words.'],
+      get: ['A site you can edit yourself, or have us edit for you.', 'Search Console and analytics set up in your name.', 'A short list of what to do next for SEO, in plain words.'],
       stepsTitle: 'Four steps, and you see it the whole way.',
       steps: [['Talk to us', 'A free call about your business, your customers and what the site needs to do.'], ['Plan and price', 'You get the page list, the plan and a fixed price before we start.'], ['Design, write and build', 'You see it as it comes together and tell us what to change.'], ['Launch and get found', 'We set up search, analytics and your Google Business Profile, then watch the first weeks closely.']],
       faq: [
-        ['How long does a website take?', `Most engagements run two to four weeks. A larger site or a move from an old site can take longer. You'll know the timeline before we start. ${fill('confirm for a full build')}`],
+        ['How long does a website take?', "Most websites take two to four weeks. The first full draft is usually ready in about two weeks, which leaves time for your changes. A larger site or a move from an old site can take longer. You'll know the timeline before we start."],
         ['Can I keep my current site?', "Sometimes the right answer is to fix what you have. We'll tell you on the call."],
-        ['Will I own it?', fill('what the client owns (domain, content, design) and how they take it with them')],
+        ['Will I own it?', 'Yes. Your domain, your words and your design are yours. If you ever leave, we hand it all over.'],
         ['Do you do SEO without a new website?', "Yes. Start with a call and we'll look at what you have."],
       ],
       related: ['brand', 'leads', 'host'], track: ['Website Strategy and SEO Strategy are engagements in', '/build-your-business/brand/', 'Build Your Brand'],
@@ -714,7 +711,7 @@ function servicePages() {
       what: ['Map how a job flows today and where it leaks time or money', 'Jobs set up from quote to completion', 'Scheduling and dispatch for one truck or several', 'Online booking customers can use', 'Customer and team portals', "Job briefs so the crew knows what they're walking into"],
       extras: [{ kind: 'ida', title: 'Bookkeeping in the same place', body: BOOKKEEPING, linkWords: 'See IDA at getida.ai', href: IDA }],
       steps: [['Talk to us', 'A free call about how your day runs.'], ['Process map', 'What really happens, not the idealized version.'], ['Set up and move your data', 'Jobs, scheduling and booking set up, your records moved over.'], ['Train and adjust', 'We train the team and adjust after the first weeks.']],
-      faq: [["We're busy. How much of our time does this take?", fill('typical client hours per week during setup')], ['Can you work with how we do things now?', 'Yes. We start with how you work and improve the parts that will pay off most.']],
+      faq: [['Can you work with how we do things now?', 'Yes. We start with how you work and improve the parts that will pay off most.']],
       related: ['auto', 'link', 'track:foundation'],
       seoTitle: 'Job, Scheduling and Booking Setup | Intelligent Analytics', meta: 'Jobs, scheduling, dispatch and online booking set up for service businesses, from first call to final payment. Book a free call with Intelligent Analytics.',
     }),
@@ -722,7 +719,7 @@ function servicePages() {
       h1: 'Let the repeat work run itself.', sub: "If someone on your team does the same thing every day, it can probably be automated. We find those steps, decide what's worth automating, and build it so it runs the same way every time.",
       what: ['Follow-ups on quotes and missed calls', 'Appointment reminders', 'Approvals and handoffs between people', 'Alerts when something needs a person to look', 'Reports that send themselves'],
       extras: [{ title: 'How we decide', body: 'We automate what saves the most time and costs the least to run first, and keep a person in the loop where judgment matters.', bg: WHITE }],
-      faq: [['What does an automation cost to run?', fill('how automation runs are priced for clients')], ["How do I know it's running?", 'You get a heads-up whenever something needs a person, and so do we.']],
+      faq: [["How do I know it's running?", 'You get a heads-up whenever something needs a person, and so do we.']],
       related: ['leads', 'link', 'track:engine'],
       seoTitle: 'Business Automation Services | Intelligent Analytics', meta: 'We automate the repeat work in your business: follow-ups, reminders, approvals and handoffs, with a person in the loop where it matters. Book a free call.',
     }),
@@ -731,13 +728,12 @@ function servicePages() {
       whatTitle: 'When custom makes sense.',
       what: ['Your process is specific to you', "The tools you tried don't fit", 'The work crosses several systems and nobody owns the gaps'],
       extras: [
-        { title: 'What we build', eb: 'What we build', bg: SAND, top: 88, list: [`Custom apps: internal tools and customer-facing features for one process done well. [Brandon: web only, or phone apps too?]`, 'Data engineering and reporting: a database of your own, data pulled in from the tools you use and cleaned, and reports your team can build themselves. [Brandon: confirm the report builder and where the database runs]', 'HESTIA for nonprofits: one place for the people you serve, the help you give and the reports funders ask for.'], links: [['HESTIA for nonprofits', '/services/custom-software/hestia/']] },
+        { title: 'What we build', eb: 'What we build', bg: SAND, top: 88, list: [`Custom apps: internal tools and customer-facing features for one process done well, on the web or on phones; we work out which fits on the call.`, 'Data engineering and reporting: a database of your own, data pulled in from the tools you use and cleaned, and reports your team can build themselves.', 'HESTIA for nonprofits: one place for the people you serve, the help you give and the reports funders ask for.'], links: [['HESTIA for nonprofits', '/services/custom-software/hestia/']] },
         { title: 'Build or buy', top: 88, body: "We recommend the best fit for the job, and sometimes that's a tool you can buy today.", links: [['Read: When to Build vs. Buy', '/when-to-build-vs-buy-decision-framework/']] },
-        { title: 'Who owns it', top: 56, body: fill('code ownership terms, checked with your attorney') },
       ],
-      steps: [['Talk to us', 'A free call about the work and the gaps.'], ['Scope on one page', 'What it does, for whom, and what done looks like.'], ['Fixed-price proposal', 'Scope, timeline and price in writing.'], [`Build in stages you see, then hand over with documentation`, fill('confirm stages 4 and 5')]],
+      steps: [['Talk to us', 'A free call about the work and the gaps.'], ['Scope on one page', 'What it does, for whom, and what done looks like.'], ['Fixed-price proposal', 'Scope, timeline and price in writing.'], ['Build in stages you see', 'Then we hand it over with documentation.']],
       stepsTitle: 'How a build goes.',
-      faq: [['How do I scope a project?', 'Start on one page. Read <a href="/scope-software-project/">How to Scope a Custom Software Project on One Page</a>, or bring it to a free call.'], ['Who owns the code?', fill('code ownership terms, checked with your attorney')]],
+      faq: [['How do I scope a project?', 'Start on one page. Read <a href="/scope-software-project/">How to Scope a Custom Software Project on One Page</a>, or bring it to a free call.']],
       related: ['link', 'chart', 'auto'],
       seoTitle: 'Custom Software for Small Business | Intelligent Analytics', meta: 'Custom apps, data engineering and reporting built for how your business works. Fixed-price proposals after a free call. Urbandale, Iowa.',
     }),
@@ -754,7 +750,6 @@ function servicePages() {
       what: ['Map your workflows before connecting anything', 'Connect your tools to IDA, where your strategy runs', 'Move data out of old systems', 'Keep an eye on the connections so they keep running smoothly'],
       extras: [
         { kind: 'ida', title: 'Keep the tools you like', body: KEEP_TOOLS(), linkWords: 'Read: How to map your workflows', href: '/plan-software-integration/' },
-        { title: 'Systems we have connected', top: 0, body: fill('list only systems actually connected for clients') },
       ],
       faq: [['Do I have to switch tools?', KEEP_TOOLS()], ['Where do we start?', 'With a map of how your work moves today. Read <a href="/plan-software-integration/">How to Map Your Workflows Before You Connect Two Tools</a>, or bring it to a free call.']],
       related: ['auto', 'code', 'track:engine'],
@@ -762,24 +757,22 @@ function servicePages() {
     }),
     servicePage(svc('it'), {
       h1: 'The tech underneath, set up right.', sub: 'Email that lands, accounts your team can actually get into, and files where everyone can find them. We set up the tech underneath your business and keep it tidy.',
-      what: ['Microsoft 365 set up and cleaned up: Teams, SharePoint, Power Automate, Power BI', 'Business email and domains', 'User accounts and access when people join or leave', '[Brandon: the rest of the IT work you take on, e.g. devices, backups, security reviews; only what you offer]'],
-      extras: [{ title: 'Microsoft partnership', top: 0, body: fill('the old site says "Microsoft partnership services". Keep only if IA is a formal Microsoft partner.') }],
-      faq: [['Do you work with Google Workspace too?', fill('confirm, or drop this question')], ['Can you clean up what we already have?', 'Yes. Most IT work starts with what is already there.']],
+      what: ['Microsoft 365 set up and cleaned up: Teams, SharePoint, Power Automate, Power BI', 'Business email and domains', 'User accounts and access when people join or leave'],
+      faq: [['Do you work with Google Workspace too?', 'Yes, if Google Workspace is what your team prefers. We recommend Microsoft 365 and set most clients up there.'], ['Can you clean up what we already have?', 'Yes. Most IT work starts with what is already there.']],
       related: ['host', 'link'],
       seoTitle: 'Small Business IT Services | Intelligent Analytics', meta: 'Microsoft 365, business email, domains and the tech underneath your business, set up right and kept that way. Book a free call with Intelligent Analytics.',
     }),
     servicePage(svc('host'), {
-      h1: 'Your site, kept fast, safe and up to date.', sub: "You shouldn't have to think about your website's hosting. We handle the domain, the hosting, the updates and the backups, and we're a call away whenever you need a hand.",
+      h1: 'Your site, kept fast, safe and up to date.', sub: "You shouldn't have to think about your website's hosting. We handle the domain, the hosting, the updates and the backups, and we're a call away.",
       whatTitle: "What's in it.",
-      what: ['Hosting and domain handled for you', 'Updates and backups', 'A check that forms still deliver leads', 'Small edits when you need them [Brandon: how many edits or hours a month are included]', 'A person to call'],
-      extras: [{ title: 'Pricing', top: 0, body: `One monthly plan. ${fill("price or 'priced on the call'")}`, links: [['See Pricing', '/pricing/']] }],
-      faq: [['Can you take over a site someone else built?', 'Yes. Start with a call and we will look at what you have.'], ['What does it cost?', `One monthly plan. ${fill("price or 'priced on the call'")}`]],
+      what: ['Hosting and domain handled for you', 'Updates and backups', 'A check that forms still deliver leads', 'A person to call'],
+      faq: [['Can you take over a site someone else built?', 'Yes. Start with a call and we will look at what you have.']],
       related: ['web', 'it'],
-      seoTitle: 'Website Hosting and Care Plans | Intelligent Analytics', meta: 'We host your website, handle the domain, keep it updated and backed up, and help whenever you need a change. One monthly plan. Book a free call.',
+      seoTitle: 'Website Hosting and Care Plans | Intelligent Analytics', meta: 'We host your website, handle the domain, and keep it updated and backed up. Book a free call.',
     }),
     servicePage(svc('brand'), {
       h1: "A look that's yours, used the same way everywhere.", sub: "A brand isn't a logo. It's how you show up every time: the website, the emails, the invoices, the truck. We build the pieces and make sure they match.",
-      what: ['Logo', 'Brand kit: colors, fonts and how to use them', 'Brand voice: how you sound in writing', 'Templates for the things you send most', '[Brandon: print, signage, vehicle wraps: only if offered]'],
+      what: ['Logo', 'Brand kit: colors, fonts and how to use them', 'Brand voice: how you sound in writing', 'Templates for the things you send most'],
       faq: [['We already have a logo. Can you work with it?', "Usually, yes. We'll show you how to get the most out of it."]],
       related: ['web', 'leads'],
       seoTitle: 'Small Business Branding and Logos | Intelligent Analytics', meta: "Logo, colors, fonts and a voice that's yours, used the same way on your website, emails, trucks and invoices. Small business branding. Book a free call.",
@@ -791,8 +784,8 @@ function hestia() {
   return page('hestia', 'HESTIA for nonprofits', 'services/custom-software/hestia', [
     pageHero({ crumbs: [['Services', '/services/'], ['Custom software', '/services/custom-software/'], ['HESTIA']], eb: 'Custom software · Nonprofits', title: 'HESTIA: one place for the people you serve.', sub: 'Client records, the help you give, and the reports your funders and board ask for, without the spreadsheet scramble. We set it up, move your records over and support it.', btns: [{ label: 'Talk to us about HESTIA', link: link(BOOK), variant: 'primary' }] }),
     band('Who it is for', [
-      col([eyebrow('Who it is for'), heading('Nonprofits that have outgrown spreadsheets and report to funders.', { size: 30, phone: 26 }), para(fill('size range and types')), eyebrow('What it does'), para(fill('list only features live on production'))], { span: 7, style: { base: { gap: 14 } } }),
-      aside([h3('Moving from your old system', { size: 18 }), para('We move your records over and check them with you before you switch.', { fontSize: 15 }), h3('Pricing', { size: 18 }), para('Priced after a call. Nonprofits get preferred pricing.', { fontSize: 15 }), arrowLink('Our commitment to nonprofits', '/non-profit-commitment/', { fontSize: 15 }), para(fill('confirm HESTIA is presented as an Intelligent Analytics offering on this site'), { fontSize: 14 })]),
+      col([eyebrow('Who it is for'), heading('Nonprofits that have outgrown spreadsheets and report to funders.', { size: 30, phone: 26 }), para('Any nonprofit, whatever its size.')], { span: 7, style: { base: { gap: 14 } } }),
+      aside([h3('Moving from your old system', { size: 18 }), para('We move your records over and check them with you before you switch.', { fontSize: 15 }), h3('Pricing', { size: 18 }), para('Priced after a call. Nonprofits get preferred pricing.', { fontSize: 15 }), arrowLink('Our commitment to nonprofits', '/non-profit-commitment/', { fontSize: 15 })]),
     ], { gap: 48, align: 'start' }),
     callBlock({ title: 'Talk to us about HESTIA.' }),
   ], { seoTitle: 'HESTIA: Software for Nonprofits | Intelligent Analytics', description: 'HESTIA keeps the people you serve, the help you give and your funder reports in one place. Set up and supported by Intelligent Analytics.' });
@@ -827,7 +820,7 @@ function byb() {
     ...TRACKS.map((t, i) => trackBlock(t, i, { first: i === 0 })),
     band('How the tracks work title', [secHead('How the tracks work', 'One engagement or the whole track.')], { bg: SAND, top: 88, bottom: 0 }),
     band('How the tracks work', how, { bg: SAND, top: 40, bottom: 28, perRow: 2, gap: 20 }),
-    idaBox('What it costs', `Most single engagements run $3,000 to $15,000. A full track runs $12,000 to $50,000. You get a fixed number before anything starts. ${fill('confirm both ranges')}`, 'See pricing', '/pricing/', { bg: SAND, bottom: 88 }),
+    idaBox('What it costs', 'Every engagement has a fixed price, agreed after a free call and before anything starts.', 'See pricing', '/pricing/', { bg: SAND, bottom: 88 }),
     statement('Not sure where to start', 'Not sure where to start?', "That's what the first call is for. Most people start with the track that's costing them the most right now. We'll help you pick."),
     callBlock(),
   ], { seoTitle: 'Build Your Business: Four Tracks | Intelligent Analytics', description: 'Four consulting tracks that cover the whole business: Brand, Foundation, Clarity and Engine. Fixed-price engagements after a free call.' });
@@ -842,7 +835,7 @@ function trackPage(t, i) {
     band('Engagements title', [secHead('The engagements', `${t.engagements.length} engagements in ${t.name}.`)], { bg: SAND, bottom: 0 }),
     band('Engagements', [col([engGrid(t)])], { bg: SAND, top: 40 }),
     band('How long and what it costs', [
-      col([eyebrow('How long and what it costs'), heading('Fixed price, agreed before we start.', { size: 30, phone: 26 }), para(`${pg.faq.find(([q]) => /How long/.test(q))?.[1] || ''} Most single engagements run $3,000 to $15,000; a full track runs $12,000 to $50,000. ${fill('confirm both ranges')}`), arrowLink('See pricing', '/pricing/')], { span: 7, style: { base: { gap: 14 } } }),
+      col([eyebrow('How long and what it costs'), heading('Fixed price, agreed before we start.', { size: 30, phone: 26 }), para(`${pg.faq.find(([q]) => /How long/.test(q))?.[1] || ''} Every engagement has a fixed price, agreed after a free call and before anything starts.`), arrowLink('See pricing', '/pricing/')], { span: 7, style: { base: { gap: 14 } } }),
       aside([h3('The service that builds it', { size: 18 }), para(`When the plan is ready, ${s.name[0].toLowerCase()}${s.name.slice(1)} is how we set it up.`, { fontSize: 15 }), arrowLink(s.name, p(s.slug), { fontSize: 15 })]),
     ], { gap: 48, align: 'start' }),
     band('Questions', [col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(pg.faq)], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
@@ -897,7 +890,7 @@ function engagementPages() {
 
 function howWeWork() {
   const steps = [
-    ['Talk to us', `A free call. You tell us what's working, what isn't and what you've already tried. We ask a lot of questions. You get a straight read on how we can help. ${fill('call length')}`],
+    ['Talk to us', `A free call. You tell us what's working, what isn't and what you've already tried. We ask a lot of questions. You get a straight read on how we can help.`],
     ['Get a plan and a price', "We write down what we'd do, in what order, and what it costs. Projects get a fixed price with the scope, timeline and deliverables spelled out before any work starts."],
     ['We set it up', "We build it, move your data over, connect the tools you're keeping and train your team. You see it as it comes together."],
     ['We stay with you', 'Most clients keep us on a monthly retainer to run the plan with them. Some call us when they need us and pay by the hour. Your choice.'],
@@ -917,7 +910,6 @@ function howWeWork() {
     band('What you can count on', count, { bg: SAND, top: 40, perRow: 3, gap: 20 }),
     idaBox('Where your business runs', `${IDA_LINE} Your website, customers, jobs and reports live in one place, and that's where we run your strategy with you. Your bookkeeping and invoicing tools are in there too. Already on Mailchimp, Brevo or another tool you like? Keep it. We connect it into IDA for an integration fee, so your numbers still land in one place.`, undefined, undefined, { top: 88, bottom: 48 }),
     band('Questions', [col([eyebrow('Questions'), heading('Before you call.', { size: 36, phone: 28 }), faqList([
-      ['Do I have to sign a long contract?', fill('retainer term and notice period')],
       ['What if I only need one thing?', "That's fine. Plenty of clients start with one service."],
       ['Do you work with nonprofits?', 'Yes, with preferred pricing set case by case on a call. <a href="/non-profit-commitment/"><strong>Our commitment to nonprofits &rarr;</strong></a>'],
     ])], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
@@ -928,22 +920,22 @@ function howWeWork() {
 function pricing() {
   const way = (title, sub, lines) => card([h3(title, { size: 22 }), text(`<p>${sub}</p>`, { color: BLUE2, fontSize: 13, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase' }), ...lines.map((l) => para(l, { fontSize: 15 }))], { edge: 'top', edgeColor: ORANGE });
   return page('pricing', 'Pricing', 'pricing', [
-    pageHero({ eb: 'Pricing', title: 'Three ways to work with us.', sub: "Every price is agreed before work starts. We'll recommend the one that fits on the first call." }),
+    pageHero({ eb: 'Pricing', title: 'Three ways to work with us.', sub: "We talk first. Once we know what you need, you get a price in writing before any work starts." }),
     band('Three ways', [
-      way('Projects', 'Fixed price', ['For a defined piece of work: a new website, a CRM setup, a Build Your Business engagement.', `Most single engagements run $3,000 to $15,000. A full Build Your Business track runs $12,000 to $50,000. ${fill('confirm')}`, 'Scope, timeline, deliverables and price in writing before we start.', fill('does the "paid discovery deposit after two declined proposals" rule stay?')]),
-      way('Monthly retainers', 'Ongoing', ['For businesses that want us running the plan with them: marketing, reporting reviews, updates and fixes, the next improvement.', fill('what a retainer includes, starting price, minimum term')]),
-      way('Hourly', 'As needed', ['For one-off help, questions and small fixes.', fill('hourly rate, minimum, how hours are billed')]),
+      way('Projects', 'Fixed price', ['For a defined piece of work: a new website, a CRM setup, a Build Your Business engagement.', 'Scope, timeline, deliverables and price in writing before we start.']),
+      way('Monthly retainers', 'Ongoing', ['For businesses that want us running the plan with them: marketing, reporting reviews, updates and fixes, the next improvement.', 'Month to month. Priced after a free call.']),
+      way('Pay as you go', 'As needed', ['For one-off help, questions and small fixes.', 'Priced after a free call.']),
     ], { perRow: 3, gap: 20 }),
     idaBox('Software', `Your business runs on IDA AI, from our sister company. Your IDA AI subscription is separate from our work and priced on getida.ai. ${KEEP_TOOLS()}`, 'See IDA pricing', 'https://getida.ai/pricing/', { bottom: 24 }),
     idaBox('Nonprofits', "Preferred pricing, set case by case on a call. No standard discount; we look at what you need and what makes sense.", 'Our commitment to nonprofits', '/non-profit-commitment/'),
     callBlock(),
-  ], { seoTitle: 'Pricing: Projects, Retainers, Hourly | Intelligent Analytics', description: 'Three ways to work with Intelligent Analytics: fixed-price projects, monthly retainers and hourly help. Every price is agreed before work starts.' });
+  ], { seoTitle: 'How We Price Our Work | Intelligent Analytics', description: 'Three ways to work with Intelligent Analytics: fixed-price projects, monthly retainers and pay-as-you-go help. Every price is agreed on a call before work starts.' });
 }
 
 function caseStudies() {
   return page('case-studies', 'Case studies', 'case-studies', [
     pageHero({ eb: 'Case studies', title: 'Real work for real clients.', sub: 'What the problem was, what we did, and what changed.', btns: [BOOK_ITEM] }),
-    band('Coming', [col([para("Case studies are coming. In the meantime, book a call and we'll talk through work like yours.", { fontSize: 18 }), para(fill('client name, permission, and the facts for each case study. This page stays out of the menu until one is approved.'), { fontSize: 15 })], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+    band('Coming', [col([para("Case studies are coming. In the meantime, book a call and we'll talk through work like yours.", { fontSize: 18 })], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })]),
     callBlock(),
   ], { seoTitle: 'Case Studies | Intelligent Analytics', description: 'Real work for real clients: what the problem was, what we did and what changed.', noindex: true });
 }
@@ -958,7 +950,7 @@ function about() {
   return page('about', 'About', 'about', [
     pageHero({ eb: 'About', title: "We're business consultants. We help you build the business.", sub: 'Intelligent Analytics is a consulting firm in Urbandale, Iowa. We work with small businesses and nonprofits on the website, the marketing, the operations, the numbers and the tech underneath, and we stay to keep it running.' }),
     band('Who you will work with', [
-      col([eyebrow("Who you'll work with"), heading('When you call, you talk to the person who will do the work.', { size: 30, phone: 26 }), para(`${fill('confirm this line')} ${fill('your bio in your own words: role, background, photo. Nothing is written here until you give it.')}`)], { span: 7, style: { base: { gap: 14 } } }),
+      col([eyebrow("Who you'll work with"), heading('When you call, you talk to the person who will do the work.', { size: 30, phone: 26 }), para('Intelligent Analytics is a small firm on purpose. The person on your first call is the person who plans the work and sees it through.')], { span: 7, style: { base: { gap: 14 } } }),
       aside([h3('What we believe', { size: 18 }), ticks(beliefs, { fontSize: 15 })]),
     ], { gap: 48, align: 'start' }),
     band('Who we work with', [
@@ -967,7 +959,6 @@ function about() {
       card([h3('Teams that need custom software'), para("That need something built that off-the-shelf software won't do.", { fontSize: 15 })], { edge: 'left', edgeColor: ORANGE }),
     ], { bg: SAND, perRow: 3, gap: 20 }),
     idaBox('The software we run on', IDA_LINE, undefined, undefined, { top: 88, bottom: 24 }),
-    band('Facts', [col([para(fill('year founded, people on the team, clients served. Only real ones; leave the block out if none.'), { fontSize: 15 })])], { top: 0 }),
     callBlock(),
   ], { seoTitle: 'About Intelligent Analytics | Consultants in Urbandale, Iowa', description: 'Intelligent Analytics is a business consulting firm in Urbandale, Iowa. We help small businesses and nonprofits set up how they run, and stay to keep it running.' });
 }
@@ -1012,35 +1003,37 @@ const demoSeries = () => [
   band('IDA AI demo series', VIDEO_SERIES.map((s) => col([linkCard({ icon: 'play', title: s.title, body: DEMO_SERIES_LINES[s.key] ?? s.blurb, href: DEMO_SERIES_URL })])), { bg: SAND, top: 40, perRow: 3, perRowPhone: 1, gap: 20 }),
 ];
 
-const POSTS_NOTE = '<mark>[Next pass: the posts come over with Website &gt; Posts, Bring posts over from WordPress, each at its current address.]</mark>';
+// The site's own posts, filled at publish (Website Studio's Posts widget, "Fill from: latest"). The blog posts come over
+// from WordPress at cutover with Website > Posts > Bring posts over from WordPress, each at its current address.
+const postsList = () => w('posts', { source: 'latest', posts: [] }, { style: { base: { margin: pad(0) } } });
 function insights() {
   const tiles = [
     ['Articles', '/articles/', 'Straight talk on marketing, operations, numbers and tech.'],
     ['How-to', '/how-to/', 'Step-by-step help for the work you can do yourself.'],
-    ['Newsletter', '/intelligence-brief/', `The Intelligence Brief. One letter a month. ${fill('confirm monthly')}`],
+    ['Newsletter', '/intelligence-brief/', `The Intelligence Brief. One letter a month.`],
   ].map(([t, h, b]) => card([h3(t, { href: h }), para(b, { fontSize: 15 }), arrowLink(`Open ${t}`, h, { fontSize: 15 })], { edge: 'top', edgeColor: BLUE }));
   return [
     page('insights', 'Insights', 'insights', [
       pageHero({ eb: 'Insights', title: 'Insights.', sub: 'Plain-English reading on running a small business. No fluff.', btns: [] }),
       band('Sections', tiles, { perRow: 3, gap: 20 }),
-      band('Newest posts', [col([eyebrow('Newest posts'), para(`Filter by topic: Operations and Admin; CRM and Marketing; SEO and Digital Presence; Business Finance and Unit Economics; Automation and Orchestration; Custom Software and Integrations; Build Your Business; Brandon's Take.`, { fontSize: 15 }), para(POSTS_NOTE, { fontSize: 15 })], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })], { bg: SAND }),
-      band('Newsletter sign-up', [col([h3('Get The Intelligence Brief.', { size: 24 }), para('One email a month. Unsubscribe any time.'), para(fill('keep a sign-up form? It posts to IA\'s CRM.'), { fontSize: 14 })], { style: { base: { gap: 10, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      band('Newest posts', [col([eyebrow('Newest posts'), para(`Filter by topic: Operations and Admin; CRM and Marketing; SEO and Digital Presence; Business Finance and Unit Economics; Automation and Orchestration; Custom Software and Integrations; Build Your Business; Brandon's Take.`, { fontSize: 15 }), postsList()], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })], { bg: SAND }),
+      band('Newsletter sign-up', [col([h3('Get The Intelligence Brief.', { size: 24 }), para('One email a month. Unsubscribe any time.')], { style: { base: { gap: 10, maxWidth: 820, maxWidthUnit: 'px' } } })]),
       callBlock(),
     ], { seoTitle: 'Articles, How-To and Newsletter | Intelligent Analytics', description: 'Plain-English articles, how-tos and a monthly newsletter on running a small business: marketing, operations, numbers, automation and software.' }),
     page('articles', 'Articles', 'articles', [
       pageHero({ crumbs: [['Insights', '/insights/'], ['Articles']], eb: 'Insights', title: 'Articles', sub: 'Straight talk on running a small business.', btns: [] }),
-      band('Posts', [col([para(POSTS_NOTE)], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      band('Posts', [col([postsList()], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
       callBlock(),
     ], { seoTitle: 'Articles | Intelligent Analytics', description: 'Articles on marketing, operations, numbers, automation and software for small businesses and nonprofits.' }),
     page('how-to', 'How-to', 'how-to', [
       pageHero({ crumbs: [['Insights', '/insights/'], ['How-to']], eb: 'Insights', title: 'How-to', sub: 'Step-by-step help for the work you can do yourself.', btns: [] }),
-      band('Posts', [col([para(POSTS_NOTE)], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      band('Posts', [col([postsList()], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
       ...demoSeries(),
       callBlock(),
     ], { seoTitle: 'How-To Guides | Intelligent Analytics', description: 'Step-by-step guides for small business owners: pipelines, lead capture, keyword research, workflows and more.' }),
     page('intelligence-brief', 'The Intelligence Brief', 'intelligence-brief', [
-      pageHero({ crumbs: [['Insights', '/insights/'], ['The Intelligence Brief']], eb: 'Newsletter', title: 'The Intelligence Brief', sub: `One letter a month on what's changing for small businesses and what to do about it. ${fill('confirm the description')}`, btns: [] }),
-      band('Issues', [col([eyebrow('Archive'), para('Issues 001 to 007, April to October 2026, at their current addresses.'), para(POSTS_NOTE, { fontSize: 15 })], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      pageHero({ crumbs: [['Insights', '/insights/'], ['The Intelligence Brief']], eb: 'Newsletter', title: 'The Intelligence Brief', sub: `One letter a month on what's changing for small businesses and what to do about it.`, btns: [] }),
+      band('Issues', [col([eyebrow('Archive'), para('Issues 001 to 007, April to October 2026, at their current addresses.'), postsList()], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })]),
       callBlock(),
     ], { seoTitle: 'The Intelligence Brief | Intelligent Analytics', description: "One letter a month on what's changing for small businesses and what to do about it, from Intelligent Analytics." }),
   ];
@@ -1061,44 +1054,56 @@ function contact() {
           para("We'll ask what's working, what isn't and what you've tried. You'll leave with a clear next step.", { color: 'rgba(255,255,255,.85)' }),
           ...buttons([BOOK_ITEM]),
         ], { gap: 12, style: { background: BLUE, radius: 18, padding: pad(36) } }),
-        group([
-          h3(`Send us a note`, { size: 20 }),
-          para(fill('keep this form? The old site had none'), { fontSize: 13 }),
-          w('form', {
-            fields: [
-              { label: 'Name', name: 'name', kind: 'text', required: true, width: 'half' },
-              { label: 'Phone', name: 'phone', kind: 'tel', required: false, width: 'half' },
-              { label: 'Email', name: 'email', kind: 'email', required: true, width: 'full' },
-              { label: "What's going on in the business?", name: 'message', kind: 'textarea', required: false, width: 'full' },
-            ],
-            submit: 'Send', thanks: 'Thanks. We reply within one business day, usually the same day.', consent: '', purpose: 'contact',
-          }, {
-            options: { labels: true, rowGap: 14, buttonWidth: 'auto', buttonAlign: 'start' },
-            style: { base: { margin: pad(0) }, parts: { fields: { radius: 10, border: { width: 1, color: '#C9C2BD' } }, button: { background: ORANGE, color: INK, radius: 10, fontWeight: 700, fontFamily: 'heading' }, labels: { fontFamily: 'heading', fontWeight: 600, fontSize: 14, color: INK } } },
-          }),
-        ], { gap: 10, style: { background: WHITE, border: { width: 1, color: LINE }, radius: 14, padding: pad(24) } }),
       ], { span: 7, style: { base: { gap: 24 } } }),
       col([
         group([
           row('Phone', `<a href="tel:5152002100">${PHONE}</a>`),
           row('Hours', 'Monday to Friday, 9 AM to 5 PM Central'),
           row('Replies', 'Within one business day, usually the same day'),
-          row('Where', `Urbandale, Iowa. By appointment only. Most work happens on calls and screen shares; we come on site when it helps. ${fill('show the address?')}`),
+          row('Where', `Urbandale, Iowa. By appointment only. Most work happens on calls and screen shares; we come on site when it helps.`),
         ], { gap: 0 }),
         group([
           h3('What happens next', { size: 20 }),
           ticks(['We reply within one business day.', 'A free call to understand the business.', 'A written plan and a fixed price, if it makes sense to go ahead.'], { fontSize: 15 }),
         ], { gap: 12, style: { background: SAND, radius: 14, padding: pad(24) } }),
-        para(`Already a client? <a href="${SIGN_IN}"><strong>Sign in &rarr;</strong></a> ${fill('URL')}`, { fontSize: 15 }),
+        para(`Already a client? <a href="${SIGN_IN}"><strong>Sign in &rarr;</strong></a>`, { fontSize: 15 }),
       ], { span: 5, style: { base: { gap: 24 } } }),
     ], { gap: 28, align: 'start' }),
   ], { seoTitle: 'Contact Intelligent Analytics | Book a Free Call', description: 'Book a free call or phone Intelligent Analytics in Urbandale, Iowa. We reply within one business day, usually the same day.' });
 }
 
+/**
+ * Legal pages (Brandon's answers, 15 Nov 2026). Privacy and Terms: the Intelligent Analytics wording written
+ * 13 Nov (knowledge-base projects/LEGAL_TERMS_PRIVACY_IDA_AND_IA_2026-11-13.md, source getida-site/legal.mjs,
+ * one text for both brands so they never drift). Data deletion: the live page's instructions word for word
+ * (a Meta or Google app may have this address registered), read from intelligentanalyticsdm.com 15 Nov 2026.
+ * Built from Studio widgets only (headings, paragraphs, lists).
+ */
+const legalBlocks = (sections, updated) => [
+  para(`<em>Last updated ${updated}.</em>`, { fontSize: 15 }),
+  ...sections.flatMap((sec) => [
+    heading(sec.h, { level: 'h2', size: 24, phone: 22, spacing: -0.2 }),
+    ...(sec.ps || []).map((x) => para(x)),
+    ...(sec.items?.length ? [text(`<ul>${sec.items.map((x) => `<li>${x}</li>`).join('')}</ul>`, { color: MUTED, fontSize: 16, lineHeight: 1.6 })] : []),
+  ]),
+];
+const DATA_DELETION = [
+  { ps: ['Intelligent Analytics connects to Facebook, Instagram and LinkedIn on behalf of our clients so that we can publish content to, and read performance data from, the business accounts those clients authorize.'] },
+  { h: 'How to request deletion of your data', ps: ['Email info@intelligentanalyticsdm.com with the subject line Data Deletion Request and include:'], items: ['Your full name', 'The email address associated with your Intelligent Analytics account', 'The Facebook Page, Instagram Business account or LinkedIn Page you connected', 'Whether you want the connection removed only, or all stored data deleted'] },
+  { h: 'What we do', items: ['We acknowledge your request within 2 business days.', 'We revoke the access tokens for the connected accounts on receipt.', 'We delete the stored data within 30 days and email you a confirmation.'] },
+  { h: 'You can also disconnect yourself at any time', ps: ['Sign in at portal.intelligentanalyticsdm.com and use the Disconnect button on the connected account under Social Channels. Disconnecting revokes and deletes the stored access token immediately.', "To remove Intelligent Analytics' access from Facebook's side: Facebook > Settings & privacy > Settings > Apps and websites > Intelligent Analytics Social > Remove."] },
+];
 function legal(pid, title, slug, body, description, { noindex } = {}) {
+  const blocks = pid === 'data-deletion'
+    ? [...DATA_DELETION.flatMap((sec) => [
+        ...(sec.h ? [heading(sec.h, { level: 'h2', size: 24, phone: 22, spacing: -0.2 })] : []),
+        ...(sec.ps || []).map((x) => para(x)),
+        ...(sec.items?.length ? [text(`<ul>${sec.items.map((x) => `<li>${x}</li>`).join('')}</ul>`, { color: MUTED, fontSize: 16, lineHeight: 1.6 })] : []),
+      ]), para('Effective date: September 4, 2026', { fontSize: 15 })]
+    : legalBlocks(pid === 'terms' ? termsSections(LEGAL_BRANDS.ia) : privacySections(LEGAL_BRANDS.ia), LEGAL_UPDATED);
   return page(pid, title, slug, [
     pageHero({ eb: 'Intelligent Analytics', title, sub: body, btns: [] }),
-    band('Body', [col([para(fill(pid === 'data-deletion' ? 'carry the current Data Deletion Instructions text over as it is (the address may be registered with a Meta or Google app)' : 'policy text from your attorney (consulting-firm policy, T10). Not drafted here.'))], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 56 }),
+    band('Body', [col(blocks, { style: { base: { maxWidth: 820, maxWidthUnit: 'px', gap: 12 } } })], { top: 56 }),
   ], { seoTitle: `${title} | Intelligent Analytics`, description, noindex });
 }
 
