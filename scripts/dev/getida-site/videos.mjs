@@ -17,6 +17,8 @@
 // the title: maker posters.sh), so a video shows its title card, not black, until it is played.
 // HELD: recorded episodes the site must NOT list yet (Custom software 1, HESTIA: re-recorded after
 // HESTIA's new UI ships, Brandon 14 Nov); the upload script does not name them as missing from the list.
+// 15 Nov 2026: the site draws them with Website Studio's Video widget, Source: Self hosted (design.mjs
+// videoCard), in place of the Raw HTML block this file used to write.
 // Pure data.
 
 export const VIDEO_BASE = '/videos';
@@ -67,31 +69,4 @@ export function videoFiles(series = VIDEO_SERIES) {
   })));
 }
 
-const attr = (x) => String(x).replace(/&(?!\w+;)/g, '&amp;').replace(/"/g, '&quot;');
-
-/**
- * The series as one Raw HTML block (the builder's Video widget plays YouTube or Vimeo only, gap noted
- * in LAUNCH_LIST_IDA_2026-11-13). `firstOnly` keeps the first episode of each series (Home).
- * Videos load nothing until played (preload none) and carry captions.
- */
-export function videosHtml({ series = VIDEO_SERIES, firstOnly = false } = {}) {
-  const css = `<style>
-.ida-vid{display:grid;gap:22px;font-family:Inter,'Segoe UI',system-ui,sans-serif}
-.ida-vid .s h3{margin:0 0 4px;font:700 17px 'Sora','Segoe UI',sans-serif;color:#0F1630}
-.ida-vid .s p.b{margin:0 0 10px;color:#5A6478;font-size:14px}
-.ida-vid .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.ida-vid figure{margin:0;background:#fff;border:1px solid #E2E6F0;border-radius:14px;overflow:hidden}
-.ida-vid video{display:block;width:100%;aspect-ratio:16/9;background:#0F1630}
-.ida-vid figcaption{padding:10px 12px;font-size:14px;color:#0B1020}
-.ida-vid figcaption small{display:block;color:#5A6478;font-size:12px;margin-top:2px}
-</style>`;
-  const fig = (s, e, n) => `<figure><video controls preload="none" playsinline poster="${attr(`${VIDEO_BASE}/${s.key}/${e.file}.jpg`)}" src="${attr(`${VIDEO_BASE}/${s.key}/${e.file}.mp4`)}" title="${attr(`${s.title} ${n}: ${e.title}`)}"><track kind="captions" srclang="en" label="English" src="${attr(`${VIDEO_BASE}/${s.key}/${e.file}.vtt`)}" default></video><figcaption>${s.title} ${n}: ${e.title}</figcaption></figure>`;
-  // Home: one row, the first video of each series. How-to: each series with all its videos.
-  if (firstOnly) return `${css}<div class="ida-vid"><div class="row">${series.map((s) => fig(s, s.episodes[0], Number(s.episodes[0].file.slice(0, 2)) || 1)).join('')}</div></div>`;
-  const body = series.map((s) => {
-    return `<div class="s"><h3>${s.title}</h3><p class="b">${s.blurb}</p><div class="row">${s.episodes.map((e) => fig(s, e, Number(e.file.slice(0, 2)) || s.episodes.indexOf(e) + 1)).join('')}</div></div>`;
-  }).join('');
-  return `${css}<div class="ida-vid">${body}</div>`;
-}
-
-export default { VIDEO_BASE, VIDEO_SERIES, HELD, videoFiles, videosHtml, runtime };
+export default { VIDEO_BASE, VIDEO_SERIES, HELD, videoFiles, runtime };

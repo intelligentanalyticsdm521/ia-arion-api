@@ -12,7 +12,7 @@
 // Pure: buildSite(images) returns the JSON; nothing is written here.
 
 import { termsSections, privacySections, legalHtml, LEGAL_BRANDS } from './legal.mjs';
-import { videosHtml } from './videos.mjs';
+import { VIDEO_SERIES, videoFiles } from './videos.mjs';
 
 const MID = '#0F1630';
 const UV = '#8B3DFF';
@@ -196,6 +196,36 @@ const ctaBand = (title, words, label = 'Start free') => band('Start free', [col(
   w('buttons', { items: [{ label, link: link(START), variant: 'primary' }] }, { options: { size: 'l', align: 'center' }, style: { base: { align: 'center' } } }),
 ], { style: { base: { gap: 14, alignItems: 'center', align: 'center' } } })], { tone: 'dark', center: true });
 
+/* ── the demo videos ─────────────────────────────────────────────────────── */
+// Website Studio's Video widget, Source: Self hosted (Portal src/design/widgets/basic.ts, 15 Nov 2026):
+// the site's own .mp4 under /videos/<series>/<file>, its poster picture and its captions file (videos.mjs
+// videoFiles). Nothing loads until it is played. Each video is a card: the video over its name.
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const episodeName = (s, e, i) => `${s.title} ${Number(e.file.slice(0, 2)) || i + 1}: ${e.title}`;
+const videoCard = (s, e, i) => {
+  const f = videoFiles([s]).find((x) => x.file === e.file);
+  const name = episodeName(s, e, i);
+  return w('group', {}, {
+    label: name,
+    options: { direction: 'column', gap: 8 },
+    children: [
+      w('video', { source: 'self', file: f.mp4, poster: { src: f.poster, alt: '' }, captions: f.vtt, title: name }, { style: { base: { radius: 10 } } }),
+      text(`<p>${esc(name)}</p>`, { color: INK, fontSize: 14, padding: { top: 0, right: 4, bottom: 2, left: 4 } }),
+    ],
+    style: { base: { background: '#FFFFFF', border: { width: 1, color: LINE }, radius: 14, padding: pad(8) } },
+  });
+};
+/** Cards in a grid: three across, two on a tablet, one column on a phone (the Container's grid). */
+const videoGrid = (cards, label) => w('group', {}, { label, options: { direction: 'grid', columns: 3, 'columns@tablet': 2, gap: 14 }, children: cards });
+/** Home: the first video of each series. */
+const firstVideos = () => videoGrid(VIDEO_SERIES.map((s) => videoCard(s, s.episodes[0], 0)), 'Demo videos (the first of each series)');
+/** How-to: each series with its heading and blurb, then every one of its videos. */
+const everyVideo = () => VIDEO_SERIES.map((s) => group([
+  heading(s.title, { level: 'h3', size: 17, weight: 700 }),
+  text(`<p>${esc(s.blurb)}</p>`, { color: SLATE, fontSize: 14 }),
+  videoGrid(s.episodes.map((e, i) => videoCard(s, e, i)), `${s.title}: videos`),
+], { gap: 6 }));
+
 /* ── the site's header and footer ───────────────────────────────────────── */
 const NAV = [['Home', '/'], ['Products', '/products/'], ['Pricing', '/pricing/'], ['For agencies', '/agencies/'], ['How-to library', '/how-to/'], ['Blog', '/how-to/#blog'], ['About', '/about/']];
 
@@ -354,7 +384,7 @@ function home(img) {
       stepCard(null, 'Honest about what is live', 'If a feature is not ready, the site says "coming soon".'),
     ]),
     titleBand('Watch IDA work', { kicker: 'Watch IDA work', title: 'A couple of minutes each. See IDA run a business.', lead: 'Short videos, one series per job. Every business in them is made up for the demo.', tone: 'mist', anchor: 'videos' }),
-    trailing('Videos', [w('html', { code: videosHtml({ firstOnly: true }) }, { label: 'Demo videos (the first of each series)' }), text('<p><a href="/how-to/#videos">See every video &rarr;</a></p>', { color: UV, fontSize: 14 })], 'mist'),
+    trailing('Videos', [firstVideos(), text('<p><a href="/how-to/#videos">See every video &rarr;</a></p>', { color: UV, fontSize: 14 })], 'mist'),
     trailing('Customer stories', [placeholder('Placeholder: customer stories.', 'Real quotes from real customers go here once we have them, with their permission. Nothing is shown until then.')]),
     ctaBand('Start free today.', '$0 a month on every product\'s Free plan. Upgrade only when you need more.'),
   ], { seoTitle: 'IDA AI: your business, run with AI', description: 'IDA AI runs your website, marketing, jobs, invoices and books in one place, with AI on every plan. Start free.' });
@@ -902,7 +932,7 @@ function howTo() {
     titleBand('How-to library', { kicker: 'How-to library', title: 'The same guides you see inside IDA\'s Help', lead: 'Step by step, with a video for each.', level: 'h1' }),
     ...cardsBand('Guides', guideCards, { perRow: 3, perRowPhone: 1, extra: [trailing('Guide count', [text('<p>Showing 12 of the 35 guides. Every guide is in IDA\'s Help once you log in.</p>', { color: SLATE, fontSize: 13 })])] }),
     titleBand('Video series', { kicker: 'Videos', title: 'Watch IDA work, one series at a time', lead: 'Each video is a couple of minutes, with captions. Every business in them is made up for the demo.', anchor: 'videos' }),
-    trailing('Every video', [w('html', { code: videosHtml() }, { label: 'Demo videos (every series)' })]),
+    (() => { const s = trailing('Every video', everyVideo()); s.columns[0].style.base.gap = 28; return s; })(),
     post,
   ], { seoTitle: 'How-to library: step-by-step guides and videos | IDA AI', description: 'Step-by-step guides for IDA, with a video for each: websites, SEO, email campaigns, quotes, invoices, bank feeds and Ask IDA.' });
 }

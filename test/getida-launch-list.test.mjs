@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSite, PORTAL, START, ULTRA_LIVE } from '../scripts/dev/getida-site/design.mjs';
 import { LEGAL_BRANDS, termsSections, privacySections, legalWords, legalMarkdown, SMS_NO_SHARING } from '../scripts/dev/getida-site/legal.mjs';
-import { VIDEO_SERIES, HELD, videoFiles, videosHtml, runtime } from '../scripts/dev/getida-site/videos.mjs';
+import { VIDEO_SERIES, HELD, videoFiles, runtime } from '../scripts/dev/getida-site/videos.mjs';
 import { uploadPlan, targetFor, PUBLIC_ROOT } from '../scripts/getida-site/upload-getida-videos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,21 +81,66 @@ test('the legal words keep the rules: no em dash, never tenant, credits or add-o
   assert.ok(!md.includes('<a href'), 'Markdown links, not HTML');
 });
 
-test('the demo videos: self-hosted under /videos, captions on, nothing loaded until played', () => {
+// The demo videos are Website Studio Video widgets, Source: Self hosted (15 Nov 2026), in place of the
+// Raw HTML block they were: Home "Videos" has the first of each series, How-to "Every video" every one.
+const sectionOf = (pageId, label) => site.pages.find((p) => p.id === pageId).sections.find((s) => s.label === label);
+const widgetsIn = (s) => { const out = []; const walk = (ws) => (ws ?? []).forEach((x) => { out.push(x); walk(x.children); }); s.columns.forEach((c) => walk(c.widgets)); return out; };
+const videosIn = (s) => widgetsIn(s).filter((x) => x.type === 'video');
+const isEpisode = (v, f) => v.content.source === 'self' && v.content.file === f.mp4 && v.content.poster?.src === f.poster && v.content.captions === f.vtt;
+
+test('the demo videos: Video widgets, self hosted under /videos, with poster and captions; no Raw HTML', () => {
   assert.deepEqual(VIDEO_SERIES.map((s) => s.title), ['Meet IDA', 'Website & SEO', 'Marketing', 'Get paid', 'Your numbers', 'Automations']);
-  const home = videosHtml({ firstOnly: true });
-  assert.equal((home.match(/<figure>/g) || []).length, VIDEO_SERIES.length, 'Home: the first of each series');
-  const every = videosHtml();
-  assert.equal((every.match(/<figure>/g) || []).length, videoFiles().length);
-  assert.match(every, /<video controls preload="none" playsinline poster="\/videos\/meet-ida\/01_Ask_IDA\.jpg" src="\/videos\/meet-ida\/01_Ask_IDA\.mp4"/);
-  // 14 Nov 2026: every video carries its poster (the opening card), so none shows black before it plays.
-  assert.equal((every.match(/ poster="\/videos\/[a-z-]+\/\d\d_[A-Za-z0-9_]+\.jpg"/g) || []).length, videoFiles().length);
+  const home = sectionOf('home', 'Videos');
+  const every = sectionOf('how-to', 'Every video');
+  for (const s of [home, every]) assert.ok(!widgetsIn(s).some((x) => x.type === 'html'), `${s.label}: no Raw HTML`);
+  // Home: the first of each series, in order.
+  const firsts = videoFiles().filter((f) => VIDEO_SERIES.find((s) => s.key === f.series).episodes[0].file === f.file);
+  const hv = videosIn(home);
+  assert.equal(hv.length, VIDEO_SERIES.length, 'Home: the first of each series');
+  hv.forEach((v, i) => assert.ok(isEpisode(v, firsts[i]), `${v.content.file} is ${firsts[i].mp4} with its poster and captions`));
+  assert.equal(hv[0].content.title, 'Meet IDA 1: Ask IDA');
+  // How-to: every series and every episode, each self hosted with its file, poster and captions.
+  const ev = videosIn(every);
+  assert.equal(ev.length, videoFiles().length);
+  videoFiles().forEach((f, i) => assert.ok(isEpisode(ev[i], f), `${f.series}/${f.file}`));
   assert.ok(videoFiles().every((v) => v.poster === v.mp4.replace(/\.mp4$/, '.jpg')));
-  assert.match(every, /<track kind="captions" srclang="en" label="English" src="\/videos\/meet-ida\/01_Ask_IDA\.vtt" default>/);
+  for (const v of ev) assert.match(v.content.file, /^\/videos\/[a-z-]+\/\d\d_[A-Za-z0-9_]+\.mp4$/);
+  // Every episode keeps its title (for screen readers, and in its card's caption).
+  for (const s of VIDEO_SERIES) for (const e of s.episodes) assert.ok(ev.some((v) => v.content.title.endsWith(`: ${e.title}`)), e.title);
   assert.equal(runtime(133), '2:13');
-  assert.match(pageOf('home'), /Watch IDA work/);
+});
+
+test('the video layout: cards in a grid (one column on a phone), series headings and blurbs, the #videos anchor', () => {
+  const home = sectionOf('home', 'Videos');
+  const every = sectionOf('how-to', 'Every video');
+  const grids = (s) => widgetsIn(s).filter((x) => x.type === 'group' && x.options?.direction === 'grid');
+  assert.equal(grids(home).length, 1);
+  assert.equal(grids(every).length, VIDEO_SERIES.length, 'one grid per series');
+  // The Container's grid is one column on a phone on its own (no phone override that would undo it).
+  for (const g of [...grids(home), ...grids(every)]) { assert.equal(g.options.columns, 3); assert.equal(g.options['columns@phone'], undefined); }
+  // Each video is a card: the video over its name.
+  for (const g of [...grids(home), ...grids(every)]) for (const c of g.children) {
+    assert.equal(c.type, 'group');
+    assert.equal(c.children[0].type, 'video');
+    assert.equal(c.children[1].type, 'text');
+    assert.ok(c.style.base.border && c.style.base.radius, 'a card look');
+  }
+  // How-to: each series has its heading and its blurb before its videos.
+  const ws = widgetsIn(every);
+  for (const s of VIDEO_SERIES) {
+    assert.ok(ws.some((x) => x.type === 'heading' && x.content.text === s.title), s.title);
+    assert.ok(ws.some((x) => x.type === 'text' && x.content.body.includes(s.blurb.replace(/&/g, '&amp;'))), s.blurb);
+  }
   assert.match(pageOf('how-to'), /"anchor":"videos"/);
-  assert.doesNotMatch(every, /—/);
+  assert.match(pageOf('home'), /"anchor":"videos"/);
+  assert.match(pageOf('home'), /Watch IDA work/);
+  assert.match(pageOf('home'), /href=\\"\/how-to\/#videos\\"/);
+  assert.doesNotMatch(JSON.stringify([home, every]), /\u2014/);
+});
+
+test('the only Raw HTML left on the site is the Pricing compare table', () => {
+  const htmls = site.pages.flatMap((p) => p.sections.flatMap((s) => widgetsIn(s).filter((x) => x.type === 'html').map(() => p.id)));
+  assert.ok(htmls.length >= 1 && htmls.every((id) => id === 'pricing'), htmls.join(', '));
 });
 
 test('the video list: the approved episodes and the new ones, HESTIA held off the site', () => {
