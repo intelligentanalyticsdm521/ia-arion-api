@@ -77,3 +77,10 @@ test('screen words: no em or en dashes, never tenant or credits, IDA without dot
   }
   assert.match(code, /'Ask IDA'/);
 });
+
+test('a visitor never sees a raw browser error such as "Failed to fetch" (clicked on the IA dev site, 15 Nov 2026)', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../lib/askIda/ask-ida.browser.js', import.meta.url), 'utf8');
+  assert.match(src, /function said\(e\) \{ return e && e\.shown \? e\.message : 'IDA could not connect just now\. Please try again in a moment\.'; \}/);
+  assert.doesNotMatch(src, /answer: \(e && e\.message\)/, 'no error message drawn as it is');
+});
