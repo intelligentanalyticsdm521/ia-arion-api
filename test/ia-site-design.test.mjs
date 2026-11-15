@@ -344,12 +344,15 @@ test('Home "What we do" names no service count (Brandon 15 Nov: "we have more th
   assert.match(home, /From your website to your reports\. One team\./);
 });
 
-test('top menu carries Nonprofits -> /non-profit-commitment/ (Brandon 15 Nov: "add back a full menu option")', () => {
+test('top menu: About holds Our commitment to nonprofits, How we work, About us (Brandon 15 Nov)', () => {
   const nav = buildSite(IMG).header.flatMap((s) => s.columns).flatMap((c) => c.widgets || []).find((x) => x.type === 'nav-menu');
   const items = nav ? nav.content.items : null;
   assert.ok(items, 'header menu found');
-  const np = items.find((i) => i.label === 'Nonprofits');
-  assert.ok(np && /non-profit-commitment/.test(JSON.stringify(np.link)), 'Nonprofits links to the commitment page');
+  // Brandon 15 Nov: About holds a small menu: Our commitment to nonprofits | How we work | About us.
+  const about = items.find((i) => i.label === 'About');
+  assert.deepEqual((about.children || []).map((c) => c.label), ['Our commitment to nonprofits', 'How we work', 'About us']);
+  assert.match(JSON.stringify(about.children[0].link), /non-profit-commitment/);
+  assert.deepEqual(items.map((i) => i.label), ['Services', 'Build Your Business', 'Pricing', 'About', 'Insights']);
 });
 
 test('quiet-confidence effects: IA uses Subtle ambient effects only, never Bold (Brandon 15 Nov)', () => {

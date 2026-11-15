@@ -463,11 +463,10 @@ const statement = (label, title, body, { bg = WHITE } = {}) => band(label, [
 export const NAV = [
   ['Services', '/services/'],
   ['Build Your Business', '/build-your-business/', [...TRACKS.map((t) => [t.name, trackUrl(t)]), ['See all four tracks', '/build-your-business/']]],
-  ['How we work', '/how-we-work/'],
   ['Pricing', '/pricing/'],
-  ['About', '/about/'],
-  // Brandon 15 Nov 2026: "add back a full menu option for the Our Commitment to Non-Profits. that's good PR work".
-  ['Nonprofits', '/non-profit-commitment/'],
+  // Brandon 15 Nov 2026: "The About could contain a small menu for Our Commitment To Non-Profits | How We Work |
+  // About Us" (the nonprofit commitment back in the menu as good PR, without crowding the bar).
+  ['About', '/about/', [['Our commitment to nonprofits', '/non-profit-commitment/'], ['How we work', '/how-we-work/'], ['About us', '/about/']]],
   ['Insights', '/insights/'],
 ];
 
