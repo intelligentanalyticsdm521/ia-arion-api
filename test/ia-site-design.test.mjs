@@ -271,3 +271,20 @@ test("Home's IDA AI picture is IDA AI's HD brand logo (the 3x export of the HD l
   assert.ok(Buffer.from(img.src.split(',')[1], 'base64').equals(hd), 'the picture is the HD logo export byte for byte');
   assert.ok(img.width >= 3 * 88, 'at least 3x the 88 px it shows at');
 });
+
+test('header: Services and Build Your Business open the approved two-panel mega menus (15 Nov 2026)', () => {
+  const s = buildSite(IMG);
+  const find = (n) => { if (!n || typeof n !== 'object') return null; if (Array.isArray(n)) { for (const x of n) { const r = find(x); if (r) return r; } return null; } if (n.type === 'nav-menu') return n; for (const k in n) { const r = find(n[k]); if (r) return r; } return null; };
+  const menu = find(s.header);
+  const svc = menu.content.items.find((i) => i.label === 'Services');
+  const byb = menu.content.items.find((i) => i.label === 'Build Your Business');
+  assert.equal(svc.opens, 'two');
+  assert.deepEqual(svc.groups.map((g) => g.name), ['Digital Presence', 'Digital Marketing', 'Custom Software & AI Solutions', 'Data Engineering, Analytics & Custom Reporting']);
+  assert.equal(byb.opens, 'two');
+  assert.deepEqual(byb.groups.map((g) => g.name), TRACKS.map((t) => t.name));
+  for (const g of [...svc.groups, ...byb.groups]) {
+    assert.ok(g.icon && g.icon.svg && g.icon.viewBox, `${g.name}: an icon`);
+    for (const l of g.links) { assert.ok(l.label && l.link.href, `${g.name}: link words and address`); assert.ok(l.icon && l.icon.svg, `${l.label}: an icon`); }
+  }
+  assert.ok(!JSON.stringify(byb).includes('Analytics Audit'), 'Analytics Audit left out (answer sheet)');
+});

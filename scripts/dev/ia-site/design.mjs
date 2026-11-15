@@ -19,6 +19,7 @@
 // Pure: buildSite(images) returns the JSON; nothing is written here.
 
 import { ENGAGEMENT_BODY, TRACK_LINE } from './engagements.mjs';
+import { SERVICES_MEGA, BYB_MEGA } from './megaMenus.mjs';
 
 /* ── brand ───────────────────────────────────────────────────────────────── */
 export const BLUE = '#0C4A60';
@@ -470,7 +471,8 @@ function header(img) {
       col([w('site-logo', { image: img.logo, link: link('/') }, { options: { height: 30 }, style: { base: { width: 210, widthMode: 'custom', margin: pad(0) }, phone: { maxWidth: 168, maxWidthUnit: 'px' } } })], { span: 2 }),
       col([
         w('nav-menu', {
-          items: NAV.map(([label, href, kids]) => ({ label, link: link(href), ...(kids ? { children: kids.map(([l2, h2]) => ({ label: l2, link: link(h2) })) } : {}) })),
+          // Services and Build Your Business open the approved two-panel mega menus (megaMenus.mjs); the rest are plain links.
+          items: NAV.map(([label, href, kids]) => (label === 'Services' ? SERVICES_MEGA : label === 'Build Your Business' ? BYB_MEGA : { label, link: link(href), ...(kids ? { children: kids.map(([l2, h2]) => ({ label: l2, link: link(h2) })) } : {}) })),
           label: 'Main',
         }, {
           options: { align: 'end', pointer: 'underline', indicator: 'chevron', breakpoint: 'tablet', phoneMenu: 'button' },
