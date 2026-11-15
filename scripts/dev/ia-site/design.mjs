@@ -94,6 +94,14 @@ export const SERVICES = [
 ];
 const svc = (key) => SERVICES.find((s) => s.key === key);
 const p = (slug) => `/${slug}/`;
+/**
+ * The blog posts' landing page: Website > Posts > Bring posts over from WordPress puts every post at
+ * /insights/<post>/ (the platform keeps a post under its landing page), and each old root address
+ * (/<post>/) redirects there (link audit 15 Nov 2026). The posts the pages link to, by their WordPress slug.
+ */
+export const POSTS_LANDING = 'insights';
+export const post = (slug) => `/${POSTS_LANDING}/${slug}/`;
+export const LINKED_POSTS = Object.freeze(['when-to-build-vs-buy-decision-framework', 'scope-software-project', 'plan-software-integration']);
 
 export const TRACKS = [
   {
@@ -810,11 +818,11 @@ function servicePages() {
       what: ['Your process is specific to you', "The tools you tried don't fit", 'The work crosses several systems and nobody owns the gaps'],
       extras: [
         { title: 'What we build', eb: 'What we build', bg: SAND, top: 88, list: [`Custom apps: internal tools and customer-facing features for one process done well, on the web or on phones; we work out which fits on the call.`, 'Data engineering and reporting: a database of your own, data pulled in from the tools you use and cleaned, and reports your team can build themselves.', 'HESTIA for nonprofits: one place for the people you serve, the help you give and the reports funders ask for.'], links: [['HESTIA for nonprofits', '/services/custom-software/hestia/']] },
-        { title: 'Build or buy', top: 88, body: "We recommend the best fit for the job, and sometimes that's a tool you can buy today.", links: [['Read: When to Build vs. Buy', '/when-to-build-vs-buy-decision-framework/']] },
+        { title: 'Build or buy', top: 88, body: "We recommend the best fit for the job, and sometimes that's a tool you can buy today.", links: [['Read: When to Build vs. Buy', post('when-to-build-vs-buy-decision-framework')]] },
       ],
       steps: [['Talk to us', 'A discovery call about the work and the gaps.'], ['Scope on one page', 'What it does, for whom, and what done looks like.'], ['Fixed-price proposal', 'Scope, timeline and price in writing.'], ['Build in stages you see', 'Then we hand it over with documentation.']],
       stepsTitle: 'How a build goes.',
-      faq: [['How do I scope a project?', 'Start on one page. Read <a href="/scope-software-project/">How to Scope a Custom Software Project on One Page</a>, or bring it to a discovery call.']],
+      faq: [['How do I scope a project?', `Start on one page. Read <a href="${post('scope-software-project')}">How to Scope a Custom Software Project on One Page</a>, or bring it to a discovery call.`]],
       related: ['link', 'chart', 'auto'],
       seoTitle: 'Custom Software for Small Business | Intelligent Analytics', meta: 'Custom apps, data engineering and reporting built for how your business works. Fixed-price proposals after a discovery call. Urbandale, Iowa.',
     }),
@@ -830,9 +838,9 @@ function servicePages() {
       h1: 'Keep the tools you like. Stop retyping.', sub: "When your tools don't talk, people do the typing. We map how data should move, then connect it so it moves on its own.",
       what: ['Map your workflows before connecting anything', 'Connect your tools to IDA, where your strategy runs', 'Move data out of old systems', 'Keep an eye on the connections so they keep running smoothly'],
       extras: [
-        { kind: 'ida', title: 'Keep the tools you like', body: KEEP_TOOLS(), linkWords: 'Read: How to map your workflows', href: '/plan-software-integration/' },
+        { kind: 'ida', title: 'Keep the tools you like', body: KEEP_TOOLS(), linkWords: 'Read: How to map your workflows', href: post('plan-software-integration') },
       ],
-      faq: [['Do I have to switch tools?', KEEP_TOOLS()], ['Where do we start?', 'With a map of how your work moves today. Read <a href="/plan-software-integration/">How to Map Your Workflows Before You Connect Two Tools</a>, or bring it to a discovery call.']],
+      faq: [['Do I have to switch tools?', KEEP_TOOLS()], ['Where do we start?', `With a map of how your work moves today. Read <a href="${post('plan-software-integration')}">How to Map Your Workflows Before You Connect Two Tools</a>, or bring it to a discovery call.`]],
       related: ['auto', 'code', 'track:engine'],
       seoTitle: 'Business Software Integrations | Intelligent Analytics', meta: 'We connect the tools you already use so data moves on its own. Keep the software you like and still see everything in one place. Book a discovery call.',
     }),
@@ -1085,8 +1093,11 @@ const demoSeries = () => [
 ];
 
 // The site's own posts, filled at publish (Website Studio's Posts widget, "Fill from: latest"). The blog posts come over
-// from WordPress at cutover with Website > Posts > Bring posts over from WordPress, each at its current address.
-const postsList = () => w('posts', { source: 'latest', posts: [] }, { style: { base: { margin: pad(0) } } });
+// from WordPress at cutover with Website > Posts > Bring posts over from WordPress, onto the Insights landing page
+// (/insights/<post>/; each old address redirects). Fill from: latest (every post), or a WordPress category or tag
+// (How-to: the How-To & Resources category; the Brief: the "newsletter" tag all seven issues carry, one of them
+// filed under Newsletter rather than The Intelligence Brief). `count` is Posts shown (6 when not set).
+const postsList = (source = 'latest', count) => w('posts', { source, posts: [] }, { ...(count ? { options: { count } } : {}), style: { base: { margin: pad(0) } } });
 function insights() {
   const tiles = [
     ['Articles', '/articles/', 'Straight talk on marketing, operations, numbers and tech.'],
@@ -1108,13 +1119,13 @@ function insights() {
     ], { seoTitle: 'Articles | Intelligent Analytics', description: 'Articles on marketing, operations, numbers, automation and software for small businesses and nonprofits.' }),
     page('how-to', 'How-to', 'how-to', [
       pageHero({ crumbs: [['Insights', '/insights/'], ['How-to']], eb: 'Insights', title: 'How-to', sub: 'Step-by-step help for the work you can do yourself.', btns: [] }),
-      band('Posts', [col([postsList()], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      band('Posts', [col([postsList('category:how-to-resources')], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
       ...demoSeries(),
       callBlock(),
     ], { seoTitle: 'How-To Guides | Intelligent Analytics', description: 'Step-by-step guides for small business owners: pipelines, lead capture, keyword research, workflows and more.' }),
     page('intelligence-brief', 'The Intelligence Brief', 'intelligence-brief', [
       pageHero({ crumbs: [['Insights', '/insights/'], ['The Intelligence Brief']], eb: 'Newsletter', title: 'The Intelligence Brief', sub: `One letter a month on what's changing for small businesses and what to do about it.`, btns: [] }),
-      band('Issues', [col([eyebrow('Archive'), para('Issues 001 to 007, April to October 2026, at their current addresses.'), postsList()], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      band('Issues', [col([eyebrow('Archive'), para('Issues 001 to 007, April to October 2026.'), postsList('tag:newsletter-issue', 12)], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })]),
       callBlock(),
     ], { seoTitle: 'The Intelligence Brief | Intelligent Analytics', description: "One letter a month on what's changing for small businesses and what to do about it, from Intelligent Analytics." }),
   ];

@@ -27,6 +27,9 @@ export const REDIRECTS = [
   r('/ia-consulting/pricing-consulting/', '/pricing/'),
   r('/ia-consulting/pricing/', '/pricing/'),
   r('/get-started/', '/contact/'),
+  // A post links to /blog/, which is a 404 on the live site too (15 Nov 2026). It goes to the posts' landing page;
+  // entered before Bring posts over from WordPress, so the import points that link straight at /insights/.
+  r('/blog/', '/insights/'),
   // FORGE: IDA's product; IA does one-of-a-kind builds.
   r('/platforms/forge/', 'https://getida.ai/products/#forge', '[Brandon decides]'),
   r('/platforms/forge/forge-pricing/', 'https://getida.ai/pricing/#forge', '[Brandon decides]'),

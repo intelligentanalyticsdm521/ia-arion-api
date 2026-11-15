@@ -3,7 +3,7 @@
 // approved copy and mockup). Pure: no database, no logo files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSite, NAV, TRACKS, SERVICES, BOOK } from '../scripts/dev/ia-site/design.mjs';
+import { buildSite, NAV, TRACKS, SERVICES, BOOK, POSTS_LANDING, LINKED_POSTS, post } from '../scripts/dev/ia-site/design.mjs';
 import { REDIRECTS } from '../scripts/dev/ia-site/redirects.mjs';
 
 const IMG = { logo: { src: 'data:image/svg+xml;base64,AA==', alt: 'Intelligent Analytics' }, logoWhite: { src: 'data:image/svg+xml;base64,AA==', alt: 'Intelligent Analytics' } };
@@ -43,8 +43,8 @@ test('every link inside the site answers: a page of the site, a redirect, a phon
   const check = (href) => {
     if (!href || /^(https:|tel:|mailto:|#)/.test(href)) return;
     const p = href.split('#')[0];
-    // Posts keep their current addresses (copy 4.11); they come over with the post import.
-    if (['/when-to-build-vs-buy-decision-framework/', '/scope-software-project/', '/plan-software-integration/'].includes(p)) return;
+    // The blog posts come over with Website > Posts > Bring posts over from WordPress, at /insights/<post>/.
+    if (LINKED_POSTS.map(post).includes(p)) return;
     if (!PATHS.has(p) && !from.has(p)) bad.push(href);
   };
   walk(site, (n) => {
@@ -494,4 +494,19 @@ test('the services hub lists each group as the mega menu does, and keeps every o
   const links = new Set(widgets(hub).filter((n) => n.type === 'button' && n.content.label === 'Learn more').map((n) => n.content.link.href));
   for (const s of SERVICES) assert.ok(links.has(`/${s.slug}/`), `the hub keeps ${s.name}`);
   assert.ok(links.has('/services/custom-software/hestia/'));
+});
+
+test('the pages link to the blog posts at their new addresses under the Insights landing page; no link to an old root post address (link audit 15 Nov)', () => {
+  assert.equal(POSTS_LANDING, 'insights');
+  assert.ok(PATHS.has(`/${POSTS_LANDING}/`), 'the landing page has its own page in the design (kept by the publish)');
+  const hrefs = new Set();
+  walk(site, (n) => { if (n.href) hrefs.add(n.href); for (const v of Object.values(n)) if (typeof v === 'string') for (const m of v.matchAll(/href="([^"]+)"/g)) hrefs.add(m[1]); });
+  for (const slug of LINKED_POSTS) {
+    assert.ok(hrefs.has(post(slug)), `${slug} is linked at /insights/${slug}/`);
+    assert.ok(!hrefs.has(`/${slug}/`), `${slug} is never linked at its old root address`);
+  }
+  // Each Posts widget fills from the posts: How-to from its category, the Brief from the tag all seven issues carry.
+  const sources = Object.fromEntries(['insights', 'articles', 'how-to', 'intelligence-brief'].map((id) => [id, widgets(pageById(id)).filter((n) => n.type === 'posts').map((n) => [n.content.source, n.options?.count ?? null])]));
+  assert.deepEqual(sources, { insights: [['latest', null]], articles: [['latest', null]], 'how-to': [['category:how-to-resources', null]], 'intelligence-brief': [['tag:newsletter-issue', 12]] });
+  assert.equal(REDIRECTS.find((r) => r.from === '/blog/')?.to, '/insights/', 'a post links to /blog/ (a 404 on the live site too)');
 });
