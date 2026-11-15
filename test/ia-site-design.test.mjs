@@ -362,3 +362,11 @@ test('quiet-confidence effects: IA uses Subtle ambient effects only, never Bold 
   assert.ok(all.every((a) => a.includes('"strength":"subtle"')), 'Subtle only on the IA site');
   assert.ok(all.every((a) => /"name":"(drift|float|glow)"/.test(a)), 'quiet kinds only: drift, float, glow');
 });
+
+test('header menu: phone Drill-down, full screen, header buttons at the bottom, 14 px between links (Brandon 15 Nov)', () => {
+  const nav = buildSite(IMG).header.flatMap((s) => s.columns).flatMap((c) => c.widgets || []).find((x) => x.type === 'nav-menu');
+  assert.equal(nav.options.phoneStyle, 'drill');
+  assert.equal(nav.options.phoneOpens, 'screen');
+  assert.equal(nav.options.phoneButtons, true);
+  assert.equal(nav.options.space, 14);
+});

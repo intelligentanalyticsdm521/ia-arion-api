@@ -486,7 +486,9 @@ function header(img) {
           items: NAV.map(([label, href, kids]) => (label === 'Services' ? SERVICES_MEGA : label === 'Build Your Business' ? BYB_MEGA : { label, link: link(href), ...(kids ? { children: kids.map(([l2, h2]) => ({ label: l2, link: link(h2) })) } : {}) })),
           label: 'Main',
         }, {
-          options: { align: 'end', pointer: 'underline', indicator: 'chevron', breakpoint: 'tablet', phoneMenu: 'button' },
+          // Phone menu Drill-down, full screen, header buttons at the bottom (Brandon approved the phone menu styles 15 Nov 2026:
+          // "for Intelligent Analytics I'd go with Drill-down style"); 14 px between links so the bar fits one line.
+          options: { align: 'end', pointer: 'underline', indicator: 'chevron', breakpoint: 'tablet', phoneMenu: 'button', phoneStyle: 'drill', phoneOpens: 'screen', phoneButtons: true, space: 14 },
           style: {
             base: { margin: pad(0) },
             parts: {
