@@ -1413,7 +1413,7 @@ const modelHead = (m) => [
 ];
 /** A price cell: the price and "a month", then "Included on ..." (Ice-to-Aqua pill) and what it fits. */
 const priceCell = (c, ultra) => (c ? [
-  group([heading(c.price, { level: 'p', size: 24, weight: 800, color: ultra ? '#E4D3FF' : '#FFFFFF' }), text('<p>a month</p>', { color: ONDARK, fontSize: 12, padding: { top: 0, right: 0, bottom: 3, left: 0 } })], { dir: 'row', gap: 5, align: 'end', wrap: false }),
+  group([(() => { const h = heading(c.price, { level: 'p', size: 24, weight: 800, color: ultra ? '#E4D3FF' : '#FFFFFF' }); h.style.base.widthMode = 'inline'; return h; })(), text('<p>a month</p>', { color: ONDARK, fontSize: 12, padding: { top: 0, right: 0, bottom: 3, left: 0 }, widthMode: 'inline' })], { dir: 'row', gap: 5, align: 'end', wrap: false }),
   ...(c.inc ? [text(`<p><strong>Included on ${c.inc}</strong></p>`, { color: DEEP, fontSize: 11, letterSpacing: 0.3, background: AQUA, gradient: { from: ICE, to: AQUA, angle: 90 }, radius: 999, padding: { top: 2, right: 9, bottom: 2, left: 9 }, widthMode: 'inline', margin: { top: 6, right: 0, bottom: 0, left: 0 } })] : []),
   ...(c.fit ? [text(`<p>${c.fit}</p>`, { color: ICE, fontSize: 12.5, margin: { top: 6, right: 0, bottom: 0, left: 0 } })] : []),
 ] : [text('<p>Not offered</p>', { color: '#6F7A99', fontSize: 13 })]);

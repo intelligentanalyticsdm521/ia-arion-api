@@ -81,3 +81,12 @@ test('every page description fits a search result (160 characters at most; Websi
     assert.ok(d.length > 50 && d.length <= 160, `${pg.meta?.slug ?? pg.id}: ${d.length} characters`);
   }
 });
+
+test('the AI price cells size the price and "a month" to their words (a phone drew them past the card, the Pricing page scrolled sideways, 15 Nov)', () => {
+  const pricing = site.pages.find((p) => p.meta?.slug === 'pricing');
+  const rows = [];
+  const see = (n) => { if (n.type === 'group' && n.children?.length === 2 && n.children[1].type === 'text' && /a month<\/p>/.test(n.children[1].content?.body || '')) rows.push(n); for (const c of n.children ?? []) see(c); };
+  for (const s of pricing.sections) for (const c of s.columns) for (const wd of c.widgets) see(wd);
+  assert.ok(rows.length >= 10, `${rows.length} price rows`);
+  for (const r of rows) for (const c of r.children) assert.equal(c.style.base.widthMode, 'inline', JSON.stringify(c.content).slice(0, 40));
+});
