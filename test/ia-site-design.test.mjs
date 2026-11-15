@@ -251,6 +251,13 @@ test('IDA AI is our sister company (Brandon 15 Nov 2026): Home section with its 
   // The logo and its name sit side by side (the name block keeps its width, so it never wraps under the logo).
   assert.equal(row.children[0].children[1].style.base.widthMode, 'inline');
   assert.match(j, /Our sister company/);
+  // In IDA AI's own brand (approved 15 Nov 2026): Midnight panel, Sora, UV button, no IA orange or Manrope inside it.
+  assert.match(j, /"background":"#0F1630"/);
+  assert.match(j, /Sora/);
+  assert.match(j, /"background":"#8B3DFF"/);
+  assert.doesNotMatch(j, /#EF6C33/, 'no IA orange in the IDA AI panel');
+  assert.doesNotMatch(j, /"fontFamily":"heading"/, 'no IA heading font in the IDA AI panel');
+  assert.match(j, /The tools to run your business, and the tools to grow it\./);
   assert.match(j, /https:\/\/getida\.ai\//);
   assert.ok(!home.sections.some((x) => x.label === 'The software we run on'), 'the old line box is gone from Home');
 });

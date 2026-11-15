@@ -30,8 +30,9 @@ export function loadImages(dir = DEFAULT_BRAND_DIR) {
   };
 }
 
-/** Manrope (the headings; not in the builder's font list, Studio gap, fix on fix/ia-site-studio-gaps-1113). */
-export const MANROPE_HEAD = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">';
+/** Manrope (the headings) and Sora (IDA AI's own heading font, only in Home's IDA AI panel, approved 15 Nov 2026);
+ * Manrope (the headings; not in the builder's font list, Studio gap, fix on fix/ia-site-studio-gaps-1113). */
+export const MANROPE_HEAD = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sora:wght@600;700;800&display=swap">';
 
 /**
  * Search Console ownership carried over with no DNS change (runbook RUNBOOK_SITE_MIGRATION_2026-11-12.md,

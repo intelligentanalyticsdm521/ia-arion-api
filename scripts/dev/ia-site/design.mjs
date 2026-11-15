@@ -342,31 +342,46 @@ const idaBox = (title, body, linkWords = 'See IDA at getida.ai', href = IDA, { b
   ])],
 });
 
-/** Home's IDA AI section (approved mockup MOCKUP_IA_SITE_MENUS_2026-11-15, section 4): IDA's mark and name, one paragraph, a link to getida.ai; a violet left stripe. */
+/**
+ * Home's IDA AI section IN IDA AI'S OWN BRAND (approved 15 Nov 2026, projects/MOCKUP_IA_IDA_SECTION_AND_BRANDS_2026-11-15.html,
+ * artifact WcZQM5kTdVN8vJcABojTpi): the page around it stays Intelligent Analytics; this panel is a guest in IDA's look,
+ * so it reads as a different company on purpose. Midnight with a UV glow, the HD hologram logo, the "IDA AI" wordmark
+ * in Sora (letter-spaced, as on getida.ai), Aqua eyebrow, IDA's UV pill button. Colors and font from getida.ai's design.
+ */
 const IDA_UV = '#8B3DFF';
-const IDA_MIDNIGHT = '#0B1020';
+const IDA_AQUA = '#22C3D6';
+const IDA_MID = '#0F1630';
+const IDA_NIGHT = '#0B1020';
+const IDA_ONDARK = '#AEB8D6';
+const SORA = "'Sora', 'Segoe UI', system-ui, sans-serif";
+/** A heading in IDA AI's font (the site's heading() sets Manrope). */
+const idaHeading = (words, o) => { const h = heading(words, o); h.style.base.fontFamily = SORA; return h; };
 const idaSister = (img) => ({
   id: id('s'), label: 'IDA AI, our sister company',
   style: { base: { background: WHITE, padding: { top: 0, bottom: 24, left: 32, right: 32 } }, phone: { padding: { top: 0, bottom: 24, left: 16, right: 16 } } },
   columns: [col([
+    // The logo block and the button keep their own width (Inline); only the words grow, so the row holds
+    // together from a phone to an ultra-wide screen (Brandon's 15 Nov screenshots at about 1900 px).
     group([
-      // The logo block and the button keep their own width (Inline); only the words grow, so the row holds
-      // together from a phone to an ultra-wide screen (Brandon's 15 Nov screenshots at about 1900 px).
       inline(group([
-        w('image', { image: img.idaLogo, link: link(IDA) }, { style: { base: { width: 88, widthMode: 'custom', radius: 20, margin: pad(0) } } }),
+        w('image', { image: img.idaLogo, link: link(IDA) }, { style: { base: { width: 88, widthMode: 'custom', radius: 20, margin: pad(0), boxShadow: { x: 0, y: 10, blur: 30, spread: 0, color: 'rgba(139,61,255,.35)' } } } }),
         inline(group([
-          text('<p>Our sister company</p>', { color: IDA_UV, fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'heading' }),
-          heading('IDA AI', { level: 'p', size: 22, weight: 800, spacing: -0.3, color: IDA_MIDNIGHT, lineHeight: 1.2 }),
-        ], { gap: 0 })),
-      ], { dir: 'row', gap: 14, align: 'center' })),
+          text('<p>Our sister company</p>', { color: IDA_AQUA, fontSize: 11, fontWeight: 700, letterSpacing: 1.6, textTransform: 'uppercase', fontFamily: SORA }),
+          idaHeading('IDA AI', { level: 'p', size: 20, weight: 700, spacing: 2.9, color: WHITE, lineHeight: 1.2 }),
+        ], { gap: 6 })),
+      ], { dir: 'row', gap: 16, align: 'center' })),
       group([
-        h3('We run your business on IDA AI.', { size: 22 }),
-        para("IDA AI is the software from our sister company. Your website, customers, jobs, books and reports live in one place, with AI that answers questions about your business. It's what we set up for our clients, and where we run your plan with you.", { maxWidth: 620, maxWidthUnit: 'px' }),
-      ], { gap: 6 }),
-      inline(button('See IDA AI', IDA, 'ghost', 'm')),
-    ], { dir: 'row', gap: 28, align: 'center', phone: { 'direction@phone': 'column' }, style: {
-      background: WHITE, border: { width: 1, color: LINE }, radius: 16, padding: pad(28, 32),
-      boxShadow: { x: 4, y: 0, blur: 0, spread: 0, color: IDA_UV, inset: true },
+        idaHeading('The tools to run your business, and the tools to grow it.', { level: 'h3', size: 23, weight: 700, spacing: 0, color: WHITE, lineHeight: 1.25 }),
+        para("IDA AI is the software from our sister company: your website, customers, jobs, books and reports in one place, with AI that answers questions about your business. It's what we set up for our clients, and where we run your plan with you.", { color: IDA_ONDARK, maxWidth: 600, maxWidthUnit: 'px' }),
+      ], { gap: 8 }),
+      inline(w('button', { label: 'See IDA AI', link: link(IDA), icon: 'arrow-right' }, {
+        options: { variant: 'primary', size: 'm', iconPosition: 'after', iconGap: 8, iconSize: 16 },
+        style: { base: { background: IDA_UV, color: WHITE, radius: 999, fontFamily: SORA, fontWeight: 700, fontSize: 15, border: { width: 2, color: IDA_UV }, boxShadow: { x: 0, y: 8, blur: 24, spread: 0, color: 'rgba(139,61,255,.4)' } }, hover: { background: '#9B57FF', color: WHITE } },
+      })),
+    ], { dir: 'row', gap: 30, align: 'center', phone: { 'direction@phone': 'column' }, style: {
+      background: IDA_MID, radius: 18, padding: pad(30, 34),
+      gradient: { from: '#1B1F5A', to: IDA_NIGHT, angle: 135 },
+      glows: [{ color: 'rgba(139,61,255,.35)', x: 96, y: 0, width: 360, fade: 70 }],
     } }),
   ])],
 });
