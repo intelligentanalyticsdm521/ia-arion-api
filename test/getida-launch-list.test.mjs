@@ -176,7 +176,7 @@ test('the legal words keep the rules: no em dash, never tenant, credits or add-o
 const sectionOf = (pageId, label) => site.pages.find((p) => p.id === pageId).sections.find((s) => s.label === label);
 const widgetsIn = (s) => { const out = []; const walk = (ws) => (ws ?? []).forEach((x) => { out.push(x); walk(x.children); }); s.columns.forEach((c) => walk(c.widgets)); return out; };
 const videosIn = (s) => widgetsIn(s).filter((x) => x.type === 'video');
-const isEpisode = (v, f) => v.content.source === 'self' && v.content.file === f.mp4 && v.content.poster?.src === f.poster && v.content.captions === f.vtt;
+const isEpisode = (v, f) => v.content.source === 'self' && v.content.file === f.mp4 && v.content.poster?.src === f.poster && v.content.captions === undefined; // burned-in captions: no second track (Brandon 15 Nov)
 
 test('the demo videos: Video widgets, self hosted under /videos, with poster and captions; no Raw HTML', () => {
   assert.deepEqual(VIDEO_SERIES.map((s) => s.title), ['Meet IDA', 'Website & SEO', 'Marketing', 'Get paid', 'Your numbers', 'Automations']);

@@ -356,7 +356,10 @@ const videoCard = (s, e, i) => {
     label: name,
     options: { direction: 'column', gap: 8 },
     children: [
-      w('video', { source: 'self', file: f.mp4, poster: { src: f.poster, alt: `${name}: video` }, captions: f.vtt, title: name }, { style: { base: { radius: 10 } } }),
+      // No captions track (Brandon 15 Nov 2026: "they have like the normal caption then they have some huge other
+      // caption"): the episodes have their captions burned into the picture, so a second, switched-on track
+      // doubled them. The .vtt files stay beside the videos for when a video without burned-in words is added.
+      w('video', { source: 'self', file: f.mp4, poster: { src: f.poster, alt: `${name}: video` }, title: name }, { style: { base: { radius: 10 } } }),
       text(`<p>${esc(name)}</p>`, { color: INK, fontSize: 14, padding: { top: 0, right: 4, bottom: 2, left: 4 } }),
     ],
     style: { base: { background: '#FFFFFF', border: { width: 1, color: LINE }, radius: 14, padding: pad(8) } },
