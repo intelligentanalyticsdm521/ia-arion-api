@@ -333,6 +333,7 @@ test("Brandon's answers, 15 Nov 2026: no prices or charges, no placeholders, leg
   assert.match(by('terms'), /The short version/);
   assert.match(by('privacy-policy'), /Intelligent Analytics/);
   assert.match(by('data-deletion'), /Data Deletion Request/);
+  assert.doesNotMatch(by('data-deletion'), /@intelligentanalyticsdm/, 'Brandon 15 Nov: your account manager, not an email address');
   assert.doesNotMatch(by('contact'), /"type":"form"/, 'no message form on Contact');
   assert.ok(!built.pages.find((p) => p.id === 'home').sections.some((x) => /Work we have done/.test(x.label)), 'Work we have done hidden');
 });
