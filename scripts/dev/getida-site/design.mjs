@@ -209,7 +209,7 @@ const videoCard = (s, e, i) => {
     label: name,
     options: { direction: 'column', gap: 8 },
     children: [
-      w('video', { source: 'self', file: f.mp4, poster: { src: f.poster, alt: '' }, captions: f.vtt, title: name }, { style: { base: { radius: 10 } } }),
+      w('video', { source: 'self', file: f.mp4, poster: { src: f.poster, alt: `${name}: video` }, captions: f.vtt, title: name }, { style: { base: { radius: 10 } } }),
       text(`<p>${esc(name)}</p>`, { color: INK, fontSize: 14, padding: { top: 0, right: 4, bottom: 2, left: 4 } }),
     ],
     style: { base: { background: '#FFFFFF', border: { width: 1, color: LINE }, radius: 14, padding: pad(8) } },
