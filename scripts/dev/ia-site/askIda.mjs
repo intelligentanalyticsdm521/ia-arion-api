@@ -21,7 +21,8 @@ import { askIdaEmbed } from '../../../lib/askIda/askIdaWidget.js';
 import { BOOK } from './design.mjs';
 
 /** The local dev LUMEN demo API (the getida.ai dev seed's default too). */
-export const ASK_IDA_DEV_API = 'http://localhost:4111/api/v1/ida-demo';
+// The review LUMEN (4011) serves the site key and IDA AI's mark; the old voice-demo LUMEN on 4111 has neither (15 Nov 2026).
+export const ASK_IDA_DEV_API = 'http://localhost:4011/api/v1/ida-demo';
 
 /**
  * The public Ask IDA API both marketing sites call in production: demo-api.getida.ai, the same address as

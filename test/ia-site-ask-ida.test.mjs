@@ -24,7 +24,7 @@ test('the IA site carries the same Ask IDA bubble as getida.ai, inside the body 
 
 test('it answers from the same LUMEN demo API (dev by default), as this site: its key and its greeting, nothing else', () => {
   const c = configOf(iaAskIdaBody());
-  assert.equal(ASK_IDA_DEV_API, 'http://localhost:4111/api/v1/ida-demo');
+  assert.equal(ASK_IDA_DEV_API, 'http://localhost:4011/api/v1/ida-demo');
   assert.equal(c.api, ASK_IDA_DEV_API);
   assert.deepEqual(Object.keys(c).sort(), ['api', 'cta', 'greeting', 'site', 'top', 'voice']);
   assert.equal(c.site, 'intelligentanalyticsdm.com', 'LUMEN answers for this site (services/ida/demo/sites.js)');
@@ -62,7 +62,7 @@ test('settings are checked: a whole number of px, plain words and an https addre
   assert.throws(() => askIdaEmbed({ api, cta: { label: 'Book', href: 'http://book.example/' } }), /next step/);
   assert.match(askIdaEmbed({ api, cta: { label: 'Book a call', href: '/book-a-call/' } }), /"cta":\{"label":"Book a call","href":"\/book-a-call\/"\}/);
   // getida.ai keeps exactly what it had: no top, no next step (Start free).
-  assert.match(askIdaEmbed({ api }), /\}\)\(\{"api":"http:\/\/localhost:4111\/api\/v1\/ida-demo","voice":false\}\);<\/script>$/);
+  assert.match(askIdaEmbed({ api }), /\}\)\(\{"api":"http:\/\/localhost:4011\/api\/v1\/ida-demo","voice":false\}\);<\/script>$/);
 });
 
 test('Start free links on getida.ai carry the visit again: the Portal is app.getida.ai since 13 Nov 2026', () => {
