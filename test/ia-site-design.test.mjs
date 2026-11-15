@@ -383,3 +383,13 @@ test('"Intelligent Analytics." in headings wears the brand colors: Intelligent i
     assert.ok(['#0C4A60', '#FFFFFF'].includes(h.options.hlFrom), h.options.hlFrom);
   }
 });
+
+test('header logo: the small-size cut at 38 px (Brandon chose C, 15 Nov: the A was dotted at 30 px)', async () => {
+  const { loadImages } = await import('../scripts/dev/ia-site/images.mjs');
+  const img = loadImages();
+  const svg = Buffer.from(img.logo.src.split(',')[1], 'base64').toString('utf8');
+  assert.match(svg, /M18\.6,19\.429 L22\.6,8/, 'the heavier small-size A');
+  assert.match(svg, /M11\.4,8 H16\.4 V40/, 'the heavier I');
+  const logo = buildSite(IMG).header.flatMap((s) => s.columns).flatMap((c) => c.widgets || []).find((x) => x.type === 'site-logo');
+  assert.equal(logo.options.height, 38);
+});

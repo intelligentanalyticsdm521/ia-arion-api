@@ -480,7 +480,8 @@ function header(img) {
       phone: { padding: { top: 0, bottom: 0, left: 12, right: 12 } },
     },
     columns: [
-      col([w('site-logo', { image: img.logo, link: link('/') }, { options: { height: 30 }, style: { base: { width: 210, widthMode: 'custom', margin: pad(0) }, phone: { maxWidth: 168, maxWidthUnit: 'px' } } })], { span: 2 }),
+      // 38 px tall (was 30) with the small-size cut: the A's legs about 4.8 px, a clean diagonal (Brandon chose C, 15 Nov 2026).
+      col([w('site-logo', { image: img.logo, link: link('/') }, { options: { height: 38 }, style: { base: { width: 292, widthMode: 'custom', margin: pad(0) }, phone: { maxWidth: 168, maxWidthUnit: 'px' } } })], { span: 3 }),
       col([
         w('nav-menu', {
           // Services and Build Your Business open the approved two-panel mega menus (megaMenus.mjs); the rest are plain links.
@@ -508,7 +509,7 @@ function header(img) {
         // A row of the phone menu only: Contact (the mockup's phone menu lists it; the desktop menu does not).
         w('button', { label: 'Contact', link: link('/contact/') }, { options: { variant: 'ghost', size: 's', phoneMenu: true }, style: { base: { color: INK }, hideOn: { desktop: true, tablet: true, phone: true } } }),
       // span 10 (logo 2 + 10 = the full 12): with Nonprofits added the menu needs the room, or Insights wraps to a second line at 1428 px.
-      ], { span: 10, flex: { direction: 'row', justify: 'end', align: 'center', gap: 18, wrap: false } }),
+      ], { span: 9, flex: { direction: 'row', justify: 'end', align: 'center', gap: 18, wrap: false } }),
     ],
   }];
 }

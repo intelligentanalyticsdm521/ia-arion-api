@@ -19,10 +19,11 @@ const svg = (dir, rel) => svgUrl(readFileSync(path.join(dir, rel)));
 
 export function loadImages(dir = DEFAULT_BRAND_DIR) {
   return {
-    // Header: the horizontal logo (Core Blue mark and words, the orange dot).
-    logo: { src: svg(dir, 'ia-logo-horizontal.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
-    // Footer, on Ink: the white horizontal logo.
-    logoWhite: { src: svg(dir, 'ia-logo-horizontal-white.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
+    // Header: the horizontal logo (Core Blue mark and words, the orange dot), in its SMALL-SIZE cut: the same
+    // shape with legs about 30% heavier, so the A's diagonal stays clean at header size (Brandon chose C, 15 Nov 2026).
+    logo: { src: svg(dir, 'ia-logo-horizontal-small.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
+    // Footer, on Ink: the white horizontal logo, small-size cut too.
+    logoWhite: { src: svg(dir, 'ia-logo-horizontal-white-small.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
     // Home's IDA AI section (Brandon 15 Nov 2026, sister company): IDA AI's HD brand logo (the hologram,
     // on its own deep background), never the small favicon mark. IDA_logo_HD_264.webp is the HD logo
     // (IDA_logo_HD_vector_2048.png) at 3x its 88 px size: crisp on any screen at 12 KB, where the
