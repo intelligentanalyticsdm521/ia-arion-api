@@ -11,7 +11,7 @@ const r = (from, to, note) => ({ from, to, code: 301, ...(note ? { note } : {}) 
 
 export const REDIRECTS = [
   // Rank Math (runbook site notes): both kept.
-  r('/book-a-call', 'https://book.intelligentanalyticsdm.com'),
+  r('/book-a-call', 'https://book.getida.ai/intelligent-analytics/'),
   // /sharethelove went to /spreadthelove, which has no page on the old site either (404 on the live
   // site, in no sitemap, 14 Nov 2026). Both go to the home page, temporarily (302), until Brandon names
   // a target or approves a page: no chain, nothing invented.

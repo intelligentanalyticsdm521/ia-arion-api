@@ -32,10 +32,11 @@ const MUTED = '#4F5D63';
 const WHITE = '#FFFFFF';
 const ON_DARK = 'rgba(255,255,255,.78)';
 
-export const BOOK = 'https://book.intelligentanalyticsdm.com';
+// Brandon 15 Nov 2026: new clients book on IDA's booking host (book.intelligentanalyticsdm.com is retired).
+export const BOOK = 'https://book.getida.ai/intelligent-analytics/';
 export const IDA = 'https://getida.ai/';
 export const PHONE = '515-200-2100';
-export const EMAIL = 'info@intelligentanalyticsdm.com';
+// No email address anywhere on the site (Brandon 15 Nov 2026: spam). People book a call or phone.
 const SIGN_IN = 'https://portal.intelligentanalyticsdm.com/';
 const SOCIAL = {
   linkedin: 'https://www.linkedin.com/company/intelligent-analytics-dm',
@@ -478,7 +479,7 @@ function footer(img) {
         footLinks('Services', SERVICES.map((s) => [s.name, p(s.slug)])),
         footLinks('Build Your Business', [...TRACKS.map((t) => [t.short, trackUrl(t)]), ['How we work', '/how-we-work/'], ['Pricing', '/pricing/']]),
         footLinks('Company', [['About', '/about/'], ['Nonprofits', '/non-profit-commitment/'], ['Insights', '/insights/'], ['Contact', '/contact/']]),
-        footLinks('Talk to us', [[PHONE, `tel:${PHONE.replace(/-/g, '')}`], [EMAIL, `mailto:${EMAIL}`], ['Monday to Friday, 9 to 5 Central'], ['Urbandale, Iowa. Working with clients across the country.']], [button('Book a call', BOOK, 'primary', 's')]),
+        footLinks('Talk to us', [[PHONE, `tel:${PHONE.replace(/-/g, '')}`], ['Monday to Friday, 9 to 5 Central'], ['Urbandale, Iowa. Working with clients across the country.']], [button('Book a call', BOOK, 'primary', 's')]),
       ],
     },
     {
@@ -493,7 +494,7 @@ function footer(img) {
       id: 'site-footer-legal', tag: 'footer', width: 'contained', label: 'Footer legal line',
       style: FOOT_PAD(0, 28),
       columns: [
-        col([text(`<p>&copy; 2026 ${fill('legal name')}</p>`, { color: ON_DARK, fontSize: 13, padding: { top: 18, right: 0, bottom: 0, left: 0 } })], { span: 4 }),
+        col([text(`<p>&copy; 2026 Intelligent Analytics</p>`, { color: ON_DARK, fontSize: 13, padding: { top: 18, right: 0, bottom: 0, left: 0 } })], { span: 4 }),
         col([linkList([['Client sign in', SIGN_IN], ['Privacy', '/privacy-policy/'], ['Terms', '/terms-and-conditions/'], ['Data deletion', '/data-deletion/'], ['LinkedIn', SOCIAL.linkedin], ['Facebook', SOCIAL.facebook], ['Instagram', SOCIAL.instagram]], { size: 13, inline: true, gap: 20 })], { span: 8, style: { base: { alignItems: 'end', padding: { top: 18, right: 0, bottom: 0, left: 0 } } } }),
       ],
     },
@@ -516,7 +517,6 @@ function home() {
       numberDot(i + 1, { bg: MIST, color: BLUE, size: 32 }),
       group([heading(b, { level: 'p', size: 15, weight: 700, spacing: 0, lineHeight: 1.45 }), para(t, { fontSize: 15, lineHeight: 1.45 })], { gap: 0 }),
     ])),
-    para(`Call length: ${fill('20 or 30 minutes?')}`, { fontSize: 14, padding: { top: 16, right: 0, bottom: 0, left: 0 }, margin: { top: 6, right: 0, bottom: 0, left: 0 }, boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: LINE, inset: true } }),
   ], { span: 5, style: { base: { background: WHITE, border: { width: 1, color: LINE }, radius: 18, padding: pad(28), gap: 12, boxShadow: { x: 0, y: 20, blur: 50, spread: 0, color: 'rgba(11,28,36,.08)' } }, phone: { padding: pad(22) } } });
 
   const hero = band('Hero', [
@@ -1008,7 +1008,6 @@ function contact() {
       col([
         group([
           row('Phone', `<a href="tel:5152002100">${PHONE}</a>`),
-          row('Email', `<a href="mailto:${EMAIL}">${EMAIL}</a>`),
           row('Hours', 'Monday to Friday, 9 AM to 5 PM Central'),
           row('Replies', 'Within one business day, usually the same day'),
           row('Where', `Urbandale, Iowa. By appointment only. Most work happens on calls and screen shares; we come on site when it helps. ${fill('show the address?')}`),
@@ -1020,7 +1019,7 @@ function contact() {
         para(`Already a client? <a href="${SIGN_IN}"><strong>Sign in &rarr;</strong></a> ${fill('URL')}`, { fontSize: 15 }),
       ], { span: 5, style: { base: { gap: 24 } } }),
     ], { gap: 28, align: 'start' }),
-  ], { seoTitle: 'Contact Intelligent Analytics | Book a Free Call', description: 'Book a free call, email or phone Intelligent Analytics in Urbandale, Iowa. We reply within one business day, usually the same day.' });
+  ], { seoTitle: 'Contact Intelligent Analytics | Book a Free Call', description: 'Book a free call or phone Intelligent Analytics in Urbandale, Iowa. We reply within one business day, usually the same day.' });
 }
 
 function legal(pid, title, slug, body, description, { noindex } = {}) {
@@ -1060,4 +1059,4 @@ export function buildSite(images) {
   };
 }
 
-export default { buildSite, SERVICES, TRACKS, NAV, BOOK, IDA, PHONE, EMAIL };
+export default { buildSite, SERVICES, TRACKS, NAV, BOOK, IDA, PHONE };

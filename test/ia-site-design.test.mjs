@@ -3,7 +3,7 @@
 // approved copy and mockup). Pure: no database, no logo files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSite, NAV, TRACKS, SERVICES } from '../scripts/dev/ia-site/design.mjs';
+import { buildSite, NAV, TRACKS, SERVICES, BOOK } from '../scripts/dev/ia-site/design.mjs';
 import { REDIRECTS } from '../scripts/dev/ia-site/redirects.mjs';
 
 const IMG = { logo: { src: 'data:image/svg+xml;base64,AA==', alt: 'Intelligent Analytics' }, logoWhite: { src: 'data:image/svg+xml;base64,AA==', alt: 'Intelligent Analytics' } };
@@ -70,7 +70,7 @@ test('the copy rules: no em dashes, no IDA product names, no sign-up', () => {
 
 test('the redirect map: the two Rank Math redirects, no chains, no loops', () => {
   const by = new Map(REDIRECTS.map((r) => [r.from, r.to]));
-  assert.equal(by.get('/book-a-call'), 'https://book.intelligentanalyticsdm.com');
+  assert.equal(by.get('/book-a-call'), 'https://book.getida.ai/intelligent-analytics/');
   // /spreadthelove has no page on the old site either: both go home, temporarily, until Brandon names a target.
   assert.deepEqual(REDIRECTS.filter((r) => /love$/.test(r.from)).map((r) => [r.from, r.to, r.code]), [['/sharethelove', '/', 302], ['/spreadthelove', '/', 302]]);
   for (const r of REDIRECTS) {
@@ -160,7 +160,7 @@ test('contact: Book a call full width on a phone; each row a 110 px label beside
   const book = widgets(pg).find((n) => n.type === 'button' && n.content.label === 'Book a call');
   assert.equal(book.style.phone.widthMode, 'full');
   const rows = widgets(pg).filter((n) => n.type === 'group' && n.options['direction@phone'] === 'column');
-  assert.deepEqual(rows.map((r) => r.children[0].content.body), ['<p>Phone</p>', '<p>Email</p>', '<p>Hours</p>', '<p>Replies</p>', '<p>Where</p>']);
+  assert.deepEqual(rows.map((r) => r.children[0].content.body), ['<p>Phone</p>', '<p>Hours</p>', '<p>Replies</p>', '<p>Where</p>']);
   for (const r of rows) assert.equal(r.children[0].style.base.width, 110);
 });
 
@@ -212,7 +212,9 @@ test('every engagement page carries its live body text: 500 to 650 words, the li
 
 test('engagement pages follow the copy rule: no product names, "a free call", no hourly or retainer line, nothing negative about us', () => {
   for (const pg of ENG) {
-    const j = JSON.stringify(pg);
+    // The Book a call link lives on IDA's booking host (Brandon 15 Nov 2026); the rule is about the page's words.
+    assert.ok(JSON.stringify(pg).includes(BOOK), `${pg.id}: Book a call goes to the booking page`);
+    const j = JSON.stringify(pg).split(BOOK).join('BOOK_LINK');
     assert.doesNotMatch(j, /\b(ARION|SPARK|OLIVER|STELLA|ARGUS|FORGE|IDA)\b/, `${pg.id}: product name`);
     assert.doesNotMatch(j, /getida\.ai|IA platform/, pg.id);
     assert.doesNotMatch(j, /[Dd]iscovery [Cc]all/, `${pg.id}: "a free call", not Discovery Call`);
@@ -220,4 +222,14 @@ test('engagement pages follow the copy rule: no product names, "a free call", no
     assert.doesNotMatch(j, /SE Ranking|ServiceTitan|Housecall/, `${pg.id}: no tool or competitor names the copy cannot confirm`);
     assert.match(j, /free call/, pg.id);
   }
+});
+
+test('Brandon 15 Nov 2026: no call length, no email address, IDA booking host, plain copyright', () => {
+  const all = JSON.stringify(buildSite({ logo: 'l', logoWhite: 'w' }));
+  assert.doesNotMatch(all, /Call length/);
+  assert.doesNotMatch(all, /mailto:|info@intelligentanalyticsdm\.com/);
+  assert.doesNotMatch(all, /book\.intelligentanalyticsdm\.com/);
+  assert.equal(BOOK, 'https://book.getida.ai/intelligent-analytics/');
+  assert.match(all, /&copy; 2026 Intelligent Analytics</);
+  assert.doesNotMatch(all, /legal name/);
 });
