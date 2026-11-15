@@ -42,7 +42,8 @@ test('no placeholder on any page, the header or the footer (Brandon 15 Nov: "Rem
 test('every Start free closing band has the IDA AI HD logo centered above its heading', () => {
   const bands = site.pages.flatMap((p) => p.sections.filter((s) => s.label === 'Start free').map((s) => [p.id, s]));
   const startFree = bands.filter(([, s]) => widgetsOf([s]).some((x) => x.type === 'button' && x.content.label === 'Start free'));
-  assert.deepEqual(startFree.map(([id]) => id), ['home', 'products', 'pricing']);
+  // The product pages close with Start free too (FORGE's closing band is Book a discovery call, 15 Nov 2026).
+  assert.deepEqual(startFree.map(([id]) => id), ['home', 'products', 'product-arion', 'product-spark', 'product-oliver', 'product-stella', 'product-argus', 'pricing']);
   for (const [id, s] of startFree) {
     const [first, second] = s.columns[0].widgets;
     assert.equal(first.type, 'image', `${id}: the logo comes first`);
@@ -81,7 +82,9 @@ test('Home explains what an Intelligence Layer is, right under the AI models, an
 
 test('every demo video has its poster picture and loads only its length before it plays (preload metadata)', () => {
   const vids = site.pages.flatMap((p) => widgetsOf(p.sections)).filter((x) => x.type === 'video');
-  assert.equal(vids.length, 6 + videoFiles().length, 'Home: the first of each series; How-to: every video');
+  // Home: the first of each series; How-to: every video; each product page: its own series (FORGE has none yet).
+  const onProductPages = ['website-seo', 'marketing', 'get-paid', 'your-numbers', 'automations'].reduce((n, k) => n + videoFiles().filter((v) => v.series === k).length, 0);
+  assert.equal(vids.length, 6 + videoFiles().length + onProductPages, 'Home, How-to and the product pages');
   for (const v of vids) {
     assert.match(v.content.poster?.src ?? '', /^\/videos\/[a-z-]+\/\d\d_\w+\.jpg$/, v.content.file);
     assert.equal(v.content.poster.src, v.content.file.replace(/\.mp4$/, '.jpg'));

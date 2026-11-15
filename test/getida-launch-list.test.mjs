@@ -235,9 +235,16 @@ test('the video layout: cards in a grid (one column on a phone), series headings
   assert.doesNotMatch(JSON.stringify([home, every]), /\u2014/);
 });
 
-test('the only Raw HTML left on the site is the Pricing compare table', () => {
-  const htmls = site.pages.flatMap((p) => p.sections.flatMap((s) => widgetsIn(s).filter((x) => x.type === 'html').map(() => p.id)));
-  assert.ok(htmls.length >= 1 && htmls.every((id) => id === 'pricing'), htmls.join(', '));
+test('the only Raw HTML left on the site is the Pricing compare table (and one structured-data block on each product page)', () => {
+  const htmls = site.pages.flatMap((p) => p.sections.flatMap((s) => widgetsIn(s).filter((x) => x.type === 'html').map((x) => [p.id, x])));
+  const other = htmls.filter(([id]) => id !== 'pricing');
+  assert.ok(htmls.some(([id]) => id === 'pricing'));
+  // A product page's Raw HTML is its JSON-LD script and nothing a visitor sees (SCOPE_GETIDA_PRODUCT_PAGES_2026-11-15, Q4 = A).
+  for (const [id, x] of other) {
+    assert.match(id, /^product-(arion|spark|oliver|stella|argus|forge)$/, id);
+    assert.match(x.content.code, /^<script type="application\/ld\+json">[^<]*<\/script>$/, id);
+  }
+  assert.equal(other.length, 6, 'one block on each of the six product pages');
 });
 
 test('the video list: the approved episodes and the new ones, HESTIA held off the site', () => {
