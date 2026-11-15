@@ -235,15 +235,28 @@ test('Brandon 15 Nov 2026: no call length, no email address, IDA booking host, p
 });
 
 test('IDA AI is our sister company (Brandon 15 Nov 2026): Home section with its mark, no "founded" wording anywhere', () => {
-  const s = buildSite({ ...IMG, idaMark: { src: 'data:image/svg+xml;base64,AA==', alt: 'IDA AI' } });
+  const s = buildSite({ ...IMG, idaLogo: { src: 'data:image/svg+xml;base64,AA==', alt: 'IDA AI logo', width: 2048, height: 2048 } });
   const all = JSON.stringify(s);
   assert.doesNotMatch(all, /founded IDA|the platform we founded/);
   const home = s.pages.find((p) => p.id === 'home');
   const sec = home.sections.find((x) => x.label === 'IDA AI, our sister company');
   assert.ok(sec, 'the sister-company section is on Home');
   const j = JSON.stringify(sec);
-  assert.match(j, /"alt":"IDA AI"/);
+  assert.match(j, /"alt":"IDA AI logo"/, 'the HD brand logo, not the favicon mark');
+  // The logo block and the button keep their own width; only the words grow (wide screens).
+  const row = sec.columns[0].widgets[0];
+  assert.equal(row.children[0].style.base.widthMode, 'inline');
+  assert.equal(row.children[2].style.base.widthMode, 'inline');
+  assert.notEqual(row.children[1].style?.base?.widthMode, 'inline');
   assert.match(j, /Our sister company/);
   assert.match(j, /https:\/\/getida\.ai\//);
   assert.ok(!home.sections.some((x) => x.label === 'The software we run on'), 'the old line box is gone from Home');
+});
+
+test("Home's IDA AI picture is IDA AI's HD brand logo file (IDA_logo_HD_vector.svg), never the favicon mark", async () => {
+  const { loadImages } = await import('../scripts/dev/ia-site/images.mjs');
+  const { readFileSync } = await import('node:fs');
+  const hd = readFileSync('C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/IDA_brand/IDA_logo_HD_vector.svg');
+  const got = Buffer.from(loadImages().idaLogo.src.replace(/^data:image\/svg\+xml;base64,/, ''), 'base64');
+  assert.ok(got.equals(hd), 'the picture is the HD logo file byte for byte');
 });

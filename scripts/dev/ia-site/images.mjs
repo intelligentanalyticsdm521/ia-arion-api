@@ -22,8 +22,9 @@ export function loadImages(dir = DEFAULT_BRAND_DIR) {
     logo: { src: svg(dir, 'ia-logo-horizontal.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
     // Footer, on Ink: the white horizontal logo.
     logoWhite: { src: svg(dir, 'ia-logo-horizontal-white.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
-    // Home's IDA AI section (Brandon 15 Nov 2026, sister company): IDA's mark on Midnight, from IDA's own brand folder.
-    idaMark: { src: svg(IDA_BRAND_DIR, 'IDA_mark_on_midnight.svg'), alt: 'IDA AI', width: 56, height: 56, origin: 'url' },
+    // Home's IDA AI section (Brandon 15 Nov 2026, sister company): IDA AI's HD brand logo (the hologram,
+    // on its own deep background), the same file getida.ai uses; never the small favicon mark.
+    idaLogo: { src: svg(IDA_BRAND_DIR, 'IDA_logo_HD_vector.svg'), alt: 'IDA AI logo', width: 2048, height: 2048, origin: 'url' },
   };
 }
 

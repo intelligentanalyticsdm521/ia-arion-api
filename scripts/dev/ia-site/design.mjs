@@ -350,18 +350,20 @@ const idaSister = (img) => ({
   style: { base: { background: WHITE, padding: { top: 0, bottom: 24, left: 32, right: 32 } }, phone: { padding: { top: 0, bottom: 24, left: 16, right: 16 } } },
   columns: [col([
     group([
-      group([
-        w('image', { image: img.idaMark, link: link(IDA) }, { style: { base: { width: 56, widthMode: 'custom', radius: 14, margin: pad(0) } } }),
+      // The logo block and the button keep their own width (Inline); only the words grow, so the row holds
+      // together from a phone to an ultra-wide screen (Brandon's 15 Nov screenshots at about 1900 px).
+      inline(group([
+        w('image', { image: img.idaLogo, link: link(IDA) }, { style: { base: { width: 88, widthMode: 'custom', radius: 20, margin: pad(0) } } }),
         group([
           text('<p>Our sister company</p>', { color: IDA_UV, fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'heading' }),
           heading('IDA AI', { level: 'p', size: 22, weight: 800, spacing: -0.3, color: IDA_MIDNIGHT, lineHeight: 1.2 }),
         ], { gap: 0 }),
-      ], { dir: 'row', gap: 12, align: 'center' }),
+      ], { dir: 'row', gap: 14, align: 'center' })),
       group([
         h3('We run your business on IDA AI.', { size: 22 }),
-        para("IDA AI is the software from our sister company. Your website, customers, jobs, books and reports live in one place, with AI that answers questions about your business. It's what we set up for our clients, and where we run your plan with you."),
+        para("IDA AI is the software from our sister company. Your website, customers, jobs, books and reports live in one place, with AI that answers questions about your business. It's what we set up for our clients, and where we run your plan with you.", { maxWidth: 620, maxWidthUnit: 'px' }),
       ], { gap: 6 }),
-      button('See IDA AI', IDA, 'ghost', 'm'),
+      inline(button('See IDA AI', IDA, 'ghost', 'm')),
     ], { dir: 'row', gap: 28, align: 'center', phone: { 'direction@phone': 'column' }, style: {
       background: WHITE, border: { width: 1, color: LINE }, radius: 16, padding: pad(28, 32),
       boxShadow: { x: 4, y: 0, blur: 0, spread: 0, color: IDA_UV, inset: true },
