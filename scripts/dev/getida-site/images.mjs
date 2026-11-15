@@ -1,5 +1,6 @@
 // scripts/dev/getida-site/images.mjs: the IDA logo files as picture slot values,
-// and the site's tab icon and web fonts as head code.
+// the Site icon (Site settings > Site icon), and the site's web fonts and browser
+// bar color as head code.
 //
 // The Media Library takes PNG, JPEG, WebP and GIF only and stores a PNG
 // (LUMEN lib/myBrand/imageStudio.js uploadAsset), so the logos go in as data:
@@ -12,7 +13,6 @@ import path from 'node:path';
 export const DEFAULT_BRAND_DIR = 'C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/IDA_brand';
 
 const b64 = (buf) => Buffer.from(buf).toString('base64');
-const svg = (dir, rel) => `data:image/svg+xml;base64,${b64(readFileSync(path.join(dir, rel)))}`;
 const webp = (dir, rel) => `data:image/webp;base64,${b64(readFileSync(path.join(dir, rel)))}`;
 
 /**
@@ -34,19 +34,29 @@ export function loadImages(dir = DEFAULT_BRAND_DIR) {
     mark: { src: mark, alt: 'IDA AI', width: 264, height: 264, origin: 'url' },
     hero: { src: webp(dir, HERO_FILE), alt: 'IDA AI logo', width: 900, height: 900, origin: 'url' },
     icon: { src: mark, alt: 'IDA AI logo', width: 264, height: 264, origin: 'url' },
+    siteIcon: siteIcon(dir),
   };
 }
 
+/** The Site icon sizes Website Studio publishes (Portal src/design/siteIcon.ts SITE_ICON_SIZES). */
+export const SITE_ICON_SIZES = [16, 32, 48, 180, 192, 512];
+
 /**
- * The tab icon. Website Studio has no favicon setting and publishes no favicon file, so the icon goes
- * in Settings > Tracking & scripts > head code: the approved icon as SVG (Chrome, Edge, Firefox) and
- * the 32 px PNG (Safari), plus the browser bar color (Midnight).
+ * Site settings > Site icon (Brandon, 15 Nov 2026: "IDA AI would obviously be the nodes the IDA Presence
+ * piece"): the six-node mark of the HD logo, never the old flat lockup. Drawn from
+ * IDA_logo_HD_vector_mark_only_2048.png (cropped to the mark, its faint outer haze left off, and brought
+ * down by halves to each size: icons/site-icon-nodes/site-icon-<size>.png,
+ * knowledge-base/tools/make-site-icons.mjs). PNG only: the vector carries filters a tab icon cannot
+ * draw well. Website Studio publishes favicon.ico, the PNG sizes, apple-touch-icon.png and the
+ * manifest from them, and links them on every page.
  */
-export function faviconHead(dir = DEFAULT_BRAND_DIR) {
-  return `<link rel="icon" type="image/svg+xml" href="${svg(dir, 'icons/favicon.svg')}">`
-    + `<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,${b64(readFileSync(path.join(dir, 'icons/favicon-32.png')))}">`
-    + '<meta name="theme-color" content="#0F1630">';
+export function siteIcon(dir = DEFAULT_BRAND_DIR) {
+  const png = Object.fromEntries(SITE_ICON_SIZES.map((s) => [String(s), `data:image/png;base64,${b64(readFileSync(path.join(dir, 'icons', 'site-icon-nodes', `site-icon-${s}.png`)))}`]));
+  return { src: png['512'], alt: 'IDA AI', png };
 }
+
+/** The browser bar color (Midnight). The tab icon is the Site icon now (siteIcon), not head code. */
+export const BAR_COLOR = '<meta name="theme-color" content="#0F1630">';
 
 /**
  * Sora (IDA's headings) and Manrope (the "Our sister company" blocks, drawn in Intelligent Analytics'
@@ -55,8 +65,8 @@ export function faviconHead(dir = DEFAULT_BRAND_DIR) {
 export const FONTS_HEAD = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@600;700;800&display=swap">';
 
 /** Everything the site needs in Settings > Tracking & scripts > head code. */
-export function headCode(dir = DEFAULT_BRAND_DIR) {
-  return FONTS_HEAD + faviconHead(dir);
+export function headCode() {
+  return FONTS_HEAD + BAR_COLOR;
 }
 
-export default { loadImages, faviconHead, headCode, FONTS_HEAD, HERO_FILE, MARK_FILE, DEFAULT_BRAND_DIR };
+export default { loadImages, siteIcon, headCode, BAR_COLOR, FONTS_HEAD, HERO_FILE, MARK_FILE, DEFAULT_BRAND_DIR, SITE_ICON_SIZES };

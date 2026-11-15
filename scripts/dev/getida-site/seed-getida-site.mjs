@@ -17,8 +17,8 @@
 //      folder, served by the Portal's scripts/design/dev-publish.mjs on 127.0.0.1:5190),
 //      publishing mode Static
 //   3. Tracking & scripts > head code: the Sora and Manrope web fonts (not in the builder's font list) and the
-//      tab icon (Website Studio has no favicon setting); code
-//      before </body>: the Ask IDA bubble on every page (lib/askIda/askIdaWidget.js)
+//      browser bar color; code before </body>: the Ask IDA bubble on every page (lib/askIda/askIdaWidget.js).
+//      The tab icon is the design's Site settings > Site icon (IDA's six-node mark, images.mjs siteIcon)
 //   4. the design: PUT /arion/sites/:id/design { kind: 'save' } (a version is kept)
 // Publishing is NOT done here: open the site in Website Studio and press Publish.
 //
@@ -73,8 +73,8 @@ async function api(method, path, body) {
 
 const BRAND_DIR = flag('brand', DEFAULT_BRAND_DIR);
 const design = buildSite(loadImages(BRAND_DIR));
-// Head code: the Sora and Manrope web fonts and the tab icon (images.mjs headCode).
-const HEAD_HTML = headCode(BRAND_DIR);
+// Head code: the Sora and Manrope web fonts and the browser bar color (images.mjs headCode).
+const HEAD_HTML = headCode();
 console.log(`design: ${design.pages.length} pages (${design.pages.map((p) => p.title).join(', ')}), ${JSON.stringify(design).length} bytes`);
 
 const existing = (await pool.request().input('t', sql.UniqueIdentifier, TENANT).input('d', sql.NVarChar(253), DOMAIN)
@@ -125,9 +125,9 @@ if (tok.recordset[0] && !tok.recordset[0].site_token_raw) {
 }
 console.log('target:', (await listTargets(pool, siteId)).map((t) => `${t.env}:${t.kind}@${t.root_path} -> ${t.public_url}`).join(', '));
 
-// 3. Tracking & scripts > head code: the web fonts and tab icon; code before </body>: the Ask IDA bubble.
+// 3. Tracking & scripts > head code: the web fonts and bar color; code before </body>: the Ask IDA bubble.
 await api('PUT', `/arion/sites/${siteId}/publishing/tracking`, { ga4: null, metaPixel: null, headHtml: HEAD_HTML, bodyHtml: askIdaEmbed({ api: ASK_IDA_API }) });
-console.log(`head code: Sora and Manrope web fonts and tab icon (${HEAD_HTML.length} characters); body code: Ask IDA bubble -> ${ASK_IDA_API}`);
+console.log(`head code: Sora and Manrope web fonts and bar color (${HEAD_HTML.length} characters); Site icon: ${design.settings?.icon ? 'the six-node mark' : 'none'}; body code: Ask IDA bubble -> ${ASK_IDA_API}`);
 
 // 4. The design (a saved version).
 const put = await api('PUT', `/arion/sites/${siteId}/design?env=production`, { design, kind: 'save' });

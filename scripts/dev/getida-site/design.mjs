@@ -1282,6 +1282,8 @@ export function buildSite(images) {
     settings: {
       // This website's own Brand kit (gap G2): IDA's colors and the IDA mark on getida.ai only.
       brand: { primary: UV, secondary: AQUA, accent: AQUA, text: INK, background: '#FFFFFF', logo: { src: images.mark.src, alt: images.mark.alt || 'IDA AI' } },
+      // Site settings > Site icon: IDA's six-node mark (images.mjs siteIcon), on every page's browser tab.
+      ...(images.siteIcon ? { icon: images.siteIcon } : {}),
       colors: [
         { token: '@g1', name: 'Midnight', value: MID }, { token: '@g2', name: 'Ultraviolet', value: UV }, { token: '@g3', name: 'Aqua', value: AQUA },
         { token: '@g4', name: 'Ink', value: INK }, { token: '@g5', name: 'Slate', value: SLATE }, { token: '@g6', name: 'Mist', value: MIST },

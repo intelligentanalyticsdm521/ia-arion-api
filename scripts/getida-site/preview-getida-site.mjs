@@ -140,7 +140,8 @@ async function compile(o) {
   const { loadImages, headCode, DEFAULT_BRAND_DIR } = await import('../dev/getida-site/images.mjs');
   const design = buildSite(loadImages(DEFAULT_BRAND_DIR));
   const raw = compileForPublish(design, { origin: `https://${o.host}` });
-  const files = new Map(Object.entries(raw).map(([p, b]) => [p, Buffer.isBuffer(b) ? b : Buffer.from(String(b), 'utf8')]));
+  // A Site icon's pictures come as { base64 } (Portal src/design/siteIcon.ts), as the publish route takes them.
+  const files = new Map(Object.entries(raw).map(([p, b]) => [p, Buffer.isBuffer(b) ? b : b && typeof b === 'object' && typeof b.base64 === 'string' ? Buffer.from(b.base64, 'base64') : Buffer.from(String(b), 'utf8')]));
   return { files, headHtml: headCode(DEFAULT_BRAND_DIR), pages: design.pages.length };
 }
 

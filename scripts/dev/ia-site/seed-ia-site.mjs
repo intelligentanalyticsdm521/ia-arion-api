@@ -16,7 +16,8 @@
 //   2. where it publishes: the dev FOLDER target intelligentanalyticsdm-com (served by the Portal's
 //      scripts/design/dev-publish.mjs on 127.0.0.1:5190), publishing mode Static
 //   3. Settings > Publishing > Tracking & scripts: GA4 G-280JCFM3EK; head code = the Search Console
-//      verification tag (runbook site notes), Manrope (not in the builder's font list) and the tab icon;
+//      verification tag (runbook site notes), Manrope (not in the builder's font list) and the bar color
+//      (the tab icon is the design's Site settings > Site icon, the IA mark: images.mjs siteIcon);
 //      code before </body> = the Ask IDA bubble (askIda.mjs: IDA's chat, Book a call in place of Start free)
 //   4. SEO > Redirects & 404s: the redirect map (copy section 6, runbook: /book-a-call and /sharethelove)
 //   5. the design: PUT /arion/sites/:id/design { kind: 'save' } (a version is kept)
@@ -72,7 +73,7 @@ async function api(method, path, body) {
 
 const BRAND_DIR = flag('brand', DEFAULT_BRAND_DIR);
 const design = buildSite(loadImages(BRAND_DIR));
-const HEAD_HTML = headCode(BRAND_DIR);
+const HEAD_HTML = headCode();
 // Code before </body>: the Ask IDA bubble, calling the dev LUMEN demo API (or --ask-ida-api).
 const BODY_HTML = iaAskIdaBody(String(flag('ask-ida-api', ASK_IDA_DEV_API)));
 console.log(`design: ${design.pages.length} pages, ${JSON.stringify(design).length} bytes; head code ${HEAD_HTML.length} characters; ${REDIRECTS.length} redirects`);
@@ -114,7 +115,7 @@ console.log('target:', (await listTargets(pool, siteId)).map((t) => `${t.env}:${
 
 // 3. Tracking & scripts.
 await api('PUT', `/arion/sites/${siteId}/publishing/tracking`, { ga4: GA4, metaPixel: null, headHtml: HEAD_HTML, bodyHtml: BODY_HTML });
-console.log(`tracking: GA4 ${GA4}; head code: Search Console tag, Manrope, tab icon; body code: the Ask IDA bubble (${BODY_HTML.length} characters)`);
+console.log(`tracking: GA4 ${GA4}; head code: Search Console tag, Manrope, bar color; Site icon: ${design.settings?.icon ? 'the IA mark' : 'none'}; body code: the Ask IDA bubble (${BODY_HTML.length} characters)`);
 
 // 4. SEO > Redirects & 404s (kept when the same from-address is already there).
 const have = (await api('GET', `/arion/sites/${siteId}/seo-redirects`))?.data?.redirects || [];

@@ -8,7 +8,8 @@
 //
 // What --apply does, with the product's own library calls (the same ones the routes and Add a website use):
 //   1. the design: siteDesign/store.putDesign, production, kind 'save' (the previous design is kept as a version)
-//   2. Tracking & scripts: GA4 G-280JCFM3EK, the Search Console tag, Manrope + Sora, the tab icon
+//   2. Tracking & scripts: GA4 G-280JCFM3EK, the Search Console tag, Manrope + Sora, the bar color (the tab
+//      icon is the design's Site settings > Site icon, the IA mark, from the same design builder)
 //   3. SEO > Redirects & 404s: the redirect map (added when missing, the same as the dev seed)
 //   4. where it publishes: the domain's own folder on IA's Hostinger account over SFTP (switch 'swap': only
 //      the site's own files are written; WordPress's files stay until they are moved aside by hand), mode Static

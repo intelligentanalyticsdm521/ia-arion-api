@@ -1,6 +1,7 @@
 // scripts/dev/ia-site/images.mjs: the locked I6 Intelligent Analytics logo files
-// as picture slot values, and the site's head code (tab icon, Manrope, the
-// Search Console verification tag).
+// as picture slot values, the Site icon (Site settings > Site icon), and the
+// site's head code (Manrope, the Search Console verification tag, the browser
+// bar color).
 //
 // The Media Library takes PNG, JPEG, WebP and GIF only and stores a PNG, so the
 // vector logos go in as data:image/svg+xml picture addresses, which the builder
@@ -27,7 +28,23 @@ export function loadImages(dir = DEFAULT_BRAND_DIR) {
     // (IDA_logo_HD_vector_2048.png) at 3x its 88 px size: crisp on any screen at 12 KB, where the
     // 174 KB vector put the page over its weight budget in Website Studio.
     idaLogo: { src: `data:image/webp;base64,${b64(readFileSync(path.join(IDA_BRAND_DIR, 'IDA_logo_HD_264.webp')))}`, alt: 'IDA AI logo', width: 264, height: 264, origin: 'url' },
+    siteIcon: siteIcon(dir),
   };
+}
+
+/** The Site icon sizes Website Studio publishes (Portal src/design/siteIcon.ts SITE_ICON_SIZES). */
+export const SITE_ICON_SIZES = [16, 32, 48, 180, 192, 512];
+
+/**
+ * Site settings > Site icon (Brandon, 15 Nov 2026: "for IA it would just be the IA"): the IA mark on
+ * Core Blue, never the wordmark. The vector is ia-favicon.svg (Website Studio publishes it as
+ * favicon.svg); the PNGs are drawn from that vector at each size (site-icon/site-icon-<size>.png,
+ * knowledge-base/tools/make-site-icons.mjs), crisp at 16 and 32 px. Website Studio publishes
+ * favicon.ico, the PNG sizes, apple-touch-icon.png and the manifest from them, and links them on every page.
+ */
+export function siteIcon(dir = DEFAULT_BRAND_DIR) {
+  const png = Object.fromEntries(SITE_ICON_SIZES.map((s) => [String(s), `data:image/png;base64,${b64(readFileSync(path.join(dir, 'site-icon', `site-icon-${s}.png`)))}`]));
+  return { src: svg(dir, 'ia-favicon.svg'), alt: 'Intelligent Analytics', png };
 }
 
 /** Manrope (the headings) and Sora (IDA AI's own heading font, only in Home's IDA AI panel, approved 15 Nov 2026);
@@ -40,19 +57,15 @@ export const MANROPE_HEAD = '<link rel="preconnect" href="https://fonts.googleap
  */
 export const SEARCH_CONSOLE_TAG = '<meta name="google-site-verification" content="6AWu-iBnPxeBlR4kRKhn5Zm20TVFJl0vZ71LVN_dUHA" />';
 
-/** The tab icon: Website Studio has no favicon setting, so it is head code (SVG, plus the 32 px PNG for Safari) and the browser bar color. */
-export function faviconHead(dir = DEFAULT_BRAND_DIR) {
-  return `<link rel="icon" type="image/svg+xml" href="${svg(dir, 'ia-favicon.svg')}">`
-    + `<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,${b64(readFileSync(path.join(dir, 'favicon-32.png')))}">`
-    + '<meta name="theme-color" content="#0C4A60">';
-}
+/** The browser bar color (Core Blue). The tab icon is the Site icon now (siteIcon), not head code. */
+export const BAR_COLOR = '<meta name="theme-color" content="#0C4A60">';
 
 /** Everything that goes in Settings > Publishing > Tracking & scripts > head code. */
-export function headCode(dir = DEFAULT_BRAND_DIR) {
-  return SEARCH_CONSOLE_TAG + MANROPE_HEAD + faviconHead(dir);
+export function headCode() {
+  return SEARCH_CONSOLE_TAG + MANROPE_HEAD + BAR_COLOR;
 }
 
 /** GA4 measurement ID (Tracking & scripts > Google Analytics), from the live site (inventory, 11 Nov 2026). */
 export const GA4 = 'G-280JCFM3EK';
 
-export default { loadImages, headCode, faviconHead, MANROPE_HEAD, SEARCH_CONSOLE_TAG, GA4, DEFAULT_BRAND_DIR };
+export default { loadImages, siteIcon, headCode, BAR_COLOR, MANROPE_HEAD, SEARCH_CONSOLE_TAG, GA4, DEFAULT_BRAND_DIR, SITE_ICON_SIZES };

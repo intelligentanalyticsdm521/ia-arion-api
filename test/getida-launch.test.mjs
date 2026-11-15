@@ -1,10 +1,11 @@
 // getida.ai launch pieces (T19, 11 Nov 2026): the launch script's guards, the v4 logos (15 Nov 2026),
-// the tab icon and fonts head code, and the sister-company links.
+// the fonts and bar color head code (the tab icon is the Site icon: test/seed-site-icons.test.mjs), and the
+// sister-company links.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readArgs, targetKind, ASK_IDA_DEFAULT } from '../scripts/getida-site/launch-getida-site.mjs';
-import { faviconHead, headCode, loadImages, HERO_FILE, MARK_FILE, DEFAULT_BRAND_DIR } from '../scripts/dev/getida-site/images.mjs';
+import { headCode, loadImages, HERO_FILE, MARK_FILE, DEFAULT_BRAND_DIR } from '../scripts/dev/getida-site/images.mjs';
 
 const IA_ID = '1a1a1a1a-0000-4000-8000-00000001a1a1';
 
@@ -50,14 +51,12 @@ test('v4 logos: the 900 px HD hologram (clear background) in the hero, the 264 p
   assert.equal(img.icon.src, img.mark.src, 'About uses the same 264 px HD logo');
 });
 
-test('head code: Sora, the tab icon as SVG and PNG, the Midnight bar color, inside the 20,000 limit', { skip: !existsSync(DEFAULT_BRAND_DIR) && 'IDA_brand folder not on this computer' }, () => {
-  const fav = faviconHead();
-  assert.match(fav, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,/);
-  assert.match(fav, /<link rel="icon" type="image\/png" sizes="32x32" href="data:image\/png;base64,/);
-  assert.match(fav, /<meta name="theme-color" content="#0F1630">/);
+test('head code: Sora, Manrope and the Midnight bar color, no tab icon (that is the Site icon now), inside the 20,000 limit', () => {
   const head = headCode();
   assert.match(head, /family=Sora/);
   assert.match(head, /family=Manrope/, 'the sister company blocks are in Manrope (v4)');
+  assert.match(head, /<meta name="theme-color" content="#0F1630">/);
+  assert.doesNotMatch(head, /rel="icon"|apple-touch-icon/, 'the tab icon is Site settings > Site icon');
   assert.ok(head.length < 20_000, `head code ${head.length} characters`);
 });
 

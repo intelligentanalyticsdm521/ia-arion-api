@@ -24,7 +24,7 @@
 //      /home/<user>/domains/getida.ai/public_html, address https://getida.ai/ (the target
 //      lib/websiteBuilder/staticHost.js setUpDomainHost writes for every ARION domain site);
 //      --dev = the dev folder target.
-//   3. Settings > Tracking & scripts: head code (Sora font, tab icon), the Ask IDA bubble before
+//   3. Settings > Tracking & scripts: head code (Sora font, bar color; the tab icon is the design's Site icon), the Ask IDA bubble before
 //      </body> pointed at the public demo API, and the GA4 ID when given.
 //   4. the design (scripts/dev/getida-site/design.mjs) as a saved version.
 // Publishing is NOT done here: Portal (acting as Intelligent Analytics) > Digital Presence > pick
