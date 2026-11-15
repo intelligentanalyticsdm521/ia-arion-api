@@ -1,0 +1,223 @@
+// test/ia-site-design.test.mjs: the new Intelligent Analytics website design
+// (scripts/dev/ia-site, the migration pilot, built 13 Nov 2026 from Brandon's
+// approved copy and mockup). Pure: no database, no logo files.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildSite, NAV, TRACKS, SERVICES } from '../scripts/dev/ia-site/design.mjs';
+import { REDIRECTS } from '../scripts/dev/ia-site/redirects.mjs';
+
+const IMG = { logo: { src: 'data:image/svg+xml;base64,AA==', alt: 'Intelligent Analytics' }, logoWhite: { src: 'data:image/svg+xml;base64,AA==', alt: 'Intelligent Analytics' } };
+const site = buildSite(IMG);
+const json = JSON.stringify(site);
+const pathOf = (p, i) => (i === 0 ? '/' : `/${p.meta.slug}/`);
+const PATHS = new Set(site.pages.map(pathOf));
+
+function walk(node, fn) {
+  if (Array.isArray(node)) { node.forEach((x) => walk(x, fn)); return; }
+  if (!node || typeof node !== 'object') return;
+  fn(node);
+  for (const v of Object.values(node)) walk(v, fn);
+}
+
+test('every page of the site map is built, each with its own address, title and description', () => {
+  assert.equal(site.pages.length, 46);
+  assert.equal(PATHS.size, site.pages.length, 'no two pages share an address');
+  for (const p of ['/', '/services/', '/services/website-design/', '/build-your-business/', '/build-your-business/clarity/', '/how-we-work/', '/pricing/', '/about/', '/non-profit-commitment/', '/insights/', '/articles/', '/how-to/', '/intelligence-brief/', '/contact/', '/privacy-policy/', '/terms-and-conditions/', '/data-deletion/']) assert.ok(PATHS.has(p), p);
+  for (const pg of site.pages) {
+    assert.ok(pg.meta.title && pg.meta.title.endsWith('Intelligent Analytics') || /Intelligent Analytics/.test(pg.meta.title), `${pg.id} title`);
+    assert.ok(pg.meta.description && pg.meta.description.length >= 40, `${pg.id} description`);
+  }
+  assert.equal(site.pages.find((p) => p.id === 'case-studies').meta.noindex, true, 'case studies stay out of search until one is approved');
+});
+
+test('the menu keeps Build Your Business with the tracks in the order Brand, Foundation, Clarity, Engine', () => {
+  const byb = NAV.find(([label]) => label === 'Build Your Business');
+  assert.deepEqual(byb[2].map(([l]) => l), ['Build Your Brand', 'Build Your Foundation', 'Build Your Clarity', 'Build Your Engine', 'See all four tracks']);
+  assert.deepEqual(TRACKS.map((t) => t.short), ['Brand', 'Foundation', 'Clarity', 'Engine']);
+  assert.equal(SERVICES.length, 10);
+});
+
+test('every link inside the site answers: a page of the site, a redirect, a phone, an email or an outside https address', () => {
+  const from = new Set(REDIRECTS.map((r) => r.from.replace(/\/?$/, '/')));
+  const bad = [];
+  const check = (href) => {
+    if (!href || /^(https:|tel:|mailto:|#)/.test(href)) return;
+    const p = href.split('#')[0];
+    // Posts keep their current addresses (copy 4.11); they come over with the post import.
+    if (['/when-to-build-vs-buy-decision-framework/', '/scope-software-project/', '/plan-software-integration/'].includes(p)) return;
+    if (!PATHS.has(p) && !from.has(p)) bad.push(href);
+  };
+  walk(site, (n) => {
+    if (n.href) check(n.href);
+    for (const v of Object.values(n)) if (typeof v === 'string') for (const m of v.matchAll(/href="([^"]+)"/g)) check(m[1]);
+  });
+  assert.deepEqual([...new Set(bad)], []);
+});
+
+test('only Website Studio widgets: no Raw HTML block, no inline script or style', () => {
+  const types = new Set();
+  walk(site, (n) => { if (n.type && n.content) types.add(n.type); });
+  assert.ok(!types.has('html'), 'no Raw HTML');
+  assert.doesNotMatch(json, /<script|<style|style=\\"/);
+});
+
+test('the copy rules: no em dashes, no IDA product names, no sign-up', () => {
+  assert.doesNotMatch(json, /\u2014|&mdash;/);
+  assert.doesNotMatch(json, /\b(ARION|SPARK|OLIVER|STELLA|ARGUS|FORGE)\b/);
+  assert.doesNotMatch(json, /[Ss]ign up|Start free/);
+  assert.doesNotMatch(json, / seo\b/, 'SEO keeps its capitals (a track page said "website design and seo", clicked 14 Nov)');
+});
+
+test('the redirect map: the two Rank Math redirects, no chains, no loops', () => {
+  const by = new Map(REDIRECTS.map((r) => [r.from, r.to]));
+  assert.equal(by.get('/book-a-call'), 'https://book.intelligentanalyticsdm.com');
+  // /spreadthelove has no page on the old site either: both go home, temporarily, until Brandon names a target.
+  assert.deepEqual(REDIRECTS.filter((r) => /love$/.test(r.from)).map((r) => [r.from, r.to, r.code]), [['/sharethelove', '/', 302], ['/spreadthelove', '/', 302]]);
+  for (const r of REDIRECTS) {
+    assert.ok(!by.has(r.to), `no chain from ${r.from}`);
+    assert.notEqual(r.from, r.to);
+    if (r.to.startsWith('/')) assert.ok(PATHS.has(r.to), `${r.from} lands on a page of the site (${r.to})`);
+  }
+});
+
+/* -- 14 Nov 2026: the gaps against the approved mockup ------------------------- */
+const pageById = (id) => site.pages.find((p) => p.id === id);
+const widgets = (node) => { const out = []; walk(node, (n) => { if (n.type && n.content) out.push(n); }); return out; };
+
+test('search titles are 60 characters or fewer (Pages flags longer ones)', () => {
+  const long = site.pages.filter((p) => p.meta.title.length > 60).map((p) => `${p.id} ${p.meta.title.length}`);
+  assert.deepEqual(long, []);
+});
+
+test('cards that are links in the mockup are clickable all over: Icon boxes with a Link (service tiles, engagements)', () => {
+  const tiles = widgets(pageById('home')).filter((n) => n.type === 'icon-box' && n.content.link);
+  assert.equal(tiles.length, 10, 'the ten service tiles');
+  for (const t of tiles) assert.ok(PATHS.has(t.content.link.href), t.content.link.href);
+  assert.equal(tiles[0].style.base.border.width, 1, 'the card look is on the Icon box itself');
+  const engs = widgets(pageById('track-brand')).filter((n) => n.type === 'icon-box' && n.content.link);
+  assert.deepEqual(engs.map((n) => n.content.title), ['Website Strategy', 'SEO Strategy', 'Lead Generation Strategy', 'Digital Brand Audit']);
+  assert.equal(engs[0].style.parts.icon.hidden, true, 'no icon on an engagement card');
+});
+
+test('links: inline links are not underlined (Decoration: None); the footer getida.ai line is', () => {
+  const linked = widgets(site).filter((n) => n.type === 'text' && /<a\s/.test(n.content.body));
+  assert.ok(linked.length > 5);
+  for (const n of linked) assert.equal(n.style.base.textDecoration, 'none', n.content.body.slice(0, 60));
+  const ida = widgets(site.footer).find((n) => n.type === 'icon-list' && n.content.items[0].text === 'Visit getida.ai');
+  assert.equal(ida.style.parts.text.textDecoration, 'underline');
+  for (const n of widgets(site).filter((x) => x.type === 'accordion')) assert.equal(n.style.parts.content.textDecoration, 'none');
+});
+
+test('the phone header row shows Book a call (the header button), not Call', () => {
+  const nav = widgets(site.header).find((n) => n.type === 'nav-menu');
+  assert.equal(nav.options.phoneMenu, 'button');
+  const first = widgets(site.header).find((n) => n.type === 'button');
+  assert.equal(first.content.label, 'Book a call');
+});
+
+test('the call block buttons stack full width on a phone (mockup .btns .btn{flex:1 1 100%})', () => {
+  const call = pageById('home').sections.find((s) => s.label === 'Call block');
+  const btns = widgets(call).filter((n) => n.type === 'button');
+  assert.deepEqual(btns.map((b) => b.style.phone?.widthMode), ['full', 'full']);
+});
+
+/* -- 15 Nov 2026: second pass, with Studio keeping Width Inline/Custom in a side-by-side Container ---- */
+test('cards in a row are one height: every band of cards lines its columns up as Fill', () => {
+  const grids = [];
+  for (const pg of site.pages) for (const s of pg.sections) if (s.perRow) grids.push(s);
+  assert.ok(grids.length > 10);
+  for (const s of grids) assert.equal(s.style.base.alignItems, 'stretch', s.label);
+});
+
+test('the phone header logo is 168 px wide (about 22 px tall), as the mockup', () => {
+  const logo = widgets(site.header).find((n) => n.type === 'site-logo');
+  assert.deepEqual(logo.style.phone, { maxWidth: 168, maxWidthUnit: 'px' });
+});
+
+test('breadcrumbs: the links in Blue 2, the slashes and this page muted', () => {
+  const hero = pageById('track-clarity').sections[0];
+  const row = widgets(hero).find((n) => n.type === 'group');
+  const kids = row.children;
+  assert.deepEqual(kids.map((k) => k.type), ['icon-list', 'text', 'text']);
+  assert.equal(kids[0].content.items[0].link.href, '/build-your-business/');
+  assert.equal(kids[0].style.parts.text.color, '#28667C');
+  for (const k of kids) assert.equal(k.style.base.widthMode, 'inline');
+  assert.equal(kids[2].content.body, '<p>Build Your Clarity</p>');
+});
+
+test('the first-call card: real numbers in a 32 px circle beside the words', () => {
+  const rows = widgets(pageById('home').sections[0]).filter((n) => n.type === 'group' && n.options.direction === 'row');
+  assert.equal(rows.length, 4);
+  rows.forEach((r, i) => {
+    assert.equal(r.children[0].content.body, `<p><strong>${i + 1}</strong></p>`);
+    assert.equal(r.children[0].style.base.width, 32);
+    assert.equal(r.children[0].style.base.widthMode, 'custom');
+  });
+});
+
+test('contact: Book a call full width on a phone; each row a 110 px label beside its value, stacked on a phone', () => {
+  const pg = pageById('contact');
+  const book = widgets(pg).find((n) => n.type === 'button' && n.content.label === 'Book a call');
+  assert.equal(book.style.phone.widthMode, 'full');
+  const rows = widgets(pg).filter((n) => n.type === 'group' && n.options['direction@phone'] === 'column');
+  assert.deepEqual(rows.map((r) => r.children[0].content.body), ['<p>Phone</p>', '<p>Email</p>', '<p>Hours</p>', '<p>Replies</p>', '<p>Where</p>']);
+  for (const r of rows) assert.equal(r.children[0].style.base.width, 110);
+});
+
+test('eyebrows: letter spacing on the list (the words inherit it), tighter on a phone so the hero line fits at 375 px', () => {
+  const eb = widgets(pageById('home').sections[0]).find((n) => n.type === 'icon-list');
+  assert.equal(eb.content.items[0].text, 'Business consulting · Urbandale, Iowa');
+  assert.equal(eb.style.base.letterSpacing, 1.56);
+  assert.equal(eb.style.phone.letterSpacing, 1.3);
+  assert.equal(eb.style.parts.text.letterSpacing, undefined, 'a part value would beat the phone one');
+});
+
+/* -- 14 Nov 2026: the engagement pages' body text (the live pages, edited to the new voice) ---- */
+const ENG = site.pages.filter((p) => p.id.startsWith('eng-'));
+/** The words a reader sees on a page between the header and the footer (headings, text, lists, buttons, questions). */
+const pageWords = (pg) => {
+  const out = [];
+  for (const n of widgets(pg.sections)) {
+    const c = n.content;
+    for (const k of ['text', 'body', 'label', 'title']) if (typeof c[k] === 'string') out.push(c[k]);
+    for (const it of c.items || []) for (const k of ['text', 'title', 'body', 'label']) if (typeof it[k] === 'string') out.push(it[k]);
+  }
+  return out.join(' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').split(/\s+/).filter(Boolean).length;
+};
+
+test('no page is left with a "[Next pass" placeholder (only the Insights pages keep the post-import note)', () => {
+  // The four Insights pages say where the posts come from (the WordPress post import, a later step).
+  const POST_IMPORT_NOTE = ['insights', 'articles', 'how-to', 'intelligence-brief'];
+  const left = site.pages.filter((p) => JSON.stringify(p).includes('[Next pass')).map((p) => p.id);
+  assert.deepEqual(left.filter((x) => !POST_IMPORT_NOTE.includes(x)), []);
+  assert.equal(ENG.length, 15, 'the fifteen engagement pages');
+  for (const pg of ENG) assert.doesNotMatch(JSON.stringify(pg), /\[Next pass|<mark>/, pg.id);
+});
+
+test('every engagement page carries its live body text: 500 to 650 words, the live sections, four questions as FAQ', () => {
+  for (const pg of ENG) {
+    const words = pageWords(pg);
+    assert.ok(words >= 500 && words <= 650, `${pg.id} has ${words} words`);
+    assert.deepEqual(pg.sections.map((s) => s.label), ['Page title', 'What this is', 'What you get', 'Questions', 'Call block'], pg.id);
+    const what = widgets(pg.sections[1].columns[0]);
+    assert.equal(what.filter((n) => n.type === 'text').length, 4, `${pg.id}: the intro and three paragraphs`);
+    const lists = widgets(pg.sections[2]).filter((n) => n.type === 'icon-list' && n.content.items.length > 1);
+    assert.deepEqual(lists.map((l) => l.content.items.length), [7, 4], `${pg.id}: seven deliverables, four "right fit" lines`);
+    const faq = widgets(pg.sections[3]).find((n) => n.type === 'accordion');
+    assert.equal(faq.options.faq, true, `${pg.id}: FAQ schema kept`);
+    assert.equal(faq.content.items.length, 4, pg.id);
+    assert.ok(faq.content.items.some((it) => it.title === 'What does this engagement cost?'), pg.id);
+  }
+});
+
+test('engagement pages follow the copy rule: no product names, "a free call", no hourly or retainer line, nothing negative about us', () => {
+  for (const pg of ENG) {
+    const j = JSON.stringify(pg);
+    assert.doesNotMatch(j, /\b(ARION|SPARK|OLIVER|STELLA|ARGUS|FORGE|IDA)\b/, `${pg.id}: product name`);
+    assert.doesNotMatch(j, /getida\.ai|IA platform/, pg.id);
+    assert.doesNotMatch(j, /[Dd]iscovery [Cc]all/, `${pg.id}: "a free call", not Discovery Call`);
+    assert.doesNotMatch(j, /hourly|retainer/i, pg.id);
+    assert.doesNotMatch(j, /SE Ranking|ServiceTitan|Housecall/, `${pg.id}: no tool or competitor names the copy cannot confirm`);
+    assert.match(j, /free call/, pg.id);
+  }
+});

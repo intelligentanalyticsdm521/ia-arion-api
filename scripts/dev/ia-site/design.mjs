@@ -1,0 +1,1063 @@
+// scripts/dev/ia-site/design.mjs: the new Intelligent Analytics website as a
+// Website Studio design (schema 'ia-design-site', Portal src/design/schema.ts).
+//
+// Source, approved by Brandon 13 Nov 2026 ("For the site this looks good", with
+// his tone and menu edits applied):
+//   copy    knowledge-base/projects/IA_SITE_COPY_2026-11-13.md
+//   design  knowledge-base/walks/MOCKUP_IA_SITE_2026-11-13.html
+//   logo    knowledge-base/sales-and-marketing/ia-brand/logo-2026-11 (locked I6)
+//
+// Only Website Studio widgets are used, with each widget's own content slots,
+// options and Style settings (what a person sets in the builder). No Raw HTML
+// block anywhere: where the builder cannot draw a piece of the mockup, the
+// closest proper widget is used and the difference is a Studio gap in
+// knowledge-base/projects/BUILD_IA_SITE_2026-11-13.md.
+//
+// Facts Brandon still has to fill or confirm (copy section 7) are shown on the
+// page as highlighted "[Brandon: ...]" text, exactly where the mockup shows them.
+//
+// Pure: buildSite(images) returns the JSON; nothing is written here.
+
+import { ENGAGEMENT_BODY, TRACK_LINE } from './engagements.mjs';
+
+/* ── brand ───────────────────────────────────────────────────────────────── */
+export const BLUE = '#0C4A60';
+export const BLUE2 = '#28667C';
+export const ORANGE = '#EF6C33';
+export const INK = '#0B1C24';
+const SAND = '#F7F4F1';
+const MIST = '#EEF4F6';
+const LINE = '#E1DDDB';
+const MUTED = '#4F5D63';
+const WHITE = '#FFFFFF';
+const ON_DARK = 'rgba(255,255,255,.78)';
+
+export const BOOK = 'https://book.intelligentanalyticsdm.com';
+export const IDA = 'https://getida.ai/';
+export const PHONE = '515-200-2100';
+export const EMAIL = 'info@intelligentanalyticsdm.com';
+const SIGN_IN = 'https://portal.intelligentanalyticsdm.com/';
+const SOCIAL = {
+  linkedin: 'https://www.linkedin.com/company/intelligent-analytics-dm',
+  facebook: 'https://www.facebook.com/Intelligent.AnalyticsDm',
+  instagram: 'https://www.instagram.com/intelligent.analytics',
+};
+
+/** Signal, light, classic: its action color is Core Blue; the site's own Brand kit (settings.brand) is IA's. */
+const THEME = { skin: 'signal', scheme: 'light', preset: 'classic', useBrandColors: true };
+export const HEADING_FONT = "'Manrope', sans-serif";
+export const BODY_FONT = "'Inter', sans-serif";
+
+/** A fact Brandon fills or confirms, shown highlighted where the mockup shows it. */
+export const fill = (words) => `<mark>[Brandon: ${words}]</mark>`;
+
+let n = 0;
+const id = (p) => `${p}-${++n}`;
+const link = (href) => ({ href });
+const pad = (t, r = t, b = t, l = r) => ({ top: t, right: r, bottom: b, left: l });
+
+/* ── icons (the mockup's own line drawings, as uploaded SVG icons) ─────────── */
+const ic = (name, svg) => ({ name, svg, viewBox: '0 0 24 24', paint: 'stroke' });
+export const ICONS = {
+  web: ic('ia-web', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>'),
+  leads: ic('ia-leads', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>'),
+  ops: ic('ia-ops', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3M7.5 17.5h6"/>'),
+  auto: ic('ia-auto', '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/>'),
+  code: ic('ia-code', '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>'),
+  chart: ic('ia-chart', '<path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>'),
+  link: ic('ia-link', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  it: ic('ia-it', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
+  host: ic('ia-host', '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  brand: ic('ia-brand', '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/><path d="M12 21c-1.5 0-2-1-2-2s1-1.5 2-1.5 2.5-1 2.5-2"/>'),
+};
+/** A filled dot (the eyebrow and trust-line marks). */
+const DOT = { name: 'ia-dot', svg: '<circle cx="12" cy="12" r="10"/>', viewBox: '0 0 24 24', paint: 'fill' };
+/** The ticks list's ring. */
+const RING = { name: 'ia-ring', svg: '<circle cx="12" cy="12" r="7"/>', viewBox: '0 0 24 24', paint: 'stroke' };
+
+/* ── the site's facts ───────────────────────────────────────────────────── */
+export const SERVICES = [
+  { key: 'web', slug: 'services/website-design', name: 'Website design and SEO', line: 'A site that loads fast, reads clearly and gets found.', bullets: ['Design and build', 'Local SEO and Google Business Profile', 'Content that sounds like you'] },
+  { key: 'leads', slug: 'services/marketing-crm-leads', name: 'Marketing, CRM and leads', line: 'Every lead captured, followed up and tracked.', bullets: ['CRM set up around how you sell', 'Email and text campaigns', 'Lead capture and follow-up'] },
+  { key: 'ops', slug: 'services/operations-setup', name: 'Operations setup', line: 'Jobs, scheduling and booking that run without the whiteboard.', bullets: ['Jobs from quote to paid', 'Scheduling and online booking', 'Customer and team portals'] },
+  { key: 'auto', slug: 'services/automations', name: 'Automations', line: 'The repeat work done for you, every time.', bullets: ['Follow-ups and reminders', 'Approvals and handoffs', 'Alerts when something needs a person'] },
+  { key: 'code', slug: 'services/custom-software', name: 'Custom software', line: 'Built for the work only you do.', bullets: ['Custom apps', 'Data engineering and reporting', 'HESTIA for nonprofits'] },
+  { key: 'chart', slug: 'services/reporting-and-insights', name: 'Reporting and insights', line: "The few numbers that tell you how you're doing.", bullets: ['KPI framework', 'Dashboards and reports', 'Clean data underneath'] },
+  { key: 'link', slug: 'services/integrations', name: 'Integrations', line: 'Your tools talking to each other. No retyping.', bullets: ['Connect the tools you keep', 'Move data from old systems', 'One place for your numbers'] },
+  { key: 'it', slug: 'services/it-services', name: 'IT work', line: 'Email, accounts and the tech underneath, set up right.', bullets: ['Microsoft 365 set up and cleaned up', 'Domains and business email', fill('third item')] },
+  { key: 'host', slug: 'services/hosting-and-care', name: 'Hosting and care', line: 'Your site kept fast, safe and up to date.', bullets: ['Hosting and domains handled', 'Updates and backups', 'Quick fixes and changes when you need them'] },
+  { key: 'brand', slug: 'services/branding-and-design', name: 'Branding and design', line: "A look that's yours, used the same way everywhere.", bullets: ['Logo and brand kit', 'Colors, fonts and voice', fill('third item, only if offered')] },
+];
+const svc = (key) => SERVICES.find((s) => s.key === key);
+const p = (slug) => `/${slug}/`;
+
+export const TRACKS = [
+  {
+    key: 'brand', name: 'Build Your Brand', short: 'Brand', tag: 'Presence, visibility and growth', homeTag: 'Presence and growth', line: 'How customers find you and decide to call.',
+    why: 'Your brand is more than a logo. We help you show up online in a way that brings the right customers and turns them into calls.',
+    color: ORANGE,
+    engagements: [
+      ['website-strategy', 'Website Strategy', 'Pages, words and flow planned before design starts.'],
+      ['seo-strategy', 'SEO Strategy', 'Keywords, content and local search that bring the right people.'],
+      ['lead-generation-strategy', 'Lead Generation Strategy', 'Capture, follow-up and tracking built as one system.'],
+      ['digital-brand-audit', 'Digital Brand Audit', 'A full look at how you show up online, with fixes in order.'],
+    ],
+    page: {
+      seoTitle: 'Brand Track: Marketing Consulting | Intelligent Analytics',
+      meta: 'Website strategy, SEO strategy, lead generation and a digital brand audit for small businesses. Fixed-price engagements after a free call.',
+      sub: 'Build the system under your marketing first, so every ad, post and email has somewhere to land.',
+      first: "Most marketing jumps straight to tactics. They work for a month, then the energy runs out and you're back to referrals. We build the website, the search foundation and the follow-up first. Then the tactics add up.",
+      faq: [['How is this different from a marketing agency?', "An agency runs tactics every month. This builds the system under them, once. If you want us to run the tactics too, that's a monthly retainer."], ['How long?', 'Two to four weeks per engagement; six to ten weeks for the full track.']],
+      service: 'web',
+    },
+  },
+  {
+    key: 'foundation', name: 'Build Your Foundation', short: 'Foundation', tag: 'Operations and process', megaTag: 'Operations, process and workflows', homeTag: 'Operations and process', line: 'How work moves from first call to final payment.',
+    why: "Chaos doesn't scale. We map how work really moves through your business, then design the version that runs smoothly.",
+    color: BLUE,
+    engagements: [
+      ['process-mapping', 'Process Mapping', 'Write down how work really flows, then fix it.'],
+      ['workflow-design', 'Workflow Design', 'Approvals, handoffs and automations that hold up.'],
+      ['operations-audit', 'Operations Audit', "Find what's broken before it costs you more."],
+      ['portal-strategy', 'Portal Strategy', 'Plan what customers and your team see and do.'],
+    ],
+    page: {
+      seoTitle: 'Foundation Track: Process Consulting | Intelligent Analytics',
+      meta: 'Process mapping, workflow design, an operations audit and portal planning for service businesses. Fixed-price engagements after a free call.',
+      sub: 'Map how your operation really works, then design how it should, before anyone configures software.',
+      first: 'Most businesses buy software first and figure out how they run later. Six months on, half of it is ignored and the team works around it. We flip the order: map it, design it, then set it up.',
+      faq: [['Can we skip straight to setup?', "You can. Planning first is what gets software fully used, so we'll recommend it and show you why."], ['How long does it take?', 'Two to four weeks per engagement; six to ten weeks for the full track.']],
+      service: 'ops',
+    },
+  },
+  {
+    key: 'clarity', name: 'Build Your Clarity', short: 'Clarity', tag: 'Data, reporting and KPIs', megaTag: 'Reporting, KPIs and data strategy', homeTag: 'Data and reporting', line: "The numbers that tell you what's working.",
+    why: "If you can't read your numbers, you can't steer. We help you measure what matters and act on it.",
+    color: BLUE2,
+    engagements: [
+      ['data-strategy', 'Data Strategy', 'What to track, where it lives and how to trust it.'],
+      ['kpi-framework', 'KPI Framework', 'The few numbers that actually drive your business.'],
+      ['reporting-design', 'Reporting Design', 'Reports built for the person who reads them.'],
+      // Analytics Audit has no page today (copy 7, item 24): its card stays, with Brandon's question.
+      [null, 'Analytics Audit', `What your data already says about your business. ${fill('keep and write its page, or drop')}`],
+    ],
+    page: {
+      seoTitle: 'Clarity Track: Analytics Consulting | Intelligent Analytics',
+      meta: 'Data strategy, a KPI framework and report design so you know which numbers matter and can read them. Fixed-price engagements after a free call.',
+      sub: 'Decide what to measure before anyone builds a dashboard.',
+      first: 'The expensive mistake is buying a dashboard before deciding what to measure. It gets opened once a week, nobody acts on it, and it quietly dies. We start with the questions you need answered.',
+      faq: [['My data is a mess.', "That's the normal starting point."], ['How long?', 'Two to three weeks per engagement; six to eight weeks for the full track.']],
+      service: 'chart',
+    },
+  },
+  {
+    key: 'engine', name: 'Build Your Engine', short: 'Engine', tag: 'Integrations, automation and tech', homeTag: 'Tech and automation', line: 'The tools and automation that do the repeat work.',
+    why: 'Your tech should work for you, not the other way around. We sort out your tools, connect them and automate the repeat work.',
+    color: INK,
+    engagements: [
+      ['tech-stack-assessment', 'Tech Stack Assessment', 'What you pay for, what overlaps, and what to cut.'],
+      ['integration-planning', 'Integration Planning', 'How your tools should connect, planned before anything is built.'],
+      ['automation-strategy', 'Automation Strategy', 'What to automate first, and what to leave to a person.'],
+      ['microsoft-solutions', 'Microsoft Solutions', 'Microsoft 365 set up for how your business works.'],
+    ],
+    page: {
+      seoTitle: 'Engine Track: Automation Consulting | Intelligent Analytics',
+      meta: 'Tech stack assessment, integration planning, automation strategy and Microsoft 365. Fewer subscriptions, real automation. Fixed price after a free call.',
+      sub: 'Fewer tools, properly connected, doing the repeat work for you.',
+      first: "Tools pile up one vendor pitch at a time. Soon you've got eight that overlap and nobody can say what the software costs each month. We sort out what you have, connect what stays and automate what's worth it.",
+      faq: [['Will you tell me to buy more software?', 'Usually less. Most assessments end with cutting, not adding.'], ['How long?', 'Two to four weeks per engagement; eight to twelve weeks for the full track.']],
+      service: 'auto',
+    },
+  },
+];
+const trackUrl = (t) => `/build-your-business/${t.key}/`;
+const engUrl = (t, slug) => (slug ? `/build-your-business/${t.key}/${slug}/` : trackUrl(t));
+
+/* ── widgets ─────────────────────────────────────────────────────────────── */
+const w = (type, content = {}, extra = {}) => ({ id: id(type.replace(/[^a-z]/g, '') || 'w'), type, content, ...extra });
+
+const heading = (words, { level = 'h2', size = 36, color = INK, weight = 800, phone, align, href, hl, spacing = -0.5, lineHeight = 1.15 } = {}) => {
+  const out = w('heading', { text: words, ...(href ? { link: link(href) } : {}), ...(hl ? { highlight: hl } : {}) }, {
+    options: { level, ...(hl ? { hlLook: 'color', hlFrom: BLUE } : {}) },
+    style: { base: { color, fontSize: size, fontWeight: weight, fontFamily: 'heading', lineHeight, letterSpacing: spacing, margin: pad(0), ...(align ? { align } : {}) }, ...(phone ? { phone: { fontSize: phone } } : {}) },
+  });
+  return out;
+};
+const h3 = (words, o = {}) => heading(words, { level: 'h3', size: 20, weight: 700, spacing: 0, lineHeight: 1.25, ...o });
+
+/** Text. A line holding a link gets Style > Decoration: None (the mockup's links, .link, are never underlined). */
+const text = (body, base = {}, more = {}) => w('text', { body }, { style: { base: { margin: pad(0), ...(/<a\s/.test(body) ? { textDecoration: 'none' } : {}), ...base }, ...more } });
+const para = (words, base = {}) => text(`<p>${words}</p>`, { color: MUTED, fontSize: 16, lineHeight: 1.6, ...base });
+const lead = (words, base = {}) => text(`<p>${words}</p>`, { color: MUTED, fontSize: 20, lineHeight: 1.55, ...base }, { phone: { fontSize: 18 } });
+/** A bold blue text link with an arrow (the mockup's .link). */
+const arrowLink = (words, href, base = {}) => w('button', { label: words, link: link(href), icon: 'arrow-right' }, {
+  options: { variant: 'ghost', size: 'm', iconPosition: 'after', iconGap: 6, iconSize: 16 },
+  style: { base: { color: BLUE, background: 'transparent', padding: pad(0), fontFamily: 'heading', fontWeight: 700, fontSize: 16, margin: pad(0), ...base } },
+});
+
+/** The eyebrow: an orange dot and small capitals (an Icon list of one line). */
+const eyebrow = (words, { color = BLUE2 } = {}) => w('icon-list', { items: [{ text: words, icon: DOT }] }, {
+  options: { iconSize: 8, gap: 0 },
+  // Letter spacing on the list itself (the words inherit it), so a phone can tighten it: the hero's
+  // "BUSINESS CONSULTING · URBANDALE, IOWA" stays on one line at 375 px, as the mockup.
+  style: { base: { margin: pad(0), letterSpacing: 1.56 }, phone: { letterSpacing: 1.3 }, parts: { icon: { color: ORANGE }, text: { color, fontSize: 13, fontWeight: 700, textTransform: 'uppercase', fontFamily: 'heading' } } },
+});
+
+/** "[Brandon: ...]" typed in a line becomes the highlighted mark. */
+const marked = (t) => String(t).replace(/\[Brandon: ([^\]]+)\]/g, (m) => `<mark>${m}</mark>`);
+/** Ticks: a ring before each line (Icon list). A list holding a Brandon question is a Text list, so the question shows highlighted. */
+const ticks = (items, base = {}) => (items.some((t) => /\[Brandon:|<mark>/.test(t))
+  ? text(`<ul>${items.map((t) => `<li>${/<mark>/.test(t) ? t : marked(t)}</li>`).join('')}</ul>`, { color: INK, fontSize: base.fontSize || 16, lineHeight: 1.6, ...base })
+  : w('icon-list', { items: items.map((t) => ({ text: t, icon: RING })) }, {
+  options: { iconSize: 16, gap: 10 },
+  style: { base: { margin: pad(0), ...base }, parts: { icon: { color: BLUE }, text: { color: INK, fontSize: base.fontSize || 16 } } },
+}));
+/** Ticks whose lines start with a bold lead-in: a Text list (the Icon list keeps its words plain). */
+const richTicks = (items) => text(`<ul>${items.map(([b, rest]) => `<li><strong>${b}</strong> ${rest}</li>`).join('')}</ul>`, { color: INK, fontSize: 16, lineHeight: 1.6 });
+
+const BTN_BASE = { radius: 10, fontFamily: 'heading', fontWeight: 700, fontSize: 16 };
+const button = (label, href, look = 'primary', size = 'l') => {
+  const looks = {
+    primary: { background: ORANGE, color: INK, border: { width: 2, color: ORANGE } },
+    ghost: { background: 'transparent', color: BLUE, border: { width: 2, color: BLUE } },
+    lineWhite: { background: 'transparent', color: WHITE, border: { width: 2, color: 'rgba(255,255,255,.6)' } },
+  };
+  return w('button', { label, link: link(href) }, {
+    options: { variant: look === 'primary' ? 'primary' : 'outline', size },
+    style: { base: { ...BTN_BASE, ...looks[look], ...(size === 's' ? { fontSize: 14, radius: 8 } : {}) }, hover: look === 'primary' ? { background: '#F27F4C', color: INK } : {} },
+  });
+};
+/** Buttons side by side: the Button group, Filled (Site settings: orange, Ink words) and Outline (Core Blue). */
+const BOOK_ITEM = { label: 'Book a call', link: link(BOOK), variant: 'primary' };
+const TALK_ITEM = { label: 'Talk to us', link: link('/contact/'), variant: 'outline' };
+const buttons = (items, { stackPhone = true } = {}) => items.map((it) => {
+  const b = button(it.label, it.link.href, it.variant === 'outline' ? 'ghost' : 'primary');
+  if (stackPhone) b.style.phone = { widthMode: 'full', align: 'center' };
+  return b;
+});
+/**
+ * A column whose widgets flow in a wrapping row (Container: Side by side, Wrap): every widget is set to
+ * Width Full except the buttons, so the buttons sit side by side and everything else keeps its own line.
+ */
+const flowCol = (widgets, extra = {}, gap = 20) => col(widgets.map((x) => (x.type === 'button' ? x : { ...x, style: { ...x.style, base: { ...x.style?.base, widthMode: 'full' } } })), {
+  ...extra, flex: { direction: 'row', wrap: true, align: 'center', gap },
+});
+
+const group = (children, { dir = 'column', gap = 8, cols, style, phone, tablet, align } = {}) => w('group', {}, {
+  options: { direction: dir, gap, ...(cols ? { columns: cols } : {}), ...(align ? { align } : {}), ...(phone || {}), ...(tablet || {}) },
+  children,
+  ...(style ? { style: { base: style } } : {}),
+});
+
+/** Side by side, no wrapping, lined up at the top: a number beside its words, a label beside its value. */
+const rowBox = (children, { gap = 12, phoneColumn = false, phoneGap, style, align = 'start', wrap = false } = {}) => w('group', {}, {
+  options: { direction: 'row', gap, align, wrap, ...(phoneColumn ? { 'direction@phone': 'column' } : {}), ...(phoneGap != null ? { 'gap@phone': phoneGap } : {}) },
+  children,
+  ...(style ? { style: { base: style } } : {}),
+});
+const inline = (x) => ({ ...x, style: { ...x.style, base: { ...x.style?.base, widthMode: 'inline' } } });
+
+/* ── sections ────────────────────────────────────────────────────────────── */
+const col = (widgets, extra = {}) => ({ id: id('c'), widgets, ...extra });
+const SEC_PAD = { top: 88, bottom: 88, left: 32, right: 32 };
+const SEC_PAD_PHONE = { top: 56, bottom: 56, left: 16, right: 16 };
+
+/** A band (the mockup's .section): white, sand or mist. */
+const band = (label, columns, { bg = WHITE, top = 88, bottom = 88, perRow, perRowPhone, gap, anchor, align, phoneTop, phoneBottom } = {}) => ({
+  id: id('s'), label, ...(anchor ? { anchor } : {}), ...(perRow ? { perRow } : {}), ...(perRowPhone ? { perRowPhone } : {}),
+  style: {
+    base: { background: bg, padding: { ...SEC_PAD, top, bottom }, ...(gap != null ? { gap } : {}), ...(align ? { alignItems: align } : perRow ? { alignItems: 'stretch' } : {}) },
+    phone: { padding: { ...SEC_PAD_PHONE, top: phoneTop ?? Math.min(56, top), bottom: phoneBottom ?? Math.min(56, bottom) } },
+  },
+  columns,
+});
+
+/** The section head (.sec-head): eyebrow, heading and an optional lead line. */
+const secHead = (eb, title, l, { maxWidth = 760 } = {}) => col([
+  ...(eb ? [eyebrow(eb)] : []),
+  heading(title, { size: 36, phone: 28 }),
+  ...(l ? [lead(l)] : []),
+].map((x) => ({ ...x, style: { ...x.style, base: { ...x.style?.base, maxWidth, maxWidthUnit: 'px' } } })), { style: { base: { gap: 12 } } });
+
+/** A card (.card / .tile): white, a thin line, rounded. `edge` paints a 4 px top or left stripe. */
+const cardStyle = ({ edge, edgeColor = BLUE, p = 24, bg = WHITE, border = true } = {}) => ({
+  base: {
+    background: bg, radius: 14, padding: pad(p), gap: 8,
+    ...(border ? { border: { width: 1, color: LINE } } : {}),
+    ...(edge === 'top' ? { boxShadow: { x: 0, y: 4, blur: 0, spread: 0, color: edgeColor, inset: true } } : {}),
+    ...(edge === 'left' ? { boxShadow: { x: 4, y: 0, blur: 0, spread: 0, color: edgeColor, inset: true } } : {}),
+  },
+});
+const card = (widgets, o = {}) => col(widgets, { style: cardStyle(o) });
+
+/** A whole-card link (the mockup's .tile / .eng a): the line darkens to Core Blue and the card lifts 2 px under the pointer. */
+const CARD_HOVER = { border: { width: 1, color: BLUE }, transform: { y: -2 } };
+/**
+ * A card that is a link (.tile, .eng a): an Icon box with a Link, so the whole card is clickable
+ * (Studio, 14 Nov 2026). The card's look is on the Icon box itself. `icon` null hides the icon.
+ */
+const linkCard = ({ icon, title, body, href, p: padPx = 20, titleSize = 17, textSize = 14, radius = 14 }) => w('icon-box', { icon: icon || 'dot', title, body: `<p>${body}</p>`, link: link(href) }, {
+  options: { layout: 'top', iconSize: 22 },
+  style: {
+    base: { background: WHITE, border: { width: 1, color: LINE }, radius, padding: pad(padPx), gap: 6, margin: pad(0) },
+    hover: CARD_HOVER, transition: 150,
+    parts: {
+      icon: icon ? { color: BLUE, background: MIST, radius: 10, padding: pad(9), width: 40, height: 40, margin: { top: 0, right: 0, bottom: 8, left: 0 } } : { hidden: true },
+      title: { color: INK, fontSize: titleSize, fontWeight: 700, fontFamily: 'heading', lineHeight: 1.25, margin: pad(0) },
+      text: { color: MUTED, fontSize: textSize, lineHeight: 1.5 },
+    },
+  },
+});
+/** The service tile: icon on a mist square, name, one line; the whole tile links to the service. */
+const serviceIcon = (key) => w('icon', { icon: ICONS[key], label: '' }, { options: { size: 22, view: 'stacked', shape: 'square' }, style: { base: { color: BLUE, background: MIST, radius: 10, padding: pad(9) } } });
+const tile = (s) => col([linkCard({ icon: ICONS[s.key], title: s.name, body: s.line, href: p(s.slug) })]);
+
+/** A numbered step (.step). */
+const numberDot = (num, { bg = BLUE, color = WHITE, size = 34 } = {}) => text(`<p><strong>${num}</strong></p>`, {
+  background: bg, color, radius: 999, width: size, widthMode: 'custom', align: 'center', fontFamily: 'heading', fontSize: size === 34 ? 15 : 14, lineHeight: size === 34 ? 1.47 : 1.43, padding: pad(6, 0),
+});
+const step = (num, title, body) => card([numberDot(num), h3(title, { size: 18 }), para(body, { fontSize: 15 })]);
+const stepsBand = (label, eb, title, list, { bg = MIST, perRow = 4, link: l } = {}) => [
+  band(`${label} title`, [secHead(eb, title)], { bg, bottom: 0 }),
+  band(label, list.map(([t, b], i) => step(i + 1, t, b)), { bg, top: 40, bottom: l ? 0 : 88, perRow, gap: 20 }),
+  ...(l ? [band(`${label} link`, [col([arrowLink(l[0], l[1])])], { bg, top: 28 })] : []),
+];
+
+/** The IDA line box (.ida): text on the left, the getida.ai link on the right, a blue left stripe. A section of its own, inside the content width. */
+const idaBox = (title, body, linkWords = 'See IDA at getida.ai', href = IDA, { bg = WHITE, top = 0, bottom = 88 } = {}) => ({
+  id: id('s'), label: title,
+  style: {
+    base: { background: bg, padding: { top, bottom, left: 32, right: 32 } },
+    phone: { padding: { top: Math.min(top, 40), bottom: Math.min(bottom, 56), left: 16, right: 16 } },
+  },
+  columns: [col([
+    group([
+      group([h3(title, { size: 22 }), para(body)], { gap: 8 }),
+      arrowLink(linkWords, href, { alignSelf: 'center' }),
+    ], { dir: 'row', gap: 32, align: 'center', phone: { 'direction@phone': 'column' }, style: {
+      background: WHITE, border: { width: 1, color: LINE }, radius: 14, padding: pad(28, 32),
+      boxShadow: { x: 4, y: 0, blur: 0, spread: 0, color: BLUE, inset: true },
+    } }),
+  ])],
+});
+
+/** The call block (.call): a Core Blue box inside the content width, closing every page. */
+const callBlock = ({ title = "Let's talk about your business.", words = "Book a free call. Tell us what's working and what isn't. We'll tell you straight what we'd do and what it would cost. You'll leave with a clear next step." } = {}) => ({
+  id: id('s'), label: 'Call block', anchor: undefined,
+  style: {
+    base: {
+      background: BLUE, radius: 20, maxWidth: 1096, maxWidthUnit: 'px', padding: pad(56), margin: { top: 0, bottom: 88, left: 'auto', right: 'auto' }, alignItems: 'center',
+      glows: [{ color: 'rgba(239,108,51,.22)', x: 96, y: 92, width: 260, fade: 70 }],
+    },
+    tablet: { margin: { top: 0, bottom: 72, left: 32, right: 32 }, padding: pad(40) },
+    phone: { margin: { top: 0, bottom: 56, left: 16, right: 16 }, padding: pad(32, 22), radius: 16 },
+  },
+  columns: [
+    col([
+      heading(title, { size: 34, color: WHITE, phone: 28 }),
+      para(words, { color: 'rgba(255,255,255,.85)', fontSize: 17, maxWidth: 620, maxWidthUnit: 'px' }),
+      para(`Or call ${PHONE}, Monday to Friday, 9 to 5 Central.`, { color: 'rgba(255,255,255,.7)', fontSize: 14 }),
+    ], { span: 8, style: { base: { gap: 12 } } }),
+    col([button('Book a call', BOOK), button('Talk to us', '/contact/', 'lineWhite')].map((b) => ({ ...b, style: { ...b.style, phone: { widthMode: 'full' } } })), { span: 4, flex: { direction: 'row', justify: 'end', align: 'center', gap: 12, wrap: true } }),
+  ],
+});
+
+/** Breadcrumbs (.crumbs): each link in Blue 2 (an Icon list's link takes its words' color), the slashes and this page muted. */
+const crumbsRow = (crumbs) => rowBox(crumbs.flatMap(([t, h], i) => [
+  ...(i ? [inline(text('<p>/</p>', { color: MUTED, fontSize: 13 }))] : []),
+  inline(h ? linkList([[t, h]], { color: BLUE2, size: 13 }) : text(`<p>${t}</p>`, { color: MUTED, fontSize: 13 })),
+]), { gap: 6, align: 'center', wrap: true });
+
+/** The page hero for inner pages (.phero): sand, breadcrumbs, eyebrow, H1, lead, buttons. */
+const pageHero = ({ crumbs, eb, title, sub, btns = [BOOK_ITEM, TALK_ITEM] }) => band('Page title', [flowCol([
+  ...(crumbs ? [crumbsRow(crumbs)] : []),
+  ...(eb ? [eyebrow(eb)] : []),
+  heading(title, { level: 'h1', size: 48, phone: 34, spacing: -1 }),
+  lead(sub),
+  ...(btns.length ? buttons(btns) : []),
+], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } }, 16)], { bg: SAND, top: 72, bottom: 64, phoneTop: 44, phoneBottom: 40 });
+
+/** Two columns: main words and a side box (.two / .aside). */
+const aside = (widgets, { bg = SAND, border = false } = {}) => col(widgets, { span: 5, style: { base: { background: bg, radius: 14, padding: pad(28), gap: 12, ...(border ? { border: { width: 1, color: LINE } } : {}) }, phone: { padding: pad(22) } } });
+
+const faqList = (items) => w('accordion', { items: items.map(([q, a]) => ({ title: q, body: `<p>${a}</p>` })) }, {
+  options: { openFirst: true, icon: 'plus', faq: true, oneOpen: false },
+  style: {
+    base: { margin: pad(0) },
+    parts: {
+      item: { border: { width: 0, color: LINE }, boxShadow: { x: 0, y: -1, blur: 0, spread: 0, color: LINE, inset: true }, padding: pad(18, 0), background: 'transparent' },
+      title: { fontFamily: 'heading', fontWeight: 700, fontSize: 18, color: INK, background: 'transparent', padding: pad(0) },
+      icon: { color: ORANGE, fontSize: 22 },
+      content: { color: MUTED, padding: { top: 10, right: 0, bottom: 0, left: 0 }, textDecoration: 'none' },
+    },
+  },
+});
+
+/** Related services as outline chips (a Button group). */
+const chips = (list) => w('buttons', { items: list.map(([label, href]) => ({ label, link: link(href), variant: 'outline' })) }, {
+  options: { size: 's', gap: 10 },
+  style: { base: { margin: pad(0) } },
+});
+
+const statement = (label, title, body, { bg = WHITE } = {}) => band(label, [
+  col([heading(title, { size: 34, phone: 28 })]),
+  col([para(body, { fontSize: 18 })]),
+], { bg, gap: 56 });
+
+/* ── header and footer ──────────────────────────────────────────────────── */
+export const NAV = [
+  ['Services', '/services/'],
+  ['Build Your Business', '/build-your-business/', [...TRACKS.map((t) => [t.name, trackUrl(t)]), ['See all four tracks', '/build-your-business/']]],
+  ['How we work', '/how-we-work/'],
+  ['Pricing', '/pricing/'],
+  ['About', '/about/'],
+  ['Insights', '/insights/'],
+];
+
+function header(img) {
+  return [{
+    id: 'site-header', tag: 'header', width: 'contained', label: 'Header',
+    style: {
+      base: { background: WHITE, padding: { top: 14, bottom: 14, left: 32, right: 32 }, alignItems: 'center', boxShadow: { x: 0, y: -1, blur: 0, spread: 0, color: LINE, inset: true } },
+      phone: { padding: { top: 0, bottom: 0, left: 12, right: 12 } },
+    },
+    columns: [
+      col([w('site-logo', { image: img.logo, link: link('/') }, { options: { height: 30 }, style: { base: { width: 210, widthMode: 'custom', margin: pad(0) }, phone: { maxWidth: 168, maxWidthUnit: 'px' } } })], { span: 2 }),
+      col([
+        w('nav-menu', {
+          items: NAV.map(([label, href, kids]) => ({ label, link: link(href), ...(kids ? { children: kids.map(([l2, h2]) => ({ label: l2, link: link(h2) })) } : {}) })),
+          label: 'Main',
+        }, {
+          options: { align: 'end', pointer: 'underline', indicator: 'chevron', breakpoint: 'tablet', phoneMenu: 'button' },
+          style: {
+            base: { margin: pad(0) },
+            parts: {
+              links: { color: INK, fontSize: 15, fontWeight: 600, fontFamily: 'heading' },
+              linksHover: { color: INK },
+              linkCurrent: { color: INK },
+              pointer: { background: ORANGE },
+              dropdown: { radius: 12, padding: pad(10, 0) },
+              dropLinks: { color: INK, fontSize: 15, fontWeight: 500 },
+            },
+          },
+        }),
+        // The phone number beside the menu (on wide screens); the phone menu's Call button reads it.
+        w('phone-hours', { phone: PHONE, hours: '', email: '' }, { style: { base: { color: BLUE, fontWeight: 700, fontSize: 14, fontFamily: 'heading', margin: pad(0) }, hideOn: { tablet: true } } }),
+        button('Book a call', BOOK, 'primary', 's'),
+        // A row of the phone menu only: Contact (the mockup's phone menu lists it; the desktop menu does not).
+        w('button', { label: 'Contact', link: link('/contact/') }, { options: { variant: 'ghost', size: 's', phoneMenu: true }, style: { base: { color: INK }, hideOn: { desktop: true, tablet: true, phone: true } } }),
+      ], { span: 9, flex: { direction: 'row', justify: 'end', align: 'center', gap: 18, wrap: false } }),
+    ],
+  }];
+}
+
+const footHead = (words) => text(`<p><strong>${words}</strong></p>`, { color: WHITE, fontSize: 14, letterSpacing: 0.8, textTransform: 'uppercase', fontFamily: 'heading' });
+/** Links in a list with no marks (an Icon list whose icons are hidden: its links take the list's own color). */
+const NO_ICON = { name: 'ia-none', svg: '<g/>', viewBox: '0 0 24 24', paint: 'fill' };
+const linkList = (rows, { color = ON_DARK, size = 14, inline = false, gap = 8, underline = false, weight } = {}) => w('icon-list', { items: rows.map(([words, href]) => ({ text: words, icon: NO_ICON, ...(href ? { link: link(href) } : {}) })) }, {
+  options: { inline, iconSize: 8, gap },
+  style: { base: { margin: pad(0) }, parts: { icon: { hidden: true }, text: { color, fontSize: size, lineHeight: 1.5, ...(weight ? { fontWeight: weight } : {}), ...(underline ? { textDecoration: 'underline' } : {}) } } },
+});
+const footLinks = (title, rows, extra = []) => col([
+  footHead(title),
+  linkList(rows),
+  ...extra,
+], { style: { base: { gap: 12 } } });
+
+function footer(img) {
+  const FOOT_PAD = (top, bottom) => ({ base: { background: INK, color: ON_DARK, padding: { top, bottom, left: 32, right: 32 } }, phone: { padding: { top: Math.min(top, 40), bottom, left: 16, right: 16 } } });
+  return [
+    {
+      id: 'site-footer', tag: 'footer', width: 'contained', label: 'Footer', perRow: 5, perRowPhone: 2,
+      style: { ...FOOT_PAD(64, 40), base: { ...FOOT_PAD(64, 40).base, gap: 32 } },
+      columns: [
+        col([
+          w('site-logo', { image: img.logoWhite, link: link('/') }, { options: { height: 28 }, style: { base: { width: 220, widthMode: 'custom', margin: pad(0) } } }),
+          heading('Build your business with Intelligent Analytics.', { level: 'p', size: 17, weight: 700, color: WHITE, spacing: 0, lineHeight: 1.35 }),
+        ], { style: { base: { gap: 16 } } }),
+        footLinks('Services', SERVICES.map((s) => [s.name, p(s.slug)])),
+        footLinks('Build Your Business', [...TRACKS.map((t) => [t.short, trackUrl(t)]), ['How we work', '/how-we-work/'], ['Pricing', '/pricing/']]),
+        footLinks('Company', [['About', '/about/'], ['Nonprofits', '/non-profit-commitment/'], ['Insights', '/insights/'], ['Contact', '/contact/']]),
+        footLinks('Talk to us', [[PHONE, `tel:${PHONE.replace(/-/g, '')}`], [EMAIL, `mailto:${EMAIL}`], ['Monday to Friday, 9 to 5 Central'], ['Urbandale, Iowa. Working with clients across the country.']], [button('Book a call', BOOK, 'primary', 's')]),
+      ],
+    },
+    {
+      id: 'site-footer-ida', tag: 'footer', width: 'contained', label: 'Footer IDA line',
+      style: FOOT_PAD(20, 20),
+      columns: [col([
+        text("<p>Intelligent Analytics is the agency that founded IDA. We run our clients' businesses on it every day.</p>", { color: ON_DARK, fontSize: 14 }),
+        linkList([['Visit getida.ai', IDA]], { color: WHITE, underline: true, weight: 600 }),
+      ], { flex: { direction: 'row', wrap: true, align: 'center', gap: 8 }, style: { base: { padding: { top: 20, right: 0, bottom: 0, left: 0 }, boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: 'rgba(255,255,255,.12)', inset: true } } } })],
+    },
+    {
+      id: 'site-footer-legal', tag: 'footer', width: 'contained', label: 'Footer legal line',
+      style: FOOT_PAD(0, 28),
+      columns: [
+        col([text(`<p>&copy; 2026 ${fill('legal name')}</p>`, { color: ON_DARK, fontSize: 13, padding: { top: 18, right: 0, bottom: 0, left: 0 } })], { span: 4 }),
+        col([linkList([['Client sign in', SIGN_IN], ['Privacy', '/privacy-policy/'], ['Terms', '/terms-and-conditions/'], ['Data deletion', '/data-deletion/'], ['LinkedIn', SOCIAL.linkedin], ['Facebook', SOCIAL.facebook], ['Instagram', SOCIAL.instagram]], { size: 13, inline: true, gap: 20 })], { span: 8, style: { base: { alignItems: 'end', padding: { top: 18, right: 0, bottom: 0, left: 0 } } } }),
+      ],
+    },
+  ];
+}
+
+/* ── pages ───────────────────────────────────────────────────────────────── */
+const page = (pid, title, slug, sections, { seoTitle, description, noindex } = {}) => ({
+  schema: 'ia-design', version: 1, mode: 'website', id: pid, title,
+  meta: { title: seoTitle || `${title} | Intelligent Analytics`, ...(slug ? { slug } : {}), ...(description ? { description } : {}), ...(noindex ? { noindex: true } : {}) },
+  theme: THEME,
+  sections: sections.flat().filter(Boolean),
+});
+
+function home() {
+  const heroCard = col([
+    h3('What we cover on the first call', { size: 18 }),
+    para('Free, and all about your business.', { fontSize: 14, margin: { top: 0, right: 0, bottom: 10, left: 0 } }),
+    ...[["What's working", 'So we build on it.'], ["What isn't", 'Where time and money leak out.'], ["What you've tried", 'So we start from where you are.'], ["What we'd do first", 'A clear plan you can act on.']].map(([b, t], i) => rowBox([
+      numberDot(i + 1, { bg: MIST, color: BLUE, size: 32 }),
+      group([heading(b, { level: 'p', size: 15, weight: 700, spacing: 0, lineHeight: 1.45 }), para(t, { fontSize: 15, lineHeight: 1.45 })], { gap: 0 }),
+    ])),
+    para(`Call length: ${fill('20 or 30 minutes?')}`, { fontSize: 14, padding: { top: 16, right: 0, bottom: 0, left: 0 }, margin: { top: 6, right: 0, bottom: 0, left: 0 }, boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: LINE, inset: true } }),
+  ], { span: 5, style: { base: { background: WHITE, border: { width: 1, color: LINE }, radius: 18, padding: pad(28), gap: 12, boxShadow: { x: 0, y: 20, blur: 50, spread: 0, color: 'rgba(11,28,36,.08)' } }, phone: { padding: pad(22) } } });
+
+  const hero = band('Hero', [
+    flowCol([
+      eyebrow('Business consulting · Urbandale, Iowa'),
+      heading('Build your business with Intelligent Analytics.', { level: 'h1', size: 56, phone: 38, hl: 'Intelligent Analytics.', spacing: -1.4, lineHeight: 1.1 }),
+      lead("We're business consultants. We sit down with you, find what's holding the business back, and set up the website, marketing, operations and numbers to fix it. One team, start to finish.", { maxWidth: 600, maxWidthUnit: 'px' }),
+      ...buttons([BOOK_ITEM, { label: 'See what we do', link: link('/services/'), variant: 'outline' }]),
+      w('icon-list', { items: ['Free first call', 'Fixed-price projects', 'Clients across the country'].map((t) => ({ text: t, icon: DOT })) }, {
+        options: { inline: true, iconSize: 6, gap: 18 },
+        style: { base: { margin: pad(0) }, parts: { icon: { color: ORANGE }, text: { color: MUTED, fontSize: 14 } } },
+      }),
+    ], { span: 7 }),
+    heroCard,
+  ], { bg: SAND, top: 84, bottom: 88, align: 'center', gap: 56, phoneTop: 44, phoneBottom: 52 });
+  hero.style.base.gradient = { from: WHITE, to: SAND, angle: 180 };
+  hero.style.base.glows = [{ color: 'rgba(12,74,96,.08)', x: 92, y: 0, width: 560, fade: 70 }];
+
+  const tracks = TRACKS.map((t) => card([
+    text(`<p>${t.homeTag}</p>`, { color: BLUE2, fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase' }),
+    h3(t.short, { href: trackUrl(t) }),
+    para(t.line, { fontSize: 15 }),
+  ], { edge: 'top', edgeColor: t.color }));
+
+  const who = [
+    ['Service businesses', 'That have outgrown spreadsheets, sticky notes and five logins.'],
+    ['Nonprofits', 'That need to track the people they serve and report to funders. <a href="/non-profit-commitment/"><strong>Our commitment &rarr;</strong></a>'],
+    ['Teams with a one-of-a-kind problem', "That need something built that off-the-shelf software won't do."],
+  ].map(([t, b]) => card([h3(t), para(b, { fontSize: 15 })], { edge: 'left', edgeColor: ORANGE }));
+
+  return page('home', 'Home', null, [
+    hero,
+    statement('Not more tools', "Most small businesses don't need more tools.", "They need the right few, set up properly, by someone who understands how the business actually runs. That's the work we do. We look at the whole picture first, then fix things in the order that pays off."),
+    band('What we do title', [secHead('What we do', 'Ten services. One team.')], { bg: SAND, bottom: 0 }),
+    band('What we do', SERVICES.map(tile), { bg: SAND, top: 40, bottom: 0, perRow: 5, perRowPhone: 2, gap: 20 }),
+    band('What we do link', [col([arrowLink('See all services', '/services/')])], { bg: SAND, top: 28 }),
+    band('Build Your Business title', [secHead('Build Your Business', 'Four tracks that cover the whole business.', 'Start with the one that hurts most, or run all four.')], { bottom: 0 }),
+    band('Build Your Business', tracks, { top: 40, bottom: 0, perRow: 4, gap: 20 }),
+    band('Build Your Business link', [col([arrowLink('How the four tracks work', '/build-your-business/')])], { top: 28 }),
+    stepsBand('How we work', 'How we work', 'Straight talk, a fixed price, and a team that sees it through.', [
+      ['Talk to us', "A free call. You tell us what's going on."],
+      ['Get a plan and a price', 'Projects are fixed price, agreed before we start.'],
+      ['We set it up', 'We build it, move your data over and train your team.'],
+      ['We stay with you', 'A monthly retainer, or call us when you need us.'],
+    ], { link: ['More on how we work', '/how-we-work/'] }),
+    band('Who we work with title', [secHead('Who we work with', 'Businesses that are ready to stop patching things together.')], { bottom: 0 }),
+    band('Who we work with', who, { top: 40, bottom: 40, perRow: 3, gap: 20 }),
+    idaBox('The software we run on', "Intelligent Analytics is the agency that founded IDA. We run our clients' businesses on it every day. When we set up your website, CRM, jobs and reports, they live in one place, and we run your strategy there with you.", undefined, undefined, { bottom: 24 }),
+    // Work we've done: the mockup's placeholder, shown until a client agrees to be named (copy 4.1).
+    band('Work we have done (placeholder)', [col([text(`<p><strong>Work we've done</strong><br>Hidden until a client agrees to be named. ${fill("one or two real clients, with their OK")}</p>`, { color: MUTED, align: 'center', fontSize: 15 })], { style: { base: { border: { width: 2, color: '#C9C2BD', style: 'dashed' }, radius: 14, padding: pad(28), background: '#FBF9F7' } } })], { top: 0, bottom: 88 }),
+    callBlock(),
+  ], {
+    seoTitle: 'Small Business Consulting in Iowa | Intelligent Analytics',
+    description: 'Business consulting for small businesses and nonprofits. We set up your website, marketing, operations and reporting, then keep it running. Urbandale, Iowa.',
+  });
+}
+
+const KEEP_TOOLS = (fee = fill('one-time or monthly')) => `Already on Mailchimp, Brevo or another tool you like? Keep it. We connect it into IDA for a ${fee} integration fee, so your numbers still land in one place.`;
+const IDA_LINE = "Intelligent Analytics is the agency that founded IDA. We run our clients' businesses on it every day.";
+const BOOKKEEPING = 'Because you run on IDA, your bookkeeping and invoicing tools live in the same place as your jobs and customers.';
+
+function servicesHub() {
+  const cards = SERVICES.map((s) => card([
+    serviceIcon(s.key),
+    h3(s.name, { href: p(s.slug) }),
+    para(s.line, { fontSize: 15 }),
+    ticks(s.bullets, { fontSize: 14, margin: { top: 6, right: 0, bottom: 8, left: 0 } }),
+    arrowLink('Learn more', p(s.slug), { fontSize: 15 }),
+  ]));
+  return page('services', 'Services', 'services', [
+    pageHero({ eb: 'Services', title: 'Everything a small business runs on, set up by one team.', sub: 'Pick one service or bring us the whole business. Either way you work with the same people from the first call to the last fix.' }),
+    band('Services', cards, { perRow: 3, gap: 20 }),
+    statement('How the services fit together', 'How the services fit together.', "Most of our work touches more than one of these. A new website is only worth it if the leads land in your CRM and somebody follows up. That's why we look at the whole business on the first call, then do the work in the order that pays off first.", { bg: SAND }),
+    idaBox('Where it runs', `${IDA_LINE} ${KEEP_TOOLS()}`, undefined, undefined, { top: 88 }),
+    callBlock(),
+  ], {
+    seoTitle: 'Business Consulting Services | Intelligent Analytics',
+    description: 'Websites and SEO, marketing and CRM, operations, automations, custom software, reporting, integrations, IT, hosting and branding. One team. Book a free call.',
+  });
+}
+
+/**
+ * A service page, the Website design frame (mockup page "Website design"):
+ * hero, What we do with a side box, How it goes, Questions with Goes well with, call block.
+ */
+function servicePage(s, o) {
+  const related = o.related.map((k) => (k.startsWith('track:') ? (() => { const t = TRACKS.find((x) => x.key === k.slice(6)); return [t.name, trackUrl(t)]; })() : [svc(k).name, p(svc(k).slug)]));
+  const whatSide = o.get ? aside([h3('What you get', { size: 18 }), ticks(o.get, { fontSize: 15 }), ...buttons([BOOK_ITEM], { stackPhone: false })]) : null;
+  const extras = (o.extras || []).map((x) => (x.kind === 'ida' ? idaBox(x.title, x.body, x.linkWords, x.href, { top: 0 }) : band(x.title, [col([
+    ...(x.eb ? [eyebrow(x.eb)] : []), heading(x.title, { size: 30, phone: 26 }), ...(x.body ? [para(x.body, { fontSize: 17 })] : []), ...(x.list ? [ticks(x.list)] : []), ...(x.links || []).map(([t, h]) => arrowLink(t, h)),
+  ], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { bg: x.bg || WHITE, top: x.top ?? 0 })));
+  return page(`svc-${s.key}`, s.name, s.slug, [
+    pageHero({ crumbs: [['Services', '/services/'], [s.name]], eb: o.eb || s.name, title: o.h1, sub: o.sub }),
+    band('What we do', [
+      col([eyebrow('What we do'), heading(o.whatTitle || 'What we do.', { size: 36, phone: 28, margin: undefined }), o.rich ? richTicks(o.what) : ticks(o.what)], { span: 7, style: { base: { gap: 16 } } }),
+      whatSide || aside([h3('Where to start', { size: 18 }), para('A free call. We look at what you have, tell you what we would do first and what it would cost.', { fontSize: 15 }), ...buttons([BOOK_ITEM], { stackPhone: false })]),
+    ], { gap: 48, align: 'start' }),
+    ...extras,
+    ...(o.steps ? stepsBand('How it goes', 'How it goes', o.stepsTitle || 'How it goes.', o.steps, { perRow: o.steps.length === 3 ? 3 : 4 }) : []),
+    band('Questions', [
+      col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(o.faq)], { span: 7, style: { base: { gap: 14 } } }),
+      aside([
+        h3('Goes well with', { size: 18 }), chips(related),
+        ...(o.track ? [h3('Part of a track', { size: 18, margin: undefined }), text(`<p>${o.track[0]} <a href="${o.track[1]}"><strong>${o.track[2]} &rarr;</strong></a></p>`, { color: MUTED, fontSize: 15 })] : []),
+      ], { bg: WHITE, border: true }),
+    ], { gap: 48, align: 'start', top: o.steps ? 88 : 0 }),
+    callBlock(o.call ? { title: o.call } : {}),
+  ], { seoTitle: o.seoTitle, description: o.meta });
+}
+
+function servicePages() {
+  return [
+    servicePage(svc('web'), {
+      eb: 'Services · Websites and SEO', h1: 'A website that gets found and gets you calls.', sub: 'Your website has one job: turn a stranger into a phone call. We design it, write it with you, build it and get it found, then keep it working.',
+      whatTitle: 'Planned, written, built and found.', rich: true,
+      what: [
+        ['Plan the site before we design it.', 'The pages, what each one says, and what you want a visitor to do next.'],
+        ['Design and build it, desktop and phone.', 'Fast pages, clear words, a button on every page.'],
+        ['Write the copy with you, in your words.', 'Clear, specific and true to your business.'],
+        ['Local SEO.', 'Your Google Business Profile, service-area pages, and the basics search engines and AI search look for.'],
+        ['Lead capture.', 'Forms and booking that land in your CRM, not a forgotten inbox.'],
+        ['Moving an old site.', "We keep the addresses that already rank and redirect the rest, so you keep the traffic you've earned."],
+      ],
+      get: ['A site you can edit yourself, or have us edit for you.', 'Search Console and analytics set up in your name. [Brandon: confirm]', 'A short list of what to do next for SEO, in plain words.'],
+      stepsTitle: 'Four steps, and you see it the whole way.',
+      steps: [['Talk to us', 'A free call about your business, your customers and what the site needs to do.'], ['Plan and price', 'You get the page list, the plan and a fixed price before we start.'], ['Design, write and build', 'You see it as it comes together and tell us what to change.'], ['Launch and get found', 'We set up search, analytics and your Google Business Profile, then watch the first weeks closely.']],
+      faq: [
+        ['How long does a website take?', `Most engagements run two to four weeks. A larger site or a move from an old site can take longer. You'll know the timeline before we start. ${fill('confirm for a full build')}`],
+        ['Can I keep my current site?', "Sometimes the right answer is to fix what you have. We'll tell you on the call."],
+        ['Will I own it?', fill('what the client owns (domain, content, design) and how they take it with them')],
+        ['Do you do SEO without a new website?', "Yes. Start with a call and we'll look at what you have."],
+      ],
+      related: ['brand', 'leads', 'host'], track: ['Website Strategy and SEO Strategy are engagements in', '/build-your-business/brand/', 'Build Your Brand'],
+      call: "Let's talk about your website.",
+      seoTitle: 'Small Business Websites and SEO | Intelligent Analytics', meta: 'Small business website design and local SEO. A fast, clear site that gets found, captures leads and sends them where they get answered. Book a free call.',
+    }),
+    servicePage(svc('leads'), {
+      h1: 'Every lead answered. Every customer remembered.', sub: "Most businesses don't have a lead problem. They have a follow-up problem. We set up the CRM, the campaigns and the follow-up so nothing slips.",
+      what: ['A CRM set up around how you actually sell: stages that match your process, not a template', 'Lead capture from your site, calls and forms', 'Email and text campaigns, including the ones that win back past customers', 'A referral program that runs on its own', 'Source tracking so you know which marketing pays'],
+      extras: [{ kind: 'ida', title: 'Keep the tools you like', body: KEEP_TOOLS(), linkWords: 'See Integrations', href: '/services/integrations/' }],
+      steps: [['Talk to us', 'A free call about how you sell today.'], ['Map it', 'We map how a lead becomes a customer today.'], ['Set it up', 'We set it up and move your contacts over, cleaned.'], ['Train and check', "We train your team and check the first month's numbers with you."]],
+      faq: [['Do I have to switch email tools?', KEEP_TOOLS()], ['Can you run the campaigns for us?', 'Yes, on a monthly retainer. See <a href="/pricing/">Pricing</a>.']],
+      related: ['web', 'auto', 'chart'],
+      seoTitle: 'Marketing, CRM and Lead Generation | Intelligent Analytics', meta: 'We set up your CRM, campaigns and lead capture so every lead is answered and tracked. Small business marketing that runs. Book a free call.',
+    }),
+    servicePage(svc('ops'), {
+      h1: 'Run the day without the whiteboard.', sub: 'We map how work moves from the first call to the final payment, then set up the jobs, scheduling and booking to match.',
+      what: ['Map how a job flows today and where it leaks time or money', 'Jobs set up from quote to completion', 'Scheduling and dispatch for one truck or several', 'Online booking customers can use', 'Customer and team portals', "Job briefs so the crew knows what they're walking into"],
+      extras: [{ kind: 'ida', title: 'Bookkeeping in the same place', body: BOOKKEEPING, linkWords: 'See IDA at getida.ai', href: IDA }],
+      steps: [['Talk to us', 'A free call about how your day runs.'], ['Process map', 'What really happens, not the idealized version.'], ['Set up and move your data', 'Jobs, scheduling and booking set up, your records moved over.'], ['Train and adjust', 'We train the team and adjust after the first weeks.']],
+      faq: [["We're busy. How much of our time does this take?", fill('typical client hours per week during setup')], ['Can you work with how we do things now?', 'Yes. We start with how you work and improve the parts that will pay off most.']],
+      related: ['auto', 'link', 'track:foundation'],
+      seoTitle: 'Job, Scheduling and Booking Setup | Intelligent Analytics', meta: 'Jobs, scheduling, dispatch and online booking set up for service businesses, from first call to final payment. Book a free call with Intelligent Analytics.',
+    }),
+    servicePage(svc('auto'), {
+      h1: 'Let the repeat work run itself.', sub: "If someone on your team does the same thing every day, it can probably be automated. We find those steps, decide what's worth automating, and build it so it runs the same way every time.",
+      what: ['Follow-ups on quotes and missed calls', 'Appointment reminders', 'Approvals and handoffs between people', 'Alerts when something needs a person to look', 'Reports that send themselves'],
+      extras: [{ title: 'How we decide', body: 'We automate what saves the most time and costs the least to run first, and keep a person in the loop where judgment matters.', bg: WHITE }],
+      faq: [['What does an automation cost to run?', fill('how automation runs are priced for clients')], ["How do I know it's running?", 'You get a heads-up whenever something needs a person, and so do we.']],
+      related: ['leads', 'link', 'track:engine'],
+      seoTitle: 'Business Automation Services | Intelligent Analytics', meta: 'We automate the repeat work in your business: follow-ups, reminders, approvals and handoffs, with a person in the loop where it matters. Book a free call.',
+    }),
+    servicePage(svc('code'), {
+      h1: 'Software built for the work only you do.', sub: 'When off-the-shelf software makes you bend to it, we build what fits. Every build is one of a kind, planned and built by the same people.',
+      whatTitle: 'When custom makes sense.',
+      what: ['Your process is specific to you', "The tools you tried don't fit", 'The work crosses several systems and nobody owns the gaps'],
+      extras: [
+        { title: 'What we build', eb: 'What we build', bg: SAND, top: 88, list: [`Custom apps: internal tools and customer-facing features for one process done well. [Brandon: web only, or phone apps too?]`, 'Data engineering and reporting: a database of your own, data pulled in from the tools you use and cleaned, and reports your team can build themselves. [Brandon: confirm the report builder and where the database runs]', 'HESTIA for nonprofits: one place for the people you serve, the help you give and the reports funders ask for.'], links: [['HESTIA for nonprofits', '/services/custom-software/hestia/']] },
+        { title: 'Build or buy', top: 88, body: "We recommend the best fit for the job, and sometimes that's a tool you can buy today.", links: [['Read: When to Build vs. Buy', '/when-to-build-vs-buy-decision-framework/']] },
+        { title: 'Who owns it', top: 56, body: fill('code ownership terms, checked with your attorney') },
+      ],
+      steps: [['Talk to us', 'A free call about the work and the gaps.'], ['Scope on one page', 'What it does, for whom, and what done looks like.'], ['Fixed-price proposal', 'Scope, timeline and price in writing.'], [`Build in stages you see, then hand over with documentation`, fill('confirm stages 4 and 5')]],
+      stepsTitle: 'How a build goes.',
+      faq: [['How do I scope a project?', 'Start on one page. Read <a href="/scope-software-project/">How to Scope a Custom Software Project on One Page</a>, or bring it to a free call.'], ['Who owns the code?', fill('code ownership terms, checked with your attorney')]],
+      related: ['link', 'chart', 'auto'],
+      seoTitle: 'Custom Software for Small Business | Intelligent Analytics', meta: 'Custom apps, data engineering and reporting built for how your business works. Fixed-price proposals after a free call. Urbandale, Iowa.',
+    }),
+    servicePage(svc('chart'), {
+      h1: 'Know your numbers without opening a spreadsheet.', sub: "Most dashboards get opened twice and forgotten. We start with the questions you need answered, pick the few numbers that answer them, and build reports your team will actually read.",
+      what: ['KPI framework: the handful of numbers that drive your business, not fifty from a template', 'Dashboards for each person who reads them', 'Margin per job, cost to win a customer, and the other numbers most service businesses never calculate', 'Data cleanup so the numbers can be trusted'],
+      steps: [['Questions first', 'What you need to know to run the business.'], ['Then data', 'Where the numbers live and how to trust them.'], ['Then the dashboard', 'Built for the person who reads it.']],
+      faq: [['My data is a mess. Can we still start?', "That's the normal starting point. We find what's worth cleaning and clean that first."], ['Can you review the numbers with us each month?', 'Yes, on a monthly retainer.']],
+      related: ['code', 'track:clarity'],
+      seoTitle: 'KPI Dashboards and Business Reports | Intelligent Analytics', meta: 'Pick the numbers that matter, get your data in one place and read it at a glance. KPI frameworks, dashboards and reports for small businesses.',
+    }),
+    servicePage(svc('link'), {
+      h1: 'Keep the tools you like. Stop retyping.', sub: "When your tools don't talk, people do the typing. We map how data should move, then connect it so it moves on its own.",
+      what: ['Map your workflows before connecting anything', 'Connect your tools to IDA, where your strategy runs', 'Move data out of old systems', 'Keep an eye on the connections so they keep running smoothly'],
+      extras: [
+        { kind: 'ida', title: 'Keep the tools you like', body: KEEP_TOOLS(), linkWords: 'Read: How to map your workflows', href: '/plan-software-integration/' },
+        { title: 'Systems we have connected', top: 0, body: fill('list only systems actually connected for clients') },
+      ],
+      faq: [['Do I have to switch tools?', KEEP_TOOLS()], ['Where do we start?', 'With a map of how your work moves today. Read <a href="/plan-software-integration/">How to Map Your Workflows Before You Connect Two Tools</a>, or bring it to a free call.']],
+      related: ['auto', 'code', 'track:engine'],
+      seoTitle: 'Business Software Integrations | Intelligent Analytics', meta: 'We connect the tools you already use so data moves on its own. Keep the software you like and still see everything in one place. Book a free call.',
+    }),
+    servicePage(svc('it'), {
+      h1: 'The tech underneath, set up right.', sub: 'Email that lands, accounts your team can actually get into, and files where everyone can find them. We set up the tech underneath your business and keep it tidy.',
+      what: ['Microsoft 365 set up and cleaned up: Teams, SharePoint, Power Automate, Power BI', 'Business email and domains', 'User accounts and access when people join or leave', '[Brandon: the rest of the IT work you take on, e.g. devices, backups, security reviews; only what you offer]'],
+      extras: [{ title: 'Microsoft partnership', top: 0, body: fill('the old site says "Microsoft partnership services". Keep only if IA is a formal Microsoft partner.') }],
+      faq: [['Do you work with Google Workspace too?', fill('confirm, or drop this question')], ['Can you clean up what we already have?', 'Yes. Most IT work starts with what is already there.']],
+      related: ['host', 'link'],
+      seoTitle: 'Small Business IT Services | Intelligent Analytics', meta: 'Microsoft 365, business email, domains and the tech underneath your business, set up right and kept that way. Book a free call with Intelligent Analytics.',
+    }),
+    servicePage(svc('host'), {
+      h1: 'Your site, kept fast, safe and up to date.', sub: "You shouldn't have to think about your website's hosting. We handle the domain, the hosting, the updates and the backups, and we're a call away whenever you need a hand.",
+      whatTitle: "What's in it.",
+      what: ['Hosting and domain handled for you', 'Updates and backups', 'A check that forms still deliver leads', 'Small edits when you need them [Brandon: how many edits or hours a month are included]', 'A person to call'],
+      extras: [{ title: 'Pricing', top: 0, body: `One monthly plan. ${fill("price or 'priced on the call'")}`, links: [['See Pricing', '/pricing/']] }],
+      faq: [['Can you take over a site someone else built?', 'Yes. Start with a call and we will look at what you have.'], ['What does it cost?', `One monthly plan. ${fill("price or 'priced on the call'")}`]],
+      related: ['web', 'it'],
+      seoTitle: 'Website Hosting and Care Plans | Intelligent Analytics', meta: 'We host your website, handle the domain, keep it updated and backed up, and help whenever you need a change. One monthly plan. Book a free call.',
+    }),
+    servicePage(svc('brand'), {
+      h1: "A look that's yours, used the same way everywhere.", sub: "A brand isn't a logo. It's how you show up every time: the website, the emails, the invoices, the truck. We build the pieces and make sure they match.",
+      what: ['Logo', 'Brand kit: colors, fonts and how to use them', 'Brand voice: how you sound in writing', 'Templates for the things you send most', '[Brandon: print, signage, vehicle wraps: only if offered]'],
+      faq: [['We already have a logo. Can you work with it?', "Usually, yes. We'll show you how to get the most out of it."]],
+      related: ['web', 'leads'],
+      seoTitle: 'Small Business Branding and Logos | Intelligent Analytics', meta: "Logo, colors, fonts and a voice that's yours, used the same way on your website, emails, trucks and invoices. Small business branding. Book a free call.",
+    }),
+  ];
+}
+
+function hestia() {
+  return page('hestia', 'HESTIA for nonprofits', 'services/custom-software/hestia', [
+    pageHero({ crumbs: [['Services', '/services/'], ['Custom software', '/services/custom-software/'], ['HESTIA']], eb: 'Custom software · Nonprofits', title: 'HESTIA: one place for the people you serve.', sub: 'Client records, the help you give, and the reports your funders and board ask for, without the spreadsheet scramble. We set it up, move your records over and support it.', btns: [{ label: 'Talk to us about HESTIA', link: link(BOOK), variant: 'primary' }] }),
+    band('Who it is for', [
+      col([eyebrow('Who it is for'), heading('Nonprofits that have outgrown spreadsheets and report to funders.', { size: 30, phone: 26 }), para(fill('size range and types')), eyebrow('What it does'), para(fill('list only features live on production'))], { span: 7, style: { base: { gap: 14 } } }),
+      aside([h3('Moving from your old system', { size: 18 }), para('We move your records over and check them with you before you switch.', { fontSize: 15 }), h3('Pricing', { size: 18 }), para('Priced after a call. Nonprofits get preferred pricing.', { fontSize: 15 }), arrowLink('Our commitment to nonprofits', '/non-profit-commitment/', { fontSize: 15 }), para(fill('confirm HESTIA is presented as an Intelligent Analytics offering on this site'), { fontSize: 14 })]),
+    ], { gap: 48, align: 'start' }),
+    callBlock({ title: 'Talk to us about HESTIA.' }),
+  ], { seoTitle: 'HESTIA: Software for Nonprofits | Intelligent Analytics', description: 'HESTIA keeps the people you serve, the help you give and your funder reports in one place. Set up and supported by Intelligent Analytics.' });
+}
+
+/** One track block of the Build Your Business hub (.tblock). */
+const trackBlock = (t, i, { first } = {}) => {
+  const s = band(t.name, [
+    col([
+      text(`<p><strong>TRACK ${i + 1}</strong></p>`, { color: ORANGE, fontSize: 14, letterSpacing: 1.4, fontFamily: 'heading' }),
+      h3(t.name, { size: 28, href: trackUrl(t) }),
+      text(`<p>${t.tag}</p>`, { color: BLUE2, fontSize: 13, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase' }),
+      para(t.why),
+      arrowLink('See the track', trackUrl(t), { margin: { top: 6, right: 0, bottom: 0, left: 0 } }),
+    ], { span: 5, style: { base: { gap: 8 } } }),
+    col([engGrid(t)], { span: 7 }),
+  ], { top: first ? 88 : 40, bottom: 40, gap: 40, align: 'start' });
+  if (!first) s.style.base.boxShadow = { x: 0, y: 1, blur: 0, spread: 0, color: LINE, inset: true };
+  return s;
+};
+const engGrid = (t) => group(t.engagements.map(([slug, name, line]) => linkCard({ icon: null, title: name, body: line, href: engUrl(t, slug), p: 16, titleSize: 16, radius: 12 })), { dir: 'grid', cols: 2, gap: 12 });
+
+function byb() {
+  const how = [
+    ['Fixed price, scoped on a free call', 'Each engagement is a project with a fixed number, agreed before anything starts.'],
+    ['Weeks, not months', 'Most engagements run two to four weeks. A full track runs six to twelve weeks, depending on the track.'],
+    ['The plan actually gets built', 'You keep everything we write down. And because we set up what we plan, the plan carries straight into the build.'],
+    ['Then we run it with you', 'When the plan is in place, we run it with you in IDA, the platform we founded.'],
+  ].map(([t, b]) => card([h3(t), para(b, { fontSize: 15 })]));
+  return page('byb', 'Build Your Business', 'build-your-business', [
+    pageHero({ eb: 'Build Your Business', title: 'Four tracks. The whole business.', sub: 'Every business we work with needs the same four things: a brand that brings in work, a foundation that runs, numbers you can trust and an engine that does the repeat work. Start with the one that hurts most, or run all four.', btns: [BOOK_ITEM, { label: 'How we work', link: link('/how-we-work/'), variant: 'outline' }] }),
+    ...TRACKS.map((t, i) => trackBlock(t, i, { first: i === 0 })),
+    band('How the tracks work title', [secHead('How the tracks work', 'One engagement or the whole track.')], { bg: SAND, top: 88, bottom: 0 }),
+    band('How the tracks work', how, { bg: SAND, top: 40, bottom: 28, perRow: 2, gap: 20 }),
+    idaBox('What it costs', `Most single engagements run $3,000 to $15,000. A full track runs $12,000 to $50,000. You get a fixed number before anything starts. ${fill('confirm both ranges')}`, 'See pricing', '/pricing/', { bg: SAND, bottom: 88 }),
+    statement('Not sure where to start', 'Not sure where to start?', "That's what the first call is for. Most people start with the track that's costing them the most right now. We'll help you pick."),
+    callBlock(),
+  ], { seoTitle: 'Build Your Business: Four Tracks | Intelligent Analytics', description: 'Four consulting tracks that cover the whole business: Brand, Foundation, Clarity and Engine. Fixed-price engagements after a free call.' });
+}
+
+function trackPage(t, i) {
+  const pg = t.page;
+  const s = svc(pg.service);
+  return page(`track-${t.key}`, t.name, `build-your-business/${t.key}`, [
+    pageHero({ crumbs: [['Build Your Business', '/build-your-business/'], [t.name]], eb: `Track ${i + 1} · ${t.tag}`, title: `${t.name}.`, sub: pg.sub }),
+    statement('Why this comes first', 'Why this comes first.', pg.first),
+    band('Engagements title', [secHead('The engagements', `${t.engagements.length} engagements in ${t.name}.`)], { bg: SAND, bottom: 0 }),
+    band('Engagements', [col([engGrid(t)])], { bg: SAND, top: 40 }),
+    band('How long and what it costs', [
+      col([eyebrow('How long and what it costs'), heading('Fixed price, agreed before we start.', { size: 30, phone: 26 }), para(`${pg.faq.find(([q]) => /How long/.test(q))?.[1] || ''} Most single engagements run $3,000 to $15,000; a full track runs $12,000 to $50,000. ${fill('confirm both ranges')}`), arrowLink('See pricing', '/pricing/')], { span: 7, style: { base: { gap: 14 } } }),
+      aside([h3('The service that builds it', { size: 18 }), para(`When the plan is ready, ${s.name[0].toLowerCase()}${s.name.slice(1)} is how we set it up.`, { fontSize: 15 }), arrowLink(s.name, p(s.slug), { fontSize: 15 })]),
+    ], { gap: 48, align: 'start' }),
+    band('Questions', [col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(pg.faq)], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
+    callBlock(),
+  ], { seoTitle: pg.seoTitle, description: pg.meta });
+}
+
+/**
+ * The engagement pages keep their live body text (live since May 2026), edited to the new voice
+ * (copy 4.5; the words are in engagements.mjs). The live page's sections, in its order: the engagement
+ * (heading, intro, three paragraphs) beside What's next; Deliverables (What you get) and "the right fit
+ * if" (Who it's for) side by side; the four questions (FAQ schema) beside the "Part of the track" line;
+ * the closing question and line as the call block.
+ */
+function engagementPages() {
+  const out = [];
+  for (const t of TRACKS) {
+    const real = t.engagements.filter(([slug]) => slug);
+    real.forEach(([slug, name, line], i) => {
+      const next = real[i + 1];
+      const b = ENGAGEMENT_BODY[slug];
+      if (!b) throw new Error(`no body text for the engagement page ${slug}`);
+      const title = `${name} | ${t.name} | Intelligent Analytics`;
+      out.push(page(`eng-${slug}`, name, `build-your-business/${t.key}/${slug}`, [
+        pageHero({ crumbs: [['Build Your Business', '/build-your-business/'], [t.name, trackUrl(t)], [name]], eb: t.name, title: name, sub: line }),
+        band('What this is', [
+          col([eyebrow('What this is'), heading(b.heading, { size: 30, phone: 26 }), para(b.intro, { color: INK, fontSize: 18 }), ...b.paras.map((x) => para(x))], { span: 7, style: { base: { gap: 14 } } }),
+          aside([
+            h3("What's next", { size: 18 }),
+            ...(next ? [para('The next engagement in the track:', { fontSize: 15 }), arrowLink(next[1], engUrl(t, next[0]), { fontSize: 15 })] : [para('The last engagement in the track. See the whole track:', { fontSize: 15 }), arrowLink(t.name, trackUrl(t), { fontSize: 15 })]),
+            para('The service that builds it:', { fontSize: 15 }), arrowLink(svc(t.page.service).name, p(svc(t.page.service).slug), { fontSize: 15 }),
+          ]),
+        ], { gap: 48, align: 'start' }),
+        band('What you get', [
+          card([eyebrow('What you get'), h3('Deliverables', { size: 22 }), ticks(b.get, { fontSize: 15 })], { p: 28 }),
+          card([eyebrow("Who it's for"), h3('This engagement is the right fit if...', { size: 22 }), ticks(b.fit, { fontSize: 15 })], { p: 28 }),
+        ], { bg: SAND, perRow: 2, gap: 20 }),
+        band('Questions', [
+          col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(b.faq)], { span: 7, style: { base: { gap: 14 } } }),
+          aside([
+            h3('Part of a track', { size: 18 }),
+            para(`Part of ${t.name}, ${TRACK_LINE[t.key]}.`, { fontSize: 15 }),
+            arrowLink(`All ${t.name} engagements`, trackUrl(t), { fontSize: 15 }),
+          ], { bg: WHITE, border: true }),
+        ], { gap: 48, align: 'start' }),
+        callBlock({ title: b.call, words: `${b.close} You'll leave with a clear next step.` }),
+      ], { seoTitle: title.length > 60 ? `${name} | Intelligent Analytics` : title, description: `${line} A fixed-price engagement after a free call.` }));
+    });
+  }
+  return out;
+}
+
+function howWeWork() {
+  const steps = [
+    ['Talk to us', `A free call. You tell us what's working, what isn't and what you've already tried. We ask a lot of questions. You get a straight read on how we can help. ${fill('call length')}`],
+    ['Get a plan and a price', "We write down what we'd do, in what order, and what it costs. Projects get a fixed price with the scope, timeline and deliverables spelled out before any work starts."],
+    ['We set it up', "We build it, move your data over, connect the tools you're keeping and train your team. You see it as it comes together."],
+    ['We stay with you', 'Most clients keep us on a monthly retainer to run the plan with them. Some call us when they need us and pay by the hour. Your choice.'],
+  ];
+  const count = [
+    ['Straight answers', 'We recommend what pays off for you, and we tell you why.'],
+    ['A fixed price on projects', 'You know the number before we start.'],
+    ['One team', 'The people who plan it are the people who build it, so the plan carries straight through.'],
+    ['Plain words', "You'll understand what we're doing and why."],
+    ['Quick replies', 'Within one business day, usually the same day.'],
+    ['From anywhere', "We're in Urbandale, Iowa, and work with clients across the country. We come on site when it helps."],
+  ].map(([t, b]) => card([h3(t), para(b, { fontSize: 15 })]));
+  return page('how', 'How we work', 'how-we-work', [
+    pageHero({ eb: 'How we work', title: 'Straight talk, a fixed price, and a team that sees it through.', sub: "Here's exactly what happens when you work with us, from the first call to the day you stop thinking about it.", btns: [BOOK_ITEM] }),
+    band('Four steps', steps.map(([t, b], i) => step(i + 1, t, b)), { perRow: 2, gap: 20 }),
+    band('What you can count on title', [secHead('What you can count on', 'The way we do business.')], { bg: SAND, bottom: 0 }),
+    band('What you can count on', count, { bg: SAND, top: 40, perRow: 3, gap: 20 }),
+    idaBox('Where your business runs', `${IDA_LINE} Your website, customers, jobs and reports live in one place, and that's where we run your strategy with you. Your bookkeeping and invoicing tools are in there too. Already on Mailchimp, Brevo or another tool you like? Keep it. We connect it into IDA for an integration fee, so your numbers still land in one place.`, undefined, undefined, { top: 88, bottom: 48 }),
+    band('Questions', [col([eyebrow('Questions'), heading('Before you call.', { size: 36, phone: 28 }), faqList([
+      ['Do I have to sign a long contract?', fill('retainer term and notice period')],
+      ['What if I only need one thing?', "That's fine. Plenty of clients start with one service."],
+      ['Do you work with nonprofits?', 'Yes, with preferred pricing set case by case on a call. <a href="/non-profit-commitment/"><strong>Our commitment to nonprofits &rarr;</strong></a>'],
+    ])], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
+    callBlock(),
+  ], { seoTitle: 'How We Work | Intelligent Analytics', description: 'A free call, a written plan and a fixed price, then we set it up and stay with you. How a project with Intelligent Analytics goes, start to finish.' });
+}
+
+function pricing() {
+  const way = (title, sub, lines) => card([h3(title, { size: 22 }), text(`<p>${sub}</p>`, { color: BLUE2, fontSize: 13, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase' }), ...lines.map((l) => para(l, { fontSize: 15 }))], { edge: 'top', edgeColor: ORANGE });
+  return page('pricing', 'Pricing', 'pricing', [
+    pageHero({ eb: 'Pricing', title: 'Three ways to work with us.', sub: "Every price is agreed before work starts. We'll recommend the one that fits on the first call." }),
+    band('Three ways', [
+      way('Projects', 'Fixed price', ['For a defined piece of work: a new website, a CRM setup, a Build Your Business engagement.', `Most single engagements run $3,000 to $15,000. A full Build Your Business track runs $12,000 to $50,000. ${fill('confirm')}`, 'Scope, timeline, deliverables and price in writing before we start.', fill('does the "paid discovery deposit after two declined proposals" rule stay?')]),
+      way('Monthly retainers', 'Ongoing', ['For businesses that want us running the plan with them: marketing, reporting reviews, updates and fixes, the next improvement.', fill('what a retainer includes, starting price, minimum term')]),
+      way('Hourly', 'As needed', ['For one-off help, questions and small fixes.', fill('hourly rate, minimum, how hours are billed')]),
+    ], { perRow: 3, gap: 20 }),
+    idaBox('Software', `Your business runs on IDA, the platform we founded. Your IDA subscription is separate from our work and priced on getida.ai. ${KEEP_TOOLS()}`, 'See IDA pricing', 'https://getida.ai/pricing/', { bottom: 24 }),
+    idaBox('Nonprofits', "Preferred pricing, set case by case on a call. No standard discount; we look at what you need and what makes sense.", 'Our commitment to nonprofits', '/non-profit-commitment/'),
+    callBlock(),
+  ], { seoTitle: 'Pricing: Projects, Retainers, Hourly | Intelligent Analytics', description: 'Three ways to work with Intelligent Analytics: fixed-price projects, monthly retainers and hourly help. Every price is agreed before work starts.' });
+}
+
+function caseStudies() {
+  return page('case-studies', 'Case studies', 'case-studies', [
+    pageHero({ eb: 'Case studies', title: 'Real work for real clients.', sub: 'What the problem was, what we did, and what changed.', btns: [BOOK_ITEM] }),
+    band('Coming', [col([para("Case studies are coming. In the meantime, book a call and we'll talk through work like yours.", { fontSize: 18 }), para(fill('client name, permission, and the facts for each case study. This page stays out of the menu until one is approved.'), { fontSize: 15 })], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+    callBlock(),
+  ], { seoTitle: 'Case Studies | Intelligent Analytics', description: 'Real work for real clients: what the problem was, what we did and what changed.', noindex: true });
+}
+
+function about() {
+  const beliefs = [
+    "Most small businesses don't need more tools. They need the right few, set up properly.",
+    'Tell people the truth. On the first call you get an honest read on what will help most.',
+    'Plan it and build it with the same team, so the plan becomes the build.',
+    'Fixed prices on projects, so you can budget for it.',
+  ];
+  return page('about', 'About', 'about', [
+    pageHero({ eb: 'About', title: "We're business consultants. We help you build the business.", sub: 'Intelligent Analytics is a consulting firm in Urbandale, Iowa. We work with small businesses and nonprofits on the website, the marketing, the operations, the numbers and the tech underneath, and we stay to keep it running.' }),
+    band('Who you will work with', [
+      col([eyebrow("Who you'll work with"), heading('When you call, you talk to the person who will do the work.', { size: 30, phone: 26 }), para(`${fill('confirm this line')} ${fill('your bio in your own words: role, background, photo. Nothing is written here until you give it.')}`)], { span: 7, style: { base: { gap: 14 } } }),
+      aside([h3('What we believe', { size: 18 }), ticks(beliefs, { fontSize: 15 })]),
+    ], { gap: 48, align: 'start' }),
+    band('Who we work with', [
+      card([h3('Service businesses'), para('That have outgrown spreadsheets, sticky notes and five logins.', { fontSize: 15 })], { edge: 'left', edgeColor: ORANGE }),
+      card([h3('Nonprofits'), para('That need to track the people they serve and report to funders. <a href="/non-profit-commitment/"><strong>Our commitment &rarr;</strong></a>', { fontSize: 15 })], { edge: 'left', edgeColor: ORANGE }),
+      card([h3('Teams that need custom software'), para("That need something built that off-the-shelf software won't do.", { fontSize: 15 })], { edge: 'left', edgeColor: ORANGE }),
+    ], { bg: SAND, perRow: 3, gap: 20 }),
+    idaBox('The software we run on', IDA_LINE, undefined, undefined, { top: 88, bottom: 24 }),
+    band('Facts', [col([para(fill('year founded, people on the team, clients served. Only real ones; leave the block out if none.'), { fontSize: 15 })])], { top: 0 }),
+    callBlock(),
+  ], { seoTitle: 'About Intelligent Analytics | Consultants in Urbandale, Iowa', description: 'Intelligent Analytics is a business consulting firm in Urbandale, Iowa. We help small businesses and nonprofits set up how they run, and stay to keep it running.' });
+}
+
+function nonprofits() {
+  const blocks = [
+    ['How pricing works', 'Preferred pricing on our work, decided case by case on a call. There is no standard discount; we look at what you need and what makes sense.'],
+    ['Who qualifies', 'A 501(c)(3) is a starting point, not a requirement. Fiscally sponsored projects, community organizations and mission-based social enterprises may qualify.'],
+    ['Grant budgets', 'Projects are fixed price, so they fit in a grant budget. We write a scoped proposal letter for your grant applications.'],
+    ['HESTIA', 'One place for the people you serve, the help you give and the reports your funders ask for. <a href="/services/custom-software/hestia/"><strong>See HESTIA &rarr;</strong></a>'],
+    ['Straight answers', 'An honest read on what will help your organization most.'],
+  ].map(([t, b]) => card([h3(t), para(b, { fontSize: 15 })]));
+  return page('nonprofits', 'Our commitment to nonprofits', 'non-profit-commitment', [
+    pageHero({ eb: 'Nonprofits', title: "Good help shouldn't be priced out of reach.", sub: 'Nonprofits often have the hardest operations problems and the smallest budgets. We offer preferred pricing on our work, decided case by case on a call.', btns: [{ label: 'Talk to us', link: link(BOOK), variant: 'primary' }] }),
+    band('Our commitment', blocks, { perRow: 3, gap: 20 }),
+    callBlock({ title: "Let's talk about your organization." }),
+  ], { seoTitle: 'Nonprofit Consulting and Software | Intelligent Analytics', description: 'Preferred pricing for nonprofits on consulting and setup. Fixed-price projects you can put in a grant budget. Book a free call with Intelligent Analytics.' });
+}
+
+const POSTS_NOTE = '<mark>[Next pass: the posts come over with Website &gt; Posts, Bring posts over from WordPress, each at its current address.]</mark>';
+function insights() {
+  const tiles = [
+    ['Articles', '/articles/', 'Straight talk on marketing, operations, numbers and tech.'],
+    ['How-to', '/how-to/', 'Step-by-step help for the work you can do yourself.'],
+    ['Newsletter', '/intelligence-brief/', `The Intelligence Brief. One letter a month. ${fill('confirm monthly')}`],
+  ].map(([t, h, b]) => card([h3(t, { href: h }), para(b, { fontSize: 15 }), arrowLink(`Open ${t}`, h, { fontSize: 15 })], { edge: 'top', edgeColor: BLUE }));
+  return [
+    page('insights', 'Insights', 'insights', [
+      pageHero({ eb: 'Insights', title: 'Insights.', sub: 'Plain-English reading on running a small business. No fluff.', btns: [] }),
+      band('Sections', tiles, { perRow: 3, gap: 20 }),
+      band('Newest posts', [col([eyebrow('Newest posts'), para(`Filter by topic: Operations and Admin; CRM and Marketing; SEO and Digital Presence; Business Finance and Unit Economics; Automation and Orchestration; Custom Software and Integrations; Build Your Business; Brandon's Take.`, { fontSize: 15 }), para(POSTS_NOTE, { fontSize: 15 })], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })], { bg: SAND }),
+      band('Newsletter sign-up', [col([h3('Get The Intelligence Brief.', { size: 24 }), para('One email a month. Unsubscribe any time.'), para(fill('keep a sign-up form? It posts to IA\'s CRM.'), { fontSize: 14 })], { style: { base: { gap: 10, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      callBlock(),
+    ], { seoTitle: 'Articles, How-To and Newsletter | Intelligent Analytics', description: 'Plain-English articles, how-tos and a monthly newsletter on running a small business: marketing, operations, numbers, automation and software.' }),
+    page('articles', 'Articles', 'articles', [
+      pageHero({ crumbs: [['Insights', '/insights/'], ['Articles']], eb: 'Insights', title: 'Articles', sub: 'Straight talk on running a small business.', btns: [] }),
+      band('Posts', [col([para(POSTS_NOTE)], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      callBlock(),
+    ], { seoTitle: 'Articles | Intelligent Analytics', description: 'Articles on marketing, operations, numbers, automation and software for small businesses and nonprofits.' }),
+    page('how-to', 'How-to', 'how-to', [
+      pageHero({ crumbs: [['Insights', '/insights/'], ['How-to']], eb: 'Insights', title: 'How-to', sub: 'Step-by-step help for the work you can do yourself.', btns: [] }),
+      band('Posts', [col([para(POSTS_NOTE), para(fill('T16-4: software how-tos move to getida.ai (301), or are copied to IDA and kept here?'), { fontSize: 15 })], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      callBlock(),
+    ], { seoTitle: 'How-To Guides | Intelligent Analytics', description: 'Step-by-step guides for small business owners: pipelines, lead capture, keyword research, workflows and more.' }),
+    page('intelligence-brief', 'The Intelligence Brief', 'intelligence-brief', [
+      pageHero({ crumbs: [['Insights', '/insights/'], ['The Intelligence Brief']], eb: 'Newsletter', title: 'The Intelligence Brief', sub: `One letter a month on what's changing for small businesses and what to do about it. ${fill('confirm the description')}`, btns: [] }),
+      band('Issues', [col([eyebrow('Archive'), para('Issues 001 to 007, April to October 2026, at their current addresses.'), para(POSTS_NOTE, { fontSize: 15 })], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      callBlock(),
+    ], { seoTitle: 'The Intelligence Brief | Intelligent Analytics', description: "One letter a month on what's changing for small businesses and what to do about it, from Intelligent Analytics." }),
+  ];
+}
+
+function contact() {
+  const row = (label, value) => rowBox([
+    text(`<p>${label}</p>`, { color: MUTED, fontSize: 15, fontWeight: 600, fontFamily: 'heading', width: 110, widthMode: 'custom' }),
+    text(`<p>${value}</p>`, { color: INK, fontSize: 15 }),
+  ], { phoneColumn: true, phoneGap: 2, style: { padding: pad(12, 0), boxShadow: { x: 0, y: -1, blur: 0, spread: 0, color: LINE, inset: true } } });
+  return page('contact', 'Contact', 'contact', [
+    pageHero({ eb: 'Contact', title: 'Talk to us.', sub: "The fastest way to start is a free call. Tell us what's going on and we'll tell you straight what we'd do.", btns: [] }),
+    band('Contact', [
+      col([
+        group([
+          eyebrow('Book a call', { color: WHITE }),
+          heading('Pick a time that works.', { size: 30, color: WHITE, phone: 26 }),
+          para("We'll ask what's working, what isn't and what you've tried. You'll leave with a clear next step.", { color: 'rgba(255,255,255,.85)' }),
+          ...buttons([BOOK_ITEM]),
+        ], { gap: 12, style: { background: BLUE, radius: 18, padding: pad(36) } }),
+        group([
+          h3(`Send us a note`, { size: 20 }),
+          para(fill('keep this form? The old site had none'), { fontSize: 13 }),
+          w('form', {
+            fields: [
+              { label: 'Name', name: 'name', kind: 'text', required: true, width: 'half' },
+              { label: 'Phone', name: 'phone', kind: 'tel', required: false, width: 'half' },
+              { label: 'Email', name: 'email', kind: 'email', required: true, width: 'full' },
+              { label: "What's going on in the business?", name: 'message', kind: 'textarea', required: false, width: 'full' },
+            ],
+            submit: 'Send', thanks: 'Thanks. We reply within one business day, usually the same day.', consent: '', purpose: 'contact',
+          }, {
+            options: { labels: true, rowGap: 14, buttonWidth: 'auto', buttonAlign: 'start' },
+            style: { base: { margin: pad(0) }, parts: { fields: { radius: 10, border: { width: 1, color: '#C9C2BD' } }, button: { background: ORANGE, color: INK, radius: 10, fontWeight: 700, fontFamily: 'heading' }, labels: { fontFamily: 'heading', fontWeight: 600, fontSize: 14, color: INK } } },
+          }),
+        ], { gap: 10, style: { background: WHITE, border: { width: 1, color: LINE }, radius: 14, padding: pad(24) } }),
+      ], { span: 7, style: { base: { gap: 24 } } }),
+      col([
+        group([
+          row('Phone', `<a href="tel:5152002100">${PHONE}</a>`),
+          row('Email', `<a href="mailto:${EMAIL}">${EMAIL}</a>`),
+          row('Hours', 'Monday to Friday, 9 AM to 5 PM Central'),
+          row('Replies', 'Within one business day, usually the same day'),
+          row('Where', `Urbandale, Iowa. By appointment only. Most work happens on calls and screen shares; we come on site when it helps. ${fill('show the address?')}`),
+        ], { gap: 0 }),
+        group([
+          h3('What happens next', { size: 20 }),
+          ticks(['We reply within one business day.', 'A free call to understand the business.', 'A written plan and a fixed price, if it makes sense to go ahead.'], { fontSize: 15 }),
+        ], { gap: 12, style: { background: SAND, radius: 14, padding: pad(24) } }),
+        para(`Already a client? <a href="${SIGN_IN}"><strong>Sign in &rarr;</strong></a> ${fill('URL')}`, { fontSize: 15 }),
+      ], { span: 5, style: { base: { gap: 24 } } }),
+    ], { gap: 28, align: 'start' }),
+  ], { seoTitle: 'Contact Intelligent Analytics | Book a Free Call', description: 'Book a free call, email or phone Intelligent Analytics in Urbandale, Iowa. We reply within one business day, usually the same day.' });
+}
+
+function legal(pid, title, slug, body, description, { noindex } = {}) {
+  return page(pid, title, slug, [
+    pageHero({ eb: 'Intelligent Analytics', title, sub: body, btns: [] }),
+    band('Body', [col([para(fill(pid === 'data-deletion' ? 'carry the current Data Deletion Instructions text over as it is (the address may be registered with a Meta or Google app)' : 'policy text from your attorney (consulting-firm policy, T10). Not drafted here.'))], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 56 }),
+  ], { seoTitle: `${title} | Intelligent Analytics`, description, noindex });
+}
+
+/* ── the site ────────────────────────────────────────────────────────────── */
+export function buildSite(images) {
+  n = 0;
+  const pages = [
+    home(), servicesHub(), ...servicePages(), hestia(), byb(), ...TRACKS.map(trackPage), ...engagementPages(),
+    howWeWork(), pricing(), caseStudies(), about(), nonprofits(), ...insights(), contact(),
+    legal('privacy-policy', 'Privacy Policy', 'privacy-policy', 'How Intelligent Analytics handles your information.', 'How Intelligent Analytics handles your information.'),
+    legal('terms', 'Terms and Conditions', 'terms-and-conditions', 'Terms for working with Intelligent Analytics.', 'Terms for working with Intelligent Analytics.'),
+    legal('data-deletion', 'Data Deletion Instructions', 'data-deletion', 'How to ask Intelligent Analytics to delete your data.', 'How to ask Intelligent Analytics to delete your data.'),
+  ];
+  return {
+    schema: 'ia-design-site', version: 1, id: 'intelligentanalyticsdm-com', name: 'Intelligent Analytics', lang: 'en', origin: 'https://intelligentanalyticsdm.com',
+    theme: THEME,
+    header: header(images), footer: footer(images),
+    pages,
+    settings: {
+      // This website's own Brand kit (Site settings > Brand kit for this site): IA's colors and the locked I6 logo.
+      brand: { primary: BLUE, secondary: BLUE2, accent: ORANGE, text: INK, background: WHITE, logo: { src: images.logo.src, alt: 'Intelligent Analytics' } },
+      colors: [
+        { token: '@g1', name: 'Core Blue', value: BLUE }, { token: '@g2', name: 'Action Orange', value: ORANGE }, { token: '@g3', name: 'Ink', value: INK },
+        { token: '@g4', name: 'Blue 2', value: BLUE2 }, { token: '@g5', name: 'Sand', value: SAND }, { token: '@g6', name: 'Mist', value: MIST },
+        { token: '@g7', name: 'Line', value: LINE }, { token: '@g8', name: 'Muted text', value: MUTED },
+      ],
+      typography: { heading: HEADING_FONT, body: BODY_FONT, baseSize: 16 },
+      buttons: { radius: 10, weight: 700, caps: false },
+      layout: { contentWidth: 1096, columnGap: 20 },
+    },
+  };
+}
+
+export default { buildSite, SERVICES, TRACKS, NAV, BOOK, IDA, PHONE, EMAIL };
