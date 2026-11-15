@@ -126,7 +126,7 @@ if (tok.recordset[0] && !tok.recordset[0].site_token_raw) {
 console.log('target:', (await listTargets(pool, siteId)).map((t) => `${t.env}:${t.kind}@${t.root_path} -> ${t.public_url}`).join(', '));
 
 // 3. Tracking & scripts > head code: the web fonts and bar color; code before </body>: the Ask IDA bubble.
-await api('PUT', `/arion/sites/${siteId}/publishing/tracking`, { ga4: null, metaPixel: null, headHtml: HEAD_HTML, bodyHtml: askIdaEmbed({ api: ASK_IDA_API }) });
+await api('PUT', `/arion/sites/${siteId}/publishing/tracking`, { ga4: null, metaPixel: null, headHtml: HEAD_HTML, bodyHtml: askIdaEmbed({ api: ASK_IDA_API, site: 'getida.ai' }) });
 console.log(`head code: Sora and Manrope web fonts and bar color (${HEAD_HTML.length} characters); Site icon: ${design.settings?.icon ? 'the six-node mark' : 'none'}; body code: Ask IDA bubble -> ${ASK_IDA_API}`);
 
 // 4. The design (a saved version).

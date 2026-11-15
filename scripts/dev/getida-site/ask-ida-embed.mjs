@@ -12,6 +12,7 @@ import { askIdaEmbed } from '../../../lib/askIda/askIdaWidget.js';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
-const code = askIdaEmbed({ api: flag('api', 'http://localhost:4111/api/v1/ida-demo') });
+// site: LUMEN answers for getida.ai from its own pages (v4 prices included) and the demo business.
+const code = askIdaEmbed({ api: flag('api', 'http://localhost:4111/api/v1/ida-demo'), site: 'getida.ai' });
 const out = flag('out', null);
 if (out) { fs.writeFileSync(out, code); console.log(`${code.length} characters written to ${out}`); } else process.stdout.write(code);

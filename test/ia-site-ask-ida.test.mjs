@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { iaAskIdaBody, ASK_IDA_DEV_API, ASK_IDA_TOP, ASK_IDA_CTA } from '../scripts/dev/ia-site/askIda.mjs';
 import { BOOK, buildSite } from '../scripts/dev/ia-site/design.mjs';
-import { askIdaEmbed, bubbleCode, MAX_BODY_CODE } from '../lib/askIda/askIdaWidget.js';
+import { askIdaEmbed, bubbleCode, squeeze, MAX_BODY_CODE } from '../lib/askIda/askIdaWidget.js';
 import { injectTracking, normalizeTracking } from '../lib/sitePublish/transforms.js';
 
+const has = (snippet) => bubbleCode().includes(squeeze(snippet));
 const configOf = (code) => JSON.parse(code.match(/\}\)\((\{.*\})\);<\/script>$/)[1]);
 
 test('the IA site carries the same Ask IDA bubble as getida.ai, inside the body code box, on every page', () => {
@@ -21,11 +22,13 @@ test('the IA site carries the same Ask IDA bubble as getida.ai, inside the body 
   assert.ok(page.indexOf('Ask IDA') > page.indexOf('<main>') && page.indexOf('Ask IDA') < page.lastIndexOf('</body>'));
 });
 
-test('it answers from the same LUMEN demo API (dev by default), with no made-up endpoint or business context', () => {
+test('it answers from the same LUMEN demo API (dev by default), as this site: its key and its greeting, nothing else', () => {
   const c = configOf(iaAskIdaBody());
   assert.equal(ASK_IDA_DEV_API, 'http://localhost:4111/api/v1/ida-demo');
   assert.equal(c.api, ASK_IDA_DEV_API);
-  assert.deepEqual(Object.keys(c).sort(), ['api', 'cta', 'top', 'voice'], 'nothing the API would have to understand: only the bubble\'s own settings');
+  assert.deepEqual(Object.keys(c).sort(), ['api', 'cta', 'greeting', 'site', 'top', 'voice']);
+  assert.equal(c.site, 'intelligentanalyticsdm.com', 'LUMEN answers for this site (services/ida/demo/sites.js)');
+  assert.equal(c.greeting, "Hi, I'm IDA. Ask me about Intelligent Analytics' services or booking a free call.");
   assert.equal(c.voice, false, 'Talk to IDA stays off');
   assert.equal(configOf(iaAskIdaBody('https://demo-api.getida.ai/api/v1/ida-demo')).api, 'https://demo-api.getida.ai/api/v1/ida-demo');
 });
@@ -36,9 +39,8 @@ test('Book a call stands in for Start free, the same address as the header butto
   assert.equal(ASK_IDA_CTA.href, 'https://book.getida.ai/intelligent-analytics/');
   const header = JSON.stringify(buildSite({ logo: { src: 'data:image/svg+xml;base64,AA==' }, logoWhite: { src: 'data:image/svg+xml;base64,AA==' } }).header);
   assert.match(header, /"label":"Book a call","link":\{"href":"https:\/\/book\.getida\.ai\/intelligent-analytics\/"\}/);
-  const code = bubbleCode();
-  assert.match(code, /function startFreeBtn\(primary\) \{\nif \(C\.cta\) return linkBtn\(C\.cta\.label, C\.cta\.href, primary\);/, 'every Start free in the chat becomes the site\'s own step');
-  assert.match(code, /if \(C\.cta\) \{ var cb = el\('div', 'allow'\); cb\.appendChild\(startFreeBtn\(true\)\); card\.appendChild\(cb\); \}/, 'and it sits under the greeting');
+  assert.ok(has('function startFreeBtn(primary) {if (C.cta) return linkBtn(C.cta.label, C.cta.href, primary);'), 'every Start free in the chat becomes the site\'s own step');
+  assert.ok(has("if (C.cta) { var cb = el('div', 'allow'); cb.appendChild(startFreeBtn(true)); card.appendChild(cb); }"), 'and it sits under the greeting');
 });
 
 test('the open chat never covers the header and its Book a call: the top stays clear, on a phone too', () => {
@@ -48,7 +50,7 @@ test('the open chat never covers the header and its Book a call: the top stays c
   assert.match(code, /\.w\{position:fixed;right:20px;bottom:20px/, 'closed: bottom right');
   assert.match(code, /\.pop\{width:380px;height:min\(600px,calc\(100vh - 100px - var\(--top,0px\)\)\)/, 'open: its height leaves the top clear');
   assert.match(code, /\.w\.open \.pop\{position:fixed;inset:var\(--top,0px\) 0 0;/, 'a phone: the full screen below the header');
-  assert.match(code, /if \(C\.top\) wrap\.style\.setProperty\('--top', C\.top \+ 'px'\);/);
+  assert.ok(has("if (C.top) wrap.style.setProperty('--top', C.top + 'px');"));
 });
 
 test('settings are checked: a whole number of px, plain words and an https address or a site path', () => {
@@ -65,11 +67,11 @@ test('settings are checked: a whole number of px, plain words and an https addre
 
 test('Start free links on getida.ai carry the visit again: the Portal is app.getida.ai since 13 Nov 2026', () => {
   const code = bubbleCode();
-  const host = new RegExp(code.match(/if \(!\/(\^\(uat-\)\?\(portal\|app\)\\\.)\/\.test\(u\.hostname\)/)[1]);
+  const host = new RegExp(code.match(/if\(!\/(\^\(uat-\)\?\(portal\|app\)\\\.)\/\.test\(u\.hostname\)/)[1]);
   for (const ok of ['app.getida.ai', 'uat-app.getida.ai', 'portal.getida.ai', 'uat-portal.getida.ai', 'portal.intelligentanalyticsdm.com']) assert.ok(host.test(ok), ok);
   for (const no of ['getida.ai', 'book.getida.ai', 'evil-app.example', 'intelligentanalyticsdm.com']) assert.ok(!host.test(no), no);
   // With no visit, the bubble's own Start free is the page's Portal sign-up (.../pricing), never the site's /pricing/ page.
-  assert.match(code, /var own = document\.querySelector\('a\[href\$="\/pricing"\]'\);/);
+  assert.ok(has('var own = document.querySelector(\'a[href$="/pricing"]\');'));
 });
 
 test('the bubble words on the IA site follow its rules: no em dashes, never tenant, credits or add-on', () => {

@@ -5,10 +5,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { askIdaEmbed, bubbleCode, MAX_BODY_CODE } from '../lib/askIda/askIdaWidget.js';
+import { askIdaEmbed, bubbleCode, squeeze, MAX_BODY_CODE } from '../lib/askIda/askIdaWidget.js';
 import { injectTracking, normalizeTracking } from '../lib/sitePublish/transforms.js';
 
 const API = 'https://lumen.example.test/api/v1/ida-demo';
+/** The embed holds this code (written readable here; the embed is squeezed the same way). */
+const has = (snippet) => bubbleCode().includes(squeeze(snippet));
 const DASHES = new RegExp('[' + String.fromCharCode(0x2014) + String.fromCharCode(0x2013) + ']');
 
 test('the embed fits the Tracking & scripts body box, parses as one script, and has no closing script or body tag inside', () => {
@@ -37,23 +39,22 @@ test('settings: an https demo API (http only for a local address), ending in /id
   assert.match(askIdaEmbed({ api: API }), /"voice":false/);
   assert.match(askIdaEmbed({ api: API, voice: true }), /"voice":true/);
   assert.match(askIdaEmbed({ api: API, voice: 'yes' }), /"voice":false/, 'only a real true switches Talk on');
-  const code = bubbleCode();
-  assert.match(code, /if \(C\.voice\) \{\nsegT = el\('button', '', 'Text'\)/, 'the Text / Talk switch is drawn only when voice is on');
-  assert.match(code, /S\.mode = C\.voice && m === 'talk' \? 'talk' : 'text';/, 'MUTATION guard: a stored talk mode cannot turn the mic on when voice is off');
+  assert.ok(has("if (C.voice) {segT = el('button', '', 'Text')"), 'the Text / Talk switch is drawn only when voice is on');
+  assert.ok(has("S.mode = C.voice && m === 'talk' ? 'talk' : 'text';"), 'MUTATION guard: a stored talk mode cannot turn the mic on when voice is off');
 });
 
-test('the bubble calls only the demo API: challenge, visits, ask, events, speak', () => {
+test('the bubble calls only the demo API: challenge, visits, ask, events, speak, and its mark picture', () => {
   const code = bubbleCode();
   const calls = new Set([...code.matchAll(/(?:post\('|API \+ ')(\/[a-z]+)/g)].map((m) => m[1]));
-  assert.deepEqual([...calls].sort(), ['/ask', '/challenge', '/events', '/speak', '/visits']);
+  assert.deepEqual([...calls].sort(), ['/ask', '/challenge', '/events', '/mark', '/speak', '/visits']);
   assert.doesNotMatch(code, /fetch\('http/);
 });
 
 test('attribution: Start free links on the page carry ?demo=<visit>, and clicks send start_free_clicked; demo cards send demo_opened', () => {
   const code = bubbleCode();
-  assert.match(code, /u\.searchParams\.set\('demo', S\.visit\.visitId\)/);
+  assert.ok(has("u.searchParams.set('demo', S.visit.visitId)"));
   assert.match(code, /event\('start_free_clicked'\)/);
-  assert.match(code, /event\('demo_opened', d\.id\)/);
+  assert.ok(has("event('demo_opened', d.id)"));
 });
 
 test('the look is State A: bottom right, Midnight pill with the orb, Ultraviolet question bubbles, the whole screen on a phone', () => {

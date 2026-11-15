@@ -121,7 +121,7 @@ async function main() {
   const design = buildSite(loadImages(o.brand));
   const text = D.checkDesign(design);
   const hash = D.hashOf(text);
-  const tracking = normalizeTracking({ ga4: o.ga4, metaPixel: null, headHtml: headCode(o.brand), bodyHtml: askIdaEmbed({ api: o.askIdaApi }) });
+  const tracking = normalizeTracking({ ga4: o.ga4, metaPixel: null, headHtml: headCode(o.brand), bodyHtml: askIdaEmbed({ api: o.askIdaApi, site: 'getida.ai' }) });
   const current = existing ? await D.getDesign(pool, existing.site_id, 'production') : null;
   console.log(`site: ${existing ? `exists ${existing.site_id} (kept)` : 'will be created (Website Studio, static)'}`);
   console.log(`design: ${design.pages.length} pages, ${text.length} bytes, hash ${hash.slice(0, 12)}${current ? (current.content_hash === hash ? ' (same as the saved one)' : ` (saved one ${String(current.content_hash || '').slice(0, 12)} is replaced, kept as a version)`) : ''}`);
