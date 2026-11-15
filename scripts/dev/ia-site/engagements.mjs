@@ -5,7 +5,7 @@
 // (public pages read 14 Nov 2026, live since May 2026), edited to the copy rule
 // (knowledge-base/projects/IA_SITE_COPY_2026-11-13.md, 4.5 "Engagement pages") and the voice guide
 // (sales-and-marketing/VOICE_GUIDE_IDA_IA_PLATFORMS_2026-11-13.md): no platform product names,
-// no "no hourly billing" or "no retainers", "a free call" for "Discovery Call", the FAQ kept,
+// no "no hourly billing" or "no retainers", "a discovery call" for "Discovery Call", the FAQ kept,
 // plain words, American spelling, no em dashes, nothing negative about us.
 //
 // Each page keeps the live page's sections: the engagement section (its heading, the intro line
@@ -44,11 +44,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['How is website planning different from web design?', 'Design decides what the site looks like. Planning decides what the site is for and what each page has to do. With the plan in place, the design has a clear job to do.'],
       ['Do I need website planning if I already have a site?', "Probably. Many service business websites were built without a plan for SEO, leads or how the content fits together. If your current site doesn't bring in leads, the fix usually starts with deciding what the site is supposed to do, then building to that."],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Website Strategy usually runs two to three weeks, depending on how complex your business is and how many service lines need a plan.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Website Strategy usually runs two to three weeks, depending on how complex your business is and how many service lines need a plan.'],
       ['What happens after the engagement?', 'You get a complete planning package any web designer or development team can build from. You can move into the build with us, and we build the site to the plan we just wrote. Or you can take the plan to a partner you already work with. Either path works.'],
     ],
     call: 'Ready to plan your website the right way?',
-    close: "Book a free call and we'll scope what website planning looks like for your business: a fixed price, set before it starts.",
+    close: "Book a discovery call and we'll scope what website planning looks like for your business: a fixed price, set before it starts.",
   },
 
   'seo-strategy': {
@@ -77,11 +77,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['How long until I see SEO results from this strategy?', 'Most small business SEO strategies start showing measurable ranking movement in three to six months once the content plan is under way. Local SEO can move faster, sometimes within weeks for less competitive local searches. Promises of much faster results usually rely on shortcuts that can get a site penalized.'],
       ['Do I need to write all the content myself?', 'No. The strategy spells out what content needs to exist and in what form. You can write it yourself, hire a writer, or have us write it as part of the build.'],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. SEO Strategy usually runs two to three weeks, depending on the size of your service area and how complex your business is.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. SEO Strategy usually runs two to three weeks, depending on the size of your service area and how complex your business is.'],
       ['What if my industry is very competitive?', 'The strategy is straight with you about what a newer site can win now and what takes years of building authority. The plan goes after the winnable searches first and builds toward the bigger ones.'],
     ],
     call: 'Ready to build an SEO strategy that wins?',
-    close: "Book a free call and we'll scope what a small business SEO strategy looks like for your business: a fixed price, scoped before it starts.",
+    close: "Book a discovery call and we'll scope what a small business SEO strategy looks like for your business: a fixed price, scoped before it starts.",
   },
 
   'lead-generation-strategy': {
@@ -110,11 +110,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['Do I need a CRM before this engagement?', 'No. Part of the strategy is deciding which CRM and follow-up tools you need. If you already have a CRM you like, the plan works with it.'],
       ['Will you tell me which channels to run?', 'Yes. The engagement includes channel priorities based on your business, your market and what you already have. But channels come after the system. Without the system underneath, no channel pays off.'],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Lead Generation Strategy usually runs two to four weeks.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Lead Generation Strategy usually runs two to four weeks.'],
       ['What happens after the strategy is delivered?', 'You can do the build yourself, have your own team set it up, or move into the build with us: we set up your CRM, your follow-up and your website to the plan we just wrote.'],
     ],
     call: 'Ready to build a lead generation system that keeps adding up?',
-    close: "Book a free call and we'll scope what lead generation looks like for your business: the system first, the channels second.",
+    close: "Book a discovery call and we'll scope what lead generation looks like for your business: the system first, the channels second.",
   },
 
   'digital-brand-audit': {
@@ -143,11 +143,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['What tools do you use for the audit?', 'A combination of Google Search Console, Google Analytics, PageSpeed Insights, a manual review and a structured competitive analysis. The findings come in one readable report, not a pile of tool exports.'],
       ['How long does the audit take?', 'Usually one to two weeks from kickoff. You get a full written report to keep, with an optional walkthrough call.'],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. The Digital Brand Audit is scoped by how much of an online presence you have today.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. The Digital Brand Audit is scoped by how much of an online presence you have today.'],
       ['Will I get specific recommendations or just observations?', 'Specific recommendations, ranked by priority, with the effort each one takes. The audit is built to help you decide what to do next, not just to describe where you are.'],
     ],
     call: 'Ready to know exactly where you stand?',
-    close: "Book a free call and we'll scope what a digital marketing audit looks like for your business, with clear recommendations you can act on.",
+    close: "Book a discovery call and we'll scope what a digital marketing audit looks like for your business, with clear recommendations you can act on.",
   },
 
   /* ── Build Your Foundation ────────────────────────────────────────────── */
@@ -177,11 +177,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['How disruptive is this for my team?', 'Very little. Process mapping is interviews and observation, usually 30 to 60 minutes per person on the team involved. Your team keeps working normally while we document.'],
       ['How much detail do you go into?', "Enough that a new hire could follow the map and do the work. Not so much that we're documenting every keystroke. The goal is a map that's useful in day-to-day work, not one that's academically complete."],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Process Mapping is scoped by the number of separate workflows we document.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Process Mapping is scoped by the number of separate workflows we document.'],
       ['What can I do with the maps afterward?', 'Onboard new staff faster, spot what to automate, train teams the same way every time, choose software against real requirements, and keep things steady when someone leaves unexpectedly.'],
     ],
     call: 'Ready to see how your business really runs?',
-    close: "Book a free call and we'll scope what process mapping looks like for your business: documentation that's useful day to day, not just thorough.",
+    close: "Book a discovery call and we'll scope what process mapping looks like for your business: documentation that's useful day to day, not just thorough.",
   },
 
   'workflow-design': {
@@ -210,11 +210,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['Do I need to have my processes documented first?', 'It helps a lot. If they aren\'t, we usually pair this with a <a href="/build-your-business/foundation/process-mapping/">Process Mapping</a> engagement first. If your operation is simple enough, you may be able to document it yourself.'],
       ['Does this work with the software we already use?', "Yes. The design works with most modern CRMs and operations platforms, because they support stage-based workflows, triggers and automated actions. The setup spec isn't tied to one product, so it's adapted to whatever you use."],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Workflow Design is scoped by the number of workflows and how complex they are.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Workflow Design is scoped by the number of workflows and how complex they are.'],
       ['What happens after the design is delivered?', 'You can set up your software from the spec yourself, hire someone to do it, or move into the build with us: we set up your operations software to your design, step by step, with your team.'],
     ],
     call: 'Ready to turn your processes into the way the business runs?',
-    close: "Book a free call and we'll scope what workflow design looks like for your business: documented processes that run themselves.",
+    close: "Book a discovery call and we'll scope what workflow design looks like for your business: documented processes that run themselves.",
   },
 
   'operations-audit': {
@@ -243,11 +243,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['How long does the assessment take?', 'Usually two to three weeks of fieldwork plus one week of analysis and reporting. Your team keeps working normally the whole time. We interview, observe and pull data without stopping operations to study them.'],
       ['What kind of recommendations should I expect?', 'A mix of process changes (often free to make), tool adjustments, things to automate and structural changes. Each one is ranked by impact and effort, with a realistic estimate of the return.'],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. The Operations Audit is scoped by how complex your business is and how big the team is.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. The Operations Audit is scoped by how complex your business is and how big the team is.'],
       ['Do you also carry out the recommendations?', 'Yes, if you want us to. You can move from the assessment into the build with us, or take the recommendations to your own team or another partner. Either path works.'],
     ],
     call: 'Ready to see what your operations are really costing you?',
-    close: "Book a free call and we'll scope what an operations assessment looks like for your business: a clear diagnosis first, then a plan.",
+    close: "Book a discovery call and we'll scope what an operations assessment looks like for your business: a clear diagnosis first, then a plan.",
   },
 
   'portal-strategy': {
@@ -276,11 +276,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['How much can a portal be customized?', 'A lot. Most modern portal platforms support custom branding, custom fields, custom layouts and content by role. The design spells out what to customize and how, so the finished portal feels like part of your brand.'],
       ['Do customer portals work on phones?', 'Yes. Modern customer portals are built phone-first. The design covers how the portal works on a phone, because most customers will use it from their phone, not a desktop.'],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Portal Strategy is scoped by how complex your customer and employee needs are.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Portal Strategy is scoped by how complex your customer and employee needs are.'],
       ['What happens after the design?', 'The design tells whoever builds the portals exactly what to set up. You can pair Portal Strategy with the setup in a Build Your Foundation engagement, and we build both portals to the design. Or you can hand the design to your own team.'],
     ],
     call: 'Ready to design portals customers and employees actually use?',
-    close: "Book a free call and we'll scope what customer portal design looks like for your business: portals that get used every day.",
+    close: "Book a discovery call and we'll scope what customer portal design looks like for your business: portals that get used every day.",
   },
 
   /* ── Build Your Clarity ───────────────────────────────────────────────── */
@@ -310,11 +310,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['What if my data is a mess right now?', "That's the normal starting point. The strategy includes cleaning up data quality as part of the plan. We show what needs fixing, rank the fixes by impact and put them in a realistic order. You don't need perfect data to start, just an honest look at the data you have."],
       ['Do I need a particular platform?', "No. The strategy isn't tied to one product. It works with whatever reporting or data platform you choose, now or later."],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Data Strategy is scoped by the number of systems your data comes from and how complex the questions are.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Data Strategy is scoped by the number of systems your data comes from and how complex the questions are.'],
       ['What does it take to keep up?', 'A data strategy includes governance: who owns what, who checks new data sources and how the strategy gets updated. With clear governance, the strategy stays current with little effort.'],
     ],
     call: 'Ready to build a data foundation that answers your questions?',
-    close: "Book a free call and we'll scope what a business intelligence strategy looks like for your business: questions first, technology second.",
+    close: "Book a discovery call and we'll scope what a business intelligence strategy looks like for your business: questions first, technology second.",
   },
 
   'kpi-framework': {
@@ -343,11 +343,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['How many KPIs should we have?', "Fewer than you'd think. Most service businesses run well on five to twelve KPIs in total, with different ones shown to different roles. More than that and your team stops looking. Fewer and you miss important signals."],
       ['What if our data is messy?', 'KPI definitions spell out what good data looks like, which often shows where the data has gaps. The engagement may flag data cleanup that needs to happen upstream, and we write that into what you get.'],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. KPI Framework usually runs two to three weeks.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. KPI Framework usually runs two to three weeks.'],
       ['Does this work with any dashboard tool?', 'Yes. The framework works with any BI or dashboard tool. It is the spec you hand to whoever builds the dashboards: your own team, another vendor, or us.'],
     ],
     call: 'Ready to track the numbers that matter?',
-    close: "Book a free call and we'll scope what a KPI framework looks like for your business: fewer numbers, better decisions.",
+    close: "Book a discovery call and we'll scope what a KPI framework looks like for your business: fewer numbers, better decisions.",
   },
 
   'reporting-design': {
@@ -376,11 +376,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['What kinds of reports do you usually design?', "For service businesses: an owner's overview, operations performance, marketing and pipeline, a financial summary, customers and retention, and team productivity. The exact list depends on your business. Generic report categories rarely fit, so we design what your people need."],
       ['Can the reports change later?', "Yes. The setup spec is the starting point, not the limit. Once the dashboards are in use, they grow with what people actually use. The first design makes sure they're useful from day one."],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Reporting Design is scoped by the number of reporting views your audiences need.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Reporting Design is scoped by the number of reporting views your audiences need.'],
       ['Who builds the dashboards after the design?', 'You can build them in any BI tool you use, hand the spec to your own analysts, or move into the build with us, and we set them up to the design.'],
     ],
     call: 'Ready to design dashboards your team will actually use?',
-    close: "Book a free call and we'll scope what reporting design looks like for your business: reports that serve decisions.",
+    close: "Book a discovery call and we'll scope what reporting design looks like for your business: reports that serve decisions.",
   },
 
   /* ── Build Your Engine ────────────────────────────────────────────────── */
@@ -410,11 +410,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['Are your recommendations vendor-neutral?', 'Yes. We recommend what fits your business best, including tools from companies we have no relationship with. The recommendation follows your business, not a product.'],
       ['Will you also negotiate vendor contracts?', 'That part stays with you. The assessment shows what to keep, replace or cut, and we write down the reasons and your leverage so those conversations are easier.'],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. The Tech Stack Assessment is scoped by how many tools you have and how big the team is.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. The Tech Stack Assessment is scoped by how many tools you have and how big the team is.'],
       ['How long does the assessment take?', 'Usually one to two weeks. Most of the time goes to interviews with the people who use each tool, plus a quiet review of contracts, invoices and settings.'],
     ],
     call: 'Ready to know what every line item is doing for you?',
-    close: "Book a free call and we'll scope what a technology assessment looks like for your business: clarity on every tool and every dollar.",
+    close: "Book a discovery call and we'll scope what a technology assessment looks like for your business: clarity on every tool and every dollar.",
   },
 
   'integration-planning': {
@@ -443,11 +443,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['Do I need technical staff to take part?', "It helps, but it isn't required. We can work directly with each system's vendor to gather the technical requirements. Your part is helping us understand the business rules; we handle the technical specs."],
       ["Can the plan work with systems you don't control?", 'Yes. Most modern business systems offer APIs or a way to export data. The plan picks the right way to connect each system, whoever built it.'],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Integration Planning is scoped by the number of systems and how complex the data flows are.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Integration Planning is scoped by the number of systems and how complex the data flows are.'],
       ['What happens after the plan is delivered?', 'You can take it to your own development team or another vendor, or move into the build with us, and we build the integrations to the spec.'],
     ],
     call: 'Ready to design integrations that work?',
-    close: "Book a free call and we'll scope what integration planning looks like for your business: the design before the code, and no surprises.",
+    close: "Book a discovery call and we'll scope what integration planning looks like for your business: the design before the code, and no surprises.",
   },
 
   'automation-strategy': {
@@ -476,11 +476,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['How complex can the automations be?', 'Anything from simple notifications to multi-step workflows with conditions. Complexity is matched to the return: simple automations that run often almost always beat sophisticated ones that rarely run. The plan reflects that.'],
       ["What if some processes shouldn't be automated?", "That's a normal outcome. Some processes need a person's judgment. Others should be dropped entirely. The engagement is clear about which is which, because automating a bad process makes it worse, not better."],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Automation Strategy is scoped by the number of processes involved.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Automation Strategy is scoped by the number of processes involved.'],
       ['How does the team handle the change?', 'The plan includes change management: who needs to know what, how to explain the changes, where training is needed, and what happens when an automation needs a person. Adoption is part of the design from the start.'],
     ],
     call: "Ready to automate what's worth automating?",
-    close: "Book a free call and we'll scope what automation strategy looks like for your business: the right automations, in the right order, for the right reasons.",
+    close: "Book a discovery call and we'll scope what automation strategy looks like for your business: the right automations, in the right order, for the right reasons.",
   },
 
   'microsoft-solutions': {
@@ -509,11 +509,11 @@ export const ENGAGEMENT_BODY = {
     faq: [
       ['What Microsoft 365 plan do I need?', 'For a full setup, Business Standard or Business Premium is typical. We can check your current licenses against the recommended setup and tell you exactly what you need. We recommend an upgrade only when it pays off.'],
       ['Do you train our team?', "Yes. The setup includes training materials and live walkthroughs. The engagement isn't finished until your team is using the tools we set up."],
-      ['What does this engagement cost?', 'Every engagement is scoped on a free call. You get a fixed-price proposal before any work begins. Microsoft Solutions is scoped by team size and how much setup SharePoint, Teams, Power Automate and Power BI need.'],
+      ['What does this engagement cost?', 'Every engagement is scoped on a discovery call. You get a fixed-price proposal before any work begins. Microsoft Solutions is scoped by team size and how much setup SharePoint, Teams, Power Automate and Power BI need.'],
       ["What if Microsoft doesn't cover everything we need?", "If you're already on Microsoft 365 and its tools fit your team, building on it is often the right path. Where your needs go past what Microsoft covers, such as CRM, operations or deeper reporting, we fill the gaps and connect them, and Microsoft keeps handling collaboration and documents."],
     ],
     call: 'Ready to make Microsoft 365 run more of your business?',
-    close: "Book a free call and we'll scope what an Office 365 setup looks like for your business: the tools you already pay for, doing real work.",
+    close: "Book a discovery call and we'll scope what an Office 365 setup looks like for your business: the tools you already pay for, doing real work.",
   },
 };
 

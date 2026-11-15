@@ -378,7 +378,7 @@ export const SERVICES_MEGA = {
  ],
  "openOn": "hover",
  "width": "content",
- "bar": "Not sure which you need? A free call sorts it out.",
+ "bar": "Not sure which you need? A discovery call sorts it out.",
  "barLabel": "See all services",
  "barLink": {
   "href": "/services/"

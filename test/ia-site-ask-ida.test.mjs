@@ -28,7 +28,7 @@ test('it answers from the same LUMEN demo API (dev by default), as this site: it
   assert.equal(c.api, ASK_IDA_DEV_API);
   assert.deepEqual(Object.keys(c).sort(), ['api', 'cta', 'greeting', 'site', 'top', 'voice']);
   assert.equal(c.site, 'intelligentanalyticsdm.com', 'LUMEN answers for this site (services/ida/demo/sites.js)');
-  assert.equal(c.greeting, "Hi, I'm IDA. Ask me about Intelligent Analytics' services or booking a free call.");
+  assert.equal(c.greeting, "Hi, I'm IDA. Ask me about Intelligent Analytics' services or booking a discovery call.");
   assert.equal(c.voice, false, 'Talk to IDA stays off');
   assert.equal(configOf(iaAskIdaBody('https://demo-api.getida.ai/api/v1/ida-demo')).api, 'https://demo-api.getida.ai/api/v1/ida-demo');
 });

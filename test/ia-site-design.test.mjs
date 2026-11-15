@@ -212,17 +212,18 @@ test('every engagement page carries its live body text: 500 to 650 words, the li
   }
 });
 
-test('engagement pages follow the copy rule: no product names, "a free call", no hourly or retainer line, nothing negative about us', () => {
+test('engagement pages follow the copy rule: no product names, "a discovery call" (never "free call", Brandon 15 Nov), no hourly or retainer line, nothing negative about us', () => {
   for (const pg of ENG) {
     // The Book a call link lives on IDA's booking host (Brandon 15 Nov 2026); the rule is about the page's words.
     assert.ok(JSON.stringify(pg).includes(BOOK), `${pg.id}: Book a call goes to the booking page`);
     const j = JSON.stringify(pg).split(BOOK).join('BOOK_LINK');
     assert.doesNotMatch(j, /\b(ARION|SPARK|OLIVER|STELLA|ARGUS|FORGE|IDA)\b/, `${pg.id}: product name`);
     assert.doesNotMatch(j, /getida\.ai|IA platform/, pg.id);
-    assert.doesNotMatch(j, /[Dd]iscovery [Cc]all/, `${pg.id}: "a free call", not Discovery Call`);
+    // Brandon 15 Nov 2026: "remove the term free call and state discovery call instead. For instance we don't always give free calls."
+    assert.doesNotMatch(j, /free (first )?call/i, `${pg.id}: "a discovery call", never "free call"`);
     assert.doesNotMatch(j, /hourly|retainer/i, pg.id);
     assert.doesNotMatch(j, /SE Ranking|ServiceTitan|Housecall/, `${pg.id}: no tool or competitor names the copy cannot confirm`);
-    assert.match(j, /free call/, pg.id);
+    assert.match(j, /discovery call/i, pg.id);
   }
 });
 
@@ -392,4 +393,10 @@ test('header logo: the small-size cut at 38 px (Brandon chose C, 15 Nov: the A w
   assert.match(svg, /M11\.4,8 H16\.4 V40/, 'the heavier I');
   const logo = buildSite(IMG).header.flatMap((s) => s.columns).flatMap((c) => c.widgets || []).find((x) => x.type === 'site-logo');
   assert.equal(logo.options.height, 38);
+});
+
+test('no page says "free call" anywhere (Brandon 15 Nov: discovery call; calls are not always free)', () => {
+  const j = JSON.stringify(buildSite(IMG));
+  assert.doesNotMatch(j, /free (first )?call|Free, and all about/i);
+  assert.match(j, /discovery call/i);
 });

@@ -108,7 +108,7 @@ export const TRACKS = [
     ],
     page: {
       seoTitle: 'Brand Track: Marketing Consulting | Intelligent Analytics',
-      meta: 'Website strategy, SEO strategy, lead generation and a digital brand audit for small businesses. Fixed-price engagements after a free call.',
+      meta: 'Website strategy, SEO strategy, lead generation and a digital brand audit for small businesses. Fixed-price engagements after a discovery call.',
       sub: 'Build the system under your marketing first, so every ad, post and email has somewhere to land.',
       first: "Most marketing jumps straight to tactics. They work for a month, then the energy runs out and you're back to referrals. We build the website, the search foundation and the follow-up first. Then the tactics add up.",
       faq: [['How is this different from a marketing agency?', "An agency runs tactics every month. This builds the system under them, once. If you want us to run the tactics too, that's a monthly retainer."], ['How long?', 'Two to four weeks per engagement; six to ten weeks for the full track.']],
@@ -127,7 +127,7 @@ export const TRACKS = [
     ],
     page: {
       seoTitle: 'Foundation Track: Process Consulting | Intelligent Analytics',
-      meta: 'Process mapping, workflow design, an operations audit and portal planning for service businesses. Fixed-price engagements after a free call.',
+      meta: 'Process mapping, workflow design, an operations audit and portal planning for service businesses. Fixed-price engagements after a discovery call.',
       sub: 'Map how your operation really works, then design how it should, before anyone configures software.',
       first: 'Most businesses buy software first and figure out how they run later. Six months on, half of it is ignored and the team works around it. We flip the order: map it, design it, then set it up.',
       faq: [['Can we skip straight to setup?', "You can. Planning first is what gets software fully used, so we'll recommend it and show you why."], ['How long does it take?', 'Two to four weeks per engagement; six to ten weeks for the full track.']],
@@ -145,7 +145,7 @@ export const TRACKS = [
     ],
     page: {
       seoTitle: 'Clarity Track: Analytics Consulting | Intelligent Analytics',
-      meta: 'Data strategy, a KPI framework and report design so you know which numbers matter and can read them. Fixed-price engagements after a free call.',
+      meta: 'Data strategy, a KPI framework and report design so you know which numbers matter and can read them. Fixed-price engagements after a discovery call.',
       sub: 'Decide what to measure before anyone builds a dashboard.',
       first: 'The expensive mistake is buying a dashboard before deciding what to measure. It gets opened once a week, nobody acts on it, and it quietly dies. We start with the questions you need answered.',
       faq: [['My data is a mess.', "That's the normal starting point."], ['How long?', 'Two to three weeks per engagement; six to eight weeks for the full track.']],
@@ -164,7 +164,7 @@ export const TRACKS = [
     ],
     page: {
       seoTitle: 'Engine Track: Automation Consulting | Intelligent Analytics',
-      meta: 'Tech stack assessment, integration planning, automation strategy and Microsoft 365. Fewer subscriptions, real automation. Fixed price after a free call.',
+      meta: 'Tech stack assessment, integration planning, automation strategy and Microsoft 365. Fewer subscriptions, real automation. Fixed price after a discovery call.',
       sub: 'Fewer tools, properly connected, doing the repeat work for you.',
       first: "Tools pile up one vendor pitch at a time. Soon you've got eight that overlap and nobody can say what the software costs each month. We sort out what you have, connect what stays and automate what's worth it.",
       faq: [['Will you tell me to buy more software?', 'Usually less. Most assessments end with cutting, not adding.'], ['How long?', 'Two to four weeks per engagement; eight to twelve weeks for the full track.']],
@@ -397,7 +397,7 @@ const idaSister = (img) => ({
 });
 
 /** The call block (.call): a Core Blue box inside the content width, closing every page. */
-const callBlock = ({ title = "Let's talk about your business.", words = "Book a free call. Tell us what's working and what isn't. We'll tell you straight what we'd do and what it would cost. You'll leave with a clear next step." } = {}) => ({
+const callBlock = ({ title = "Let's talk about your business.", words = "Book a discovery call. Tell us what's working and what isn't. We'll tell you straight what we'd do and what it would cost. You'll leave with a clear next step." } = {}) => ({
   id: id('s'), label: 'Call block', anchor: undefined,
   // Subtle Gradient drift: the orange light in the corner moves slowly (quiet confidence).
   style: {
@@ -574,7 +574,7 @@ const page = (pid, title, slug, sections, { seoTitle, description, noindex } = {
 function home(img) {
   const heroCard = col([
     h3('What we cover on the first call', { size: 18 }),
-    para('Free, and all about your business.', { fontSize: 14, margin: { top: 0, right: 0, bottom: 10, left: 0 } }),
+    para('All about your business.', { fontSize: 14, margin: { top: 0, right: 0, bottom: 10, left: 0 } }),
     ...[["What's working", 'So we build on it.'], ["What isn't", 'Where time and money leak out.'], ["What you've tried", 'So we start from where you are.'], ["What we'd do first", 'A clear plan you can act on.']].map(([b, t], i) => rowBox([
       numberDot(i + 1, { bg: MIST, color: BLUE, size: 32 }),
       group([heading(b, { level: 'p', size: 15, weight: 700, spacing: 0, lineHeight: 1.45 }), para(t, { fontSize: 15, lineHeight: 1.45 })], { gap: 0 }),
@@ -588,7 +588,7 @@ function home(img) {
       heading('Build your business with Intelligent Analytics.', { level: 'h1', size: 52, phone: 38, hl: 'Intelligent Analytics.', spacing: -1.4, lineHeight: 1.1 }),
       lead("We're business consultants. We sit down with you, find what's holding the business back, and set up the website, marketing, operations and numbers to fix it. One team, start to finish.", { maxWidth: 600, maxWidthUnit: 'px' }),
       ...buttons([BOOK_ITEM, { label: 'See what we do', link: link('/services/'), variant: 'outline' }]),
-      w('icon-list', { items: ['Free first call', 'Fixed-price projects', 'Clients across the country'].map((t) => ({ text: t, icon: DOT })) }, {
+      w('icon-list', { items: ['Discovery call first', 'Fixed-price projects', 'Clients across the country'].map((t) => ({ text: t, icon: DOT })) }, {
         options: { inline: true, iconSize: 6, gap: 18 },
         style: { base: { margin: pad(0) }, parts: { icon: { color: ORANGE }, text: { color: MUTED, fontSize: 14 } } },
       }),
@@ -621,7 +621,7 @@ function home(img) {
     band('Build Your Business', tracks, { top: 40, bottom: 0, perRow: 4, gap: 20 }),
     band('Build Your Business link', [col([arrowLink('How the four tracks work', '/build-your-business/')])], { top: 28 }),
     stepsBand('How we work', 'How we work', 'Straight talk, a fixed price, and a team that sees it through.', [
-      ['Talk to us', "A free call. You tell us what's going on."],
+      ['Talk to us', "A discovery call. You tell us what's going on."],
       ['Get a plan and a price', 'Projects are fixed price, agreed before we start.'],
       ['We set it up', 'We build it, move your data over and train your team.'],
       ['We stay with you', 'A monthly retainer, or call us when you need us.'],
@@ -656,7 +656,7 @@ function servicesHub() {
     callBlock(),
   ], {
     seoTitle: 'Business Consulting Services | Intelligent Analytics',
-    description: 'Websites and SEO, marketing and CRM, operations, automations, custom software, reporting, integrations, IT, hosting and branding. One team. Book a free call.',
+    description: 'Websites and SEO, marketing and CRM, operations, automations, custom software, reporting, integrations, IT, hosting and branding. One team. Book a discovery call.',
   });
 }
 
@@ -674,7 +674,7 @@ function servicePage(s, o) {
     pageHero({ crumbs: [['Services', '/services/'], [s.name]], eb: o.eb || s.name, title: o.h1, sub: o.sub }),
     band('What we do', [
       col([eyebrow('What we do'), heading(o.whatTitle || 'What we do.', { size: 36, phone: 28, margin: undefined }), o.rich ? richTicks(o.what) : ticks(o.what)], { span: 7, style: { base: { gap: 16 } } }),
-      whatSide || aside([h3('Where to start', { size: 18 }), para('A free call. We look at what you have, tell you what we would do first and what it would cost.', { fontSize: 15 }), ...buttons([BOOK_ITEM], { stackPhone: false })]),
+      whatSide || aside([h3('Where to start', { size: 18 }), para('A discovery call. We look at what you have, tell you what we would do first and what it would cost.', { fontSize: 15 }), ...buttons([BOOK_ITEM], { stackPhone: false })]),
     ], { gap: 48, align: 'start' }),
     ...extras,
     ...(o.steps ? stepsBand('How it goes', 'How it goes', o.stepsTitle || 'How it goes.', o.steps, { perRow: o.steps.length === 3 ? 3 : 4 }) : []),
@@ -704,7 +704,7 @@ function servicePages() {
       ],
       get: ['A site you can edit yourself, or have us edit for you.', 'Search Console and analytics set up in your name.', 'A short list of what to do next for SEO, in plain words.'],
       stepsTitle: 'Four steps, and you see it the whole way.',
-      steps: [['Talk to us', 'A free call about your business, your customers and what the site needs to do.'], ['Plan and price', 'You get the page list, the plan and a fixed price before we start.'], ['Design, write and build', 'You see it as it comes together and tell us what to change.'], ['Launch and get found', 'We set up search, analytics and your Google Business Profile, then watch the first weeks closely.']],
+      steps: [['Talk to us', 'A discovery call about your business, your customers and what the site needs to do.'], ['Plan and price', 'You get the page list, the plan and a fixed price before we start.'], ['Design, write and build', 'You see it as it comes together and tell us what to change.'], ['Launch and get found', 'We set up search, analytics and your Google Business Profile, then watch the first weeks closely.']],
       faq: [
         ['How long does a website take?', "Most websites take two to four weeks. The first full draft is usually ready in about two weeks, which leaves time for your changes. A larger site or a move from an old site can take longer. You'll know the timeline before we start."],
         ['Can I keep my current site?', "Sometimes the right answer is to fix what you have. We'll tell you on the call."],
@@ -713,25 +713,25 @@ function servicePages() {
       ],
       related: ['brand', 'leads', 'host'], track: ['Website Strategy and SEO Strategy are engagements in', '/build-your-business/brand/', 'Build Your Brand'],
       call: "Let's talk about your website.",
-      seoTitle: 'Small Business Websites and SEO | Intelligent Analytics', meta: 'Small business website design and local SEO. A fast, clear site that gets found, captures leads and sends them where they get answered. Book a free call.',
+      seoTitle: 'Small Business Websites and SEO | Intelligent Analytics', meta: 'Small business website design and local SEO. A fast, clear site that gets found, captures leads and sends them where they get answered. Book a discovery call.',
     }),
     servicePage(svc('leads'), {
       h1: 'Every lead answered. Every customer remembered.', sub: "Most businesses don't have a lead problem. They have a follow-up problem. We set up the CRM, the campaigns and the follow-up so nothing slips.",
       what: ['A CRM set up around how you actually sell: stages that match your process, not a template', 'Lead capture from your site, calls and forms', 'Email and text campaigns, including the ones that win back past customers', 'A referral program that runs on its own', 'Source tracking so you know which marketing pays'],
       extras: [{ kind: 'ida', title: 'Keep the tools you like', body: KEEP_TOOLS(), linkWords: 'See Integrations', href: '/services/integrations/' }],
-      steps: [['Talk to us', 'A free call about how you sell today.'], ['Map it', 'We map how a lead becomes a customer today.'], ['Set it up', 'We set it up and move your contacts over, cleaned.'], ['Train and check', "We train your team and check the first month's numbers with you."]],
+      steps: [['Talk to us', 'A discovery call about how you sell today.'], ['Map it', 'We map how a lead becomes a customer today.'], ['Set it up', 'We set it up and move your contacts over, cleaned.'], ['Train and check', "We train your team and check the first month's numbers with you."]],
       faq: [['Do I have to switch email tools?', KEEP_TOOLS()], ['Can you run the campaigns for us?', 'Yes, on a monthly retainer. See <a href="/pricing/">Pricing</a>.']],
       related: ['web', 'auto', 'chart'],
-      seoTitle: 'Marketing, CRM and Lead Generation | Intelligent Analytics', meta: 'We set up your CRM, campaigns and lead capture so every lead is answered and tracked. Small business marketing that runs. Book a free call.',
+      seoTitle: 'Marketing, CRM and Lead Generation | Intelligent Analytics', meta: 'We set up your CRM, campaigns and lead capture so every lead is answered and tracked. Small business marketing that runs. Book a discovery call.',
     }),
     servicePage(svc('ops'), {
       h1: 'Run the day without the whiteboard.', sub: 'We map how work moves from the first call to the final payment, then set up the jobs, scheduling and booking to match.',
       what: ['Map how a job flows today and where it leaks time or money', 'Jobs set up from quote to completion', 'Scheduling and dispatch for one truck or several', 'Online booking customers can use', 'Customer and team portals', "Job briefs so the crew knows what they're walking into"],
       extras: [{ kind: 'ida', title: 'Bookkeeping in the same place', body: BOOKKEEPING, linkWords: 'See IDA at getida.ai', href: IDA }],
-      steps: [['Talk to us', 'A free call about how your day runs.'], ['Process map', 'What really happens, not the idealized version.'], ['Set up and move your data', 'Jobs, scheduling and booking set up, your records moved over.'], ['Train and adjust', 'We train the team and adjust after the first weeks.']],
+      steps: [['Talk to us', 'A discovery call about how your day runs.'], ['Process map', 'What really happens, not the idealized version.'], ['Set up and move your data', 'Jobs, scheduling and booking set up, your records moved over.'], ['Train and adjust', 'We train the team and adjust after the first weeks.']],
       faq: [['Can you work with how we do things now?', 'Yes. We start with how you work and improve the parts that will pay off most.']],
       related: ['auto', 'link', 'track:foundation'],
-      seoTitle: 'Job, Scheduling and Booking Setup | Intelligent Analytics', meta: 'Jobs, scheduling, dispatch and online booking set up for service businesses, from first call to final payment. Book a free call with Intelligent Analytics.',
+      seoTitle: 'Job, Scheduling and Booking Setup | Intelligent Analytics', meta: 'Jobs, scheduling, dispatch and online booking set up for service businesses, from first call to final payment. Book a discovery call with Intelligent Analytics.',
     }),
     servicePage(svc('auto'), {
       h1: 'Let the repeat work run itself.', sub: "If someone on your team does the same thing every day, it can probably be automated. We find those steps, decide what's worth automating, and build it so it runs the same way every time.",
@@ -739,7 +739,7 @@ function servicePages() {
       extras: [{ title: 'How we decide', body: 'We automate what saves the most time and costs the least to run first, and keep a person in the loop where judgment matters.', bg: WHITE }],
       faq: [["How do I know it's running?", 'You get a heads-up whenever something needs a person, and so do we.']],
       related: ['leads', 'link', 'track:engine'],
-      seoTitle: 'Business Automation Services | Intelligent Analytics', meta: 'We automate the repeat work in your business: follow-ups, reminders, approvals and handoffs, with a person in the loop where it matters. Book a free call.',
+      seoTitle: 'Business Automation Services | Intelligent Analytics', meta: 'We automate the repeat work in your business: follow-ups, reminders, approvals and handoffs, with a person in the loop where it matters. Book a discovery call.',
     }),
     servicePage(svc('code'), {
       h1: 'Software built for the work only you do.', sub: 'When off-the-shelf software makes you bend to it, we build what fits. Every build is one of a kind, planned and built by the same people.',
@@ -749,11 +749,11 @@ function servicePages() {
         { title: 'What we build', eb: 'What we build', bg: SAND, top: 88, list: [`Custom apps: internal tools and customer-facing features for one process done well, on the web or on phones; we work out which fits on the call.`, 'Data engineering and reporting: a database of your own, data pulled in from the tools you use and cleaned, and reports your team can build themselves.', 'HESTIA for nonprofits: one place for the people you serve, the help you give and the reports funders ask for.'], links: [['HESTIA for nonprofits', '/services/custom-software/hestia/']] },
         { title: 'Build or buy', top: 88, body: "We recommend the best fit for the job, and sometimes that's a tool you can buy today.", links: [['Read: When to Build vs. Buy', '/when-to-build-vs-buy-decision-framework/']] },
       ],
-      steps: [['Talk to us', 'A free call about the work and the gaps.'], ['Scope on one page', 'What it does, for whom, and what done looks like.'], ['Fixed-price proposal', 'Scope, timeline and price in writing.'], ['Build in stages you see', 'Then we hand it over with documentation.']],
+      steps: [['Talk to us', 'A discovery call about the work and the gaps.'], ['Scope on one page', 'What it does, for whom, and what done looks like.'], ['Fixed-price proposal', 'Scope, timeline and price in writing.'], ['Build in stages you see', 'Then we hand it over with documentation.']],
       stepsTitle: 'How a build goes.',
-      faq: [['How do I scope a project?', 'Start on one page. Read <a href="/scope-software-project/">How to Scope a Custom Software Project on One Page</a>, or bring it to a free call.']],
+      faq: [['How do I scope a project?', 'Start on one page. Read <a href="/scope-software-project/">How to Scope a Custom Software Project on One Page</a>, or bring it to a discovery call.']],
       related: ['link', 'chart', 'auto'],
-      seoTitle: 'Custom Software for Small Business | Intelligent Analytics', meta: 'Custom apps, data engineering and reporting built for how your business works. Fixed-price proposals after a free call. Urbandale, Iowa.',
+      seoTitle: 'Custom Software for Small Business | Intelligent Analytics', meta: 'Custom apps, data engineering and reporting built for how your business works. Fixed-price proposals after a discovery call. Urbandale, Iowa.',
     }),
     servicePage(svc('chart'), {
       h1: 'Know your numbers without opening a spreadsheet.', sub: "Most dashboards get opened twice and forgotten. We start with the questions you need answered, pick the few numbers that answer them, and build reports your team will actually read.",
@@ -769,16 +769,16 @@ function servicePages() {
       extras: [
         { kind: 'ida', title: 'Keep the tools you like', body: KEEP_TOOLS(), linkWords: 'Read: How to map your workflows', href: '/plan-software-integration/' },
       ],
-      faq: [['Do I have to switch tools?', KEEP_TOOLS()], ['Where do we start?', 'With a map of how your work moves today. Read <a href="/plan-software-integration/">How to Map Your Workflows Before You Connect Two Tools</a>, or bring it to a free call.']],
+      faq: [['Do I have to switch tools?', KEEP_TOOLS()], ['Where do we start?', 'With a map of how your work moves today. Read <a href="/plan-software-integration/">How to Map Your Workflows Before You Connect Two Tools</a>, or bring it to a discovery call.']],
       related: ['auto', 'code', 'track:engine'],
-      seoTitle: 'Business Software Integrations | Intelligent Analytics', meta: 'We connect the tools you already use so data moves on its own. Keep the software you like and still see everything in one place. Book a free call.',
+      seoTitle: 'Business Software Integrations | Intelligent Analytics', meta: 'We connect the tools you already use so data moves on its own. Keep the software you like and still see everything in one place. Book a discovery call.',
     }),
     servicePage(svc('it'), {
       h1: 'The tech underneath, set up right.', sub: 'Email that lands, accounts your team can actually get into, and files where everyone can find them. We set up the tech underneath your business and keep it tidy.',
       what: ['Microsoft 365 set up and cleaned up: Teams, SharePoint, Power Automate, Power BI', 'Business email and domains', 'User accounts and access when people join or leave'],
       faq: [['Do you work with Google Workspace too?', 'Yes, if Google Workspace is what your team prefers. We recommend Microsoft 365 and set most clients up there.'], ['Can you clean up what we already have?', 'Yes. Most IT work starts with what is already there.']],
       related: ['host', 'link'],
-      seoTitle: 'Small Business IT Services | Intelligent Analytics', meta: 'Microsoft 365, business email, domains and the tech underneath your business, set up right and kept that way. Book a free call with Intelligent Analytics.',
+      seoTitle: 'Small Business IT Services | Intelligent Analytics', meta: 'Microsoft 365, business email, domains and the tech underneath your business, set up right and kept that way. Book a discovery call with Intelligent Analytics.',
     }),
     servicePage(svc('host'), {
       h1: 'Your site, kept fast, safe and up to date.', sub: "You shouldn't have to think about your website's hosting. We handle the domain, the hosting, the updates and the backups, and we're a call away.",
@@ -786,14 +786,14 @@ function servicePages() {
       what: ['Hosting and domain handled for you', 'Updates and backups', 'A check that forms still deliver leads', 'A person to call'],
       faq: [['Can you take over a site someone else built?', 'Yes. Start with a call and we will look at what you have.']],
       related: ['web', 'it'],
-      seoTitle: 'Website Hosting and Care Plans | Intelligent Analytics', meta: 'We host your website, handle the domain, and keep it updated and backed up. Book a free call.',
+      seoTitle: 'Website Hosting and Care Plans | Intelligent Analytics', meta: 'We host your website, handle the domain, and keep it updated and backed up. Book a discovery call.',
     }),
     servicePage(svc('brand'), {
       h1: "A look that's yours, used the same way everywhere.", sub: "A brand isn't a logo. It's how you show up every time: the website, the emails, the invoices, the truck. We build the pieces and make sure they match.",
       what: ['Logo', 'Brand kit: colors, fonts and how to use them', 'Brand voice: how you sound in writing', 'Templates for the things you send most'],
       faq: [['We already have a logo. Can you work with it?', "Usually, yes. We'll show you how to get the most out of it."]],
       related: ['web', 'leads'],
-      seoTitle: 'Small Business Branding and Logos | Intelligent Analytics', meta: "Logo, colors, fonts and a voice that's yours, used the same way on your website, emails, trucks and invoices. Small business branding. Book a free call.",
+      seoTitle: 'Small Business Branding and Logos | Intelligent Analytics', meta: "Logo, colors, fonts and a voice that's yours, used the same way on your website, emails, trucks and invoices. Small business branding. Book a discovery call.",
     }),
   ];
 }
@@ -828,7 +828,7 @@ const engGrid = (t) => group(t.engagements.map(([slug, name, line]) => linkCard(
 
 function byb() {
   const how = [
-    ['Fixed price, scoped on a free call', 'Each engagement is a project with a fixed number, agreed before anything starts.'],
+    ['Fixed price, scoped on a discovery call', 'Each engagement is a project with a fixed number, agreed before anything starts.'],
     ['Weeks, not months', 'Most engagements run two to four weeks. A full track runs six to twelve weeks, depending on the track.'],
     ['The plan actually gets built', 'You keep everything we write down. And because we set up what we plan, the plan carries straight into the build.'],
     ['Then we run it with you', "When the plan is in place, we run it with you in IDA AI, our sister company's software."],
@@ -838,10 +838,10 @@ function byb() {
     ...TRACKS.map((t, i) => trackBlock(t, i, { first: i === 0 })),
     band('How the tracks work title', [secHead('How the tracks work', 'One engagement or the whole track.')], { bg: SAND, top: 88, bottom: 0 }),
     band('How the tracks work', how, { bg: SAND, top: 40, bottom: 28, perRow: 2, gap: 20 }),
-    idaBox('What it costs', 'Every engagement has a fixed price, agreed after a free call and before anything starts.', 'See pricing', '/pricing/', { bg: SAND, bottom: 88 }),
+    idaBox('What it costs', 'Every engagement has a fixed price, agreed after a discovery call and before anything starts.', 'See pricing', '/pricing/', { bg: SAND, bottom: 88 }),
     statement('Not sure where to start', 'Not sure where to start?', "That's what the first call is for. Most people start with the track that's costing them the most right now. We'll help you pick."),
     callBlock(),
-  ], { seoTitle: 'Build Your Business: Four Tracks | Intelligent Analytics', description: 'Four consulting tracks that cover the whole business: Brand, Foundation, Clarity and Engine. Fixed-price engagements after a free call.' });
+  ], { seoTitle: 'Build Your Business: Four Tracks | Intelligent Analytics', description: 'Four consulting tracks that cover the whole business: Brand, Foundation, Clarity and Engine. Fixed-price engagements after a discovery call.' });
 }
 
 function trackPage(t, i) {
@@ -853,7 +853,7 @@ function trackPage(t, i) {
     band('Engagements title', [secHead('The engagements', `${t.engagements.length} engagements in ${t.name}.`)], { bg: SAND, bottom: 0 }),
     band('Engagements', [col([engGrid(t)])], { bg: SAND, top: 40 }),
     band('How long and what it costs', [
-      col([eyebrow('How long and what it costs'), heading('Fixed price, agreed before we start.', { size: 30, phone: 26 }), para(`${pg.faq.find(([q]) => /How long/.test(q))?.[1] || ''} Every engagement has a fixed price, agreed after a free call and before anything starts.`), arrowLink('See pricing', '/pricing/')], { span: 7, style: { base: { gap: 14 } } }),
+      col([eyebrow('How long and what it costs'), heading('Fixed price, agreed before we start.', { size: 30, phone: 26 }), para(`${pg.faq.find(([q]) => /How long/.test(q))?.[1] || ''} Every engagement has a fixed price, agreed after a discovery call and before anything starts.`), arrowLink('See pricing', '/pricing/')], { span: 7, style: { base: { gap: 14 } } }),
       aside([h3('The service that builds it', { size: 18 }), para(`When the plan is ready, ${s.name[0].toLowerCase()}${s.name.slice(1)} is how we set it up.`, { fontSize: 15 }), arrowLink(s.name, p(s.slug), { fontSize: 15 })]),
     ], { gap: 48, align: 'start' }),
     band('Questions', [col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(pg.faq)], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
@@ -900,7 +900,7 @@ function engagementPages() {
           ], { bg: WHITE, border: true }),
         ], { gap: 48, align: 'start' }),
         callBlock({ title: b.call, words: `${b.close} You'll leave with a clear next step.` }),
-      ], { seoTitle: title.length > 60 ? `${name} | Intelligent Analytics` : title, description: `${line} A fixed-price engagement after a free call.` }));
+      ], { seoTitle: title.length > 60 ? `${name} | Intelligent Analytics` : title, description: `${line} A fixed-price engagement after a discovery call.` }));
     });
   }
   return out;
@@ -908,7 +908,7 @@ function engagementPages() {
 
 function howWeWork() {
   const steps = [
-    ['Talk to us', `A free call. You tell us what's working, what isn't and what you've already tried. We ask a lot of questions. You get a straight read on how we can help.`],
+    ['Talk to us', `A discovery call. You tell us what's working, what isn't and what you've already tried. We ask a lot of questions. You get a straight read on how we can help.`],
     ['Get a plan and a price', "We write down what we'd do, in what order, and what it costs. Projects get a fixed price with the scope, timeline and deliverables spelled out before any work starts."],
     ['We set it up', "We build it, move your data over, connect the tools you're keeping and train your team. You see it as it comes together."],
     ['We stay with you', 'Most clients keep us on a monthly retainer to run the plan with them. Some call us when they need us and pay by the hour. Your choice.'],
@@ -932,7 +932,7 @@ function howWeWork() {
       ['Do you work with nonprofits?', 'Yes, with preferred pricing set case by case on a call. <a href="/non-profit-commitment/"><strong>Our commitment to nonprofits &rarr;</strong></a>'],
     ])], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
     callBlock(),
-  ], { seoTitle: 'How We Work | Intelligent Analytics', description: 'A free call, a written plan and a fixed price, then we set it up and stay with you. How a project with Intelligent Analytics goes, start to finish.' });
+  ], { seoTitle: 'How We Work | Intelligent Analytics', description: 'A discovery call, a written plan and a fixed price, then we set it up and stay with you. How a project with Intelligent Analytics goes, start to finish.' });
 }
 
 function pricing() {
@@ -941,8 +941,8 @@ function pricing() {
     pageHero({ eb: 'Pricing', title: 'Three ways to work with us.', sub: "We talk first. Once we know what you need, you get a price in writing before any work starts." }),
     band('Three ways', [
       way('Projects', 'Fixed price', ['For a defined piece of work: a new website, a CRM setup, a Build Your Business engagement.', 'Scope, timeline, deliverables and price in writing before we start.']),
-      way('Monthly retainers', 'Ongoing', ['For businesses that want us running the plan with them: marketing, reporting reviews, updates and fixes, the next improvement.', 'Month to month. Priced after a free call.']),
-      way('Pay as you go', 'As needed', ['For one-off help, questions and small fixes.', 'Priced after a free call.']),
+      way('Monthly retainers', 'Ongoing', ['For businesses that want us running the plan with them: marketing, reporting reviews, updates and fixes, the next improvement.', 'Month to month. Priced after a discovery call.']),
+      way('Pay as you go', 'As needed', ['For one-off help, questions and small fixes.', 'Priced after a discovery call.']),
     ], { perRow: 3, gap: 20 }),
     idaBox('Software', `Your business runs on IDA AI, from our sister company. Your IDA AI subscription is separate from our work and priced on getida.ai. ${KEEP_TOOLS()}`, 'See IDA pricing', 'https://getida.ai/pricing/', { bottom: 24 }),
     idaBox('Nonprofits', "Preferred pricing, set case by case on a call. No standard discount; we look at what you need and what makes sense.", 'Our commitment to nonprofits', '/non-profit-commitment/'),
@@ -993,7 +993,7 @@ function nonprofits() {
     pageHero({ eb: 'Nonprofits', title: "Good help shouldn't be priced out of reach.", sub: 'Nonprofits often have the hardest operations problems and the smallest budgets. We offer preferred pricing on our work, decided case by case on a call.', btns: [{ label: 'Talk to us', link: link(BOOK), variant: 'primary' }] }),
     band('Our commitment', blocks, { perRow: 3, gap: 20 }),
     callBlock({ title: "Let's talk about your organization." }),
-  ], { seoTitle: 'Nonprofit Consulting and Software | Intelligent Analytics', description: 'Preferred pricing for nonprofits on consulting and setup. Fixed-price projects you can put in a grant budget. Book a free call with Intelligent Analytics.' });
+  ], { seoTitle: 'Nonprofit Consulting and Software | Intelligent Analytics', description: 'Preferred pricing for nonprofits on consulting and setup. Fixed-price projects you can put in a grant budget. Book a discovery call with Intelligent Analytics.' });
 }
 
 /**
@@ -1063,7 +1063,7 @@ function contact() {
     text(`<p>${value}</p>`, { color: INK, fontSize: 15 }),
   ], { phoneColumn: true, phoneGap: 2, style: { padding: pad(12, 0), boxShadow: { x: 0, y: -1, blur: 0, spread: 0, color: LINE, inset: true } } });
   return page('contact', 'Contact', 'contact', [
-    pageHero({ eb: 'Contact', title: 'Talk to us.', sub: "The fastest way to start is a free call. Tell us what's going on and we'll tell you straight what we'd do.", btns: [] }),
+    pageHero({ eb: 'Contact', title: 'Talk to us.', sub: "The fastest way to start is a discovery call. Tell us what's going on and we'll tell you straight what we'd do.", btns: [] }),
     band('Contact', [
       col([
         group([
@@ -1082,12 +1082,12 @@ function contact() {
         ], { gap: 0 }),
         group([
           h3('What happens next', { size: 20 }),
-          ticks(['We reply within one business day.', 'A free call to understand the business.', 'A written plan and a fixed price, if it makes sense to go ahead.'], { fontSize: 15 }),
+          ticks(['We reply within one business day.', 'A discovery call to understand the business.', 'A written plan and a fixed price, if it makes sense to go ahead.'], { fontSize: 15 }),
         ], { gap: 12, style: { background: SAND, radius: 14, padding: pad(24) } }),
         para(`Already a client? <a href="${SIGN_IN}"><strong>Sign in &rarr;</strong></a>`, { fontSize: 15 }),
       ], { span: 5, style: { base: { gap: 24 } } }),
     ], { gap: 28, align: 'start' }),
-  ], { seoTitle: 'Contact Intelligent Analytics | Book a Free Call', description: 'Book a free call or phone Intelligent Analytics in Urbandale, Iowa. We reply within one business day, usually the same day.' });
+  ], { seoTitle: 'Contact Intelligent Analytics | Book a Discovery Call', description: 'Book a discovery call or phone Intelligent Analytics in Urbandale, Iowa. We reply within one business day, usually the same day.' });
 }
 
 /**

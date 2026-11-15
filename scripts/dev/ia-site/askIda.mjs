@@ -7,7 +7,7 @@
 //   * site 'intelligentanalyticsdm.com', sent with every call: LUMEN answers as IDA AI on Intelligent
 //     Analytics' behalf, from this site's own pages (LUMEN services/ida/demo/site-knowledge/
 //     intelligentanalyticsdm.com.json, generated from design.mjs), its booking link and its phone. Never a
-//     price ("priced after a free call" and Book a call), never an email address, no made-up demo business.
+//     price ("priced after a discovery call" and Book a call), never an email address, no made-up demo business.
 //   * Its own greeting (ASK_IDA_GREETING), quiet, no hype.
 //   * Book a call in place of Start free, everywhere in the chat and under its greeting (this site never
 //     says Start free; new clients book a call, the header's own button).
@@ -36,7 +36,7 @@ export const ASK_IDA_PUBLIC_API = 'https://demo-api.getida.ai/api/v1/ida-demo';
 export const ASK_IDA_SITE = 'intelligentanalyticsdm.com';
 
 /** The chat's first line on this site (the brief, 15 Nov 2026). */
-export const ASK_IDA_GREETING = "Hi, I'm IDA. Ask me about Intelligent Analytics' services or booking a free call.";
+export const ASK_IDA_GREETING = "Hi, I'm IDA. Ask me about Intelligent Analytics' services or booking a discovery call.";
 
 /**
  * px the open chat keeps clear at the top: the header is 14 px + about 40 px (logo, menu, Book a call) +
