@@ -13,7 +13,8 @@ const pageOf = (slug) => site.pages.find((p) => (p.meta?.slug ?? '') === slug);
 const widgets = (sections) => { const out = []; const walk = (l) => l.forEach((w) => { out.push(w); walk(w.children ?? []); }); sections.forEach((s) => s.columns.forEach((c) => walk(c.widgets))); return out; };
 
 test('G2: getida.ai has its own Brand kit (IDA colors and the IDA mark)', () => {
-  assert.deepEqual(site.settings.brand, { primary: '#8B3DFF', secondary: '#22C3D6', accent: '#22C3D6', text: '#0B1020', background: '#FFFFFF', logo: { src: IMG.mark.src, alt: 'IDA' } });
+  // name: the site's own name for search engines (structuredData.js siteIdentity; getida.ai is IDA AI, not Intelligent Analytics).
+  assert.deepEqual(site.settings.brand, { name: 'IDA AI', primary: '#8B3DFF', secondary: '#22C3D6', accent: '#22C3D6', text: '#0B1020', background: '#FFFFFF', logo: { src: IMG.mark.src, alt: 'IDA' } });
 });
 
 test('G5: the headlines carry their gradient words (the mockup .grad; v4 headlines, 15 Nov 2026)', () => {

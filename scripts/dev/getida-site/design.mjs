@@ -1780,7 +1780,9 @@ export function buildSite(images, { prices, source } = {}) {
     pages: [home(images), products(), ...PRODUCT_PAGES.map(productPage), pricing(), agencies(), about(images), howTo(), legal('terms', 'Terms of Service', 'terms', 'The agreement for using IDA, in plain words.', termsSections(LEGAL_BRANDS.ida)), legal('privacy', 'Privacy Policy', 'privacy', 'Your data is yours. Here is how we look after it.', privacySections(LEGAL_BRANDS.ida))],
     settings: {
       // This website's own Brand kit (gap G2): IDA's colors and the IDA mark on getida.ai only.
-      brand: { primary: UV, secondary: AQUA, accent: AQUA, text: INK, background: '#FFFFFF', logo: { src: images.mark.src, alt: images.mark.alt || 'IDA AI' } },
+      // name: the name this site goes by for search engines (lib/sitePublish/structuredData.js siteIdentity): the home
+      // page's structured data says IDA AI, not Intelligent Analytics, the business the site is filed under.
+      brand: { name: 'IDA AI', primary: UV, secondary: AQUA, accent: AQUA, text: INK, background: '#FFFFFF', logo: { src: images.mark.src, alt: images.mark.alt || 'IDA AI' } },
       // Site settings > Site icon: IDA's six-node mark (images.mjs siteIcon), on every page's browser tab.
       ...(images.siteIcon ? { icon: images.siteIcon } : {}),
       colors: [
