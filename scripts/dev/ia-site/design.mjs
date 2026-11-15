@@ -342,6 +342,33 @@ const idaBox = (title, body, linkWords = 'See IDA at getida.ai', href = IDA, { b
   ])],
 });
 
+/** Home's IDA AI section (approved mockup MOCKUP_IA_SITE_MENUS_2026-11-15, section 4): IDA's mark and name, one paragraph, a link to getida.ai; a violet left stripe. */
+const IDA_UV = '#8B3DFF';
+const IDA_MIDNIGHT = '#0B1020';
+const idaSister = (img) => ({
+  id: id('s'), label: 'IDA AI, our sister company',
+  style: { base: { background: WHITE, padding: { top: 0, bottom: 24, left: 32, right: 32 } }, phone: { padding: { top: 0, bottom: 24, left: 16, right: 16 } } },
+  columns: [col([
+    group([
+      group([
+        w('image', { image: img.idaMark, link: link(IDA) }, { style: { base: { width: 56, widthMode: 'custom', radius: 14, margin: pad(0) } } }),
+        group([
+          text('<p>Our sister company</p>', { color: IDA_UV, fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'heading' }),
+          heading('IDA AI', { level: 'p', size: 22, weight: 800, spacing: -0.3, color: IDA_MIDNIGHT, lineHeight: 1.2 }),
+        ], { gap: 0 }),
+      ], { dir: 'row', gap: 12, align: 'center' }),
+      group([
+        h3('We run your business on IDA AI.', { size: 22 }),
+        para("IDA AI is the software from our sister company. Your website, customers, jobs, books and reports live in one place, with AI that answers questions about your business. It's what we set up for our clients, and where we run your plan with you."),
+      ], { gap: 6 }),
+      button('See IDA AI', IDA, 'ghost', 'm'),
+    ], { dir: 'row', gap: 28, align: 'center', phone: { 'direction@phone': 'column' }, style: {
+      background: WHITE, border: { width: 1, color: LINE }, radius: 16, padding: pad(28, 32),
+      boxShadow: { x: 4, y: 0, blur: 0, spread: 0, color: IDA_UV, inset: true },
+    } }),
+  ])],
+});
+
 /** The call block (.call): a Core Blue box inside the content width, closing every page. */
 const callBlock = ({ title = "Let's talk about your business.", words = "Book a free call. Tell us what's working and what isn't. We'll tell you straight what we'd do and what it would cost. You'll leave with a clear next step." } = {}) => ({
   id: id('s'), label: 'Call block', anchor: undefined,
@@ -486,7 +513,7 @@ function footer(img) {
       id: 'site-footer-ida', tag: 'footer', width: 'contained', label: 'Footer IDA line',
       style: FOOT_PAD(20, 20),
       columns: [col([
-        text("<p>Intelligent Analytics is the agency that founded IDA. We run our clients' businesses on it every day.</p>", { color: ON_DARK, fontSize: 14 }),
+        text("<p>IDA AI is our sister company. We run our clients' businesses on it every day.</p>", { color: ON_DARK, fontSize: 14 }),
         linkList([['Visit getida.ai', IDA]], { color: WHITE, underline: true, weight: 600 }),
       ], { flex: { direction: 'row', wrap: true, align: 'center', gap: 8 }, style: { base: { padding: { top: 20, right: 0, bottom: 0, left: 0 }, boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: 'rgba(255,255,255,.12)', inset: true } } } })],
     },
@@ -509,7 +536,7 @@ const page = (pid, title, slug, sections, { seoTitle, description, noindex } = {
   sections: sections.flat().filter(Boolean),
 });
 
-function home() {
+function home(img) {
   const heroCard = col([
     h3('What we cover on the first call', { size: 18 }),
     para('Free, and all about your business.', { fontSize: 14, margin: { top: 0, right: 0, bottom: 10, left: 0 } }),
@@ -564,7 +591,7 @@ function home() {
     ], { link: ['More on how we work', '/how-we-work/'] }),
     band('Who we work with title', [secHead('Who we work with', 'Businesses that are ready to stop patching things together.')], { bottom: 0 }),
     band('Who we work with', who, { top: 40, bottom: 40, perRow: 3, gap: 20 }),
-    idaBox('The software we run on', "Intelligent Analytics is the agency that founded IDA. We run our clients' businesses on it every day. When we set up your website, CRM, jobs and reports, they live in one place, and we run your strategy there with you.", undefined, undefined, { bottom: 24 }),
+    idaSister(img),
     // Work we've done: the mockup's placeholder, shown until a client agrees to be named (copy 4.1).
     band('Work we have done (placeholder)', [col([text(`<p><strong>Work we've done</strong><br>Hidden until a client agrees to be named. ${fill("one or two real clients, with their OK")}</p>`, { color: MUTED, align: 'center', fontSize: 15 })], { style: { base: { border: { width: 2, color: '#C9C2BD', style: 'dashed' }, radius: 14, padding: pad(28), background: '#FBF9F7' } } })], { top: 0, bottom: 88 }),
     callBlock(),
@@ -575,7 +602,7 @@ function home() {
 }
 
 const KEEP_TOOLS = (fee = fill('one-time or monthly')) => `Already on Mailchimp, Brevo or another tool you like? Keep it. We connect it into IDA for a ${fee} integration fee, so your numbers still land in one place.`;
-const IDA_LINE = "Intelligent Analytics is the agency that founded IDA. We run our clients' businesses on it every day.";
+const IDA_LINE = "IDA AI is our sister company's software. We run our clients' businesses on it every day.";
 const BOOKKEEPING = 'Because you run on IDA, your bookkeeping and invoicing tools live in the same place as your jobs and customers.';
 
 function servicesHub() {
@@ -773,7 +800,7 @@ function byb() {
     ['Fixed price, scoped on a free call', 'Each engagement is a project with a fixed number, agreed before anything starts.'],
     ['Weeks, not months', 'Most engagements run two to four weeks. A full track runs six to twelve weeks, depending on the track.'],
     ['The plan actually gets built', 'You keep everything we write down. And because we set up what we plan, the plan carries straight into the build.'],
-    ['Then we run it with you', 'When the plan is in place, we run it with you in IDA, the platform we founded.'],
+    ['Then we run it with you', "When the plan is in place, we run it with you in IDA AI, our sister company's software."],
   ].map(([t, b]) => card([h3(t), para(b, { fontSize: 15 })]));
   return page('byb', 'Build Your Business', 'build-your-business', [
     pageHero({ eb: 'Build Your Business', title: 'Four tracks. The whole business.', sub: 'Every business we work with needs the same four things: a brand that brings in work, a foundation that runs, numbers you can trust and an engine that does the repeat work. Start with the one that hurts most, or run all four.', btns: [BOOK_ITEM, { label: 'How we work', link: link('/how-we-work/'), variant: 'outline' }] }),
@@ -887,7 +914,7 @@ function pricing() {
       way('Monthly retainers', 'Ongoing', ['For businesses that want us running the plan with them: marketing, reporting reviews, updates and fixes, the next improvement.', fill('what a retainer includes, starting price, minimum term')]),
       way('Hourly', 'As needed', ['For one-off help, questions and small fixes.', fill('hourly rate, minimum, how hours are billed')]),
     ], { perRow: 3, gap: 20 }),
-    idaBox('Software', `Your business runs on IDA, the platform we founded. Your IDA subscription is separate from our work and priced on getida.ai. ${KEEP_TOOLS()}`, 'See IDA pricing', 'https://getida.ai/pricing/', { bottom: 24 }),
+    idaBox('Software', `Your business runs on IDA AI, from our sister company. Your IDA AI subscription is separate from our work and priced on getida.ai. ${KEEP_TOOLS()}`, 'See IDA pricing', 'https://getida.ai/pricing/', { bottom: 24 }),
     idaBox('Nonprofits', "Preferred pricing, set case by case on a call. No standard discount; we look at what you need and what makes sense.", 'Our commitment to nonprofits', '/non-profit-commitment/'),
     callBlock(),
   ], { seoTitle: 'Pricing: Projects, Retainers, Hourly | Intelligent Analytics', description: 'Three ways to work with Intelligent Analytics: fixed-price projects, monthly retainers and hourly help. Every price is agreed before work starts.' });
@@ -1033,7 +1060,7 @@ function legal(pid, title, slug, body, description, { noindex } = {}) {
 export function buildSite(images) {
   n = 0;
   const pages = [
-    home(), servicesHub(), ...servicePages(), hestia(), byb(), ...TRACKS.map(trackPage), ...engagementPages(),
+    home(images), servicesHub(), ...servicePages(), hestia(), byb(), ...TRACKS.map(trackPage), ...engagementPages(),
     howWeWork(), pricing(), caseStudies(), about(), nonprofits(), ...insights(), contact(),
     legal('privacy-policy', 'Privacy Policy', 'privacy-policy', 'How Intelligent Analytics handles your information.', 'How Intelligent Analytics handles your information.'),
     legal('terms', 'Terms and Conditions', 'terms-and-conditions', 'Terms for working with Intelligent Analytics.', 'Terms for working with Intelligent Analytics.'),

@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const DEFAULT_BRAND_DIR = 'C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/ia-brand/logo-2026-11';
+export const IDA_BRAND_DIR = 'C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/IDA_brand';
 
 const b64 = (buf) => Buffer.from(buf).toString('base64');
 const svgUrl = (text) => `data:image/svg+xml;base64,${b64(text)}`;
@@ -21,6 +22,8 @@ export function loadImages(dir = DEFAULT_BRAND_DIR) {
     logo: { src: svg(dir, 'ia-logo-horizontal.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
     // Footer, on Ink: the white horizontal logo.
     logoWhite: { src: svg(dir, 'ia-logo-horizontal-white.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
+    // Home's IDA AI section (Brandon 15 Nov 2026, sister company): IDA's mark on Midnight, from IDA's own brand folder.
+    idaMark: { src: svg(IDA_BRAND_DIR, 'IDA_mark_on_midnight.svg'), alt: 'IDA AI', width: 56, height: 56, origin: 'url' },
   };
 }
 

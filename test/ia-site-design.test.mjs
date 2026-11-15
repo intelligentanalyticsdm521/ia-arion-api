@@ -233,3 +233,17 @@ test('Brandon 15 Nov 2026: no call length, no email address, IDA booking host, p
   assert.match(all, /&copy; 2026 Intelligent Analytics</);
   assert.doesNotMatch(all, /legal name/);
 });
+
+test('IDA AI is our sister company (Brandon 15 Nov 2026): Home section with its mark, no "founded" wording anywhere', () => {
+  const s = buildSite({ ...IMG, idaMark: { src: 'data:image/svg+xml;base64,AA==', alt: 'IDA AI' } });
+  const all = JSON.stringify(s);
+  assert.doesNotMatch(all, /founded IDA|the platform we founded/);
+  const home = s.pages.find((p) => p.id === 'home');
+  const sec = home.sections.find((x) => x.label === 'IDA AI, our sister company');
+  assert.ok(sec, 'the sister-company section is on Home');
+  const j = JSON.stringify(sec);
+  assert.match(j, /"alt":"IDA AI"/);
+  assert.match(j, /Our sister company/);
+  assert.match(j, /https:\/\/getida\.ai\//);
+  assert.ok(!home.sections.some((x) => x.label === 'The software we run on'), 'the old line box is gone from Home');
+});
