@@ -85,6 +85,43 @@ test('no Services list: pages under /services/, then the menu without the usual 
   assert.deepEqual(topicsOf(flat, [], 'https://x.example').map((t) => [t.title, t.url]), [['SEO', 'https://x.example/seo/'], ['Web Design', 'https://x.example/#web']]);
 });
 
+test('a Services link with nothing under it: the Services page\'s own sections are the topics, linked to their anchors', () => {
+  const d = {
+    schema: 'ia-design-site', origin: 'https://gym.example',
+    header: menu([{ label: 'Home', link: { href: '/' } }, { label: 'Services', link: { href: '/services' } }, { label: 'Contact', link: { href: '/contact/' } }]),
+    pages: [
+      { id: 'home', title: 'Home', sections: [] },
+      { id: 'svc', title: 'Services', meta: { slug: 'services' }, sections: [
+        sec([H('Our services')]),
+        sec([H('Personal Training', 'h3'), P('<p>One on one.</p>')], { anchor: 'training' }),
+        sec([H('Group Classes', 'h3'), P('<p>Twenty a week.</p>')]),
+        sec([H('Ready to start?')]),
+      ] },
+    ],
+  };
+  const topics = buildIndex(d, {}).filter((r) => r.kind === 'topic');
+  assert.deepEqual(topics.map((t) => [t.title, t.url]), [['Personal Training', 'https://gym.example/services/#training'], ['Group Classes', 'https://gym.example/services/']]);
+});
+
+test('headings inside a text block are sections; a What we do list is the topics when nothing else names them', () => {
+  const textPage = {
+    schema: 'ia-design-site', origin: 'https://riverbend.example', header: menu([{ label: 'Home', link: { href: '/' } }, { label: 'Services', link: { href: '/services' } }]),
+    pages: [
+      { id: 'home', title: 'Home', sections: [sec([H('What we do'), { type: 'icon-list', content: { items: [{ text: 'Drain Cleaning' }, { text: 'Water Heater Install' }] } }])] },
+      { id: 'svc', title: 'Services', meta: { slug: 'services' }, sections: [sec([H('Services', 'h1'), P('<h3>Drain Cleaning</h3><p>Ask us for a price.</p>'), P('<h3>Water Heater Install</h3><p>Same day.</p>')])] },
+    ],
+  };
+  const rows = buildIndex(textPage, {});
+  const svc = rows.find((r) => r.item_key === '/services/');
+  assert.deepEqual(svc.sections.map((s) => [s.heading, s.text]), [['Drain Cleaning', 'Ask us for a price.'], ['Water Heater Install', 'Same day.']]);
+  const topics = rows.filter((r) => r.kind === 'topic');
+  assert.deepEqual(topics.map((t) => [t.title, t.item_key]), [['Drain Cleaning', 'topic:/services/'], ['Water Heater Install', 'topic:/services/~water-heater-install']], 'two topics on one page keep their own keys');
+  const home = rows.find((r) => r.item_key === '/');
+  assert.deepEqual(home.sections[0].items, ['Drain Cleaning', 'Water Heater Install']);
+  const listOnly = { ...textPage, pages: [textPage.pages[0]] };
+  assert.deepEqual(buildIndex(listOnly, {}).filter((r) => r.kind === 'topic').map((t) => t.title), ['Drain Cleaning', 'Water Heater Install']);
+});
+
 test('helpers: anchors, page paths, links', () => {
   assert.equal(anchorOf({ anchor: 'Our Work!' }), 'our-work-');
   assert.equal(anchorOf({ style: { cssId: 'pricing' } }), 'pricing');
