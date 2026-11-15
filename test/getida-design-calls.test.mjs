@@ -23,7 +23,7 @@ test('G5: the headlines carry their gradient words (the mockup .grad; v4 headlin
   const a = widgets(pageOf('agencies').sections).find((w) => w.type === 'heading' && w.content.text === 'Sell IDA as your own software.');
   assert.equal(a.content.highlight, 'your own software.');
   // v4: Products, Pricing and About have their gradient words too.
-  for (const [slug, words, hl] of [['products', 'Six products. One place.', 'One place.'], ['pricing', 'Four plans on every product. AI on every one.', 'AI on every one.'], ['about', 'Built to run your business. Built to be trusted with it.', 'Built to be trusted with it.']]) {
+  for (const [slug, words, hl] of [['products', 'Six products. One place.', 'One place.'], ['pricing', 'Start free. Pay for what you use. AI on every plan.', 'AI on every plan.'], ['about', 'Built to run your business. Built to be trusted with it.', 'Built to be trusted with it.']]) {
     const x = widgets(pageOf(slug).sections).find((w) => w.type === 'heading' && w.content.text === words);
     assert.equal(x?.content.highlight, hl, slug);
     assert.equal(x.options.hlLook, 'gradient');
@@ -54,7 +54,12 @@ test('G10: Pricing shows one product at a time in tabs that hold its plans', () 
   assert.deepEqual(t.content.items.map((r) => r.panel), t.children.map((c) => c.id), 'each tab names its panel');
   assert.deepEqual(t.children.map((c) => c.type), ['group', 'group', 'group', 'group', 'group', 'group']);
   assert.deepEqual(t.children.map((c) => c.style.cssId), ['arion', 'spark', 'oliver', 'stella', 'argus', 'forge'], '/pricing/#arion opens the ARION tab');
-  for (const c of t.children) assert.equal(widgets([{ columns: [{ widgets: c.children }] }]).filter((w) => w.type === 'price-table').length >= 4, true);
+  // SPARK's plans are the approved picker (the Plan calculator, 15 Nov 2026); every other tab holds its Price tables.
+  for (const c of t.children) {
+    const ws = widgets([{ columns: [{ widgets: c.children }] }]);
+    if (c.style.cssId === 'spark') assert.ok(ws.some((w) => w.type === 'plan-calculator' && w.options.layout === 'calculator'), 'SPARK: the Plan calculator');
+    else assert.equal(ws.filter((w) => w.type === 'price-table').length >= 4, true, c.style.cssId);
+  }
   const seo = t.children[0].children.find((c) => c.style?.cssId === 'seo');
   assert.ok(seo, 'the SEO levels sit in the ARION tab, at #seo');
   assert.ok(!pr.sections.some((s) => /plan cards|compare all features|Product picker/.test(s.label ?? '')), 'no more stacked product bands or jump buttons');

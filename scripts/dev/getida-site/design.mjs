@@ -115,9 +115,14 @@ const GHOST_LOOK = { background: 'rgba(255,255,255,.04)', color: '#EAF0FF', bord
 const SEC_LOOK = { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 };
 const button = (label, href, { variant = 'primary', size = 'l', dark = false } = {}) => {
   const look = variant === 'primary' ? PRI_LOOK : dark ? GHOST_LOOK : SEC_LOOK;
-  return w('button', { label, link: link(href) }, { options: { variant: variant === 'primary' ? 'primary' : 'outline', size }, style: { base: look } });
+  const b = w('button', { label, link: link(href) }, { options: { variant: variant === 'primary' ? 'primary' : 'outline', size }, style: { base: look } });
+  return label === 'Start free' && variant === 'primary' ? startGlow(b) : b;
 };
 const priBtn = (label, href, size = 'l') => button(label, href, { size });
+// Every Start free (Brandon, approved 15 Nov 2026, the bold effects mockup effect 5): Ambient effect > Glow pulse with an Aqua
+// ring color, the Ultraviolet glow breathing every 2.6 s (Bold, Home's hero and closing band) or softer and slower (Subtle,
+// everywhere else, and the header, which every page shares). NO magnetic lean: "it like jumps all around".
+const startGlow = (wd, strength = 'subtle') => ({ ...wd, style: { ...wd.style, ambient: { name: 'glow', strength, color: AQUA } } });
 const ghostBtn = (label, href, size = 'l') => button(label, href, { variant: 'outline', size, dark: true });
 /** Buttons side by side (each its own Button widget, so each keeps its own look). */
 const btnRow = (buttons, { center = false } = {}) => group(buttons, { dir: 'row', gap: 10, align: 'center', ...(center ? { justify: 'center' } : {}) });
@@ -170,6 +175,10 @@ const cardStyle = (topColor, { radius = 16, p = 18 } = {}) => ({
 // E4 ON (15 Nov 2026): Style > Hover: the card lifts 4 px (0.2 s); the top line stays.
 const LIFT = { hover: { transform: { y: -4 } }, transition: 200 };
 const card = (widgets, topColor, o) => col(widgets, { style: { ...cardStyle(topColor, o), ...LIFT } });
+// Product cards (approved 15 Nov 2026, effect 10): Style > Hover > Spinning gradient border, the card's own color (its top
+// line) with Ultraviolet, Aqua and Ice running around it while the pointer is over it; its shadow takes its color.
+const SPIN = { hoverSpin: { colors: [UV, AQUA, ICE] } };
+const prodCard = (widgets, topColor) => { const c = card(widgets, topColor); c.style = { ...c.style, ...SPIN }; return c; };
 /** A card on a dark band (.dark .pcard): faint glass, a soft edge, the colored top line (AMBIENT EFFECT E9: its glow). */
 const GLASS = { background: 'rgba(255,255,255,.04)', gradient: { from: 'rgba(255,255,255,.06)', to: 'rgba(255,255,255,.02)', angle: 180 }, border: { width: 1, color: 'rgba(160,170,255,.18)' } };
 const glassCard = (widgets, topColor) => col(widgets, { style: { base: {
@@ -290,6 +299,13 @@ const DEEP_BG = {
 const GRAD = { hlLook: 'gradient', hlFrom: ICE, hlVia: AQUA, hlTo: UV, hlAngle: 90, hlLine: 'own' };
 // E2 ON (15 Nov 2026): Motion effects > Ambient effect = Shimmer, Bold: a glint sweeps through the highlighted words.
 const highlight = (wd, words) => ({ ...wd, content: { ...wd.content, highlight: words }, options: { ...wd.options, ...GRAD }, style: { ...wd.style, ambient: { name: 'shimmer', strength: 'bold' } } });
+// Approved 15 Nov 2026 (effect 3): Heading > Highlight > Words draw in: the gradient words drawn in once by a bright Ice edge.
+const drawIn = (wd) => ({ ...wd, options: { ...wd.options, hlWipe: true } });
+// Approved 15 Nov 2026 (effect 1): Ambient effect > Aurora, Ultraviolet, Aqua and Lilac, kept dim behind the words on the
+// left. Bold on Home's hero; Subtle (dimmer, slower) on every other page's first band. It takes the band's place for
+// Gradient drift (one Ambient effect a section), which it outshines.
+// How-to's title band is white: there the light is dimmed evenly, so its Ultraviolet kicker keeps 4.5:1.
+const aurora = (s, strength = 'subtle', dim) => { s.style.ambient = { name: 'aurora', strength, colors: [UV, AQUA, LILAC], ...(dim ? { dim } : {}) }; return s; };
 
 /**
  * A band: dark (Midnight, flipped scheme), deep (the darker Midnight of v4), mist, or plain white.
@@ -341,12 +357,12 @@ const trailing = (label, widgets, tone = 'white') => {
 /** A page's dark title band; `hl` = the words drawn in the gradient (v4). `extra` = widgets under the lead. */
 const pageHeaderBand = (k, title, l, { hl, extra = [] } = {}) => {
   const h = heading(title, { level: 'h1', size: 34, color: '#FFFFFF', phone: { fontSize: 26 } });
-  return band('Page title', [col([
+  return aurora(band('Page title', [col([
     kicker(k, true),
-    hl ? highlight(h, hl) : h,
+    hl ? drawIn(highlight(h, hl)) : h,
     lead(l, true),
     ...extra,
-  ], { style: { base: { gap: 14 } } })], { tone: 'dark' });
+  ], { style: { base: { gap: 14 } } })], { tone: 'dark' }));
 };
 
 /**
@@ -356,11 +372,11 @@ const pageHeaderBand = (k, title, l, { hl, extra = [] } = {}) => {
  */
 let IMAGES = null;
 const ctaLogo = () => (IMAGES?.cta ? [w('image', { image: IMAGES.cta }, { label: 'IDA AI logo', style: { base: { maxWidth: 112, alignSelf: 'center', margin: { top: 0, right: 0, bottom: -4, left: 0 } }, phone: { maxWidth: 88 } } })] : []);
-const ctaBand = (title, words, label = 'Start free', href = START) => band('Start free', [col([
+const ctaBand = (title, words, label = 'Start free', href = START, glow = 'subtle') => band('Start free', [col([
   ...(label === 'Start free' ? ctaLogo() : []),
   heading(title, { level: 'h2', size: 32, color: '#FFFFFF', align: 'center', phone: { fontSize: 24 } }),
   ...(words ? [lead(words, true, { align: 'center' })] : []),
-  { ...priBtn(label, href), style: { base: { ...PRI_LOOK, alignSelf: 'center' } } },
+  (label === 'Start free' ? (b) => startGlow(b, glow) : (b) => b)({ ...priBtn(label, href), style: { base: { ...PRI_LOOK, alignSelf: 'center' } } }),
 ], { style: { base: { gap: 14, alignItems: 'center', align: 'center' } } })], { tone: 'dark', center: true, padY: 52 });
 
 /* ── the demo videos ─────────────────────────────────────────────────────── */
@@ -421,7 +437,8 @@ function header(img) {
       col([
         // Hidden on a phone (no room), and a row of the phone menu there (Also show it in the phone menu, G15).
         w('button', { label: 'Log in', link: link(`${PORTAL}/`) }, { options: { variant: 'ghost', size: 's', phoneMenu: true }, style: { base: { color: NAVTXT, background: 'transparent', border: { width: 0, color: 'transparent' } }, hideOn: { phone: true } } }),
-        w('button', { label: 'Start free', link: link(START) }, { options: { variant: 'primary', size: 's' }, style: { base: { ...PRI_LOOK } } }),
+        // The header is every page's, so its Start free glows Subtle (Home's bold ones are its hero and closing band).
+        startGlow(w('button', { label: 'Start free', link: link(START) }, { options: { variant: 'primary', size: 's' }, style: { base: { ...PRI_LOOK } } })),
       ], { span: 3, flex: { direction: 'row', justify: 'end', align: 'center', gap: 14, wrap: false } }),
     ],
   }];
@@ -505,14 +522,43 @@ const proofChip = (words) => {
   return c;
 };
 
+/** The IDA logo's six lines (the approved mockup's 900 px picture: start, end, light color, how early it starts), in %. */
+const SIG = [[450, 192, 450, 327, '#4FC3F7', 0], [656, 293, 537, 369, '#FF5A2E', 0.25], [656, 559, 537, 482, '#FFC21A', 0.1], [450, 653, 450, 526, '#FF3FA4', 0.3], [244, 558, 364, 482, '#25E39A', 0.15], [244, 292, 364, 369, '#C6F21A', 0.05]];
+const pc = (v) => Math.round((v / 9) * 1000) / 1000;
+export const SIGNALS = SIG.map(([x0, y0, x1, y1, color, delay]) => ({ x0: pc(x0), y0: pc(y0), x1: pc(x1), y1: pc(y1), color, ...(delay ? { delay } : {}) }));
+const wordByWord = (wd) => ({ ...wd, style: { ...wd.style, animation: { name: 'words', trigger: 'load', duration: 600 } } });
+/** The Ask IDA example (approved 15 Nov 2026, effect 4): the mockup's question, answer, Used line and buttons; a sample, and it says so. */
+const askExample = (img) => w('ask-example', {
+  title: 'Ask IDA', ...(img.orb ? { icon: img.orb } : {}), level: 'IDA Basic', sample: 'Sample business',
+  question: 'Who owes me money?', answer: 'Three customers owe you $4,180. The oldest is Billy Joe, 34 days late. Want me to send him a reminder?',
+  used: [{ words: 'Invoices \u203A Unpaid' }, { words: 'Customers \u203A Billy Joe' }], buttons: [{ label: 'Allow once' }, { label: 'Change something' }, { label: 'No' }],
+}, {
+  label: 'Ask IDA example',
+  options: { loop: true, pause: 6.5 },
+  style: {
+    base: { background: 'rgba(255,255,255,.97)', color: INK, radius: 16, padding: pad(12), border: { width: 1, color: 'rgba(139,61,255,.45)' }, boxShadow: { x: 0, y: 18, blur: 50, spread: 0, color: 'rgba(139,61,255,.35)' }, maxWidth: 440, alignSelf: 'center' },
+    parts: {
+      header: { color: MID },
+      level: { background: 'rgba(139,61,255,.1)', border: { width: 1, color: 'rgba(139,61,255,.35)' }, color: '#5B21B6' },
+      sample: { background: '#FFFFFF', border: { width: 1, color: LINE, style: 'dashed' }, color: SLATE },
+      question: { background: UV, color: '#FFFFFF' },
+      answer: { background: MIST, color: INK },
+      used: { color: SLATE },
+      button: { background: '#FFFFFF', border: { width: 1, color: '#C3CADB' }, color: MID },
+      first: { background: UV, border: { width: 1, color: UV }, color: '#FFFFFF' },
+    },
+  },
+});
+
 function home(img) {
   const hero = band('Hero', [
     col([
       kicker('IDA AI &middot; Intelligence, Data &amp; Agents', true),
-      highlight(heading('The tools to run your business. The tools to grow it.', { level: 'h1', size: 54, color: '#FFFFFF', weight: 800, spacing: -1.2, phone: { fontSize: 34 } }), 'The tools to grow it.'),
+      // Approved 15 Nov 2026 (effect 3): Entrance effect > Word by word, once when the page opens, then the gradient words draw in.
+      wordByWord(drawIn(highlight(heading('The tools to run your business. The tools to grow it.', { level: 'h1', size: 54, color: '#FFFFFF', weight: 800, spacing: -1.2, phone: { fontSize: 34 } }), 'The tools to grow it.'))),
       lead('Website, customers, jobs, invoices, books and reports in one place, with AI built into every plan, Free included. IDA works like a sharp colleague: it reads your numbers, tells you where each answer came from, and asks before anything goes out.', true, { fontSize: 17 }),
       group(['Your data stays yours', 'Answers show their source', 'Asks before it acts'].map(proofChip), { dir: 'row', gap: 8, align: 'center' }),
-      btnRow([priBtn('Start free', START), ghostBtn('See how it works', '/#how-it-works')]),
+      btnRow([startGlow(priBtn('Start free', START), 'bold'), ghostBtn('See how it works', '/#how-it-works')]),
       text('<p>Every Free plan is $0 a month and comes with IDA Basic. Start with one product, add the rest any time.</p>', { color: '#94A0BD', fontSize: 13 }),
     ], { span: 6, style: { base: { gap: 18 } } }),
     // The HD hologram logo, large, its background clear so it floats on Midnight (v4). A soft UV and Aqua
@@ -520,13 +566,19 @@ function home(img) {
     // halo pulses (5.5 s).
     // E3 ON (15 Nov 2026): the logo floats (Ambient effect = Float, Bold, 7 s). The halo pulse is NOT the Glow pulse
     // effect: that pulses a box shadow, which drew a rectangle around the column (clicked on dev 15 Nov).
-    col([w('image', { image: img.hero }, { style: { base: { maxWidth: 500, alignSelf: 'center' }, phone: { maxWidth: 300 }, ambient: { name: 'float', strength: 'bold' } } })], { span: 6, style: { base: {
-      alignItems: 'center',
+    // Approved 15 Nov 2026 (effect 2): Image > Signal paths: lights travel the logo's six lines into its core, which flares
+    // and sends a ring (the mockup's coordinates on its 900 px picture, in %). Effect 4: the Ask IDA example under it.
+    col([
+      w('image', { image: img.hero, signals: SIGNALS }, { options: { sigX: 50, sigY: 47.222, sigFlare: ICE, sigGlow: UV }, style: { base: { maxWidth: 500, alignSelf: 'center' }, phone: { maxWidth: 300 }, ambient: { name: 'float', strength: 'bold' } } }),
+      askExample(img),
+    ], { span: 6, style: { base: {
+      alignItems: 'center', gap: 16,
       // The halo fades out inside its box (radius x fade < half the box), so no square edge shows on Midnight.
       glows: [{ color: 'rgba(139,61,255,.5)', x: 50, y: 50, width: 320, fade: 70 }, { color: 'rgba(34,195,214,.16)', x: 50, y: 50, width: 350, fade: 70 }],
     } } }),
   ], { tone: 'dark', align: 'center', padY: 48 });
   hero.style.base.padding.bottom = 56;
+  aurora(hero, 'bold');
 
   // The three AI models (15 Nov 2026 decisions): Basic reads and answers; Advanced writes and runs agents you
   // schedule; Ultra (coming soon) adds deep analysis on the most capable models and comes to you.
@@ -543,7 +595,7 @@ function home(img) {
     ['STELLA', 'Know your numbers', ['Bank feeds and an expense inbox', 'Books that stay in order', 'Reports and month close']],
     ['ARGUS', 'Never drop the ball', ['Workflows that run the routine', 'Webhooks that connect your other systems', 'You decide what it may do']],
     ['FORGE', 'Built for you', ['HESTIA for Nonprofits', 'Custom Data Solutions', 'IDA Visual Analytics (coming soon)']],
-  ].map(([k, s, items]) => card([pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items)], P[k]));
+  ].map(([k, s, items]) => prodCard([pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items)], P[k]));
 
   const levelChip = text('<p><strong>IDA Advanced</strong></p>', { fontSize: 12, color: '#5B21B6', background: 'rgba(139,61,255,.1)', border: { width: 1, color: 'rgba(139,61,255,.35)' }, radius: 999, padding: { top: 2, right: 9, bottom: 2, left: 9 }, widthMode: 'inline' });
   const usedLine = text('<p><strong>Used:</strong> Customers &rsaquo; Billy Joe &middot; Services &rsaquo; Snow removal, Sidewalk salting</p>', {
@@ -614,7 +666,7 @@ function home(img) {
       pillar('4', 'A helpful colleague', 'IDA talks like a sharp coworker: plain words, a straight answer, and the next step. No jargon, no hype.', true),
     ], { tone: 'deep', perRow: 4, perRowPhone: 1, extra: [trustEnd] }),
     iaBlockHome(),
-    ctaBand('Start free today.', '$0 a month on every product\'s Free plan, with IDA Basic included. Upgrade only when you need more.'),
+    ctaBand('Start free today.', '$0 a month on every product\'s Free plan, with IDA Basic included. Upgrade only when you need more.', 'Start free', START, 'bold'),
   ], { seoTitle: 'IDA AI: the tools to run your business and grow it', description: 'Website, customers, jobs, invoices, books and reports in one place, with AI on every plan. IDA shows where each answer came from and asks before it acts. Start free.' });
 }
 
@@ -627,7 +679,7 @@ function products() {
     // ARGUS and FORGE as priced on Pricing (the pricing v5 mockup, knowledge-base walks/MOCKUP_GETIDA_PRICING_v5_2026-11-15).
     ['ARGUS', 'Workflows, webhooks and your outside apps', ['Workflows that run the routine work, from templates or your own', 'Webhook connections in and out', 'Outside apps like QuickBooks and Google Sheets (coming soon)', 'A health watch over your whole business', 'Free with every account, Standard $19.99 a month; Pro and Business come with any product\'s Pro or Business plan'], 'See ARGUS pricing', '/pricing/#argus'],
     ['FORGE', 'Software built for you, on the same platform', ['HESTIA for Nonprofits, from $175 a month', 'Custom Data Solutions: data setup from $2,500, data care from $299 a month', 'IDA Visual Analytics, from $49.99 a month (coming soon)'], 'See FORGE pricing', '/pricing/#forge', null, true],
-  ].map(([k, s, items, more, href, soonWords, ia]) => card([
+  ].map(([k, s, items, more, href, soonWords, ia]) => prodCard([
     pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items),
     ...(soonWords ? [soon(soonWords)] : []),
     // FORGE: the small Core Blue tag, the sister company in its own look (v4).
@@ -645,8 +697,75 @@ function products() {
 
 /* ── pricing: copied from the v4 mockup's data (the four catalog scopes of 10 Nov 2026, IDA Shop $9.99;
  * IDA AI as decided 15 Nov 2026, PLAN_IDA_USAGE_MODEL section 9) ── */
-const PRICES = ['$0', '$49.99', '$99.99', '$199.99'];
 const TIERS = ['Free', 'Standard', 'Pro', 'Business'];
+/** The plan keys of the four plans, in order (the link's plan=). */
+const PLAN_KEYS = ['free', 'standard', 'pro', 'business'];
+
+/**
+ * Every price on Pricing, [a month, a year] (Brandon, 15 Nov 2026: "we have an about 10% off when you pay yearly
+ * ... so you can see the price differences between the monthly price and the annual price per month"). The yearly
+ * prices are the real ones where they exist, read 15 Nov 2026 from the IDA sign-up catalog (the Stripe prices sign-up
+ * charges): oliver-api GET /signup/catalog (OLIVER, STELLA, SPARK volumes, Pro / Business and Leads, HESTIA) and
+ * arion-api GET /onboarding/checkout/catalog (ARION, SEO Essentials and Growth). ARGUS and SEO Authority have no
+ * price in the catalog at these amounts: 12 x monthly less 10%, to the cent below. The SPARK rows are the approved
+ * table (SCOPE_SPARK_PLANS_SIGNUP_2026-11-12, section 1); the catalog answers the same.
+ * The getida.ai seed reads the catalog again each time it runs (catalog-prices.mjs) and builds the site from what
+ * it answers, so the site says what sign-up charges.
+ */
+export const PRICE_BOOK = {
+  ARION: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] },
+  OLIVER: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] },
+  STELLA: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] },
+  ARGUS: { free: [0, 0], standard: [19.99, 215.89], pro: [49.99, 539.89], business: [99.99, 1079.89] },
+  HESTIA: { standard: [175, 1890], pro: [275, 2970], premium: [395, 4266] },
+  SEO: { essentials: [49.99, 539.89], growth: [99.99, 1079.89], authority: [149.99, 1619.89] },
+  SPARK: {
+    // [step, emails a month, contacts, texts a month (Pro and up), a month, a year]
+    volumes: [['5k', 5000, 1000, 100, 19.99, 215.89], ['10k', 10000, 2500, 150, 29.99, 323.89], ['15k', 15000, 5000, 200, 39.99, 431.89],
+      ['25k', 25000, 10000, 300, 59.99, 647.89], ['50k', 50000, 20000, 500, 89.99, 971.89], ['100k', 100000, 40000, 1000, 129.99, 1403.89],
+      ['150k', 150000, 60000, 1500, 169.99, 1835.89], ['250k', 250000, 100000, 2500, 229.99, 2483.89], ['350k', 350000, 140000, 3500, 299.99, 3239.89],
+      ['500k', 500000, 200000, 5000, 399.99, 4319.89]],
+    tiers: { standard: [0, 0], pro: [49.99, 539.89], business: [99.99, 1079.89] },
+    leads: { essentials: [49.99, 539.89], growth: [99.99, 1079.89], authority: [149.99, 1619.89] },
+  },
+};
+/** The price book this build uses (buildSite's prices, else PRICE_BOOK) and where its prices came from. */
+let PRICES_NOW = PRICE_BOOK;
+let BOOK_SOURCE = 'Approved prices, the IDA sign-up catalog of 15 Nov 2026';
+/** "$49.99", "$1,079.89", "$0", "$1,890" (whole dollars without cents): the Plan calculator's own format. */
+export const money = (x) => {
+  const c = Math.round(Math.abs(x) * 100);
+  return `${x < 0 ? '-' : ''}$${(c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+};
+/** A yearly price a month: the yearly price / 12, to the cent. */
+export const perMonth = (y) => Math.round((y / 12) * 100) / 100;
+/** The yearly words on a card: "a month, billed $539.89 a year" (a $0 plan: "a month"). */
+const yearWords = (y) => (y ? `a month, billed ${money(y)} a year` : 'a month');
+/** Where a Start button goes: sign-up with the product, plan and period it reads (Portal SignupPage readParams). */
+export const startHref = (platform, plan, billing, more = '') => `${START}?platform=${platform}${plan ? `&plan=${plan}` : ''}${more}&billing=${billing}`;
+/** Sign-up's own key for each product's free plan (OLIVER Free is the OLIVER Payments plan, lite). */
+const FREE_KEY = { OLIVER: 'lite' };
+const planKey = (k, j) => (j === 0 ? (FREE_KEY[k] ?? 'free') : PLAN_KEYS[j]);
+/** A compare table's column heads for a product on the four plans: name, the monthly words, the yearly words. */
+const headsFor = (k, notes = []) => TIERS.map((nm, j) => {
+  const [m, y] = PRICES_NOW[k][PLAN_KEYS[j]];
+  if (j === 0) return [nm, money(m)];
+  if (notes[j]) return [nm, `${money(m)}, ${notes[j]}`, `${money(perMonth(y))} a month billed yearly, ${notes[j]}`];
+  return [nm, `${money(m)} a month`, `${money(perMonth(y))} a month, billed yearly`];
+});
+
+/**
+ * The Monthly / Yearly switch for one tab: Website Studio's Plan calculator with Layout = Switch only. Every switch
+ * on the page is one switch: it turns every Price table with a yearly price, and SPARK's calculator, to that period.
+ */
+const cycleSwitch = (label) => w('plan-calculator', { monthWords: 'Monthly', yearWords: 'Yearly, save 10%' }, {
+  label: `${label}: Monthly or Yearly`,
+  options: { layout: 'switch' },
+  style: { base: {}, parts: {
+    switch: { background: '#FFFFFF', border: { width: 1, color: '#D6DCEB' }, radius: 999 },
+    switchOn: { background: MID, color: '#FFFFFF' },
+  } },
+});
 const ADV = '+Switch on IDA Advanced for your whole business any time, from $29/mo (Advanced Lite).';
 const ULT = ULTRA_LIVE ? '+IDA Ultra for your whole business, from $149/mo (Ultra Standard).' : '+Coming soon. IDA Ultra for your whole business, from $149/mo (Ultra Standard).';
 /**
@@ -723,14 +842,17 @@ export const PRODUCTS = [
     n: ['Free sites live on a free IDA address with a small "Built with IDA" badge, and sleep after 90 days with no visits and no logins.',
       'Buy and manage a domain through IDA: the registration cost plus $5 a year.'],
     seo: true },
-  { k: 'SPARK', c: P.SPARK, tag: 'CRM, outreach and marketing',
-    lim: ['500 contacts &middot; 1,000 emails a month', '2,500 contacts &middot; 10,000 emails a month', '10,000 contacts &middot; 50,000 emails a month', '25,000 contacts &middot; 150,000 emails a month'],
-    f: [['Contacts, lists and import', 'Email campaigns and templates', 'Forms and QR codes', 'Conversations inbox', AI_LINES[0]],
-      ['Your own sending domain', 'Newsletter Studio', 'Starter journeys that follow up for you', 'Reviews hub and growth scorecard', AI_LINES[1]],
-      ['Full journey builder and workflows', 'Sales pipelines, deals and forecast', 'Landing pages and A/B tests', '500 texts a month', AI_LINES[2]],
-      ['Unlimited pipelines and rep forecast', 'Health scores and scoring rules', 'NPS surveys', '1,500 texts a month', 'SPARK agent included', AI_LINES[3]]],
-    t: [['CRM', [
-      ['Contacts included', null, '500', '2,500', '10,000', '25,000'],
+  // SPARK (Brandon, 15 Nov 2026: "the spark pricing is still not updated correctly with the slider and the leads"):
+  // the approved 12 Nov picker (SCOPE_SPARK_PLANS_SIGNUP_2026-11-12): Free, the volume slider, Standard / Pro /
+  // Business on top for features only, the Leads cards with none picked, drawn by the Plan calculator widget
+  // (sparkCalculator below). The compare table is the pricing v5 mockup's, every pre-v5 row kept (Gate D) but the
+  // per-plan contacts and emails rows, dropped by the 12 Nov approval (the slider sets them).
+  { k: 'SPARK', c: P.SPARK, tag: 'CRM, outreach and marketing', calc: true,
+    intro: 'Your customer list, email and text campaigns, and journeys that follow up for you. Start free, or pick how much you send and the features you want. Change either any time.',
+    t: [['How much you send', [
+      ['Contacts and emails a month', 'Paid plans: the slider sets both, from 1,000 contacts and 5,000 emails to 200,000 contacts and 500,000 emails.', '500 and 1,000', 'From the slider', 'From the slider', 'From the slider'],
+      ['Texts a month included', 'Each business that texts needs its own carrier registration.', '-', '+Switch on texting for Standard after sign-up: $30 per 1,000 texts, plus carrier registration at cost.', 'From the slider', 'From the slider']]],
+    ['CRM', [
       ['Contacts, lists and import', null, 'Y', 'Y', 'Y', 'Y'],
       ['Companies, custom fields, lifecycle, merge', null, '-', 'Y', 'Y', 'Y'],
       ['Segments, auto-tag, routing', null, '-', '-', 'Y', 'Y'],
@@ -740,16 +862,16 @@ export const PRODUCTS = [
       ['Lead sources and visitor tracking', null, '-', 'Y', 'Y', 'Y'],
       ['Landing pages', null, '-', '-', 'Y', 'Y']]],
     ['Email', [
-      ['Emails a month included', null, '1,000', '10,000', '50,000', '150,000'],
       ['Campaigns and templates', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Opens and clicks tracked', null, 'Y', 'Y', 'Y', 'Y'],
       ['Your own sending domain', 'Free sends from a shared IDA sender with a "Sent with IDA" line.', '+Add to Free any time for $9.99/mo. Includes a mailbox and removes the "Sent with IDA" line.', 'Y', 'Y', 'Y'],
       ['More senders and mailboxes (sales@, admin@)', null, MBX, MBX, MBX, MBX],
       ['Scheduling and deliverability', null, '-', 'Y', 'Y', 'Y'],
       ['Newsletter Studio', null, '+Add to Free any time for $9.99/mo.', 'Y', 'Y', 'Y'],
       ['Email Studio and A/B tests', null, '-', '-', 'Y', 'Y']]],
-    ['Texting and inbox', [
-      ['Texts a month included', 'Each business that texts needs its own carrier registration.', '-', '+Switch on texting for Standard any time. You pay only for the texts you send; see the notes below.', '500', '1,500'],
-      ['Conversations inbox', null, 'Email', 'Email and chat', 'Email, chat and texts', 'Email, chat and texts']]],
+    ['Replies and inbox', [
+      ['Replies', 'On every plan, a reply to a campaign lands in your own email.', 'Your own email', 'Your own email', 'Your own email', 'Your own email'],
+      ['Conversations inbox', null, '-', 'Website chat', 'Website chat and texts', 'Website chat and texts']]],
     ['Journeys and automations', [
       ['Journeys', null, '-', 'Starter: win-back, nurture', 'Full journey builder', 'Full journey builder'],
       ['Workflows, tasks and webhooks', null, '-', '-', 'Y', 'Y'],
@@ -759,18 +881,20 @@ export const PRODUCTS = [
       ['Proposals from the deal, sales booking page, call list', null, '-', '-', 'Y', 'Y'],
       ['Rep forecast, win/loss, manager approvals, auto-assign, attribution', null, '-', '-', '-', 'Y'],
       ['AI deal assistant', null, '-', '-', '-', 'Y']]],
-    ['Referrals and loyalty', [
+    ['Referrals and growth', [
       ['Reviews hub', null, '-', 'Y', 'Y', 'Y'],
-      ['Referral program and referral partners', null, '-', '-', 'Y', 'Y'],
-      ['NPS surveys', null, '-', '-', '-', 'Y']]],
-    ['Growth', [
       ['Growth scorecard', null, '-', 'Y', 'Y', 'Y'],
+      ['Referral program and referral partners', null, '-', '-', 'Y', 'Y'],
       ['Growth Strategist: first plan each month, plus a monthly review', null, '-', '-', 'Y', 'Y'],
+      ['Audiences for your ads', null, '-', '-', 'Y', 'Y'],
+      ['NPS surveys', null, '-', '-', '-', 'Y'],
       ['Multiple locations', null, '-', '-', '-', 'Y']]],
+    ['Leads', [
+      ['Leads packages: Essentials, Growth, Authority', 'Stops at your monthly number; never charged past it.', '+From $49.99/mo. See the Leads cards above.', '+From $49.99/mo. See the Leads cards above.', '+From $49.99/mo. See the Leads cards above.', '+From $49.99/mo. See the Leads cards above.']]],
     AI('SPARK agent: Bulk Marketing, Promotions', 'Add to Pro any time for $10/mo.')],
-    n: ['Need more room? Extra contacts are $2 per 1,000 a month and extra emails are $1 per 1,000, on any plan. No forced jump to a bigger plan.',
-      'Texts: $30 per 1,000, plus carrier registration at cost.',
-      'Leads: $1.50 each (minimum 10), or 50 for $49.99, 100 for $99.99, 150 for $149.99.',
+    n: ['Going past your amount: extra contacts $2 per 1,000 and extra emails $1 per 1,000 a month, coming soon. Until then, sends past your amount wait for next month or a bigger volume.',
+      'Texts on Standard: $30 per 1,000, plus carrier registration at cost.',
+      'Leads: one-time leads $1.50 each (at least 10).',
       'Direct mail postcards: $1.29 each.'] },
   { k: 'OLIVER', c: P.OLIVER, tag: 'Jobs, invoices, payments and booking',
     lim: ['1 user', '1 user', '5 users', '10 users'],
@@ -897,6 +1021,8 @@ export const CMP_STYLE = `<style>
 .ida-cmp th,.ida-cmp td{padding:9px 10px;border-top:1px solid ${LINE};text-align:center;vertical-align:middle;color:#2A3350;overflow-wrap:anywhere}
 .ida-cmp thead th{border-top:0;background:${MID};color:#fff;font:700 13px 'Sora','Segoe UI',sans-serif}
 .ida-cmp thead th small{display:block;font:500 12px Inter,sans-serif;color:${ONDARK}}
+.ida-cmp thead th small.cy{display:grid}.ida-cmp small.cy>span{grid-area:1/1}.ida-cmp .cy-y{visibility:hidden}
+html[data-ds-cycle=year] .ida-cmp .cy-m{visibility:hidden}html[data-ds-cycle=year] .ida-cmp .cy-y{visibility:visible}
 .ida-cmp th:first-child,.ida-cmp td:first-child{text-align:left;width:36%}
 .ida-cmp tr.g th{background:${MIST};text-align:left;font:600 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:${SLATE}}
 .ida-cmp td:first-child{color:${INK}}
@@ -955,8 +1081,10 @@ export const CMP_STYLE = `<style>
 /** One product's "Compare all features" block: a closed disclosure with the full table and the notes. */
 export function compareHtml(p, withStyle) {
   // heads: each column's plan name and price line; the four main products use the shared plans and prices.
-  const heads = p.heads ?? TIERS.map((nm, j) => [nm, `${PRICES[j]} a month`]);
-  let h = `<table data-p="2"><thead><tr><th>${p.k} features</th>${heads.map(([nm, pr], j) => `<th class="p p${j}">${nm}<small>${pr}</small></th>`).join('')}</tr></thead><tbody>`;
+  // heads: each column's plan name, its price words, and (Monthly or Yearly) its yearly words, drawn in the same spot.
+  const heads = p.heads ?? headsFor(p.k, p.headNotes);
+  const prWords = (pr, yr) => (yr && yr !== pr ? `<small class="cy"><span class="cy-m">${pr}</span><span class="cy-y">${yr}</span></small>` : `<small>${pr}</small>`);
+  let h = `<table data-p="2"><thead><tr><th>${p.k} features</th>${heads.map(([nm, pr, yr], j) => `<th class="p p${j}">${nm}${prWords(pr, yr)}</th>`).join('')}</tr></thead><tbody>`;
   for (const g of p.t) {
     h += `<tr class="g"><th colspan="5">${g[0]}</th></tr>`;
     for (const r of g[1]) {
@@ -973,14 +1101,23 @@ export function compareHtml(p, withStyle) {
 function planCard(p, j) {
   const tiers = p.tiers ?? TIERS;
   const feats = [...(j > 0 && !p.noplus ? [`Everything in ${tiers[j - 1]}, plus:`] : []), ...p.f[j]];
-  return col([tierCard({ name: tiers[j], sub: p.lim[j], price: (p.prices ?? PRICES)[j], feats, button: j === 0 ? 'Start free' : `Choose ${p.choose ?? ''}${tiers[j]}`, pop: j === 2 })]);
+  const [m, y] = PRICES_NOW[p.k][PLAN_KEYS[j]];
+  const platform = p.k.toLowerCase();
+  return col([tierCard({
+    name: tiers[j], sub: p.lim[j], price: money(m), feats, button: j === 0 ? 'Start free' : `Choose ${p.choose ?? ''}${tiers[j]}`, pop: j === 2,
+    href: startHref(platform, planKey(p.k, j), 'monthly'), yearPrice: money(perMonth(y)), yearPeriod: yearWords(y), yearHref: startHref(platform, planKey(p.k, j), 'annual'),
+  })]);
 }
 
-/** One plan card (the Price table widget) in Pricing's card look; `pop` = the highlighted one. */
-function tierCard({ name, sub, price, period = 'a month', feats, button, href = START, pop = false }) {
+/**
+ * One plan card (the Price table widget) in Pricing's card look; `pop` = the highlighted one. `yearPrice` (with
+ * `yearPeriod` and `yearHref`) is what it shows while the tab's switch is on Yearly.
+ */
+function tierCard({ name, sub, price, period = 'a month', feats, button, href = START, pop = false, yearPrice, yearPeriod, yearHref }) {
   return w('price-table', {
     name, ...(sub ? { subtitle: sub.replace(/&middot;/g, '·') } : {}), price, period,
     features: feats.map((t) => ({ text: t })), button, link: link(href),
+    ...(yearPrice ? { yearPrice, yearPeriod: yearPeriod ?? period, ...(yearHref ? { yearLink: link(yearHref) } : {}) } : {}),
   }, {
     style: {
       base: { background: '#FFFFFF', radius: 16, border: { width: pop ? 2 : 1, color: pop ? UV : LINE }, ...(pop ? { boxShadow: { x: 0, y: 10, blur: 30, spread: 0, color: 'rgba(139,61,255,.14)' } } : {}), padding: pad(18) },
@@ -998,25 +1135,36 @@ function tierCard({ name, sub, price, period = 'a month', feats, button, href = 
 const anchored = (g, cssId) => ({ ...g, style: { ...(g.style ?? {}), cssId } });
 
 /** One product's tab: its name and line, the four plan cards, Compare all features, and (ARION) the SEO levels. */
+/** A tab's first row: the product's dot, name and line, and its Monthly / Yearly switch on the right. */
+const headRow = (p) => group([
+  group([dotName(p.k, p.c, { size: 16 }), text(`<p>${p.tag}</p>`, { color: SLATE, fontSize: 14 })], { dir: 'row', align: 'center', gap: 10 }),
+  cycleSwitch(p.k),
+], { dir: 'row', align: 'center', justify: 'between', gap: 10 });
+
 function productPanel(p, i) {
   if (p.lines) return forgePanel(p);
+  if (p.calc) return sparkPanel(p, i);
   const cards = group([0, 1, 2, 3].map((j) => planCard(p, j).widgets[0]), { dir: 'grid', gap: 14 });
   cards.options.columns = 4;
   cards.options['columns@tablet'] = 2;
   cards.options['columns@phone'] = 1;
   const kids = [
-    group([dotName(p.k, p.c, { size: 16 }), text(`<p>${p.tag}</p>`, { color: SLATE, fontSize: 14 })], { dir: 'row', align: 'center', gap: 10 }),
+    headRow(p),
     ...(p.intro ? [text(`<p>${p.intro}</p>`, { color: SLATE, fontSize: 14, maxWidth: 820, maxWidthUnit: 'px' })] : []),
     cards,
     w('html', { code: compareHtml(p, i === 0) }, { label: `Compare all ${p.k} features` }),
   ];
   if (p.seo) {
-    const seoCards = group(SEO.map(([nm, price, plus, items], j) => w('price-table', {
-      name: `SEO ${nm}`, price, period: 'a month', features: [...(plus ? [plus] : []), ...items].map((t) => ({ text: t })),
-      button: `Add SEO ${nm}`, link: link(START),
-    }, { style: { base: { background: '#FFFFFF', radius: 16, border: { width: j === 1 ? 2 : 1, color: j === 1 ? UV : LINE }, padding: pad(18) },
+    const seoCards = group(SEO.map(([nm, , plus, items], j) => {
+      const [m, y] = PRICES_NOW.SEO[nm.toLowerCase()];
+      const seoHref = (billing) => startHref('arion', null, billing, `&seo=${nm.toLowerCase()}`);
+      return w('price-table', {
+        name: `SEO ${nm}`, price: money(m), period: 'a month', features: [...(plus ? [plus] : []), ...items].map((t) => ({ text: t })),
+        button: `Add SEO ${nm}`, link: link(seoHref('monthly')), yearPrice: money(perMonth(y)), yearPeriod: yearWords(y), yearLink: link(seoHref('annual')),
+      }, { style: { base: { background: '#FFFFFF', radius: 16, border: { width: j === 1 ? 2 : 1, color: j === 1 ? UV : LINE }, padding: pad(18) },
       parts: { name: { color: MID, fontSize: 15 }, price: { color: MID, fontSize: 30 }, period: { color: SLATE, fontSize: 13 }, features: { color: BODY2, fontSize: 14 }, checks: { color: UV },
-        button: j === 1 ? { background: UV, color: '#FFFFFF', border: { width: 1, color: UV }, radius: 10 } : { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 }, ribbon: { background: UV, color: '#FFFFFF' } } } })), { dir: 'grid', gap: 14 });
+        button: j === 1 ? { background: UV, color: '#FFFFFF', border: { width: 1, color: UV }, radius: 10 } : { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 }, ribbon: { background: UV, color: '#FFFFFF' } } } });
+    }), { dir: 'grid', gap: 14 });
     seoCards.options.columns = 3;
     kids.push(anchored(group([
       kicker('Power up your search', false),
@@ -1026,6 +1174,86 @@ function productPanel(p, i) {
     ], { gap: 10, style: { background: MIST, radius: 16, padding: pad(20) } }), 'seo'));
   }
   return anchored(group(kids, { gap: 14 }), p.k.toLowerCase());
+}
+
+/* ── SPARK: the approved picker as Website Studio's Plan calculator ── */
+/** The Leads cards (the approved 12 Nov cards, the Portal's lines in the v5 mockup's plain words), none picked. */
+const LEADS_CARDS = [
+  { key: 'essentials', name: 'Leads Essentials', inc: 50, sections: [['Lead Generation', ['1 search profile (category + location)', 'Search across the major business directories', 'Contact enrichment', 'IDA custom scoring model', 'Added to your SPARK contacts with tags', 'Lead inbox: accept, reject, assign', 'Basic funnel tracking']], ['SPARK Enhancements', ['Your whole contact list scored when you start', '2 ready-made follow-up sequences (email and text)', 'Lead source attribution dashboard']]] },
+  { key: 'growth', name: 'Leads Growth', inc: 100, ribbon: 'Most popular', sections: [['Lead Generation', ['3 search profiles, more than one category', 'More contact detail: job title, profile, phone', 'Hot, warm and cold confidence', 'Territory routing and a do-not-contact list', 'Monthly lead performance digest']], ['SPARK Enhancements', ['AI outreach sequence builder', 'Lead scoring that learns from opens, clicks and replies', 'A/B tests for sequences', 'Ad audience sync to your ad accounts']]] },
+  { key: 'authority', name: 'Leads Authority', inc: 150, sections: [['Lead Generation', ['Unlimited search profiles', 'Full contact detail', 'Your scoring model tuned every quarter', 'Competitor domain monitoring: 3 domains a month', 'Quarterly strategy session (30 min)']], ['SPARK Enhancements', ['Sales Pipeline via OLIVER Workflows', 'Call campaign builder: AI scripts and follow-up', 'Revenue attribution dashboard', 'STELLA audience intelligence', 'API and webhook sync']]] },
+];
+/** The plan cards on top of the volume (the approved catalog lines, short form), features only. */
+export const SPARK_TIER_CARDS = [
+  { key: 'standard', name: 'Standard', a3: false, lines: ['Everything in Free', 'Your own sending domain', 'Companies, custom fields, lifecycle and merge', 'Lead sources and visitor tracking', 'Scheduled sends and deliverability', 'Newsletter Studio', 'Conversations inbox for website chat', 'Starter journeys: win-back and nurture', 'Reviews hub and growth scorecard'], no: ['Texts: switch them on after sign-up'] },
+  { key: 'pro', name: 'Pro', a3: true, lines: ['Everything in Standard', 'Texting, with texts in your inbox', 'Segments, auto-tags and routing', 'Landing pages, Email Studio, A/B tests', 'Full journey builder, workflows, tasks, webhooks', 'Sales pipeline, deals, forecast, proposals', 'Booking page and call list', 'Referral program and partners', 'A Growth Strategist plan each month', 'Audiences for your ads'], no: [] },
+  { key: 'business', name: 'Business', a3: true, lines: ['Everything in Pro', '360 view, health score, scoring rules', 'Journey approvals and alerts', 'Unlimited pipelines, win/loss, manager approvals', 'AI deal assistant, auto-assign, attribution', 'NPS surveys', 'More than one location', 'SPARK agent included'], no: [] },
+];
+export const SPARK_FREE_CARD = {
+  lines: ['500 contacts and 1,000 emails a month', 'Contacts, lists and import', 'Forms and QR codes', 'Email campaigns and templates', 'Opens and clicks tracked', 'Replies go straight to your own email'],
+  no: ['No inbox and no texts', 'Sent from a shared IDA sender with a "Sent with IDA" line'],
+};
+const SPARK_LINK = `${START}?platform=spark&plan={plan}&volume={step}&leads={extra}&billing={billing}`;
+const SPARK_FREE_LINK = `${START}?platform=spark&plan=free&leads={extra}&billing={billing}`;
+
+/** The SPARK picker: Website Studio's Plan calculator, its prices from the book (the IDA sign-up catalog). */
+function sparkCalculator() {
+  const S = PRICES_NOW.SPARK;
+  const tierAi = { standard: AI_LINES[1], pro: AI_LINES[2], business: AI_LINES[3] };
+  return w('plan-calculator', {
+    product: 'SPARK', showCycle: false,
+    showFree: true, freeName: 'Free', freePrice: '$0', freePer: 'forever, no card',
+    freeLines: SPARK_FREE_CARD.lines.join('\n'), freeNo: SPARK_FREE_CARD.no.join('\n'), freeAi: AI_LINES[0],
+    freeSide: 'Your own domain or Newsletter Studio: $9.99 a month each.', freeLine: 'SPARK Free: 500 contacts, 1,000 emails a month',
+    stepsTitle: '1. How much you send',
+    amount1: 'emails a month', short1: 'emails', amount2: 'contacts', short2: 'contacts', amount3: 'texts a month', short3: 'texts', amount3Off: 'texts a month, with Pro or Business',
+    steps: S.volumes.map(([key, a1, a2, a3, monthly, yearly]) => ({ key, label: key, a1, a2, a3, monthly, yearly })),
+    stepLine: 'Volume {step}',
+    plansTitle: '2. Which features',
+    plans: SPARK_TIER_CARDS.map((t) => ({ key: t.key, name: t.name, monthly: S.tiers[t.key][0], yearly: S.tiers[t.key][1], lines: t.lines.join('\n'), no: t.no.join('\n'), ai: tierAi[t.key], a3: t.a3 })),
+    startPlan: 'pro', planLine: 'Features: {plan}',
+    extrasTitle: 'Leads (optional)',
+    extrasIntro: 'Verified local businesses for your outreach, on any SPARK plan, Free included. Stops at your monthly number; never charged past it.',
+    extras: LEADS_CARDS.map((L) => ({ key: L.key, kicker: L.name.split(' ')[1], name: L.name, monthly: S.leads[L.key][0], yearly: S.leads[L.key][1], included: `${L.inc} leads a month`, ribbon: L.ribbon ?? '', lines: L.sections.map(([h, ls]) => [`# ${h}`, ...ls].join('\n')).join('\n') })),
+    addWords: 'Add to SPARK', addedWords: 'Added to SPARK',
+    extrasNote: 'Need more in a month? Buy one-time leads at $1.50 each (at least 10). They are used after your monthly leads and do not reset each month.',
+    button: 'Start with SPARK {plan}', link: link(SPARK_LINK),
+    freeButton: 'Start SPARK Free', freeExtraButton: 'Continue to sign up', freeLink: link(SPARK_FREE_LINK),
+    note: 'You\'ll see the full price on the payment page before anything is charged.', freeNote: 'No card needed. Move to a paid plan any time.',
+    source: BOOK_SOURCE,
+  }, {
+    label: 'SPARK plan calculator',
+    options: { layout: 'calculator', accent: P.SPARK },
+    style: { base: {}, parts: {
+      card: { background: '#FFFFFF', border: { width: 2, color: LINE }, radius: 16, padding: pad(16) },
+      cardPicked: { border: { width: 2, color: P.SPARK }, boxShadow: { x: 0, y: 8, blur: 26, spread: 0, color: 'rgba(230,74,40,.16)' } },
+      name: { color: SLATE, fontSize: 12 },
+      price: { color: MID, fontSize: 26 },
+      features: { color: BODY2, fontSize: 13.5 },
+      ai: { color: '#5B21B6' },
+      step: { color: MID, fontSize: 15 },
+      slider: { background: '#FFFFFF', radius: 16, padding: { top: 16, right: 18, bottom: 16, left: 18 } },
+      amounts: { background: MIST, radius: 10 },
+      ribbon: { background: P.SPARK, color: '#FFFFFF' },
+      total: { background: MID, color: '#FFFFFF', radius: 16, padding: { top: 16, right: 18, bottom: 16, left: 18 }, boxShadow: { x: 0, y: 18, blur: 44, spread: 0, color: 'rgba(15,22,48,.25)' } },
+      button: { ...PRI_LOOK, padding: { top: 13, right: 24, bottom: 13, left: 24 } },
+    } },
+  });
+}
+
+/** The SPARK tab: its name, line and switch, the picker, then Compare all SPARK features. */
+function sparkPanel(p, i) {
+  const [tm, ty] = PRICES_NOW.SPARK.tiers.pro;
+  const [bm, by] = PRICES_NOW.SPARK.tiers.business;
+  const vols = PRICES_NOW.SPARK.volumes;
+  const heads = [['Free', '$0'], ['Standard', '+$0 on your volume'], ['Pro', `+${money(tm)} a month`, `+${money(perMonth(ty))} a month, billed yearly`], ['Business', `+${money(bm)} a month`, `+${money(perMonth(by))} a month, billed yearly`]];
+  const notes = [`Volume (the slider): ${money(vols[0][4])} a month for ${vols[0][0]} up to ${money(vols[vols.length - 1][4])} for ${vols[vols.length - 1][0]}. Yearly is 10% off. No setup fee.`, ...p.n];
+  return anchored(group([
+    headRow(p),
+    text(`<p>${p.intro}</p>`, { color: SLATE, fontSize: 14, maxWidth: 820, maxWidthUnit: 'px' }),
+    sparkCalculator(),
+    w('html', { code: compareHtml({ ...p, heads, n: notes }, i === 0) }, { label: `Compare all ${p.k} features` }),
+  ], { gap: 14 }), p.k.toLowerCase());
 }
 
 /* ── ARGUS and FORGE (Brandon, 15 Nov 2026: "the ARGUS and FORGE pricing pieces are still missing and you have the
@@ -1038,13 +1266,13 @@ const EXTRA_APP = '+$15/mo each.';
 export const ARGUS = {
   k: 'ARGUS', c: P.ARGUS, tag: 'Workflows, webhooks and your outside apps',
   intro: 'ARGUS runs the routine for you and connects your outside apps, so IDA and your products can reach them. Your highest plan on any product already includes ARGUS at the same level.',
-  prices: ['$0', '$19.99', '$49.99', '$99.99'], choose: 'ARGUS ',
+  choose: 'ARGUS ',
   lim: ['With every IDA account', '3 workflows switched on', '10 workflows switched on &middot; Included with any Pro plan', '50 workflows switched on &middot; Included with any Business plan'],
   f: [['Workflow templates, ready to use', 'Automations: every setting that runs on its own, in one list', 'Needs you: everything waiting for your OK', 'A health watch over your whole business', 'The accounts your products connect: Google, Bing, Stripe and your lead sources'],
     ['Build your own workflows in the Workflow Builder', 'Steps that need no product: business hours, notify me, start another workflow', `1 outside app${SOON}`, 'No task counting'],
     [`3 outside apps${SOON}`, 'ARGUS agent: switch it on for $10/mo'],
     ['Webhook connections: another system starts a workflow, or a workflow calls another system', `10 outside apps${SOON}`, 'ARGUS agent included']],
-  heads: [['Free', '$0'], ['Standard', '$19.99 a month'], ['Pro', '$49.99, or with any Pro plan'], ['Business', '$99.99, or with any Business plan']],
+  headNotes: [null, null, 'or with any Pro plan', 'or with any Business plan'],
   t: [['Workflows', [
     ['Workflow templates', null, 'Y', 'Y', 'Y', 'Y'],
     ['Workflows switched on at once', null, '-', '3', '10', '50'],
@@ -1072,12 +1300,12 @@ export const FORGE = {
   k: 'FORGE', c: P.FORGE, tag: 'Software built for you, on the same platform',
   intro: 'Each FORGE line is its own software with its own price. Built and supported with our sister company, Intelligent Analytics.',
   lines: [
-    { id: 'hestia', kicker: 'For nonprofits', name: 'HESTIA for Nonprofits',
+    { id: 'hestia', kicker: 'For nonprofits', name: 'HESTIA for Nonprofits', cycle: 'HESTIA', book: 'HESTIA',
       words: 'Case management, volunteers, funders and grants in one place, with fundraising on the way. One price for your whole organization.',
       groups: [{ pop: 0, button: 'Talk to us', href: talk, note: 'More staff users: $15 a month each.', cards: [
-        { n: 'Standard', p: '$175', yr: '$1,890', lim: '5 staff users, volunteers free', f: ['Clients and case notes', 'Assistance awards and services', 'Providers and volunteers', 'Funders and grant applications'] },
-        { n: 'Pro', p: '$275', yr: '$2,970', lim: '10 staff users, volunteers free', plus: 'Everything in Standard, plus:', f: [`Fundraising: people and donations${SOON}`, `Campaigns, funds and pledges${SOON}`, `Recurring gifts and IRS-rule acknowledgements${SOON}`, 'Donations on your website with IDA Shop'] },
-        { n: 'Premium', p: '$395', yr: '$4,266', lim: '25 staff users, volunteers free', plus: 'Everything in Pro, plus:', f: [`A client intake portal${SOON}`, `Volunteer self-service${SOON}`, `Referrals between agencies${SOON}`, `More than one program, finer user roles${SOON}`] },
+        { n: 'Standard', key: 'standard', lim: '5 staff users, volunteers free', f: ['Clients and case notes', 'Assistance awards and services', 'Providers and volunteers', 'Funders and grant applications'] },
+        { n: 'Pro', key: 'pro', lim: '10 staff users, volunteers free', plus: 'Everything in Standard, plus:', f: [`Fundraising: people and donations${SOON}`, `Campaigns, funds and pledges${SOON}`, `Recurring gifts and IRS-rule acknowledgements${SOON}`, 'Donations on your website with IDA Shop'] },
+        { n: 'Premium', key: 'premium', lim: '25 staff users, volunteers free', plus: 'Everything in Pro, plus:', f: [`A client intake portal${SOON}`, `Volunteer self-service${SOON}`, `Referrals between agencies${SOON}`, `More than one program, finer user roles${SOON}`] },
       ] }] },
     { id: 'data', kicker: 'Your numbers in one place', name: 'Custom Data Solutions',
       words: 'Your own database, your outside apps connected through ARGUS, and the reports you actually need. Run it yourself, or have it built and kept running for you.',
@@ -1104,11 +1332,17 @@ export const FORGE = {
 
 /** The FORGE tab: its name and line, the sister company's tag, then each line in a Mist panel (as the SEO levels). */
 function forgePanel(p) {
-  const cardGrid = (g) => {
-    const grid = group(g.cards.map((c, j) => tierCard({
-      name: c.n, sub: c.lim, price: c.p, period: c.per ?? (c.yr ? `a month, or ${c.yr} a year` : 'a month'),
-      feats: [...(c.plus ? [c.plus] : []), ...c.f], button: g.button, href: g.href, pop: j === g.pop,
-    })), { dir: 'grid', gap: 14 });
+  // A line with a book (HESTIA) takes its prices from it, a month and a year; the others are project or coming-soon
+  // prices that do not change with the switch ("from $2,500").
+  const cardGrid = (g, L) => {
+    const grid = group(g.cards.map((c, j) => {
+      const [m, y] = L.book ? PRICES_NOW[L.book][c.key] : [null, null];
+      return tierCard({
+        name: c.n, sub: c.lim, price: L.book ? money(m) : c.p, period: c.per ?? 'a month',
+        feats: [...(c.plus ? [c.plus] : []), ...c.f], button: g.button, href: g.href, pop: j === g.pop,
+        ...(L.book ? { yearPrice: money(perMonth(y)), yearPeriod: yearWords(y) } : {}),
+      });
+    }), { dir: 'grid', gap: 14 });
     grid.options.columns = 3;
     grid.options['columns@tablet'] = g.cards.length === 2 ? 2 : 1;
     grid.options['columns@phone'] = 1;
@@ -1117,14 +1351,17 @@ function forgePanel(p) {
   const subTitle = (words, isSoon) => (isSoon ? group([heading(words, { level: 'h4', size: 15, weight: 700 }), soon('Coming soon')], { dir: 'row', gap: 10, align: 'center' }) : heading(words, { level: 'h4', size: 15, weight: 700 }));
   const lineBox = (L) => anchored(group([
     kicker(L.kicker, false),
-    L.soon ? group([heading(L.name, { level: 'h3', size: 18 }), soon('Coming soon')], { dir: 'row', gap: 10, align: 'center' }) : heading(L.name, { level: 'h3', size: 18 }),
+    L.soon ? group([heading(L.name, { level: 'h3', size: 18 }), soon('Coming soon')], { dir: 'row', gap: 10, align: 'center' })
+      : L.cycle ? group([heading(L.name, { level: 'h3', size: 18 }), cycleSwitch(L.cycle)], { dir: 'row', gap: 10, align: 'center', justify: 'between' })
+        : heading(L.name, { level: 'h3', size: 18 }),
     text(`<p>${L.words}</p>`, { color: SLATE, fontSize: 14 }),
     ...L.groups.flatMap((g) => [
       ...(g.title ? [subTitle(g.title, g.soon)] : []),
-      cardGrid(g),
+      cardGrid(g, L),
       ...(g.note ? [text(`<p>${g.note}</p>`, { color: SLATE, fontSize: 13 })] : []),
     ]),
   ], { gap: 10, style: { background: MIST, radius: 16, padding: pad(20) } }), L.id);
+  // FORGE's switch sits on HESTIA, the one FORGE line with a monthly and a yearly price.
   return anchored(group([
     group([dotName(p.k, p.c, { size: 16 }), text(`<p>${p.tag}</p>`, { color: SLATE, fontSize: 14 })], { dir: 'row', align: 'center', gap: 10 }),
     text(`<p>${p.intro}</p>`, { color: SLATE, fontSize: 14, maxWidth: 820, maxWidthUnit: 'px' }),
@@ -1306,22 +1543,24 @@ function pricing() {
   meterBand.style.base.gap = 22;
 
   return page('pricing', 'Pricing', 'pricing', [
-    pageHeaderBand('Pricing', 'Four plans on every product. AI on every one.', 'Free $0, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product. ARGUS comes with your plans, and FORGE is software built for you. Pick a product to see its plans. Start free and move up when you\'re ready.', { hl: 'AI on every one.', extra: [discounts] }),
+    // v5 (15 Nov 2026): "Four plans on every product" is no longer true (SPARK, ARGUS, FORGE).
+    pageHeaderBand('Pricing', 'Start free. Pay for what you use. AI on every plan.', 'ARION, OLIVER and STELLA each have four plans, from Free. SPARK is priced by how much you send, plus the features you want. ARGUS comes with your plans, and FORGE is software built for you. Pay monthly or yearly.', { hl: 'AI on every plan.', extra: [discounts] }),
     plans,
     idaBand,
     meterBand,
     ctaBand('Every product starts free.'),
-  ], { seoTitle: 'Pricing: Free, Standard, Pro and Business plans | IDA AI', description: 'Free, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product, with AI on every plan. Every feature and every IDA AI level, compared.' });
+  ], { seoTitle: 'Pricing: start free, pay monthly or yearly | IDA AI', description: 'Start free and pay for what you use: ARION, OLIVER and STELLA plans from Free, SPARK by how much you send, ARGUS and FORGE. Monthly or yearly, about 10% off, with AI on every plan.' });
 }
 
 function agencies() {
   const hero = band('Hero', [col([
     kicker('For agencies', true),
-    highlight(heading('Sell IDA as your own software.', { level: 'h1', size: 48, color: '#FFFFFF', weight: 800, spacing: -1, phone: { fontSize: 32 } }), 'your own software.'),
+    drawIn(highlight(heading('Sell IDA as your own software.', { level: 'h1', size: 48, color: '#FFFFFF', weight: 800, spacing: -1, phone: { fontSize: 32 } }), 'your own software.')),
     lead('Resell the whole platform under your name. Your logo, your colors, your address, your prices. Your clients log in to your brand, and you keep the relationship.', true, { fontSize: 17 }),
     btnRow([priBtn('Become a partner', '#partner'), ghostBtn('See how white label works', '#white-label')]),
   ], { style: { base: { gap: 18 } } })], { tone: 'dark', padY: 48 });
   hero.style.base.padding.bottom = 56;
+  aurora(hero);
   return page('agencies', 'For agencies', 'agencies', [
     hero,
     titleBand('Two ways', { kicker: 'Two ways to work with us', title: 'Resell it, or make it yours', anchor: 'white-label' }),
@@ -1404,7 +1643,7 @@ function howTo() {
   ], { tone: 'mist', anchor: 'blog' });
   post.style.base.gap = 22;
   return page('how-to', 'How-to library', 'how-to', [
-    titleBand('How-to library', { kicker: 'How-to library', title: 'The same guides you see inside IDA\'s Help', lead: 'Step by step, with a video for each.', level: 'h1' }),
+    aurora(titleBand('How-to library', { kicker: 'How-to library', title: 'The same guides you see inside IDA\'s Help', lead: 'Step by step, with a video for each.', level: 'h1' }), 'subtle', 'even'),
     ...cardsBand('Guides', guideCards, { perRow: 3, perRowPhone: 1, extra: [trailing('Guide count', [text('<p>Showing 12 of the 35 guides. Every guide is in IDA\'s Help once you log in.</p>', { color: SLATE, fontSize: 13 })])] }),
     titleBand('Video series', { kicker: 'Videos', title: 'Watch IDA work, one series at a time', lead: 'Each video is a couple of minutes, with captions. Every business in them is made up for the demo.', anchor: 'videos' }),
     (() => { const s = trailing('Every video', everyVideo()); s.columns[0].style.base.gap = 28; return s; })(),
@@ -1420,10 +1659,16 @@ const legal = (pid, title, slug, lead, sections) => page(pid, title, slug, [
   trailing(title, [legalBody(sections)]),
 ], { seoTitle: pid === 'privacy' ? 'Privacy Policy: your data is yours | IDA AI' : 'Terms of Service in plain words | IDA AI', description: pid === 'privacy' ? 'How IDA AI handles your data: it is yours, we never sell or share it, and IDA learns from activity, never from names, emails or phone numbers.' : 'The terms for using IDA AI, in plain words: your data is yours, you pay for your plan and the usage you choose, and you can cancel any time.' });
 
-/** The whole site. `images` = { mark, hero, icon, cta } image slot values (images.mjs loadImages); cta = the Start free bands' logo. */
-export function buildSite(images) {
+/**
+ * The whole site. `images` = { mark, hero, icon, cta } image slot values (images.mjs loadImages); cta = the Start free
+ * bands' logo. `prices` = the price book to use (catalog-prices.mjs readCatalogPrices), else PRICE_BOOK; `source` = the
+ * words saying where it came from (the SPARK calculator keeps them, not shown on the page).
+ */
+export function buildSite(images, { prices, source } = {}) {
   n = 0;
   IMAGES = images;
+  PRICES_NOW = prices ?? PRICE_BOOK;
+  BOOK_SOURCE = source ?? 'Approved prices, the IDA sign-up catalog of 15 Nov 2026';
   return {
     schema: 'ia-design-site', version: 1, id: 'getida-ai', name: 'getida.ai', lang: 'en', origin: 'https://getida.ai',
     theme: THEME,

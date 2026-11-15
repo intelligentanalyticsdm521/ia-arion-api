@@ -8,6 +8,8 @@
 //        [--api http://localhost:4014] [--tenant <dev business id>] [--brand <IDA_brand folder>]
 //        [--ask-ida-api http://localhost:4011/api/v1/ida-demo]   (the LUMEN demo API the Ask IDA bubble calls: the review
 //        LUMEN, which serves IDA AI's mark at /mark.svg; design.mjs ASK_IDA_DEV_API)
+//        [--no-catalog] [--oliver-api <url>] [--arion-api <url>]   (Pricing's prices: read from the IDA sign-up catalog, the
+//        one the Portal's sign-up reads, read only (catalog-prices.mjs); --no-catalog builds from design.mjs PRICE_BOOK)
 //
 // What it does, through arion-api's own routes where one exists (the dev
 // auth seam, x-dev-tenant), else the same library calls IA staff use
@@ -45,6 +47,7 @@ import { folderRoot } from '../../../lib/sitePublish/targets/folder.js';
 import path from 'node:path';
 import { askIdaEmbed } from '../../../lib/askIda/askIdaWidget.js';
 import { loadImages, headCode, DEFAULT_BRAND_DIR } from './images.mjs';
+import { readCatalogPrices, CATALOG_APIS } from './catalog-prices.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -78,7 +81,17 @@ async function api(method, path, body) {
 }
 
 const BRAND_DIR = flag('brand', DEFAULT_BRAND_DIR);
-const design = buildSite(loadImages(BRAND_DIR));
+// Pricing's prices from the IDA sign-up catalog (what sign-up charges), so the site and the software say the same.
+let prices;
+let source;
+if (!args.includes('--no-catalog')) {
+  const cat = await readCatalogPrices({ oliverApi: flag('oliver-api', CATALOG_APIS.oliver), arionApi: flag('arion-api', CATALOG_APIS.arion) });
+  prices = cat.book;
+  source = cat.source;
+  console.log(`prices: ${source}`);
+  for (const line of cat.notes) console.log(`  ${line}`);
+} else console.log('prices: design.mjs PRICE_BOOK (--no-catalog)');
+const design = buildSite(loadImages(BRAND_DIR), { prices, source });
 // Head code: the Sora and Manrope web fonts and the browser bar color (images.mjs headCode).
 const HEAD_HTML = headCode();
 console.log(`design: ${design.pages.length} pages (${design.pages.map((p) => p.title).join(', ')}), ${JSON.stringify(design).length} bytes`);

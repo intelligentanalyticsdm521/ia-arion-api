@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSite, ASK_IDA_DEV_API, IA_FOUNDED, ARGUS, FORGE } from '../scripts/dev/getida-site/design.mjs';
+import { buildSite, ASK_IDA_DEV_API, IA_FOUNDED, ARGUS, FORGE, PRICE_BOOK } from '../scripts/dev/getida-site/design.mjs';
 import { CTA_FILE, HERO_FILE, DEFAULT_BRAND_DIR, loadImages } from '../scripts/dev/getida-site/images.mjs';
 import { videoFiles } from '../scripts/dev/getida-site/videos.mjs';
 import { copyToFolder } from '../scripts/getida-site/upload-getida-videos.mjs';
@@ -124,7 +124,7 @@ test('ARGUS on Pricing: its own tab with the v5 prices, included with Pro and Bu
   for (const wd of ['1 outside app (coming soon)', '3 outside apps (coming soon)', '10 outside apps (coming soon)', '$15/mo each.', 'Runs are not counted. Fair use applies.', 'No task counting', '$49.99, or with any Pro plan', '$99.99, or with any Business plan']) assert.ok(t.includes(wd), wd);
   assert.deepEqual(cards.map((c) => c.content.button), ['Start free', 'Choose ARGUS Standard', 'Choose ARGUS Pro', 'Choose ARGUS Business']);
   assert.doesNotMatch(t, /placeholder|proposal/i);
-  assert.equal(ARGUS.prices.length, 4);
+  assert.deepEqual(Object.keys(PRICE_BOOK.ARGUS), ['free', 'standard', 'pro', 'business']);
 });
 
 test('FORGE on Pricing: HESTIA, Custom Data Solutions and IDA Visual Analytics at the v5 prices; IT Solutions off; no placeholder', () => {
@@ -132,7 +132,9 @@ test('FORGE on Pricing: HESTIA, Custom Data Solutions and IDA Visual Analytics a
   assert.ok(g, '/pricing/#forge');
   const line = (id) => walk([g]).find((x) => x.style?.cssId === id);
   const prices = (id) => cardsIn(line(id)).map((c) => [c.content.name, c.content.price, c.content.period]);
-  assert.deepEqual(prices('hestia'), [['Standard', '$175', 'a month, or $1,890 a year'], ['Pro', '$275', 'a month, or $2,970 a year'], ['Premium', '$395', 'a month, or $4,266 a year']]);
+  // Monthly or Yearly (15 Nov 2026): the yearly price shows on Yearly, a month with the yearly amount.
+  assert.deepEqual(prices('hestia'), [['Standard', '$175', 'a month'], ['Pro', '$275', 'a month'], ['Premium', '$395', 'a month']]);
+  assert.deepEqual(cardsIn(line('hestia')).map((c) => [c.content.yearPrice, c.content.yearPeriod]), [['$157.50', 'a month, billed $1,890 a year'], ['$247.50', 'a month, billed $2,970 a year'], ['$355.50', 'a month, billed $4,266 a year']]);
   assert.deepEqual(cardsIn(line('hestia')).map((c) => c.content.subtitle), ['5 staff users, volunteers free', '10 staff users, volunteers free', '25 staff users, volunteers free']);
   assert.match(words(line('hestia')), /More staff users: \$15 a month each\./);
   assert.match(words(line('hestia')), /Fundraising: people and donations \(coming soon\)/);

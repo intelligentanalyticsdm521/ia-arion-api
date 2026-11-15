@@ -39,14 +39,18 @@ test('Pricing: the old IDA level cards and data-plan ladder are gone; every plan
   assert.doesNotMatch(pricing, /"anchor":"ida"[,}]/);
   assert.doesNotMatch(pricing, /data plan/i, 'no "data plan" wording left on Pricing');
   assert.doesNotMatch(pricing, /Extra \$59|"price":"\$59"/, 'the old ladder price is gone');
-  // The plan cards: each product's four cards end with the plan's model and usage level (ARION, SPARK, OLIVER and
-  // STELLA; ARGUS and FORGE are priced on their own, pricing v5).
+  // The plan cards: each product's four cards end with the plan's model and usage level (ARION, OLIVER and STELLA;
+  // ARGUS and FORGE are priced on their own, pricing v5). SPARK's Free card and plans on top say the same in the Plan
+  // calculator (its AI lines, 15 Nov 2026).
   const tabs = allIn(pricingPage.sections.find((s) => s.label === 'Plans by product')).find((x) => x.type === 'tabs');
-  const fourTabs = tabs.children.filter((c) => ['arion', 'spark', 'oliver', 'stella'].includes(c.style.cssId));
-  const cards = fourTabs.flatMap((c) => allIn({ columns: [{ widgets: [c] }] })).filter((x) => x.type === 'price-table' && ['Free', 'Standard', 'Pro', 'Business'].includes(x.content.name));
-  assert.equal(cards.length, 16);
+  const threeTabs = tabs.children.filter((c) => ['arion', 'oliver', 'stella'].includes(c.style.cssId));
+  const cards = threeTabs.flatMap((c) => allIn({ columns: [{ widgets: [c] }] })).filter((x) => x.type === 'price-table' && ['Free', 'Standard', 'Pro', 'Business'].includes(x.content.name));
+  assert.equal(cards.length, 12);
   const want = { Free: 'IDA Basic, Free usage', Standard: 'IDA Basic, Free usage', Pro: 'IDA Advanced, Lite usage', Business: 'IDA Ultra (coming soon), Standard usage' };
   for (const c of cards) assert.equal(c.content.features.at(-1).text, want[c.content.name], c.content.name);
+  const calc = allIn({ columns: [{ widgets: tabs.children.filter((c) => c.style.cssId === 'spark') }] }).find((x) => x.type === 'plan-calculator' && x.options.layout === 'calculator');
+  assert.equal(calc.content.freeAi, want.Free);
+  for (const p of calc.content.plans) assert.equal(p.ai, want[p.name], p.name);
   // The compare tables: the three models and the usage level each plan includes.
   for (const w of ['IDA Basic: reads your data and content, answers and basic insights', 'IDA Advanced: writes your content, runs agents you schedule', 'IDA Ultra: deep analysis, comes to you, your full AI consultant', 'AI usage included', 'class=\\"lvcell\\">Lite<', 'Switch on IDA Advanced for your whole business any time, from $29/mo (Advanced Lite).', 'Coming soon. IDA Ultra for your whole business, from $149/mo (Ultra Standard).']) assert.ok(pricing.includes(w), w);
 });
