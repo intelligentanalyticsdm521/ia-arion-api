@@ -73,7 +73,9 @@ test('the bubble sends its site key with every POST to the demo API (visits and 
   // The answer's next step (the site's Book a call) is drawn as a link.
   const book = p.find((e) => e.tag === 'a' && e.href === 'https://book.getida.ai/intelligent-analytics/');
   assert.ok(book.length >= 2, 'Book a call under the greeting and under the answer');
-  assert.ok(words.includes('IDA Basic. 11 questions left.'));
+  // Under the box: Powered by IDA AI, never a countdown (Brandon 15 Nov 2026: not friendly).
+  assert.ok(words.includes('Powered by IDA AI'));
+  assert.doesNotMatch(words, /questions? left|used up|all for this visit/i, 'no countdown line');
 });
 
 test('with no site (the plain embed), the calls carry no site key and the greeting is unchanged', async () => {
