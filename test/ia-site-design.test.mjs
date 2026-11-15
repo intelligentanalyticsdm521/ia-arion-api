@@ -343,3 +343,11 @@ test('Home "What we do" names no service count (Brandon 15 Nov: "we have more th
   assert.doesNotMatch(home, /\b(ten|10|eleven|twelve) services\b/i);
   assert.match(home, /From your website to your reports\. One team\./);
 });
+
+test('top menu carries Nonprofits -> /non-profit-commitment/ (Brandon 15 Nov: "add back a full menu option")', () => {
+  const nav = buildSite(IMG).header.flatMap((s) => s.columns).flatMap((c) => c.widgets || []).find((x) => x.type === 'nav-menu');
+  const items = nav ? nav.content.items : null;
+  assert.ok(items, 'header menu found');
+  const np = items.find((i) => i.label === 'Nonprofits');
+  assert.ok(np && /non-profit-commitment/.test(JSON.stringify(np.link)), 'Nonprofits links to the commitment page');
+});

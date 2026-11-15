@@ -457,6 +457,8 @@ export const NAV = [
   ['How we work', '/how-we-work/'],
   ['Pricing', '/pricing/'],
   ['About', '/about/'],
+  // Brandon 15 Nov 2026: "add back a full menu option for the Our Commitment to Non-Profits. that's good PR work".
+  ['Nonprofits', '/non-profit-commitment/'],
   ['Insights', '/insights/'],
 ];
 
