@@ -258,6 +258,13 @@ const rowBox = (children, { gap = 12, phoneColumn = false, phoneGap, style, alig
   ...(style ? { style: { base: style } } : {}),
 });
 const inline = (x) => ({ ...x, style: { ...x.style, base: { ...x.style?.base, widthMode: 'inline' } } });
+/**
+ * Ambient effects (Website Studio > Advanced > Motion effects > Ambient effect; Portal 93174fc0). Brandon 15 Nov
+ * 2026: IA gets "still cool effects to showcase but not as bold and braggy" (quiet confidence), so IA uses Subtle
+ * only, on a few places: the Home hero's light, the hero card, the call block that closes every page, and IDA AI's
+ * own panel. Every effect stops for visitors who ask for reduced motion.
+ */
+const ambient = (x, name, strength = 'subtle') => ({ ...x, style: { ...x.style, ambient: { name, strength } } });
 
 /* ── sections ────────────────────────────────────────────────────────────── */
 const col = (widgets, extra = {}) => ({ id: id('c'), widgets, ...extra });
@@ -363,9 +370,9 @@ const idaSister = (img) => ({
   columns: [col([
     // The logo block and the button keep their own width (Inline); only the words grow, so the row holds
     // together from a phone to an ultra-wide screen (Brandon's 15 Nov screenshots at about 1900 px).
-    group([
+    ambient(group([
       inline(group([
-        w('image', { image: img.idaLogo, link: link(IDA) }, { style: { base: { width: 88, widthMode: 'custom', radius: 20, margin: pad(0), boxShadow: { x: 0, y: 10, blur: 30, spread: 0, color: 'rgba(139,61,255,.35)' } } } }),
+        ambient(w('image', { image: img.idaLogo, link: link(IDA) }, { style: { base: { width: 88, widthMode: 'custom', radius: 20, margin: pad(0), boxShadow: { x: 0, y: 10, blur: 30, spread: 0, color: 'rgba(139,61,255,.35)' } } } }), 'glow'),
         inline(group([
           text('<p>Our sister company</p>', { color: IDA_AQUA, fontSize: 11, fontWeight: 700, letterSpacing: 1.6, textTransform: 'uppercase', fontFamily: SORA }),
           idaHeading('IDA AI', { level: 'p', size: 20, weight: 700, spacing: 2.9, color: WHITE, lineHeight: 1.2 }),
@@ -383,14 +390,16 @@ const idaSister = (img) => ({
       background: IDA_MID, radius: 18, padding: pad(30, 34),
       gradient: { from: '#1B1F5A', to: IDA_NIGHT, angle: 135 },
       glows: [{ color: 'rgba(139,61,255,.35)', x: 96, y: 0, width: 360, fade: 70 }],
-    } }),
+    } }), 'drift'),
   ])],
 });
 
 /** The call block (.call): a Core Blue box inside the content width, closing every page. */
 const callBlock = ({ title = "Let's talk about your business.", words = "Book a free call. Tell us what's working and what isn't. We'll tell you straight what we'd do and what it would cost. You'll leave with a clear next step." } = {}) => ({
   id: id('s'), label: 'Call block', anchor: undefined,
+  // Subtle Gradient drift: the orange light in the corner moves slowly (quiet confidence).
   style: {
+    ambient: { name: 'drift', strength: 'subtle' },
     base: {
       background: BLUE, radius: 20, maxWidth: 1096, maxWidthUnit: 'px', padding: pad(56), margin: { top: 0, bottom: 88, left: 'auto', right: 'auto' }, alignItems: 'center',
       glows: [{ color: 'rgba(239,108,51,.22)', x: 96, y: 92, width: 260, fade: 70 }],
@@ -565,7 +574,7 @@ function home(img) {
       numberDot(i + 1, { bg: MIST, color: BLUE, size: 32 }),
       group([heading(b, { level: 'p', size: 15, weight: 700, spacing: 0, lineHeight: 1.45 }), para(t, { fontSize: 15, lineHeight: 1.45 })], { gap: 0 }),
     ])),
-  ], { span: 5, style: { base: { background: WHITE, border: { width: 1, color: LINE }, radius: 18, padding: pad(28), gap: 12, boxShadow: { x: 0, y: 20, blur: 50, spread: 0, color: 'rgba(11,28,36,.08)' } }, phone: { padding: pad(22) } } });
+  ], { span: 5, style: { ambient: { name: 'float', strength: 'subtle' }, base: { background: WHITE, border: { width: 1, color: LINE }, radius: 18, padding: pad(28), gap: 12, boxShadow: { x: 0, y: 20, blur: 50, spread: 0, color: 'rgba(11,28,36,.08)' } }, phone: { padding: pad(22) } } });
 
   const hero = band('Hero', [
     flowCol([
@@ -582,6 +591,7 @@ function home(img) {
   ], { bg: SAND, top: 84, bottom: 88, align: 'center', gap: 56, phoneTop: 44, phoneBottom: 52 });
   hero.style.base.gradient = { from: WHITE, to: SAND, angle: 180 };
   hero.style.base.glows = [{ color: 'rgba(12,74,96,.08)', x: 92, y: 0, width: 560, fade: 70 }];
+  hero.style.ambient = { name: 'drift', strength: 'subtle' };
 
   const tracks = TRACKS.map((t) => card([
     text(`<p>${t.homeTag}</p>`, { color: BLUE2, fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase' }),

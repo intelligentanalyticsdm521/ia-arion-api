@@ -351,3 +351,11 @@ test('top menu carries Nonprofits -> /non-profit-commitment/ (Brandon 15 Nov: "a
   const np = items.find((i) => i.label === 'Nonprofits');
   assert.ok(np && /non-profit-commitment/.test(JSON.stringify(np.link)), 'Nonprofits links to the commitment page');
 });
+
+test('quiet-confidence effects: IA uses Subtle ambient effects only, never Bold (Brandon 15 Nov)', () => {
+  const s = JSON.stringify(buildSite({ ...IMG, idaLogo: { src: 'x', alt: 'IDA AI logo' } }));
+  const all = s.match(/"ambient":\{"name":"[a-z]+","strength":"[a-z]+"\}/g) || [];
+  assert.ok(all.length >= 4, 'effects present');
+  assert.ok(all.every((a) => a.includes('"strength":"subtle"')), 'Subtle only on the IA site');
+  assert.ok(all.every((a) => /"name":"(drift|float|glow)"/.test(a)), 'quiet kinds only: drift, float, glow');
+});
