@@ -38,6 +38,7 @@ const TABLE = {
   "middleware/enforceViewAsReadOnly.js": { buckets: ["founder_role"], why: "view-as needs the founder role, not IA membership" },
   "middleware/requireArionAccess.js": { buckets: ["house_agency","founder_role"], why: "operate-on-any-business arm = founder role; a NULL grant provider reads as IA's" },
   "middleware/requireFounder.js": { buckets: ["founder_role"], why: "founder screens: the person's role" },
+  "routes/arion/addWebsite.js": { buckets: ["house_agency","platform_owner"], why: "Add a website: Intelligent Analytics (the house agency) and IDA (the platform owner) are never charged for another website; theirs reads Included" },
   "routes/argus.js": { buckets: ["founder_role"], why: "credit grants, pricing editor and margin report need the founder role" },
   "routes/freeSites.js": { buckets: ["house_agency"], why: "the free website report alert to IDA staff is queued on the house agency's outbox, like the spam summary (system alert, open question: an IDA sender)" },
   "routes/internal/spamMonitorTick.js": { buckets: ["house_agency"], why: "system alert email sent as IA until IDA has a sender (open question)" },

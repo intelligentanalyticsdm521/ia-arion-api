@@ -71,6 +71,7 @@ import * as Logo from '../lib/websiteBuilder/buildLogo.js';
 import { freePolicy, isFreeSite } from '../lib/freeSites/policy.js';
 import { capPagePlan } from '../lib/freeSites/gates.js';
 import { optOutFrom, stampSignupModelLearning } from '../lib/modelLearning.js';
+import { getAddChoice } from '../lib/addWebsite/store.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -99,6 +100,8 @@ export const buildDeps = {
   buildCost,
   createShopProducts: (a) => createShopProducts(a),
   getTarget,
+  /** Add a website's choice row for a site (lib/addWebsite/store.js), or null. */
+  getAddChoice: (pool, siteId) => getAddChoice(pool, siteId),
   /** Has the owner made their sign-in for this business yet (lib/tenantInvitations.js). */
   ownerSignInMade: async (a) => {
     const { ownerSignInMade } = await import('../lib/tenantInvitations.js');
@@ -270,12 +273,14 @@ export function cleanInputs(body, site) {
  * its WordPress, or whose address is the domain (or www.), or a domain order
  * for it that was set up. Pure.
  */
-export function connectedDomain({ site, target, order }) {
+export function connectedDomain({ site, target, order, choice = null }) {
   const domain = String(site?.domain || '').toLowerCase().trim().replace(/^www\./, '');
   if (!domain || !target) return null;
   let host = '';
   try { host = new URL(String(target.public_url || '')).hostname.toLowerCase().replace(/^www\./, ''); } catch { host = ''; }
-  const live = target.kind === 'wordpress' || host === domain || order?.status === 'set_up';
+  // Add a website set its domain up already (an owned domain in our account, or one pointed to us: lib/addWebsite).
+  const addedHere = choice?.domain_state === 'set_up' && String(choice.domain || '').toLowerCase() === domain;
+  const live = target.kind === 'wordpress' || host === domain || order?.status === 'set_up' || addedHere;
   if (!live) return null;
   return { domain, url: target.public_url || (target.kind === 'wordpress' ? `https://${domain}/` : null), siteType: site.publish_mode === 'wordpress' || target.kind === 'wordpress' ? 'wordpress' : 'static' };
 }
@@ -301,12 +306,18 @@ export function updateAddress({ site, target, businessName }) {
   return { address: { kind: 'free', label: site.free_address || freeLabelFor(businessName || domain), domain: '' }, siteType: null };
 }
 
+/** Does a build of this website leave the Business Profile and Brand kit alone? An added website of this business does. PURE. */
+export function keepsProfile(choice) {
+  return !!choice && choice.setup !== 'sister';
+}
+
 async function readConnected(pool, site) {
   if (!site?.domain) return null;
   const target = await buildDeps.getTarget(pool, site.site_id, 'production');
   if (!target) return null;
   const order = await buildDeps.domains.orderFor(pool, site.site_id, String(site.domain).toLowerCase().replace(/^www\./, ''));
-  return connectedDomain({ site, target, order });
+  const choice = await buildDeps.getAddChoice(pool, site.site_id).catch(() => null);
+  return connectedDomain({ site, target, order, choice });
 }
 
 export function createWebsiteBuildRouter({ mode }) {
@@ -522,12 +533,16 @@ export function createWebsiteBuildRouter({ mode }) {
     const steps = stepsFor({ siteType: inputs.siteType, plan, addressLabel, connected: !!keeping });
     const row = await buildDeps.store.createBuild(c.pool, { siteId: c.site.site_id, tenantId: c.tenantId, path: c.path, siteType: inputs.siteType, look: inputs.look, inputs, steps, by: c.by });
     const build = { ...row, steps };
+    // A website added through Add a website for THIS business (a location, another brand) never rewrites the
+    // business's profile or Brand kit: those belong to the first website. A sister business's own first website does.
+    const added = await buildDeps.getAddChoice(c.pool, c.site.site_id).catch(() => null);
+    const keepProfile = keepsProfile(added);
     const deps = {
       store: buildDeps.store,
       callEmitter: buildDeps.callEmitter,
       devModel: buildDeps.devModel,
-      saveBusiness: (t, b) => buildDeps.prefill.saveBusiness(t, { ...b, address: b.addressParts || null }),
-      saveBrand: (t, b) => buildDeps.prefill.saveBrand(t, b),
+      saveBusiness: keepProfile ? null : (t, b) => buildDeps.prefill.saveBusiness(t, { ...b, address: b.addressParts || null }),
+      saveBrand: keepProfile ? null : (t, b) => buildDeps.prefill.saveBrand(t, b),
       setUpAddress: async (pool, site, inp) => {
         const buying = inp.address.kind === 'buy' && !!inp.address.domain;
         let free;
