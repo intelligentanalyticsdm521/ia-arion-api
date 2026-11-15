@@ -253,10 +253,12 @@ test('IDA AI is our sister company (Brandon 15 Nov 2026): Home section with its 
   assert.ok(!home.sections.some((x) => x.label === 'The software we run on'), 'the old line box is gone from Home');
 });
 
-test("Home's IDA AI picture is IDA AI's HD brand logo file (IDA_logo_HD_vector.svg), never the favicon mark", async () => {
+test("Home's IDA AI picture is IDA AI's HD brand logo (the 3x export of the HD logo), never the favicon mark", async () => {
   const { loadImages } = await import('../scripts/dev/ia-site/images.mjs');
   const { readFileSync } = await import('node:fs');
-  const hd = readFileSync('C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/IDA_brand/IDA_logo_HD_vector.svg');
-  const got = Buffer.from(loadImages().idaLogo.src.replace(/^data:image\/svg\+xml;base64,/, ''), 'base64');
-  assert.ok(got.equals(hd), 'the picture is the HD logo file byte for byte');
+  const hd = readFileSync('C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/IDA_brand/IDA_logo_HD_264.webp');
+  const img = loadImages().idaLogo;
+  assert.match(img.src, /^data:image\/webp;base64,/);
+  assert.ok(Buffer.from(img.src.split(',')[1], 'base64').equals(hd), 'the picture is the HD logo export byte for byte');
+  assert.ok(img.width >= 3 * 88, 'at least 3x the 88 px it shows at');
 });

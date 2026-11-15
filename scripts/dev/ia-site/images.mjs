@@ -23,8 +23,10 @@ export function loadImages(dir = DEFAULT_BRAND_DIR) {
     // Footer, on Ink: the white horizontal logo.
     logoWhite: { src: svg(dir, 'ia-logo-horizontal-white.svg'), alt: 'Intelligent Analytics', width: 315, height: 41, origin: 'url' },
     // Home's IDA AI section (Brandon 15 Nov 2026, sister company): IDA AI's HD brand logo (the hologram,
-    // on its own deep background), the same file getida.ai uses; never the small favicon mark.
-    idaLogo: { src: svg(IDA_BRAND_DIR, 'IDA_logo_HD_vector.svg'), alt: 'IDA AI logo', width: 2048, height: 2048, origin: 'url' },
+    // on its own deep background), never the small favicon mark. IDA_logo_HD_264.webp is the HD logo
+    // (IDA_logo_HD_vector_2048.png) at 3x its 88 px size: crisp on any screen at 12 KB, where the
+    // 174 KB vector put the page over its weight budget in Website Studio.
+    idaLogo: { src: `data:image/webp;base64,${b64(readFileSync(path.join(IDA_BRAND_DIR, 'IDA_logo_HD_264.webp')))}`, alt: 'IDA AI logo', width: 264, height: 264, origin: 'url' },
   };
 }
 
