@@ -1494,14 +1494,16 @@
       "name": "Extra website",
       "feature": "arion_feature_website",
       "kind": "addon",
-      "min_tier": "business",
+      "min_tier": "standard",
       "addon": null,
       "addon_included_tier": null,
-      "availability": "coming_soon",
+      "availability": "live",
       "aliases": [],
       "limit_by_tier": {
         "price_cents": 2999,
-        "units": 1
+        "units": 1,
+        "price_cents_pro": 2499,
+        "price_cents_business": 1999
       }
     },
     {

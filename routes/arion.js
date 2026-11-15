@@ -49,6 +49,7 @@ import { getKeywordData as seRankingKeywordData } from '../lib/serankingData.js'
 import { parsePositions, computeAggregateStats, resolveRange, buildEngineMetaMap, computeDecayingKeywords } from '../lib/serankingParse.js';
 import formsRouter, { markSpamHandler } from './arion/forms.js';
 import sitesRouter from './arion/sites.js';
+import addWebsiteRouter from './arion/addWebsite.js';
 import bookingsRouter from './arion/bookings.js';
 import gbpRouter from './arion/gbp.js';
 import integrationsRouter from './arion/integrations.js';
@@ -201,6 +202,10 @@ router.use(createSeoLinksRouter({ loadSite: getSiteForTenant }));
 // since April, so all of them answered 404. It goes ahead of every /sites/:siteId router: those
 // would read "provision" or "storage" as a site id (publish.js runs its admin check on every such
 // path). It has no GET '/', so the list below (GET /sites) stays this file's.
+// Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11, approved 15 Nov 2026; routes/arion/addWebsite.js): Website
+// Studio sites, ahead of sites.js and every /sites/:siteId router ("add-website" is never a site id).
+// sites.js POST /provision is the old WordPress path, kept until Brandon walks both (Gate D).
+router.use('/sites/add-website', addWebsiteRouter);
 router.use('/sites', sitesRouter);
 
 // Sub-routers for site-scoped data (blueprint routes)

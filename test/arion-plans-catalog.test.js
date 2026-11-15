@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getCatalog, getPlan } from '../lib/pricing.js';
@@ -37,7 +38,7 @@ test('ARION copy carries the catalog numbers: websites, pages, storage, mailboxe
   assert.match(copy(a.lite), new RegExp(`Up to ${arionLimit('arion_pages_limit', 'lite')} pages`));
   assert.match(copy(a.standard), /unlimited pages/);
   assert.equal(arionLimit('arion_pages_limit', 'standard'), null);
-  assert.match(copy(a.business), new RegExp(`${arionLimit('arion_websites', 'business')} websites included \\(\\+\\$${(arionCapability('arion_extra_website').limit_by_tier.price_cents / 100).toFixed(2)} a month each extra\\)`));
+  assert.match(copy(a.business), new RegExp(`${arionLimit('arion_websites', 'business')} websites included \\(\\+\\$${(arionCapability('arion_extra_website').limit_by_tier.price_cents_business / 100).toFixed(2)} a month each extra\\)`));
   assert.match(copy(a.standard), new RegExp(`^.*${arionLimit('arion_mailboxes', 'standard')} business mailbox`, 'm'));
   assert.match(copy(a.pro), new RegExp(`${arionLimit('arion_mailboxes', 'pro')} business mailboxes`));
   assert.match(copy(a.business), new RegExp(`${arionLimit('arion_mailboxes', 'business')} business mailboxes`));
@@ -119,7 +120,20 @@ test('the shop: included from Pro, the Online Store add-on below it (and the wor
 });
 
 // The copy is platform-api's seed, exported (scripts/_export-product-catalog.mjs arion).
-const PLATFORM = ['ic-platform', 'cB-platform', 'platform-api'].map((d) => path.resolve(ROOT, '..', d)).find((d) => fs.existsSync(path.join(d, 'lib', 'featureCatalogSeed.js')));
+// Which platform-api: PLATFORM_API_DIR when set; else a sibling checkout on THIS repo's branch (a catalog change
+// is made on both lines together, 15 Nov 2026: Add a website's prices by plan); else the release candidate.
+const hasSeedLib = (d) => fs.existsSync(path.join(d, 'lib', 'featureCatalogSeed.js'));
+const branchOf = (d) => { try { return execFileSync('git', ['-C', d, 'branch', '--show-current'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+function platformDir() {
+  if (process.env.PLATFORM_API_DIR && hasSeedLib(process.env.PLATFORM_API_DIR)) return process.env.PLATFORM_API_DIR;
+  const mine = branchOf(ROOT);
+  const parent = path.resolve(ROOT, '..');
+  let names = [];
+  try { names = fs.readdirSync(parent).filter((n) => /platform/i.test(n)); } catch { names = []; }
+  const same = mine ? names.map((n) => path.join(parent, n)).find((d) => hasSeedLib(d) && branchOf(d) === mine) : null;
+  return same || ['ic-platform', 'cB-platform', 'platform-api'].map((d) => path.resolve(ROOT, '..', d)).find(hasSeedLib);
+}
+const PLATFORM = platformDir();
 test('lib/arionCatalog.json is exactly platform-api\'s ARION rows, My Brand\'s included (when platform-api is beside this repo)', async (t) => {
   if (!PLATFORM) { t.skip('platform-api is not beside this repo'); return; }
   const seedLib = await import(new URL(`file:///${path.join(PLATFORM, 'lib', 'featureCatalogSeed.js').replace(/\\/g, '/')}`).href);

@@ -18,6 +18,7 @@ import { judgeWebsiteSubmission, siteTurnstile } from '../lib/formSpamGuard.js';
 import { hmacKey as altchaKey } from '../lib/formRobotCheck.js';
 import { withoutGuardFields, MIN_SECONDS, TRAP_FIELDS, STAMP_FIELD, ALTCHA_FIELD, ALTCHA_SHOWN_FIELD } from '../lib/formSpamRules.mjs';
 import { deliverFormSubmission } from '../lib/formDelivery.js';
+import { loadSignupOutcome } from '../lib/addWebsite/signupOutcome.js';
 
 const router = Router();
 
@@ -26,6 +27,7 @@ const router = Router();
 // stubbed. Production never changes these.
 export const submitDeps = {
   getServicesPool,
+  loadSignupOutcome,
   requireSiteToken,
   getEntitlements,
   upsertSparkContact,
@@ -245,6 +247,8 @@ router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
           tenantId, siteId, submissionId, form_id, form_type,
           email, first_name, last_name, phone, utm_source, utm_medium, utm_campaign,
           formOutcomeCfg, capture,
+          // Add a website's IDA Basic follow-up: this website's own sign-up tag and list (never throws).
+          siteOutcome: await submitDeps.loadSignupOutcome(pool, { tenantId, siteId }),
         });
       } else {
         console.log(`[forms/submit] ${submissionId} kept as spam (score ${judged.score}: ${judged.reasons.map((r) => r.code).join(', ')})`);
