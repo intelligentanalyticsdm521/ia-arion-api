@@ -504,7 +504,8 @@ function header(img) {
         button('Book a call', BOOK, 'primary', 's'),
         // A row of the phone menu only: Contact (the mockup's phone menu lists it; the desktop menu does not).
         w('button', { label: 'Contact', link: link('/contact/') }, { options: { variant: 'ghost', size: 's', phoneMenu: true }, style: { base: { color: INK }, hideOn: { desktop: true, tablet: true, phone: true } } }),
-      ], { span: 9, flex: { direction: 'row', justify: 'end', align: 'center', gap: 18, wrap: false } }),
+      // span 10 (logo 2 + 10 = the full 12): with Nonprofits added the menu needs the room, or Insights wraps to a second line at 1428 px.
+      ], { span: 10, flex: { direction: 'row', justify: 'end', align: 'center', gap: 18, wrap: false } }),
     ],
   }];
 }
