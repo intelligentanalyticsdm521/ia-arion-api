@@ -1,4 +1,5 @@
 {
+  "lib/askIda/askIdaWidget.js": { "count": 1, "group": "d", "why": "the Ask IDA demo API's site allowlist (intelligentanalyticsdm.com, getida.ai): IDA's own two marketing sites, matched by LUMEN src/services/ida/demo/sites.js" },
   "lib/arionDetail.js": { "count": 2, "group": "d", "why": "the WordPress plugin itself is named 'Intelligent Analytics' (plugin row); renaming it is a plugin release, not a setting" },
   "lib/configWatch.js": { "count": 1, "group": "b", "why": "config alerts go to Brandon's own IA mailbox" },
   "lib/devPluginFixtures.js": { "count": 1, "group": "c", "why": "dev fixture: the installed plugin's name and slug" },
