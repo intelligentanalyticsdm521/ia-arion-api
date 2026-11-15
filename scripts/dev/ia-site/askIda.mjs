@@ -50,7 +50,8 @@ export const ASK_IDA_CTA = Object.freeze({ label: 'Book a call', href: BOOK });
 
 /** The code before </body> for the Intelligent Analytics site. */
 export function iaAskIdaBody(api = ASK_IDA_DEV_API) {
-  return askIdaEmbed({ api, top: ASK_IDA_TOP, cta: ASK_IDA_CTA, site: ASK_IDA_SITE, greeting: ASK_IDA_GREETING });
+  // No Aqua ring: the IA site's approved effects are the quiet set (1, 2, 4, 5, 6); the ring is getida.ai's bold effect 12.
+  return askIdaEmbed({ api, top: ASK_IDA_TOP, cta: ASK_IDA_CTA, site: ASK_IDA_SITE, greeting: ASK_IDA_GREETING, ring: false });
 }
 
 export default { iaAskIdaBody, ASK_IDA_DEV_API, ASK_IDA_PUBLIC_API, ASK_IDA_SITE, ASK_IDA_GREETING, ASK_IDA_TOP, ASK_IDA_CTA };

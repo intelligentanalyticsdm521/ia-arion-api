@@ -16,7 +16,10 @@ test('the IA site carries the same Ask IDA bubble as getida.ai, inside the body 
   const code = iaAskIdaBody();
   assert.ok(code.length <= MAX_BODY_CODE, `${code.length} characters`);
   assert.equal(normalizeTracking({ bodyHtml: code }).bodyHtml, code, 'the publish accepts it');
-  assert.ok(code.includes(bubbleCode()), 'the very same bubble code (IDA AI look, bottom right)');
+  // The very same bubble code (IDA AI look, bottom right), less the one line of getida.ai's Aqua ring (IA's effects are the quiet set).
+  const ring = /'@media \(prefers-reduced-motion:no-preference\)\{\.bub::before[^']*@keyframes rg[^']*',/;
+  assert.ok(ring.test(bubbleCode()), 'the ring line is in the shared code');
+  assert.ok(code.includes(bubbleCode().replace(ring, '')), 'the very same bubble code, less the ring line');
   new vm.Script(code.replace(/^<script>/, '').replace(/<\/script>$/, ''));
   const page = injectTracking('<!doctype html><html><head></head><body><main>Home</main></body></html>', normalizeTracking({ bodyHtml: code }));
   assert.ok(page.indexOf('Ask IDA') > page.indexOf('<main>') && page.indexOf('Ask IDA') < page.lastIndexOf('</body>'));
@@ -27,6 +30,7 @@ test('it answers from the same LUMEN demo API (dev by default), as this site: it
   assert.equal(ASK_IDA_DEV_API, 'http://localhost:4011/api/v1/ida-demo');
   assert.equal(c.api, ASK_IDA_DEV_API);
   assert.deepEqual(Object.keys(c).sort(), ['api', 'cta', 'greeting', 'site', 'top', 'voice']);
+  assert.doesNotMatch(iaAskIdaBody(ASK_IDA_DEV_API), /animation:rg|@keyframes rg/, 'no Aqua ring on the IA site (its effects are the quiet set)');
   assert.equal(c.site, 'intelligentanalyticsdm.com', 'LUMEN answers for this site (services/ida/demo/sites.js)');
   assert.equal(c.greeting, "Hi, I'm IDA. Ask me about Intelligent Analytics' services or booking a discovery call.");
   assert.equal(c.voice, false, 'Talk to IDA stays off');
