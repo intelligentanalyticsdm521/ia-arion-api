@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSite, PORTAL, START, ULTRA_LIVE } from '../scripts/dev/getida-site/design.mjs';
 import { LEGAL_BRANDS, termsSections, privacySections, legalWords, legalMarkdown, SMS_NO_SHARING } from '../scripts/dev/getida-site/legal.mjs';
-import { VIDEO_SERIES, videoFiles, videosHtml, runtime } from '../scripts/dev/getida-site/videos.mjs';
+import { VIDEO_SERIES, HELD, videoFiles, videosHtml, runtime } from '../scripts/dev/getida-site/videos.mjs';
 import { uploadPlan, targetFor, PUBLIC_ROOT } from '../scripts/getida-site/upload-getida-videos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,12 +82,15 @@ test('the legal words keep the rules: no em dash, never tenant, credits or add-o
 });
 
 test('the demo videos: self-hosted under /videos, captions on, nothing loaded until played', () => {
-  assert.deepEqual(VIDEO_SERIES.map((s) => s.title), ['Meet IDA', 'Website & SEO', 'Marketing', 'Get paid', 'Your numbers']);
+  assert.deepEqual(VIDEO_SERIES.map((s) => s.title), ['Meet IDA', 'Website & SEO', 'Marketing', 'Get paid', 'Your numbers', 'Automations']);
   const home = videosHtml({ firstOnly: true });
   assert.equal((home.match(/<figure>/g) || []).length, VIDEO_SERIES.length, 'Home: the first of each series');
   const every = videosHtml();
   assert.equal((every.match(/<figure>/g) || []).length, videoFiles().length);
-  assert.match(every, /<video controls preload="none" playsinline src="\/videos\/meet-ida\/01_Ask_IDA\.mp4"/);
+  assert.match(every, /<video controls preload="none" playsinline poster="\/videos\/meet-ida\/01_Ask_IDA\.jpg" src="\/videos\/meet-ida\/01_Ask_IDA\.mp4"/);
+  // 14 Nov 2026: every video carries its poster (the opening card), so none shows black before it plays.
+  assert.equal((every.match(/ poster="\/videos\/[a-z-]+\/\d\d_[A-Za-z0-9_]+\.jpg"/g) || []).length, videoFiles().length);
+  assert.ok(videoFiles().every((v) => v.poster === v.mp4.replace(/\.mp4$/, '.jpg')));
   assert.match(every, /<track kind="captions" srclang="en" label="English" src="\/videos\/meet-ida\/01_Ask_IDA\.vtt" default>/);
   assert.equal(runtime(133), '2:13');
   assert.match(pageOf('home'), /Watch IDA work/);
@@ -95,16 +98,34 @@ test('the demo videos: self-hosted under /videos, captions on, nothing loaded un
   assert.doesNotMatch(every, /—/);
 });
 
+test('the video list: the approved episodes and the new ones, HESTIA held off the site', () => {
+  const listed = videoFiles().map((v) => `${v.series}/${v.file}`);
+  assert.deepEqual(listed, [
+    'meet-ida/01_Ask_IDA', 'meet-ida/02_Talking_to_IDA', 'meet-ida/03_What_IDA_does_for_you',
+    'website-seo/01_Website_in_minutes', 'website-seo/02_Blog_page_with_IDA', 'website-seo/03_SEO_basics',
+    'marketing/01_Your_first_campaign', 'marketing/02_Leads', 'marketing/03_Journeys',
+    'get-paid/01_Quotes_to_invoices', 'get-paid/02_Who_owes_me_money',
+    'your-numbers/01_Your_books', 'your-numbers/02_Insights', 'your-numbers/03_Q4_plan_vs_actual',
+    'automations/01_What_IDA_may_do', 'automations/02_The_invoice_makes_itself',
+  ]);
+  assert.ok(!listed.some((x) => /hestia|custom-software/i.test(x)), 'Custom software (HESTIA) is never listed until Brandon says');
+  assert.deepEqual([...HELD], ['custom-software/01_HESTIA_for_nonprofits']);
+});
+
 test('the upload plan: listed files only, missing ones refuse, recorded-but-unlisted ones are named', () => {
-  const have = new Set(videoFiles().flatMap((v) => [`S/${v.series}/${v.file}.mp4`, `S/${v.series}/${v.file}.vtt`]).map((p) => path.normalize(p)));
-  const io = { seriesDir: 'S', exists: (p) => have.has(path.normalize(p)), size: () => 1048576, listDir: (p) => (path.normalize(p) === 'S' ? ['meet-ida'] : ['01_Ask_IDA.mp4', '04_New_one.mp4']) };
+  const have = new Set(videoFiles().flatMap((v) => [`S/${v.series}/${v.file}.mp4`, `S/${v.series}/${v.file}.vtt`, `S/${v.series}/${v.file}.jpg`]).map((p) => path.normalize(p)));
+  const dirs = { S: ['meet-ida', 'custom-software'], [path.normalize('S/custom-software')]: ['01_HESTIA_for_nonprofits.mp4'] };
+  const io = { seriesDir: 'S', exists: (p) => have.has(path.normalize(p)), size: () => 1048576, listDir: (p) => dirs[path.normalize(p)] || ['01_Ask_IDA.mp4', '04_New_one.mp4'] };
   const plan = uploadPlan(io);
   assert.equal(plan.missing.length, 0);
-  assert.equal(plan.files.length, videoFiles().length * 2);
-  assert.ok(plan.files.every((f) => /^videos\/[a-z-]+\/\d\d_[A-Za-z_]+\.(mp4|vtt)$/.test(f.remote)));
-  assert.deepEqual(plan.unlisted, ['meet-ida/04_New_one']);
+  assert.equal(plan.files.length, videoFiles().length * 3);
+  assert.ok(plan.files.every((f) => /^videos\/[a-z-]+\/\d\d_[A-Za-z0-9_]+\.(mp4|vtt|jpg)$/.test(f.remote)));
+  assert.equal(plan.files.filter((f) => f.remote.endsWith('.jpg')).length, videoFiles().length, 'a poster per video');
+  assert.deepEqual(plan.unlisted, ['meet-ida/04_New_one'], 'a held episode (HESTIA) is not named as unlisted');
   have.delete(path.normalize('S/meet-ida/01_Ask_IDA.vtt'));
   assert.equal(uploadPlan(io).missing.length, 1);
+  have.delete(path.normalize('S/meet-ida/01_Ask_IDA.jpg'));
+  assert.equal(uploadPlan(io).missing.length, 2, 'a missing poster refuses too');
   assert.match(targetFor('getida.ai').refused, /--confirm getida.ai/);
   assert.equal(targetFor('getida.ai', { confirm: 'getida.ai' }).root, PUBLIC_ROOT);
   assert.equal(PUBLIC_ROOT, '/home/u142423944/domains/getida.ai/public_html');
