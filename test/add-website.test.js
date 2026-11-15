@@ -316,6 +316,8 @@ test('"add-website" is never read as a site id', async () => {
 
 test('billing: the sign-in and the business go with the call; a checkout answer (no card on file) is refused', async () => {
   assert.deepEqual(forwardedHeaders({ headers: { authorization: 'Bearer t', 'x-actas-mode': 'emergency', cookie: 'no' }, tenant: { tenantId: T } }), { 'content-type': 'application/json', authorization: 'Bearer t', 'x-tenant-key': T, 'x-actas-mode': 'emergency' });
+  // The dev sign-in header passes through (OLIVER honors it only with DEV_AUTH on a dev host).
+  assert.equal(forwardedHeaders({ headers: { 'x-dev-tenant': T }, tenant: { tenantId: T } })['x-dev-tenant'], T);
   const seen = [];
   const deps = (answer) => ({ base: () => 'http://oliver.test', fetch: async (url, init) => { seen.push({ url, body: JSON.parse(init.body) }); return { ok: true, status: 200, json: async () => answer }; } });
   const q = await quoteExtraWebsite({ headers: {} }, deps({ data: { quote: { ...QUOTE(), where: 'checkout' } } }));
