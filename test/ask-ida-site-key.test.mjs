@@ -45,7 +45,7 @@ function page(embed, answers) {
       : path === '/ask' ? answers.shift() : {};
     return { status: 200, json: async () => ({ data }) };
   };
-  const ctx = vm.createContext({ window: {}, document, fetch, location: { href: 'https://intelligentanalyticsdm.com/', origin: 'https://intelligentanalyticsdm.com' }, sessionStorage: { getItem() { throw new Error('off'); }, setItem() { throw new Error('off'); } }, setTimeout, URL, JSON, Promise });
+  const ctx = vm.createContext({ window: {}, addEventListener() {}, document, fetch, location: { href: 'https://intelligentanalyticsdm.com/', origin: 'https://intelligentanalyticsdm.com' }, sessionStorage: { getItem() { throw new Error('off'); }, setItem() { throw new Error('off'); } }, setTimeout, URL, JSON, Promise });
   vm.runInContext(embed.replace(/^<script>/, '').replace(/<\/script>$/, ''), ctx);
   const find = (pred) => body.all(pred);
   return { body, sent, find };
