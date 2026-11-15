@@ -288,3 +288,32 @@ test('header: Services and Build Your Business open the approved two-panel mega 
   }
   assert.ok(!JSON.stringify(byb).includes('Analytics Audit'), 'Analytics Audit left out (answer sheet)');
 });
+
+test("How-to's IDA AI demo series: one Studio card per getida.ai series, linking to getida.ai, no Raw HTML (T16-4 answered)", async () => {
+  const { VIDEO_SERIES } = await import('../scripts/dev/getida-site/videos.mjs');
+  const { DEMO_SERIES_URL, DEMO_SERIES_LINES } = await import('../scripts/dev/ia-site/design.mjs');
+  const pg = pageById('how-to');
+  const j = JSON.stringify(pg);
+  assert.doesNotMatch(j, /T16-4/, 'the T16-4 question is gone');
+  assert.equal(DEMO_SERIES_URL, 'https://getida.ai/how-to/#videos');
+  const title = pg.sections.find((s) => s.label === 'IDA AI demo series title');
+  const band = pg.sections.find((s) => s.label === 'IDA AI demo series');
+  assert.ok(title && band, 'the section and its title band');
+  const tw = widgets(title);
+  assert.ok(tw.some((n) => n.type === 'heading' && n.content.text === 'IDA AI demo series'));
+  assert.ok(tw.some((n) => n.type === 'text' && /lives on the website of IDA AI, our sister company/.test(n.content.body)), 'the sister-company line');
+  const cards = widgets(band).filter((n) => n.type === 'icon-box');
+  assert.deepEqual(cards.map((c) => c.content.title), VIDEO_SERIES.map((s) => s.title), 'one card per series, in order');
+  for (const [i, c] of cards.entries()) {
+    assert.equal(c.content.icon, 'play');
+    assert.ok(DEMO_SERIES_LINES[VIDEO_SERIES[i].key], `${c.content.title}: its own line on this site`);
+    assert.equal(c.content.body, `<p>${DEMO_SERIES_LINES[VIDEO_SERIES[i].key]}</p>`);
+    assert.equal(c.content.link.href, 'https://getida.ai/how-to/#videos', c.content.title);
+    assert.equal(c.style.parts.title.fontFamily, 'heading', 'Manrope headings');
+    assert.equal(c.style.parts.icon.color, '#0C4A60', 'Core Blue, not IDA colors');
+  }
+  assert.equal(band.perRow, 3);
+  assert.equal(band.perRowPhone, 1, 'one column on a phone');
+  for (const s of [title, band]) assert.ok(!widgets(s).some((n) => n.type === 'html'), `${s.label}: no Raw HTML`);
+  assert.doesNotMatch(JSON.stringify([title, band]), /—|tenant|credits|add-on|#8B3DFF|Sora/i, 'no em dash, banned word or IDA brand color/font');
+});

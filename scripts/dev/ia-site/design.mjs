@@ -20,6 +20,7 @@
 
 import { ENGAGEMENT_BODY, TRACK_LINE } from './engagements.mjs';
 import { SERVICES_MEGA, BYB_MEGA } from './megaMenus.mjs';
+import { VIDEO_SERIES } from '../getida-site/videos.mjs';
 
 /* ── brand ───────────────────────────────────────────────────────────────── */
 export const BLUE = '#0C4A60';
@@ -986,6 +987,31 @@ function nonprofits() {
   ], { seoTitle: 'Nonprofit Consulting and Software | Intelligent Analytics', description: 'Preferred pricing for nonprofits on consulting and setup. Fixed-price projects you can put in a grant budget. Book a free call with Intelligent Analytics.' });
 }
 
+/**
+ * How-to's IDA AI demo series (Brandon 15 Nov 2026, T16-4: link out). One card per series, an Icon box with
+ * a play icon (the site's whole-card link), its title and one line, linking to the series on getida.ai.
+ * The series list is getida.ai's own (getida-site/videos.mjs). An Icon box, not the poster: getida.ai is not
+ * live yet, so its poster files cannot be referenced, and embedding six posters would make the page heavy.
+ */
+export const DEMO_SERIES_URL = 'https://getida.ai/how-to/#videos';
+/**
+ * Each series' one line on this site. getida.ai's blurbs name IDA's products (ARION, SPARK, ...), which this
+ * site never does (its copy rule), so the line is said without them. A new series on getida.ai with no line
+ * here falls back to getida.ai's blurb, and the copy-rule test then names it.
+ */
+export const DEMO_SERIES_LINES = Object.freeze({
+  'meet-ida': 'What IDA is, how you talk to it, and what it does for you.',
+  'website-seo': 'Your website, built for you and helped to get found.',
+  marketing: 'Your campaigns sent, and the follow-up done for you.',
+  'get-paid': 'The invoice sent, and what is owed chased.',
+  'your-numbers': 'Your books and reports: how the business is doing.',
+  automations: 'The work that happens on its own, by your rules.',
+});
+const demoSeries = () => [
+  band('IDA AI demo series title', [secHead('Videos', 'IDA AI demo series', 'Short videos of the software we set up for our clients. The series lives on the website of IDA AI, our sister company.')], { bg: SAND, bottom: 0 }),
+  band('IDA AI demo series', VIDEO_SERIES.map((s) => col([linkCard({ icon: 'play', title: s.title, body: DEMO_SERIES_LINES[s.key] ?? s.blurb, href: DEMO_SERIES_URL })])), { bg: SAND, top: 40, perRow: 3, perRowPhone: 1, gap: 20 }),
+];
+
 const POSTS_NOTE = '<mark>[Next pass: the posts come over with Website &gt; Posts, Bring posts over from WordPress, each at its current address.]</mark>';
 function insights() {
   const tiles = [
@@ -1008,7 +1034,8 @@ function insights() {
     ], { seoTitle: 'Articles | Intelligent Analytics', description: 'Articles on marketing, operations, numbers, automation and software for small businesses and nonprofits.' }),
     page('how-to', 'How-to', 'how-to', [
       pageHero({ crumbs: [['Insights', '/insights/'], ['How-to']], eb: 'Insights', title: 'How-to', sub: 'Step-by-step help for the work you can do yourself.', btns: [] }),
-      band('Posts', [col([para(POSTS_NOTE), para(fill('T16-4: software how-tos move to getida.ai (301), or are copied to IDA and kept here?'), { fontSize: 15 })], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      band('Posts', [col([para(POSTS_NOTE)], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      ...demoSeries(),
       callBlock(),
     ], { seoTitle: 'How-To Guides | Intelligent Analytics', description: 'Step-by-step guides for small business owners: pipelines, lead capture, keyword research, workflows and more.' }),
     page('intelligence-brief', 'The Intelligence Brief', 'intelligence-brief', [
