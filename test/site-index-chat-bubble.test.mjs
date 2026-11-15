@@ -78,11 +78,11 @@ test('videos and posts are rows of their own', () => {
   assert.deepEqual(post.sections, [{ heading: 'Salt early', text: 'Before the storm.', anchor: 'salt' }, { heading: 'Plow lines', text: 'Mark them.', anchor: null }]);
 });
 
-test('no Services list: pages under /services/, then the menu without the usual pages, then pages', () => {
+test('no Services list: pages under /services/; a menu of ordinary pages gives no topics (never About, Pricing, Blog...)', () => {
   const noList = { ...DESIGN, header: menu([{ label: 'Home', link: { href: '/' } }, { label: 'Contact', link: { href: '/contact/' } }]) };
   assert.deepEqual(topicsOf(noList, buildIndex(noList, {}).filter((r) => r.kind === 'page').map((p) => ({ ...p, menuTitle: p.title })), 'https://x.example').map((t) => t.title).sort(), ['Commercial Snow Removal', 'Salting']);
-  const flat = { schema: 'ia-design-site', header: menu([{ label: 'Home', link: { href: '/' } }, { label: 'SEO', link: { href: '/seo/' } }, { label: 'Web Design', link: { href: '/#web' } }, { label: 'Blog', link: { href: '/blog/' } }, { label: 'Call', link: { href: 'tel:5551234' } }]), pages: [] };
-  assert.deepEqual(topicsOf(flat, [], 'https://x.example').map((t) => [t.title, t.url]), [['SEO', 'https://x.example/seo/'], ['Web Design', 'https://x.example/#web']]);
+  const flat = { schema: 'ia-design-site', header: menu([{ label: 'Home', link: { href: '/' } }, { label: 'Pricing', link: { href: '/pricing/' } }, { label: 'For agencies', link: { href: '/agencies/' } }, { label: 'How-to library', link: { href: '/how-to/' } }, { label: 'Blog', link: { href: '/blog/' } }]), pages: [{ id: 'home', title: 'Home', sections: [] }, { id: 'a', title: 'For agencies', meta: { slug: 'agencies' }, sections: [] }] };
+  assert.deepEqual(buildIndex(flat, {}).filter((r) => r.kind === 'topic'), []);
 });
 
 test('a Services link with nothing under it: the Services page\'s own sections are the topics, linked to their anchors', () => {
@@ -120,6 +120,68 @@ test('headings inside a text block are sections; a What we do list is the topics
   assert.deepEqual(home.sections[0].items, ['Drain Cleaning', 'Water Heater Install']);
   const listOnly = { ...textPage, pages: [textPage.pages[0]] };
   assert.deepEqual(buildIndex(listOnly, {}).filter((r) => r.kind === 'topic').map((t) => t.title), ['Drain Cleaning', 'Water Heater Install']);
+});
+
+// Brandon's walk, 15 Nov 2026 (defects 1, 2, 3, 5): the IA site's mega menu and getida.ai's products page.
+const MEGA = {
+  schema: 'ia-design-site', origin: 'https://intelligentanalyticsdm.com',
+  header: menu([
+    { label: 'Services', link: { href: '/services/' }, opens: 'two', groups: [
+      { name: 'Digital Presence', link: { href: '/services/#digital-presence' }, links: [
+        { label: 'Web Design', link: { href: '/services/website-design/' } },
+        { label: 'SEO', link: { href: '/services/#digital-presence' } },
+        { label: 'Google Business Profile', link: { href: '/services/#digital-presence' } },
+      ] },
+      { name: 'Digital Marketing', link: { href: '/services/#digital-marketing' }, links: [
+        { label: 'CRM Setup', link: { href: '/services/#digital-marketing' } },
+        { label: 'Email & SMS Campaigns', link: { href: '/services/#digital-marketing' } },
+      ] },
+      ...Array.from({ length: 4 }, (_, g) => ({ name: `Group ${g + 3}`, link: { href: `/services/#g${g}` }, links: Array.from({ length: 5 }, (__, k) => ({ label: `Service ${g}-${k}`, link: { href: `/services/#g${g}` } })) })),
+    ] },
+    { label: 'Pricing', link: { href: '/pricing/' } },
+    { label: 'About', link: { href: '/about/' }, children: [{ label: 'How we work', link: { href: '/how-we-work/' } }] },
+  ]),
+  pages: [
+    { id: 'home', title: 'Home', sections: [] },
+    { id: 's', title: 'Services', meta: { slug: 'services' }, sections: [] },
+    { id: 'w', title: 'Website design and SEO', meta: { slug: 'services/website-design' }, sections: [] },
+  ],
+};
+
+test('a mega menu: every service in every group, the group named, the site\'s casing kept (defects 2, 3)', () => {
+  const topics = buildIndex(MEGA, {}).filter((r) => r.kind === 'topic');
+  assert.equal(topics.length, 25, 'no cap at 8');
+  assert.deepEqual(topics.slice(0, 5).map((t) => [t.title, t.group_title]), [['Web Design', 'Digital Presence'], ['SEO', 'Digital Presence'], ['Google Business Profile', 'Digital Presence'], ['CRM Setup', 'Digital Marketing'], ['Email & SMS Campaigns', 'Digital Marketing']]);
+  assert.equal(topics[0].group_url, 'https://intelligentanalyticsdm.com/services/#digital-presence');
+  assert.equal(topics.some((t) => /Pricing|How we work/.test(t.title)), false, 'never Pricing or About pages');
+});
+
+test('a service whose menu link is only its group anchor gets the page that names it; the anchor is the fallback (defect 5)', () => {
+  const t = Object.fromEntries(buildIndex(MEGA, {}).filter((r) => r.kind === 'topic').map((r) => [r.title, r.url]));
+  assert.equal(t['Web Design'], 'https://intelligentanalyticsdm.com/services/website-design/');
+  assert.equal(t.SEO, 'https://intelligentanalyticsdm.com/services/website-design/', '"Website design and SEO" names SEO');
+  assert.equal(t['Google Business Profile'], 'https://intelligentanalyticsdm.com/services/#digital-presence', 'no page names it: the group anchor');
+});
+
+test('a Products link with nothing under it: the products page\'s cards are the topics, each with its own button\'s link (defect 1)', () => {
+  const card = (title, href, extra = []) => [{ type: 'icon-box', content: { title, body: '<p>x</p>' } }, P('<p>words</p>'), ...extra, { type: 'button', content: { label: `See ${title}`, link: { href } } }];
+  const getida = {
+    schema: 'ia-design-site', origin: 'https://getida.ai',
+    header: menu([{ label: 'Home', link: { href: '/' } }, { label: 'Products', link: { href: '/products/' } }, { label: 'Pricing', link: { href: '/pricing/' } }, { label: 'For agencies', link: { href: '/agencies/' } }, { label: 'How-to library', link: { href: '/how-to/' } }, { label: 'Blog', link: { href: '/how-to/#blog' } }, { label: 'About', link: { href: '/about/' } }]),
+    pages: [
+      { id: 'home', title: 'Home', sections: [] },
+      { id: 'p', title: 'Products', meta: { slug: 'products' }, sections: [
+        sec([H('Six products. One place.')]),
+        sec([...card('ARION', '/pricing/#arion'), ...card('SPARK', '/pricing/#spark'), ...card('OLIVER', '/pricing/#oliver'), ...card('STELLA', '/pricing/#stella'), ...card('ARGUS', '/pricing/#argus-forge'),
+          { type: 'icon-box', content: { title: 'FORGE' } }, { type: 'button', content: { label: 'Built with our sister company', link: { href: 'https://intelligentanalyticsdm.com/' } } }, { type: 'button', content: { label: 'Talk to us about FORGE', link: { href: '/about/#contact' } } }]),
+      ] },
+      { id: 'a', title: 'For agencies', meta: { slug: 'agencies' }, sections: [sec([H('For agencies')])] },
+    ],
+  };
+  const topics = buildIndex(getida, {}).filter((r) => r.kind === 'topic');
+  assert.deepEqual(topics.map((t) => t.title), ['ARION', 'SPARK', 'OLIVER', 'STELLA', 'ARGUS', 'FORGE']);
+  assert.equal(topics[0].url, 'https://getida.ai/pricing/#arion');
+  assert.equal(topics[5].url, 'https://getida.ai/about/#contact', 'a link on the site wins over one to another site');
 });
 
 test('helpers: anchors, page paths, links', () => {

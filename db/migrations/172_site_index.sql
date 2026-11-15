@@ -28,6 +28,8 @@
 --                 heading: its words (cut to 600 characters) and its anchor when it has one (the
 --                 section's anchor, else its CSS id); null anchor = link to the page itself
 --   rank          a topic's order (1 = first button); a page's order in the design
+--   group_title   a topic's group in the site's menu ("Digital Presence"); null = no group
+--   group_url     that group's own link (/services/#digital-presence)
 --   source_hash   the design's content hash at publish; every row of one build carries the same
 --   built_at      when the publish built it
 --
@@ -48,12 +50,20 @@ BEGIN
     headings_json  NVARCHAR(MAX)  NULL,
     sections_json  NVARCHAR(MAX)  NULL,
     rank           INT            NULL,
+    group_title    NVARCHAR(200)  NULL,
+    group_url      NVARCHAR(1000) NULL,
     source_hash    NVARCHAR(64)   NULL,
     built_at       DATETIME2      NOT NULL CONSTRAINT DF_site_index_built DEFAULT SYSUTCDATETIME(),
     CONSTRAINT CK_site_index_kind CHECK (kind IN (N'page', N'post', N'video', N'topic'))
   );
   PRINT '  + arion.site_index';
 END
+GO
+
+-- Added the same day (Brandon's walk, 15 Nov 2026: topics grouped as the menu groups them), for a
+-- database that already ran the first cut of this file.
+IF COL_LENGTH(N'arion.site_index', N'group_title') IS NULL ALTER TABLE arion.site_index ADD group_title NVARCHAR(200) NULL;
+IF COL_LENGTH(N'arion.site_index', N'group_url') IS NULL ALTER TABLE arion.site_index ADD group_url NVARCHAR(1000) NULL;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_site_index_site_kind' AND object_id = OBJECT_ID(N'arion.site_index'))
