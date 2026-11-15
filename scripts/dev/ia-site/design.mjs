@@ -22,6 +22,7 @@ import { ENGAGEMENT_BODY, TRACK_LINE } from './engagements.mjs';
 import { SERVICES_MEGA, BYB_MEGA } from './megaMenus.mjs';
 import { termsSections, privacySections, LEGAL_BRANDS, UPDATED as LEGAL_UPDATED } from '../getida-site/legal.mjs';
 import { VIDEO_SERIES } from '../getida-site/videos.mjs';
+import { SEO, SEO_META, POST_TITLES, UPDATED, PERSON, whereLine } from './seoPages.mjs';
 
 /* ── brand ───────────────────────────────────────────────────────────────── */
 export const BLUE = '#0C4A60';
@@ -320,17 +321,24 @@ const cardStyle = ({ edge, edgeColor = BLUE, p = 24, bg = WHITE, border = true }
     ...(edge === 'left' ? { boxShadow: { x: 4, y: 0, blur: 0, spread: 0, color: edgeColor, inset: true } } : {}),
   },
 });
-const card = (widgets, o = {}) => col(widgets, { style: cardStyle(o) });
+/**
+ * Every card lifts on hover (approved 15 Nov 2026, effect 6, on every card of every page, Brandon 15 Nov): the Style > Hover
+ * Home's service tiles use (rise 8 px, deeper shadow, Core Blue line, over .25 s). A card with a colored stripe keeps its
+ * stripe under the pointer (one shadow per box: the stripe stays, the lift and the line still show).
+ */
+const cardHover = ({ edge, edgeColor = BLUE } = {}) => (edge ? { ...TILE_HOVER, boxShadow: cardStyle({ edge, edgeColor }).base.boxShadow } : { ...TILE_HOVER });
+const card = (widgets, o = {}) => col(widgets, { style: { ...cardStyle(o), hover: cardHover(o), transition: 250 } });
 
-/** A whole-card link (the mockup's .tile / .eng a): the line darkens to Core Blue and the card lifts 2 px under the pointer. */
-const CARD_HOVER = { border: { width: 1, color: BLUE }, transform: { y: -2 } };
-/** A service tile (approved 15 Nov 2026, effect 6): it rises 8 px, its shadow deepens and its line turns Core Blue, over .25 s. */
+/**
+ * The card lift (approved 15 Nov 2026, effect 6): it rises 8 px, its shadow deepens and its line turns Core Blue, over .25 s.
+ * Service tiles, every whole-card link (engagements, demo series) and every card (Brandon 15 Nov: on every page).
+ */
 const TILE_HOVER = { border: { width: 1, color: BLUE }, transform: { y: -8 }, boxShadow: { x: 0, y: 18, blur: 36, spread: 0, color: 'rgba(11,28,36,.14)' } };
 /**
  * A card that is a link (.tile, .eng a): an Icon box with a Link, so the whole card is clickable
  * (Studio, 14 Nov 2026). The card's look is on the Icon box itself. `icon` null hides the icon.
  */
-const linkCard = ({ icon, title, body, href, p: padPx = 20, titleSize = 17, textSize = 14, radius = 14, hover = CARD_HOVER, transition = 150 }) => w('icon-box', { icon: icon || 'dot', title, body: `<p>${body}</p>`, link: link(href) }, {
+const linkCard = ({ icon, title, body, href, p: padPx = 20, titleSize = 17, textSize = 14, radius = 14, hover = TILE_HOVER, transition = 250 }) => w('icon-box', { icon: icon || 'dot', title, body: `<p>${body}</p>`, link: link(href) }, {
   options: { layout: 'top', iconSize: 22 },
   style: {
     base: { background: WHITE, border: { width: 1, color: LINE }, radius, padding: pad(padPx), gap: 6, margin: pad(0) },
@@ -344,13 +352,17 @@ const linkCard = ({ icon, title, body, href, p: padPx = 20, titleSize = 17, text
 });
 /** The service tile: icon on a mist square, name, one line; the whole tile links to the service. */
 const serviceIcon = (key) => w('icon', { icon: ICONS[key], label: '' }, { options: { size: 22, view: 'stacked', shape: 'square' }, style: { base: { color: BLUE, background: MIST, radius: 10, padding: pad(9) } } });
-const tile = (s) => col([linkCard({ icon: ICONS[s.key], title: s.name, body: s.line, href: p(s.slug), hover: TILE_HOVER, transition: 250 })]);
+const tile = (s) => col([linkCard({ icon: ICONS[s.key], title: s.name, body: s.line, href: p(s.slug) })]);
 
 /** A numbered step (.step). */
 const numberDot = (num, { bg = BLUE, color = WHITE, size = 34 } = {}) => text(`<p><strong>${num}</strong></p>`, {
   background: bg, color, radius: 999, width: size, widthMode: 'custom', align: 'center', fontFamily: 'heading', fontSize: size === 34 ? 15 : 14, lineHeight: size === 34 ? 1.47 : 1.43, padding: pad(6, 0),
 });
-const step = (num, title, body) => card([numberDot(num), h3(title, { size: 18 }), para(body, { fontSize: 15 })]);
+/**
+ * A numbered step. Steps glow in turn (approved 15 Nov 2026, effect 4, on every numbered-step list, Brandon 15 Nov): an
+ * orange Ring over each number, Start after 0, 1.5, 3, 4.5 s, as on Home's first-call card (a fifth step starts again at 0).
+ */
+const step = (num, title, body) => card([ambientTurn(numberDot(num), 'ring', ((num - 1) % 4) * 1.5, ORANGE), h3(title, { size: 18 }), para(body, { fontSize: 15 })]);
 const stepsBand = (label, eb, title, list, { bg = MIST, perRow = 4, link: l } = {}) => [
   band(`${label} title`, [secHead(eb, title)], { bg, bottom: 0 }),
   band(label, list.map(([t, b], i) => step(i + 1, t, b)), { bg, top: 40, bottom: l ? 0 : 88, perRow, gap: 20 }),
@@ -419,6 +431,19 @@ const idaSister = (img) => ({
   ])],
 });
 
+/**
+ * Moving light (approved 15 Nov 2026, effect 1) on EVERY page's hero (Brandon 15 Nov: "not all the Heroes and pages of
+ * the subtle quite confidence effects"): the mockup's three lights (.hero .glow: light blue, Core Blue, orange) behind the
+ * headline, the same settings as Home's hero, with Ambient effect Moving light, Subtle.
+ */
+export const HERO_GLOWS = Object.freeze([
+  { color: 'rgba(171,223,241,.85)', x: 22, y: 38, width: 460, height: 320, fade: 68 },
+  { color: 'rgba(12,74,96,.22)', x: 40, y: 60, width: 420, height: 300, fade: 70 },
+  { color: 'rgba(239,108,51,.32)', x: 52, y: 88, width: 360, height: 260, fade: 70 },
+]);
+export const HERO_LIGHT = Object.freeze({ name: 'light', strength: 'subtle' });
+const withHeroLight = (sec) => { sec.style.base.glows = HERO_GLOWS.map((g) => ({ ...g })); sec.style.ambient = { ...HERO_LIGHT }; return sec; };
+
 /** The call block (.call): a Core Blue box inside the content width, closing every page. */
 const callBlock = ({ title = "Let's talk about your business.", words = "Book a discovery call. Tell us what's working and what isn't. We'll tell you straight what we'd do and what it would cost. You'll leave with a clear next step." } = {}) => ({
   id: id('s'), label: 'Call block', anchor: undefined,
@@ -450,13 +475,13 @@ const crumbsRow = (crumbs) => rowBox(crumbs.flatMap(([t, h], i) => [
 ]), { gap: 6, align: 'center', wrap: true });
 
 /** The page hero for inner pages (.phero): sand, breadcrumbs, eyebrow, H1, lead, buttons. */
-const pageHero = ({ crumbs, eb, title, sub, btns = [BOOK_ITEM, TALK_ITEM] }) => band('Page title', [flowCol([
+const pageHero = ({ crumbs, eb, title, sub, btns = [BOOK_ITEM, TALK_ITEM] }) => withHeroLight(band('Page title', [flowCol([
   ...(crumbs ? [crumbsRow(crumbs)] : []),
   ...(eb ? [eyebrow(eb)] : []),
   heading(title, { level: 'h1', size: 48, phone: 34, spacing: -1 }),
   lead(sub),
   ...(btns.length ? buttons(btns) : []),
-], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } }, 16)], { bg: SAND, top: 72, bottom: 64, phoneTop: 44, phoneBottom: 40 });
+], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } }, 16)], { bg: SAND, top: 72, bottom: 64, phoneTop: 44, phoneBottom: 40 }));
 
 /** Two columns: main words and a side box (.two / .aside). */
 const aside = (widgets, { bg = SAND, border = false } = {}) => col(widgets, { span: 5, style: { base: { background: bg, radius: 14, padding: pad(28), gap: 12, ...(border ? { border: { width: 1, color: LINE } } : {}) }, phone: { padding: pad(22) } } });
@@ -588,12 +613,76 @@ function footer(img) {
 }
 
 /* ── pages ───────────────────────────────────────────────────────────────── */
-const page = (pid, title, slug, sections, { seoTitle, description, noindex } = {}) => ({
-  schema: 'ia-design', version: 1, mode: 'website', id: pid, title,
-  meta: { title: seoTitle || `${title} | Intelligent Analytics`, ...(slug ? { slug } : {}), ...(description ? { description } : {}), ...(noindex ? { noindex: true } : {}) },
-  theme: THEME,
-  sections: sections.flat().filter(Boolean),
-});
+/**
+ * A page. Its search title and description are the keyword map's (seoPages.mjs SEO_META, plan section 3; Brandon approved
+ * "keyword titles on every page" 15 Nov 2026). Its lower half for search engines and AI search (seoSections) goes below
+ * the approved top, before the call block that closes the page.
+ */
+const page = (pid, title, slug, sections, { seoTitle, description, noindex } = {}) => {
+  const list = sections.flat().filter(Boolean);
+  const lower = seoSections(pid);
+  if (lower.length) {
+    const at = list.map((x) => x.label).lastIndexOf('Call block');
+    list.splice(at >= 0 ? at : list.length, 0, ...lower);
+  }
+  const [t, d] = SEO_META[pid] || [];
+  return {
+    schema: 'ia-design', version: 1, mode: 'website', id: pid, title,
+    meta: { title: t || seoTitle || `${title} | Intelligent Analytics`, ...(slug ? { slug } : {}), ...((d || description) ? { description: d || description } : {}), ...(noindex ? { noindex: true } : {}) },
+    theme: THEME,
+    sections: list,
+  };
+};
+
+/* ── the lower half, for search engines and AI search ──────────────────────
+ * The approved pattern (projects/PLAN_IA_SITE_SEO_AI_SEARCH_2026-11-15.md section 2, walks/MOCKUP_IA_SEO_PAGE_2026-11-15.html):
+ * the entity sentence, what's included, step by step, who it's for, where we work, the long FAQ (Accordion > "Mark these as
+ * questions and answers for search engines (FAQ)" on), related services and reading (the imported posts at
+ * /insights/<post>/), and the updated date. The quieter look (approved question 6): smaller headings, sand and white bands,
+ * one small Book a call link. One H2 per section, worded as what it answers; the first line under it is the answer.
+ */
+export const DETAIL = 'Detail: ';
+const svcLink = (k) => (Array.isArray(k) ? k : [svc(k).name, p(svc(k).slug)]);
+const lowH2 = (words) => heading(words, { size: 28, phone: 24 });
+const lowCol = (widgets, max = 820) => col(widgets, { style: { base: { gap: 14, maxWidth: max, maxWidthUnit: 'px' } } });
+function seoSections(pid) {
+  const x = SEO[pid];
+  if (!x) return [];
+  // Each group is one or two bands that share a color (a title band and its cards); groups alternate sand and white,
+  // ending on white above the call block.
+  const groups = [];
+  const one = (label, columns, o = {}) => [label, columns, o];
+  groups.push([one(`${DETAIL}about`, [lowCol([lowH2(x.entity.title), ...x.entity.lines.map((l) => para(l, { fontSize: 17 })),
+    ...(x.entity.person ? [para(`When you call, you talk to the person who will do the work: <strong>${PERSON.name}</strong>, ${PERSON.role}.`, { fontSize: 16 })] : [])])])]);
+  if (x.included) groups.push([
+    one(`${DETAIL}what's included title`, [lowCol([lowH2(x.included.title), para(x.included.lead)])], { bottom: 0 }),
+    one(`${DETAIL}what's included`, x.included.groups.map(([h, items]) => card([h3(h, { size: 17 }), ticks(items, { fontSize: 15 })], { p: 22 })), { perRow: 3, gap: 20, top: 32 }),
+  ]);
+  if (x.steps) groups.push([one(`${DETAIL}step by step`, [lowCol([lowH2(x.steps.title), text(`<ol>${x.steps.items.map(([b, t]) => `<li><strong>${b}</strong> ${t}</li>`).join('')}</ol>`, { color: INK, fontSize: 16, lineHeight: 1.7 })])])]);
+  if (x.who) groups.push([
+    one(`${DETAIL}who it's for title`, [lowCol([lowH2(x.who.title), para(x.who.lead)])], { bottom: 0 }),
+    one(`${DETAIL}who it's for`, x.who.items.map(([h, b]) => card([h3(h, { size: 17 }), para(b, { fontSize: 15 })], { p: 22 })), { perRow: 3, gap: 20, top: 32 }),
+  ]);
+  groups.push([one(`${DETAIL}where we work`, [lowCol([lowH2('Where we work'), para(whereLine(x.where), { fontSize: 17 }),
+    para(`Call <a href="tel:5152002100">${PHONE}</a>, Monday to Friday, 9 to 5 Central, or <a href="${BOOK}"><strong>book a call &rarr;</strong></a>`, { fontSize: 15 })])])]);
+  groups.push([one(`${DETAIL}questions`, [lowCol([lowH2(x.faq.title), faqList(x.faq.items)])])]);
+  const r = x.related;
+  groups.push([
+    one(`${DETAIL}related services and reading title`, [lowCol([lowH2('Related services and reading')])], { bottom: 0 }),
+    one(`${DETAIL}related services and reading`, [
+      col([h3('Services', { size: 18 }), chips(r.services.map(svcLink)), ...(r.more ? [h3(r.more[0], { size: 18 }), chips(r.more[1])] : [])], { span: 5, style: { base: { gap: 12 } } }),
+      col([h3(r.postsTitle || 'Read more', { size: 18 }), text(`<ul>${r.posts.map((s) => `<li><a href="${post(s)}">${POST_TITLES[s]}</a></li>`).join('')}</ul>`, { color: INK, fontSize: 15, lineHeight: 1.6 }),
+        para(`Page updated ${UPDATED}.`, { fontSize: 13 })], { span: 7, style: { base: { gap: 12 } } }),
+    ], { gap: 48, align: 'start', top: 28, bottom: 88 }),
+  ]);
+  const bands = groups.flatMap((g, i) => {
+    const bg = (groups.length - 1 - i) % 2 ? SAND : WHITE;
+    return g.map(([label, columns, o]) => band(label, columns, { bg, top: 64, bottom: 64, ...o }));
+  });
+  // The lower half starts under a thin line, so it reads as the detail after the short version.
+  bands[0].style.base.boxShadow = { x: 0, y: 1, blur: 0, spread: 0, color: LINE, inset: true };
+  return bands;
+}
 
 function home(img) {
   const heroCard = col([
@@ -626,12 +715,8 @@ function home(img) {
   ], { bg: SAND, top: 84, bottom: 88, align: 'center', gap: 56, phoneTop: 44, phoneBottom: 52 });
   hero.style.base.gradient = { from: WHITE, to: SAND, angle: 180 };
   // Moving light (approved 15 Nov 2026, effect 1): the mockup's three lights (.hero .glow), behind the headline.
-  hero.style.base.glows = [
-    { color: 'rgba(171,223,241,.85)', x: 22, y: 38, width: 460, height: 320, fade: 68 },
-    { color: 'rgba(12,74,96,.22)', x: 40, y: 60, width: 420, height: 300, fade: 70 },
-    { color: 'rgba(239,108,51,.32)', x: 52, y: 88, width: 360, height: 260, fade: 70 },
-  ];
-  hero.style.ambient = { name: 'light', strength: 'subtle' };
+  hero.style.base.glows = HERO_GLOWS.map((g) => ({ ...g }));
+  hero.style.ambient = { ...HERO_LIGHT };
 
   const tracks = TRACKS.map((t) => card([
     text(`<p>${t.homeTag}</p>`, { color: BLUE2, fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase' }),
@@ -997,7 +1082,7 @@ function howWeWork() {
     band('Four steps', steps.map(([t, b], i) => step(i + 1, t, b)), { perRow: 2, gap: 20 }),
     band('What you can count on title', [secHead('What you can count on', 'The way we do business.')], { bg: SAND, bottom: 0 }),
     band('What you can count on', count, { bg: SAND, top: 40, perRow: 3, gap: 20 }),
-    idaBox('Where your business runs', `${IDA_LINE} Your website, customers, jobs and reports live in one place, and that's where we run your strategy with you. Your bookkeeping and invoicing tools are in there too. Already on Mailchimp, Brevo or another tool you like? Keep it. We connect it into IDA for an integration fee, so your numbers still land in one place.`, undefined, undefined, { top: 88, bottom: 48 }),
+    idaBox('Where your business runs', `${IDA_LINE} Your website, customers, jobs and reports live in one place, and that's where we run your strategy with you. Your bookkeeping and invoicing tools are in there too. Already on Mailchimp, Brevo or another tool you like? Keep it. We connect it into IDA, so your numbers still land in one place.`, undefined, undefined, { top: 88, bottom: 48 }),
     band('Questions', [col([eyebrow('Questions'), heading('Before you call.', { size: 36, phone: 28 }), faqList([
       ['What if I only need one thing?', "That's fine. Plenty of clients start with one service."],
       ['Do you work with nonprofits?', 'Yes, with preferred pricing set case by case on a call. <a href="/non-profit-commitment/"><strong>Our commitment to nonprofits &rarr;</strong></a>'],
@@ -1098,6 +1183,26 @@ const demoSeries = () => [
 // (How-to: the How-To & Resources category; the Brief: the "newsletter" tag all seven issues carry, one of them
 // filed under Newsletter rather than The Intelligence Brief). `count` is Posts shown (6 when not set).
 const postsList = (source = 'latest', count) => w('posts', { source, posts: [] }, { ...(count ? { options: { count } } : {}), style: { base: { margin: pad(0) } } });
+/**
+ * Every post reachable from the lists (15 Nov 2026: the three lists showed the 6 newest of 95 and nothing linked to
+ * pages 2 to 8). The Posts widget's look with page numbers (Look: Signal, card grid; Pagination > More posts: Page
+ * numbers): on Insights, the posts' landing page, 12 a page with numbers to /insights/page/2/ to the last (publish draws
+ * those pages in the same look). Page numbers work only on the landing page and on category and tag pages (only those
+ * get /page/N/ addresses), so Articles shows the newest 12 with "Older articles" to /insights/page/2/, and How-to shows
+ * all its guides with "Every how-to guide" to its category page (which pages on). Your site's colors; no featured post,
+ * filter bar or heading band (the page has its own); author and tags off (as the cards before).
+ */
+const POSTS_LOOK = Object.freeze({
+  post_skin: 'signal', use_site_colors: true, image_mode: 'featured_image', columns: 3, posts_per_page: 12,
+  show_featured: false, filter_bar: false, show_hero: false, show_subscribe: false, show_stats: false, show_footer_cta: false,
+  show_author: false, show_tags: false, show_view_count: false, pagination_type: 'numbers',
+});
+export const POSTS_PAGED = Object.freeze({
+  insights: { source: 'latest', options: { ...POSTS_LOOK } },
+  articles: { source: 'latest', options: { ...POSTS_LOOK, pagination_type: 'none', archive_link: `/${POSTS_LANDING}/page/2/`, archive_label: 'Older articles' } },
+  'how-to': { source: 'category:how-to-resources', options: { ...POSTS_LOOK, posts_per_page: 24, pagination_type: 'none', archive_link: '/category/how-to-resources/', archive_label: 'Every how-to guide' } },
+});
+const pagedPosts = (key) => w('posts', { source: POSTS_PAGED[key].source, posts: [] }, { options: { ...POSTS_PAGED[key].options }, style: { base: { margin: pad(0) } } });
 function insights() {
   const tiles = [
     ['Articles', '/articles/', 'Straight talk on marketing, operations, numbers and tech.'],
@@ -1108,18 +1213,18 @@ function insights() {
     page('insights', 'Insights', 'insights', [
       pageHero({ eb: 'Insights', title: 'Insights.', sub: 'Plain-English reading on running a small business. No fluff.', btns: [] }),
       band('Sections', tiles, { perRow: 3, gap: 20 }),
-      band('Newest posts', [col([eyebrow('Newest posts'), para(`Filter by topic: Operations and Admin; CRM and Marketing; SEO and Digital Presence; Business Finance and Unit Economics; Automation and Orchestration; Custom Software and Integrations; Build Your Business; Brandon's Take.`, { fontSize: 15 }), postsList()], { style: { base: { gap: 12, maxWidth: 820, maxWidthUnit: 'px' } } })], { bg: SAND }),
+      band('Newest posts', [col([eyebrow('Newest posts'), para(`Filter by topic: Operations and Admin; CRM and Marketing; SEO and Digital Presence; Business Finance and Unit Economics; Automation and Orchestration; Custom Software and Integrations; Build Your Business; Brandon's Take.`, { fontSize: 15, maxWidth: 820, maxWidthUnit: 'px' }), pagedPosts('insights')], { style: { base: { gap: 12 } } })], { bg: SAND }),
       band('Newsletter sign-up', [col([h3('Get The Intelligence Brief.', { size: 24 }), para('One email a month. Unsubscribe any time.')], { style: { base: { gap: 10, maxWidth: 820, maxWidthUnit: 'px' } } })]),
       callBlock(),
     ], { seoTitle: 'Articles, How-To and Newsletter | Intelligent Analytics', description: 'Plain-English articles, how-tos and a monthly newsletter on running a small business: marketing, operations, numbers, automation and software.' }),
     page('articles', 'Articles', 'articles', [
       pageHero({ crumbs: [['Insights', '/insights/'], ['Articles']], eb: 'Insights', title: 'Articles', sub: 'Straight talk on running a small business.', btns: [] }),
-      band('Posts', [col([postsList()], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      band('Posts', [col([pagedPosts('articles')])]),
       callBlock(),
     ], { seoTitle: 'Articles | Intelligent Analytics', description: 'Articles on marketing, operations, numbers, automation and software for small businesses and nonprofits.' }),
     page('how-to', 'How-to', 'how-to', [
       pageHero({ crumbs: [['Insights', '/insights/'], ['How-to']], eb: 'Insights', title: 'How-to', sub: 'Step-by-step help for the work you can do yourself.', btns: [] }),
-      band('Posts', [col([postsList('category:how-to-resources')], { style: { base: { maxWidth: 820, maxWidthUnit: 'px' } } })]),
+      band('Posts', [col([pagedPosts('how-to')])]),
       ...demoSeries(),
       callBlock(),
     ], { seoTitle: 'How-To Guides | Intelligent Analytics', description: 'Step-by-step guides for small business owners: pipelines, lead capture, keyword research, workflows and more.' }),

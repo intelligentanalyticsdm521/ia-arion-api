@@ -27,6 +27,23 @@ export const REDIRECTS = [
   r('/ia-consulting/pricing-consulting/', '/pricing/'),
   r('/ia-consulting/pricing/', '/pricing/'),
   r('/get-started/', '/contact/'),
+  // Old addresses Google still shows that answer 404 (Search Console, production arion.gsc_data 4 Apr to 30 Oct 2026, read
+  // 15 Nov; plan PLAN_IA_SITE_SEO_AI_SEARCH_2026-11-15 section 1 and G7): each to its best new page, one hop.
+  r('/contact-us/', '/contact/'), // 747 impressions
+  r('/about-us/', '/about/'), // 129
+  r('/marketing/', '/services/marketing-crm-leads/'), // 105
+  r('/web-design/', '/services/website-design/'), // 63, 3 clicks
+  // /iadm-consulting/ (the hub, 222; Workflow Design 225 with 3 clicks; SEO Strategy 51; Process Mapping 45; Clarity 15;
+  // Engine 12) and /consulting/ (Clarity 30): the same tree as /ia-consulting/, so every page of both goes to its new page.
+  ...['/iadm-consulting', '/consulting'].flatMap((old) => [
+    r(`${old}/`, '/build-your-business/'),
+    ...Object.entries(TRACKS).flatMap(([t, engs]) => [
+      r(`${old}/build-your-${t}/`, `/build-your-business/${t}/`),
+      ...engs.map((e) => r(`${old}/build-your-${t}/${e}/`, `/build-your-business/${t}/${e}/`)),
+    ]),
+    r(`${old}/pricing-consulting/`, '/pricing/'),
+    r(`${old}/pricing/`, '/pricing/'),
+  ]),
   // A post links to /blog/, which is a 404 on the live site too (15 Nov 2026). It goes to the posts' landing page;
   // entered before Bring posts over from WordPress, so the import points that link straight at /insights/.
   r('/blog/', '/insights/'),

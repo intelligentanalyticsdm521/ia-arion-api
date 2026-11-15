@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSite, NAV, TRACKS, SERVICES, BOOK, POSTS_LANDING, LINKED_POSTS, post } from '../scripts/dev/ia-site/design.mjs';
 import { REDIRECTS } from '../scripts/dev/ia-site/redirects.mjs';
+import { POST_TITLES, SEO_PAGES } from '../scripts/dev/ia-site/seoPages.mjs';
 
 const IMG = { logo: { src: 'data:image/svg+xml;base64,AA==', alt: 'Intelligent Analytics' }, logoWhite: { src: 'data:image/svg+xml;base64,AA==', alt: 'Intelligent Analytics' } };
 const site = buildSite(IMG);
@@ -44,7 +45,7 @@ test('every link inside the site answers: a page of the site, a redirect, a phon
     if (!href || /^(https:|tel:|mailto:|#)/.test(href)) return;
     const p = href.split('#')[0];
     // The blog posts come over with Website > Posts > Bring posts over from WordPress, at /insights/<post>/.
-    if (LINKED_POSTS.map(post).includes(p)) return;
+    if (LINKED_POSTS.map(post).includes(p) || Object.keys(POST_TITLES).map(post).includes(p)) return;
     if (!PATHS.has(p) && !from.has(p)) bad.push(href);
   };
   walk(site, (n) => {
@@ -197,7 +198,9 @@ test('no page is left with a "[Next pass" placeholder (only the Insights pages k
 });
 
 test('every engagement page carries its live body text: 500 to 650 words, the live sections, four questions as FAQ', () => {
-  for (const pg of ENG) {
+  for (const full of ENG) {
+    // The approved top of the page (the lower half for search engines, "Detail: ..." sections, is tested on its own).
+    const pg = { ...full, sections: full.sections.filter((x) => !x.label.startsWith('Detail: ')) };
     const words = pageWords(pg);
     assert.ok(words >= 500 && words <= 650, `${pg.id} has ${words} words`);
     assert.deepEqual(pg.sections.map((s) => s.label), ['Page title', 'What this is', 'What you get', 'Questions', 'Call block'], pg.id);
@@ -414,6 +417,45 @@ test('the approved quiet effects (MOCKUP_IA_SUBTLE_EFFECTS_2026-11-15 v4, Brando
   assert.equal(card.style.ambient, undefined, 'no Float on the first-call card');
 });
 
+test('the quiet effects on EVERY page (Brandon 15 Nov: "not all the Heroes and pages of the subtle quite confidence effects"): hero light, card lift, step rings', async () => {
+  const { HERO_GLOWS } = await import('../scripts/dev/ia-site/design.mjs');
+  const LIFT = { border: { width: 1, color: '#0C4A60' }, transform: { y: -8 }, boxShadow: { x: 0, y: 18, blur: 36, spread: 0, color: 'rgba(11,28,36,.14)' } };
+  const home = site.pages[0];
+  // 1 Moving light: every page's hero (its first section), Home's three lights, Subtle.
+  for (const pg of site.pages) {
+    const hero = pg.sections[0];
+    assert.match(hero.label, /^(Hero|Page title)$/, `${pg.id}: the hero is the first section`);
+    assert.deepEqual(hero.style.ambient, { name: 'light', strength: 'subtle' }, `${pg.id}: hero Moving light`);
+    assert.deepEqual(hero.style.base.glows, home.sections[0].style.base.glows, `${pg.id}: the same three lights as Home`);
+  }
+  assert.deepEqual(home.sections[0].style.base.glows, HERO_GLOWS.map((g) => ({ ...g })));
+  // 6 Card lift: every card (a column in the card look, not a side box) and every whole-card link (Icon box with a Link).
+  let cards = 0; let linked = 0;
+  const isCard = (c) => c && Array.isArray(c.widgets) && !c.span && c.style?.base?.radius === 14 && c.style.base.border?.color === '#E1DDDB';
+  walk(site.pages, (n) => {
+    if (isCard(n)) {
+      cards++;
+      const { boxShadow, ...rest } = n.style.hover || {};
+      assert.deepEqual(rest, { border: LIFT.border, transform: LIFT.transform }, 'every card rises 8 px with a Core Blue line');
+      // A striped card keeps its stripe under the pointer; every other card gets the deeper shadow.
+      assert.deepEqual(boxShadow, n.style.base.boxShadow?.inset ? n.style.base.boxShadow : LIFT.boxShadow);
+      assert.equal(n.style.transition, 250);
+    }
+    if (n.type === 'icon-box' && n.content?.link) { linked++; assert.deepEqual(n.style.hover, LIFT, `${n.content.title}: whole-card link lifts`); assert.equal(n.style.transition, 250); }
+  });
+  assert.ok(cards >= 80 && linked >= 40, `cards ${cards}, linked cards ${linked}`);
+  // 4 Steps glow in turn: every numbered step's number carries an orange Ring, 0, 1.5, 3, 4.5 s.
+  const stepDots = [];
+  walk(site.pages, (n) => { if (n.type === 'text' && /^<p><strong>\d<\/strong><\/p>$/.test(n.content?.body || '') && n.style?.base?.radius === 999) stepDots.push(n); });
+  assert.ok(stepDots.length >= 20);
+  for (const d of stepDots) {
+    const num = Number(/\d/.exec(d.content.body)[0]);
+    assert.equal(d.style.ambient?.name, 'ring', `step ${num}`);
+    assert.equal(d.style.ambient.delay ?? 0, ((num - 1) % 4) * 1.5);
+    assert.equal(d.style.ambient.color, '#EF6C33');
+  }
+});
+
 test('header menu: phone Drill-down, full screen, header buttons at the bottom, 14 px between links (Brandon 15 Nov)', () => {
   const nav = buildSite(IMG).header.flatMap((s) => s.columns).flatMap((c) => c.widgets || []).find((x) => x.type === 'nav-menu');
   assert.equal(nav.options.phoneStyle, 'drill');
@@ -506,7 +548,139 @@ test('the pages link to the blog posts at their new addresses under the Insights
     assert.ok(!hrefs.has(`/${slug}/`), `${slug} is never linked at its old root address`);
   }
   // Each Posts widget fills from the posts: How-to from its category, the Brief from the tag all seven issues carry.
-  const sources = Object.fromEntries(['insights', 'articles', 'how-to', 'intelligence-brief'].map((id) => [id, widgets(pageById(id)).filter((n) => n.type === 'posts').map((n) => [n.content.source, n.options?.count ?? null])]));
-  assert.deepEqual(sources, { insights: [['latest', null]], articles: [['latest', null]], 'how-to': [['category:how-to-resources', null]], 'intelligence-brief': [['tag:newsletter-issue', 12]] });
+  const sources = Object.fromEntries(['insights', 'articles', 'how-to', 'intelligence-brief'].map((id) => [id, widgets(pageById(id)).filter((n) => n.type === 'posts').map((n) => n.content.source)]));
+  assert.deepEqual(sources, { insights: ['latest'], articles: ['latest'], 'how-to': ['category:how-to-resources'], 'intelligence-brief': ['tag:newsletter-issue'] });
   assert.equal(REDIRECTS.find((r) => r.from === '/blog/')?.to, '/insights/', 'a post links to /blog/ (a 404 on the live site too)');
+});
+
+/* -- 15 Nov 2026: the approved SEO and AI search pattern, the redirects, the paging ---------------------------------- */
+const SCOPE_OUT = new Set(['privacy-policy', 'terms', 'data-deletion', 'case-studies']);
+const lowerOf = (pg) => pg.sections.filter((x) => x.label.startsWith('Detail: '));
+const textOf = (node) => { const out = []; walk(node, (n) => { for (const k of ['text', 'body', 'title', 'label']) if (typeof n[k] === 'string') out.push(n[k]); }); return out.join(' '); };
+
+test('Brandon 15 Nov ("the service pages and the extra pages are not SEO design like we stated"): every page but the legal pages and the hidden case studies carries the approved lower half', () => {
+  const inScope = site.pages.filter((pg) => !SCOPE_OUT.has(pg.id));
+  assert.equal(inScope.length, 42);
+  assert.deepEqual([...SEO_PAGES].sort(), inScope.map((pg) => pg.id).sort(), 'every page in scope has its lower-half copy');
+  for (const pg of inScope) {
+    const lower = lowerOf(pg);
+    const labels = lower.map((x) => x.label);
+    for (const need of ['Detail: about', 'Detail: where we work', 'Detail: questions', 'Detail: related services and reading']) assert.ok(labels.includes(need), `${pg.id}: ${need}`);
+    // The entity sentence: Intelligent Analytics, Urbandale, Iowa, in the section's first lines.
+    assert.match(textOf(lower[0]), /Intelligent Analytics[^.]*Urbandale, Iowa/, `${pg.id}: entity sentence`);
+    // Where we work: the approved line (question 3), no town list.
+    assert.match(textOf(lower.find((x) => x.label === 'Detail: where we work')), /We're in Urbandale, in the Des Moines metro\. We [^.]+ across Iowa, and anywhere in the US on calls and screen shares\./, pg.id);
+    // The FAQ marked for search engines (Accordion > Mark these as questions and answers for search engines).
+    const faq = widgets(lower.find((x) => x.label === 'Detail: questions')).find((n) => n.type === 'accordion');
+    assert.equal(faq?.options.faq, true, `${pg.id}: FAQ marked for search engines`);
+    assert.ok(faq.content.items.length >= 3, `${pg.id}: at least three questions`);
+    // Related services and reading: services, and the imported posts at /insights/<post>/.
+    const rel = lower.find((x) => x.label === 'Detail: related services and reading');
+    const hrefs = [];
+    walk(rel, (n) => { if (n.href) hrefs.push(n.href); for (const v of Object.values(n)) if (typeof v === 'string') for (const m of v.matchAll(/href="([^"]+)"/g)) hrefs.push(m[1]); });
+    assert.ok(hrefs.some((h) => /^\/services\//.test(h)), `${pg.id}: related services`);
+    assert.ok(hrefs.filter((h) => h.startsWith('/insights/') && POST_TITLES[h.split('/')[2]]).length >= 2, `${pg.id}: related posts`);
+    assert.match(textOf(rel), /Page updated November 2026\./, `${pg.id}: updated date`);
+    // The lower half sits under the approved top, before the call block.
+    const i = pg.sections.indexOf(lower[0]);
+    const call = pg.sections.findIndex((x) => x.label === 'Call block');
+    if (call >= 0) assert.equal(call, pg.sections.indexOf(lower.at(-1)) + 1, `${pg.id}: just before the call block`);
+    assert.ok(i > 0 && pg.sections.slice(0, i).every((x) => !x.label.startsWith('Detail: ')), `${pg.id}: the top stays first`);
+  }
+  for (const id of SCOPE_OUT) assert.equal(lowerOf(pageById(id)).length, 0, `${id}: no lower half`);
+});
+
+test('the service pages and HESTIA carry all eight sections; the five pages first in the plan mark every FAQ for search engines', () => {
+  for (const pg of site.pages.filter((x) => x.id.startsWith('svc-') || x.id === 'hestia')) {
+    const labels = lowerOf(pg).map((x) => x.label);
+    for (const need of ["Detail: what's included", 'Detail: step by step', "Detail: who it's for"]) assert.ok(labels.includes(need), `${pg.id}: ${need}`);
+    // Brandon named, with his role (approved question 5).
+    assert.match(textOf(lowerOf(pg)[0]), /Brandon Sheriff<\/strong>, founder of Intelligent Analytics/, pg.id);
+  }
+  const TOP5 = ['svc-web', 'home', 'svc-link', 'eng-integration-planning', 'svc-chart', 'eng-reporting-design', 'nonprofits', 'hestia'];
+  for (const id of TOP5) {
+    const faqs = widgets(pageById(id)).filter((n) => n.type === 'accordion');
+    assert.ok(faqs.length >= 1 && faqs.every((a) => a.options.faq === true), `${id}: every FAQ marked for search engines`);
+  }
+  // The website page keeps the approved mockup's copy: twelve long questions, seven steps, six groups.
+  const web = lowerOf(pageById('svc-web'));
+  assert.equal(widgets(web.find((x) => x.label === 'Detail: questions')).find((n) => n.type === 'accordion').content.items.length, 12);
+  assert.equal((textOf(web.find((x) => x.label === 'Detail: step by step')).match(/<li>/g) || []).length, 7);
+  assert.equal(web.find((x) => x.label === "Detail: what's included").columns.length, 6);
+  // Industries named only (approved question 2), never a client.
+  assert.match(textOf(web), /Lawn and snow care.*Dental offices.*Agriculture businesses.*Nonprofits/);
+});
+
+test('keyword titles on every page (approved question 7): 60 characters or fewer, descriptions 155 or fewer, each its own', () => {
+  const titles = new Set();
+  const descs = new Set();
+  for (const pg of site.pages) {
+    assert.ok(pg.meta.title.length <= 60, `${pg.id} title ${pg.meta.title.length}`);
+    assert.ok(pg.meta.description.length <= 155, `${pg.id} description ${pg.meta.description.length}`);
+    assert.match(pg.meta.title, /Intelligent Analytics/);
+    titles.add(pg.meta.title);
+    descs.add(pg.meta.description);
+  }
+  assert.equal(titles.size, site.pages.length, 'no two pages share a title');
+  assert.equal(descs.size, site.pages.length, 'no two pages share a description');
+  assert.equal(pageById('svc-web').meta.title, 'Website Design and SEO, Des Moines | Intelligent Analytics');
+  assert.equal(pageById('home').meta.title, 'Intelligent Analytics | Des Moines Small Business Consulting');
+  assert.equal(pageById('svc-link').meta.title, 'Systems Integration Consulting | Intelligent Analytics');
+});
+
+test('the whole site: no prices or charges, no email address, "discovery call" never "free call", no em dash, none of the banned words', () => {
+  const built = buildSite(IMG);
+  const LEGAL = new Set(['privacy-policy', 'terms', 'data-deletion']);
+  const parts = [...built.pages.filter((x) => !LEGAL.has(x.id)), built.header, built.footer];
+  for (const part of parts) {
+    const j = JSON.stringify(part);
+    const id = part.id || 'header/footer';
+    assert.doesNotMatch(j, /\$\s?\d|\d+\s?(dollars|USD)\b|per (hour|month)\b|\/mo\b|an hour\b/i, `${id}: no price`);
+    assert.doesNotMatch(j, /integration fee|setup fee|hourly rate|discount of/i, `${id}: no charge named`);
+    assert.doesNotMatch(j, /mailto:|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[a-z]{2,}/, `${id}: no email address`);
+    assert.doesNotMatch(j, /free (first )?(call|consult)/i, `${id}: discovery call, never free call`);
+    assert.doesNotMatch(j, /—|&mdash;/, `${id}: no em dash`);
+    assert.doesNotMatch(j, /\b(tenant|credits|add-on)\b/i, `${id}: banned word`);
+  }
+});
+
+test('redirects: the old addresses Google still shows (404 today) go to their best new page, one hop (Search Console 4 Apr to 30 Oct 2026)', () => {
+  const by = new Map(REDIRECTS.map((r) => [r.from, r]));
+  const want = {
+    '/contact-us/': '/contact/', '/about-us/': '/about/', '/marketing/': '/services/marketing-crm-leads/', '/web-design/': '/services/website-design/',
+    '/iadm-consulting/': '/build-your-business/', '/iadm-consulting/build-your-foundation/workflow-design/': '/build-your-business/foundation/workflow-design/',
+    '/iadm-consulting/build-your-brand/seo-strategy/': '/build-your-business/brand/seo-strategy/', '/iadm-consulting/build-your-foundation/process-mapping/': '/build-your-business/foundation/process-mapping/',
+    '/iadm-consulting/build-your-clarity/': '/build-your-business/clarity/', '/iadm-consulting/build-your-engine/': '/build-your-business/engine/',
+    '/consulting/build-your-clarity/': '/build-your-business/clarity/', '/consulting/': '/build-your-business/',
+  };
+  for (const [from, to] of Object.entries(want)) {
+    assert.equal(by.get(from)?.to, to, from);
+    assert.equal(by.get(from).code, 301, `${from}: permanent`);
+    assert.ok(PATHS.has(to), `${to} is a page`);
+    assert.ok(!by.has(to), `${from}: one hop`);
+  }
+  // Every engagement under both old prefixes, so no page of those trees is left a 404.
+  for (const t of TRACKS) for (const [slug] of t.engagements) for (const old of ['iadm-consulting', 'consulting']) assert.equal(by.get(`/${old}/build-your-${t.key}/${slug}/`)?.to, `/build-your-business/${t.key}/${slug}/`);
+  assert.equal(new Set(REDIRECTS.map((r) => r.from)).size, REDIRECTS.length, 'no address listed twice');
+});
+
+test('Insights paging: the posts look with page numbers on Insights (12 a page, /insights/page/2/ on); Articles and How-to reach every post', async () => {
+  const { POSTS_PAGED } = await import('../scripts/dev/ia-site/design.mjs');
+  const widget = (id) => widgets(pageById(id)).find((n) => n.type === 'posts');
+  const ins = widget('insights');
+  assert.equal(ins.options.post_skin, 'signal', 'a look (the legacy cards have no page numbers)');
+  assert.equal(ins.options.pagination_type, 'numbers');
+  assert.equal(ins.options.posts_per_page, 12, '12 a page, as the publish pages /insights/page/2/ on');
+  assert.equal(ins.options.show_featured, false, 'no featured post, so page 1 holds the 12 newest and pages 2 to 8 the rest');
+  assert.equal(ins.options.use_site_colors, true);
+  for (const k of ['show_author', 'show_tags', 'show_hero', 'filter_bar']) assert.equal(ins.options[k], false, k);
+  const art = widget('articles');
+  assert.equal(art.options.pagination_type, 'none', 'only the landing page and the category pages have /page/N/ addresses');
+  assert.equal(art.options.archive_link, '/insights/page/2/');
+  assert.equal(art.options.archive_label, 'Older articles');
+  const how = widget('how-to');
+  assert.equal(how.content.source, 'category:how-to-resources');
+  assert.ok(how.options.posts_per_page >= 15, 'all 15 how-to guides on the page');
+  assert.equal(how.options.archive_link, '/category/how-to-resources/');
+  assert.deepEqual(Object.keys(POSTS_PAGED).sort(), ['articles', 'how-to', 'insights']);
 });
