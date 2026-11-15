@@ -315,7 +315,9 @@ const titleBand = (label, { kicker: k, title, lead: l, tone = 'white', anchor, p
   return s;
 };
 const cardsBand = (label, columns, { tone = 'white', perRow = 3, perRowPhone = 1, padTop = 8, extra = [] } = {}) => {
-  const s = band(label, columns, { tone, perRow, perRowPhone });
+  // Every card in a row the same height (Brandon 15 Nov 2026: "Everything in a section should be the same size
+  // for cards"); a Website Studio section lines its columns up at the top unless it is set to Stretch.
+  const s = band(label, columns, { tone, perRow, perRowPhone, align: 'stretch' });
   s.style.base.padding.top = padTop;
   s.style.base.gap = 14;
   return extra.length ? [s, ...extra] : [s];

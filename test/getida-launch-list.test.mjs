@@ -280,3 +280,11 @@ test('getida.ai v4 effects are on (Brandon 15 Nov: "more shimmer and other effec
   assert.equal(n(/"ambient":\{"name":"glow","strength":"bold"\}/g), 0, 'no box-shadow pulse around the hero column (it drew a rectangle, clicked 15 Nov)');
   assert.ok(n(/"hover":\{"transform":\{"y":-4\}\}/g) >= 6, 'cards lift on hover');
 });
+
+test('every card row stretches its cards to one height (Brandon 15 Nov: "Everything in a section should be the same size for cards")', async () => {
+  const im = await import('../scripts/dev/getida-site/images.mjs');
+  const site = buildSite(im.loadImages ? im.loadImages() : {});
+  const rows = site.pages.flatMap((p) => p.sections).filter((s) => (s.columns || []).length > 1 && s.perRow);
+  assert.ok(rows.length >= 5, 'card rows found');
+  for (const r of rows) assert.equal(r.style?.base?.alignItems, 'stretch', `${r.label} stretches`);
+});
