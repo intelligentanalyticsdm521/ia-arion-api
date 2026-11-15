@@ -486,8 +486,11 @@ const pageHero = ({ crumbs, eb, title, sub, btns = [BOOK_ITEM, TALK_ITEM] }) => 
 /** Two columns: main words and a side box (.two / .aside). */
 const aside = (widgets, { bg = SAND, border = false } = {}) => col(widgets, { span: 5, style: { base: { background: bg, radius: 14, padding: pad(28), gap: 12, ...(border ? { border: { width: 1, color: LINE } } : {}) }, phone: { padding: pad(22) } } });
 
-const faqList = (items) => w('accordion', { items: items.map(([q, a]) => ({ title: q, body: `<p>${a}</p>` })) }, {
-  options: { openFirst: true, icon: 'plus', faq: true, oneOpen: false },
+// search: whether this list is the page's FAQ for search engines. A page carries ONE FAQ block for Google (two are a
+// Search Console error): on pages with the lower "Questions about ..." FAQ, the upper "Straight answers." list stays
+// visible but unmarked (15 Nov 2026).
+const faqList = (items, { search = true } = {}) => w('accordion', { items: items.map(([q, a]) => ({ title: q, body: `<p>${a}</p>` })) }, {
+  options: { openFirst: true, icon: 'plus', faq: search, oneOpen: false },
   style: {
     base: { margin: pad(0) },
     parts: {
@@ -835,7 +838,7 @@ function servicePage(s, o) {
     ...extras,
     ...(o.steps ? stepsBand('How it goes', 'How it goes', o.stepsTitle || 'How it goes.', o.steps, { perRow: o.steps.length === 3 ? 3 : 4 }) : []),
     band('Questions', [
-      col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(o.faq)], { span: 7, style: { base: { gap: 14 } } }),
+      col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(o.faq, { search: false })], { span: 7, style: { base: { gap: 14 } } }),
       aside([
         h3('Goes well with', { size: 18 }), chips(related),
         ...(o.track ? [h3('Part of a track', { size: 18, margin: undefined }), text(`<p>${o.track[0]} <a href="${o.track[1]}"><strong>${o.track[2]} &rarr;</strong></a></p>`, { color: MUTED, fontSize: 15 })] : []),
@@ -1012,7 +1015,7 @@ function trackPage(t, i) {
       col([eyebrow('How long and what it costs'), heading('Fixed price, agreed before we start.', { size: 30, phone: 26 }), para(`${pg.faq.find(([q]) => /How long/.test(q))?.[1] || ''} Every engagement has a fixed price, agreed after a discovery call and before anything starts.`), arrowLink('See pricing', '/pricing/')], { span: 7, style: { base: { gap: 14 } } }),
       aside([h3('The service that builds it', { size: 18 }), para(`When the plan is ready, ${s.name[0].toLowerCase()}${s.name.slice(1)} is how we set it up.`, { fontSize: 15 }), arrowLink(s.name, p(s.slug), { fontSize: 15 })]),
     ], { gap: 48, align: 'start' }),
-    band('Questions', [col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(pg.faq)], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
+    band('Questions', [col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(pg.faq, { search: false })], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
     callBlock(),
   ], { seoTitle: pg.seoTitle, description: pg.meta });
 }
@@ -1048,7 +1051,7 @@ function engagementPages() {
           card([eyebrow("Who it's for"), h3('This engagement is the right fit if...', { size: 22 }), ticks(b.fit, { fontSize: 15 })], { p: 28 }),
         ], { bg: SAND, perRow: 2, gap: 20 }),
         band('Questions', [
-          col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(b.faq)], { span: 7, style: { base: { gap: 14 } } }),
+          col([eyebrow('Questions'), heading('Straight answers.', { size: 36, phone: 28 }), faqList(b.faq, { search: false })], { span: 7, style: { base: { gap: 14 } } }),
           aside([
             h3('Part of a track', { size: 18 }),
             para(`Part of ${t.name}, ${TRACK_LINE[t.key]}.`, { fontSize: 15 }),
@@ -1086,7 +1089,7 @@ function howWeWork() {
     band('Questions', [col([eyebrow('Questions'), heading('Before you call.', { size: 36, phone: 28 }), faqList([
       ['What if I only need one thing?', "That's fine. Plenty of clients start with one service."],
       ['Do you work with nonprofits?', 'Yes, with preferred pricing set case by case on a call. <a href="/non-profit-commitment/"><strong>Our commitment to nonprofits &rarr;</strong></a>'],
-    ])], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
+    ], { search: false })], { style: { base: { gap: 14, maxWidth: 820, maxWidthUnit: 'px' } } })], { top: 0 }),
     callBlock(),
   ], { seoTitle: 'How We Work | Intelligent Analytics', description: 'A discovery call, a written plan and a fixed price, then we set it up and stay with you. How a project with Intelligent Analytics goes, start to finish.' });
 }

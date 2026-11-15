@@ -209,7 +209,9 @@ test('every engagement page carries its live body text: 500 to 650 words, the li
     const lists = widgets(pg.sections[2]).filter((n) => n.type === 'icon-list' && n.content.items.length > 1);
     assert.deepEqual(lists.map((l) => l.content.items.length), [7, 4], `${pg.id}: seven deliverables, four "right fit" lines`);
     const faq = widgets(pg.sections[3]).find((n) => n.type === 'accordion');
-    assert.equal(faq.options.faq, true, `${pg.id}: FAQ schema kept`);
+    // The lower SEO questions carry the page's one FAQ for search engines; this upper list is display only.
+    assert.equal(faq.options.faq, false, `${pg.id}: upper FAQ not marked (the lower SEO FAQ is)`);
+    assert.equal(JSON.stringify(full).split('"faq":true').length - 1, 1, `${pg.id}: exactly one FAQ marked (the lower SEO one)`);
     assert.equal(faq.content.items.length, 4, pg.id);
     assert.ok(faq.content.items.some((it) => it.title === 'What does this engagement cost?'), pg.id);
   }
@@ -600,7 +602,7 @@ test('the service pages and HESTIA carry all eight sections; the five pages firs
   const TOP5 = ['svc-web', 'home', 'svc-link', 'eng-integration-planning', 'svc-chart', 'eng-reporting-design', 'nonprofits', 'hestia'];
   for (const id of TOP5) {
     const faqs = widgets(pageById(id)).filter((n) => n.type === 'accordion');
-    assert.ok(faqs.length >= 1 && faqs.every((a) => a.options.faq === true), `${id}: every FAQ marked for search engines`);
+    assert.ok(faqs.length >= 1 && faqs.filter((a) => a.options.faq === true).length === 1, `${id}: exactly one FAQ marked for search engines`);
   }
   // The website page keeps the approved mockup's copy: twelve long questions, seven steps, six groups.
   const web = lowerOf(pageById('svc-web'));
@@ -683,4 +685,12 @@ test('Insights paging: the posts look with page numbers on Insights (12 a page, 
   assert.ok(how.options.posts_per_page >= 15, 'all 15 how-to guides on the page');
   assert.equal(how.options.archive_link, '/category/how-to-resources/');
   assert.deepEqual(Object.keys(POSTS_PAGED).sort(), ['articles', 'how-to', 'insights']);
+});
+
+test('every page carries at most ONE FAQ block for search engines (two are a Search Console error; found 15 Nov on 30 pages)', () => {
+  const s = buildSite(IMG);
+  for (const pg of s.pages) {
+    const n = JSON.stringify(pg).split('"faq":true').length - 1;
+    assert.ok(n <= 1, `${pg.id}: ${n} FAQ blocks marked for search`);
+  }
 });
