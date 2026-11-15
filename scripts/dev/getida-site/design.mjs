@@ -710,7 +710,8 @@ function products() {
 const listOf = (v) => [].concat(v ?? []).map(itemHtml).join('; ');
 /** "Ask IDA about ARION": opens the site's Ask IDA bubble with the page's question asked (#ask=..., ask-ida.browser.js). */
 const askBtn = (p) => ghostBtn(`Ask IDA about ${p.k}`, askHref(p));
-const plansLink = (p, dark) => text(`<p><a href="/pricing/#${p.key}">See plans and pricing &rarr;</a></p>`, { color: dark ? ICE : UV, fontSize: 14 });
+// No arrow: Ask IDA's site knowledge reads an arrow as the word "to" (LUMEN siteKnowledge.js).
+const plansLink = (p, dark) => text(`<p><a href="/pricing/#${p.key}">See plans and pricing</a></p>`, { color: dark ? ICE : UV, fontSize: 14 });
 /** One job of the Intelligence Layer on the deep band: what it reads, answers, does, asks first, and an example question. */
 const jobCard = (j, color) => glassCard([
   heading(j.title, { level: 'h3', size: 17, weight: 800, spacing: 0.3, color: '#FFFFFF' }),
