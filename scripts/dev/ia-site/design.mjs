@@ -580,7 +580,8 @@ function home(img) {
   const hero = band('Hero', [
     flowCol([
       eyebrow('Business consulting · Urbandale, Iowa'),
-      heading('Build your business with Intelligent Analytics.', { level: 'h1', size: 56, phone: 38, hl: 'Intelligent Analytics.', spacing: -1.4, lineHeight: 1.1 }),
+      // 52 px: "Build your business with" needs 635 px at 56 and the column has 607, so it broke into 3 lines (clicked 15 Nov).
+      heading('Build your business with Intelligent Analytics.', { level: 'h1', size: 52, phone: 38, hl: 'Intelligent Analytics.', spacing: -1.4, lineHeight: 1.1 }),
       lead("We're business consultants. We sit down with you, find what's holding the business back, and set up the website, marketing, operations and numbers to fix it. One team, start to finish.", { maxWidth: 600, maxWidthUnit: 'px' }),
       ...buttons([BOOK_ITEM, { label: 'See what we do', link: link('/services/'), variant: 'outline' }]),
       w('icon-list', { items: ['Free first call', 'Fixed-price projects', 'Clients across the country'].map((t) => ({ text: t, icon: DOT })) }, {
@@ -1138,6 +1139,8 @@ export function buildSite(images) {
     settings: {
       // This website's own Brand kit (Site settings > Brand kit for this site): IA's colors and the locked I6 logo.
       brand: { primary: BLUE, secondary: BLUE2, accent: ORANGE, text: INK, background: WHITE, logo: { src: images.logo.src, alt: 'Intelligent Analytics' } },
+      // Site settings > Site icon: the IA mark (images.mjs siteIcon), on every page's browser tab.
+      ...(images.siteIcon ? { icon: images.siteIcon } : {}),
       colors: [
         { token: '@g1', name: 'Core Blue', value: BLUE }, { token: '@g2', name: 'Action Orange', value: ORANGE }, { token: '@g3', name: 'Ink', value: INK },
         { token: '@g4', name: 'Blue 2', value: BLUE2 }, { token: '@g5', name: 'Sand', value: SAND }, { token: '@g6', name: 'Mist', value: MIST },
