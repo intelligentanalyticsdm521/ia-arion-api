@@ -358,10 +358,60 @@ test('top menu: About holds Our commitment to nonprofits, How we work, About us 
 
 test('quiet-confidence effects: IA uses Subtle ambient effects only, never Bold (Brandon 15 Nov)', () => {
   const s = JSON.stringify(buildSite({ ...IMG, idaLogo: { src: 'x', alt: 'IDA AI logo' } }));
-  const all = s.match(/"ambient":\{"name":"[a-z]+","strength":"[a-z]+"\}/g) || [];
+  const all = s.match(/"ambient":\{[^}]*\}/g) || [];
   assert.ok(all.length >= 4, 'effects present');
   assert.ok(all.every((a) => a.includes('"strength":"subtle"')), 'Subtle only on the IA site');
-  assert.ok(all.every((a) => /"name":"(drift|float|glow)"/.test(a)), 'quiet kinds only: drift, float, glow');
+  // His pick (15 Nov): Moving light, Ring, Sheen; IDA AI's own panel keeps its glow and drift. Float was not approved.
+  assert.ok(all.every((a) => /"name":"(drift|glow|light|ring|sheen)"/.test(a)), `approved kinds only: ${[...new Set(all)].join(' ')}`);
+  assert.equal(/"name":"float"/.test(s), false, 'no Float anywhere (not approved)');
+});
+
+test('the approved quiet effects (MOCKUP_IA_SUBTLE_EFFECTS_2026-11-15 v4, Brandon: "1,2,4,5,6. I like the button sheen")', () => {
+  const home = site.pages[0];
+  const [hero] = home.sections;
+  const widgets = (sec) => sec.columns.flatMap((c) => c.widgets || []);
+  const deep = (list) => list.flatMap((x) => [x, ...deep(x.children || [])]);
+  // 1 Moving light: the Home hero, behind the headline, with the mockup's three lights; the call block's orange light.
+  assert.deepEqual(hero.style.ambient, { name: 'light', strength: 'subtle' });
+  assert.deepEqual(hero.style.base.glows, [
+    { color: 'rgba(171,223,241,.85)', x: 22, y: 38, width: 460, height: 320, fade: 68 },
+    { color: 'rgba(12,74,96,.22)', x: 40, y: 60, width: 420, height: 300, fade: 70 },
+    { color: 'rgba(239,108,51,.32)', x: 52, y: 88, width: 360, height: 260, fade: 70 },
+  ]);
+  const calls = site.pages.flatMap((p) => p.sections).filter((x) => x.label === 'Call block');
+  assert.ok(calls.length >= 10, 'the call block closes the pages');
+  for (const c of calls) {
+    assert.deepEqual(c.style.ambient, { name: 'light', strength: 'subtle' });
+    assert.deepEqual(c.style.base.glows, [{ color: 'rgba(239,108,51,.40)', x: 93, y: 87, width: 320, height: 240, fade: 70 }]);
+  }
+  // 2 the "Analytics." underline draws in, on the Home hero's headline only.
+  const h1 = widgets(hero).find((x) => x.type === 'heading' && x.options.level === 'h1');
+  assert.equal(h1.options.hlDraw, true);
+  assert.equal(site.pages.flatMap((p) => p.sections).flatMap((x) => deep(widgets(x))).filter((x) => x.options?.hlDraw).length, 1, 'once on the site');
+  // 4 Ring on the first-call card's numbers 1 to 4: Action Orange, Start after 0, 1.5, 3, 4.5 s.
+  const card = hero.columns[1];
+  const rings = deep(card.widgets).filter((x) => x.style?.ambient?.name === 'ring');
+  assert.deepEqual(rings.map((x) => [x.content.body, x.style.ambient]), [
+    ['<p><strong>1</strong></p>', { name: 'ring', strength: 'subtle', color: '#EF6C33' }],
+    ['<p><strong>2</strong></p>', { name: 'ring', strength: 'subtle', delay: 1.5, color: '#EF6C33' }],
+    ['<p><strong>3</strong></p>', { name: 'ring', strength: 'subtle', delay: 3, color: '#EF6C33' }],
+    ['<p><strong>4</strong></p>', { name: 'ring', strength: 'subtle', delay: 4.5, color: '#EF6C33' }],
+  ]);
+  // 5 Sheen on every orange (primary) button, and on no other.
+  const buttons = site.pages.flatMap((p) => p.sections).concat(site.header, site.footer).flatMap((x) => deep(widgets(x))).filter((x) => x.type === 'button');
+  const orange = buttons.filter((b) => b.style?.base?.background === '#EF6C33');
+  assert.ok(orange.length >= 10);
+  for (const b of buttons) assert.equal(b.style?.ambient?.name === 'sheen', orange.includes(b), `${b.content.label}: sheen only on the orange buttons`);
+  // 6 cards lift on hover: service tiles rise 8 px with a deeper shadow and a Core Blue line over .25 s; the first-call card's shadow deepens.
+  const tiles = widgets(home.sections.find((x) => x.label === 'What we do'));
+  assert.ok(tiles.length >= 5);
+  for (const t of tiles) {
+    assert.deepEqual(t.style.hover, { border: { width: 1, color: '#0C4A60' }, transform: { y: -8 }, boxShadow: { x: 0, y: 18, blur: 36, spread: 0, color: 'rgba(11,28,36,.14)' } });
+    assert.equal(t.style.transition, 250);
+  }
+  assert.deepEqual(card.style.hover, { boxShadow: { x: 0, y: 26, blur: 60, spread: 0, color: 'rgba(11,28,36,.13)' } });
+  assert.equal(card.style.transition, 250);
+  assert.equal(card.style.ambient, undefined, 'no Float on the first-call card');
 });
 
 test('header menu: phone Drill-down, full screen, header buttons at the bottom, 14 px between links (Brandon 15 Nov)', () => {

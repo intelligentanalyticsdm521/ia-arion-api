@@ -178,11 +178,12 @@ const engUrl = (t, slug) => (slug ? `/build-your-business/${t.key}/${slug}/` : t
 /* ── widgets ─────────────────────────────────────────────────────────────── */
 const w = (type, content = {}, extra = {}) => ({ id: id(type.replace(/[^a-z]/g, '') || 'w'), type, content, ...extra });
 
-const heading = (words, { level = 'h2', size = 36, color = INK, weight = 800, phone, align, href, hl, hlFirst = BLUE, hlOwn = true, spacing = -0.5, lineHeight = 1.15 } = {}) => {
+const heading = (words, { level = 'h2', size = 36, color = INK, weight = 800, phone, align, href, hl, hlFirst = BLUE, hlOwn = true, hlDraw = false, spacing = -0.5, lineHeight = 1.15 } = {}) => {
   const out = w('heading', { text: words, ...(href ? { link: link(href) } : {}), ...(hl ? { highlight: hl } : {}) }, {
     // "Intelligent Analytics." in the brand's two colors (Brandon 15 Nov 2026): Intelligent in Core Blue (white on a
     // dark background), Analytics in Action Orange; on its own line, one line on a computer (sleeker).
-    options: { level, ...(hl ? { hlLook: 'split', hlFrom: hlFirst, hlTo: ORANGE, ...(hlOwn ? { hlLine: 'own' } : {}) } : {}) },
+    // Underline draws in (Portal 52b1cdda): the orange line under "Analytics." on the Home hero (Brandon approved 15 Nov 2026).
+    options: { level, ...(hl ? { hlLook: 'split', hlFrom: hlFirst, hlTo: ORANGE, ...(hlOwn ? { hlLine: 'own' } : {}), ...(hlDraw ? { hlDraw: true } : {}) } : {}) },
     style: { base: { color, fontSize: size, fontWeight: weight, fontFamily: 'heading', lineHeight, letterSpacing: spacing, margin: pad(0), ...(align ? { align } : {}) }, ...(phone ? { phone: { fontSize: phone } } : {}) },
   });
   return out;
@@ -228,7 +229,11 @@ const button = (label, href, look = 'primary', size = 'l') => {
   };
   return w('button', { label, link: link(href) }, {
     options: { variant: look === 'primary' ? 'primary' : 'outline', size },
-    style: { base: { ...BTN_BASE, ...looks[look], ...(size === 's' ? { fontSize: 14, radius: 8 } : {}) }, hover: look === 'primary' ? { background: '#F27F4C', color: INK } : {} },
+    style: {
+      base: { ...BTN_BASE, ...looks[look], ...(size === 's' ? { fontSize: 14, radius: 8 } : {}) }, hover: look === 'primary' ? { background: '#F27F4C', color: INK } : {},
+      // Button sheen (approved 15 Nov 2026, mockup effect 5): every orange Book a call button, a light across it every 7 s.
+      ...(look === 'primary' ? { ambient: { name: 'sheen', strength: 'subtle' } } : {}),
+    },
   });
 };
 /** Buttons side by side: the Button group, Filled (Site settings: orange, Ink words) and Outline (Core Blue). */
@@ -261,12 +266,20 @@ const rowBox = (children, { gap = 12, phoneColumn = false, phoneGap, style, alig
 });
 const inline = (x) => ({ ...x, style: { ...x.style, base: { ...x.style?.base, widthMode: 'inline' } } });
 /**
- * Ambient effects (Website Studio > Advanced > Motion effects > Ambient effect; Portal 93174fc0). Brandon 15 Nov
+ * Ambient effects (Website Studio > Advanced > Motion effects > Ambient effect; Portal 93174fc0, 52b1cdda). Brandon 15 Nov
  * 2026: IA gets "still cool effects to showcase but not as bold and braggy" (quiet confidence), so IA uses Subtle
- * only, on a few places: the Home hero's light, the hero card, the call block that closes every page, and IDA AI's
- * own panel. Every effect stops for visitors who ask for reduced motion.
+ * only. His pick from MOCKUP_IA_SUBTLE_EFFECTS_2026-11-15 (v4): "1,2,4,5,6. I like the button sheen":
+ *   1 Moving light on the Home hero (behind the headline) and the call block that closes every page;
+ *   2 the "Analytics." underline draws in (Heading > Highlight > Underline draws in);
+ *   4 Ring on the first-call card's numbers 1 to 4, Start after 0, 1.5, 3, 4.5 s (they glow in turn);
+ *   5 Sheen on every orange (primary) button;
+ *   6 cards lift on hover (Style > Hover): service tiles rise 8 px, the first-call card's shadow deepens.
+ * Not approved: float (3), fade up (7), breathing dot (8). IDA AI's own panel keeps its glow and drift.
+ * Every motion effect stops for visitors who ask for reduced motion.
  */
 const ambient = (x, name, strength = 'subtle') => ({ ...x, style: { ...x.style, ambient: { name, strength } } });
+/** An ambient effect that waits its turn (Start after, s) in a color: the first-call card's rings. */
+const ambientTurn = (x, name, delay, color) => ({ ...x, style: { ...x.style, ambient: { name, strength: 'subtle', ...(delay ? { delay } : {}), ...(color ? { color } : {}) } } });
 
 /* ── sections ────────────────────────────────────────────────────────────── */
 const col = (widgets, extra = {}) => ({ id: id('c'), widgets, ...extra });
@@ -303,15 +316,17 @@ const card = (widgets, o = {}) => col(widgets, { style: cardStyle(o) });
 
 /** A whole-card link (the mockup's .tile / .eng a): the line darkens to Core Blue and the card lifts 2 px under the pointer. */
 const CARD_HOVER = { border: { width: 1, color: BLUE }, transform: { y: -2 } };
+/** A service tile (approved 15 Nov 2026, effect 6): it rises 8 px, its shadow deepens and its line turns Core Blue, over .25 s. */
+const TILE_HOVER = { border: { width: 1, color: BLUE }, transform: { y: -8 }, boxShadow: { x: 0, y: 18, blur: 36, spread: 0, color: 'rgba(11,28,36,.14)' } };
 /**
  * A card that is a link (.tile, .eng a): an Icon box with a Link, so the whole card is clickable
  * (Studio, 14 Nov 2026). The card's look is on the Icon box itself. `icon` null hides the icon.
  */
-const linkCard = ({ icon, title, body, href, p: padPx = 20, titleSize = 17, textSize = 14, radius = 14 }) => w('icon-box', { icon: icon || 'dot', title, body: `<p>${body}</p>`, link: link(href) }, {
+const linkCard = ({ icon, title, body, href, p: padPx = 20, titleSize = 17, textSize = 14, radius = 14, hover = CARD_HOVER, transition = 150 }) => w('icon-box', { icon: icon || 'dot', title, body: `<p>${body}</p>`, link: link(href) }, {
   options: { layout: 'top', iconSize: 22 },
   style: {
     base: { background: WHITE, border: { width: 1, color: LINE }, radius, padding: pad(padPx), gap: 6, margin: pad(0) },
-    hover: CARD_HOVER, transition: 150,
+    hover, transition,
     parts: {
       icon: icon ? { color: BLUE, background: MIST, radius: 10, padding: pad(9), width: 40, height: 40, margin: { top: 0, right: 0, bottom: 8, left: 0 } } : { hidden: true },
       title: { color: INK, fontSize: titleSize, fontWeight: 700, fontFamily: 'heading', lineHeight: 1.25, margin: pad(0) },
@@ -321,7 +336,7 @@ const linkCard = ({ icon, title, body, href, p: padPx = 20, titleSize = 17, text
 });
 /** The service tile: icon on a mist square, name, one line; the whole tile links to the service. */
 const serviceIcon = (key) => w('icon', { icon: ICONS[key], label: '' }, { options: { size: 22, view: 'stacked', shape: 'square' }, style: { base: { color: BLUE, background: MIST, radius: 10, padding: pad(9) } } });
-const tile = (s) => col([linkCard({ icon: ICONS[s.key], title: s.name, body: s.line, href: p(s.slug) })]);
+const tile = (s) => col([linkCard({ icon: ICONS[s.key], title: s.name, body: s.line, href: p(s.slug), hover: TILE_HOVER, transition: 250 })]);
 
 /** A numbered step (.step). */
 const numberDot = (num, { bg = BLUE, color = WHITE, size = 34 } = {}) => text(`<p><strong>${num}</strong></p>`, {
@@ -399,12 +414,13 @@ const idaSister = (img) => ({
 /** The call block (.call): a Core Blue box inside the content width, closing every page. */
 const callBlock = ({ title = "Let's talk about your business.", words = "Book a discovery call. Tell us what's working and what isn't. We'll tell you straight what we'd do and what it would cost. You'll leave with a clear next step." } = {}) => ({
   id: id('s'), label: 'Call block', anchor: undefined,
-  // Subtle Gradient drift: the orange light in the corner moves slowly (quiet confidence).
+  // Moving light (approved 15 Nov 2026, effect 1): the mockup's orange light (320 x 240 at 85% 80% of a layer inset -30%)
+  // at the same place on Studio's layer (inset -15%): 93% 87%.
   style: {
-    ambient: { name: 'drift', strength: 'subtle' },
+    ambient: { name: 'light', strength: 'subtle' },
     base: {
       background: BLUE, radius: 20, maxWidth: 1096, maxWidthUnit: 'px', padding: pad(56), margin: { top: 0, bottom: 88, left: 'auto', right: 'auto' }, alignItems: 'center',
-      glows: [{ color: 'rgba(239,108,51,.22)', x: 96, y: 92, width: 260, fade: 70 }],
+      glows: [{ color: 'rgba(239,108,51,.40)', x: 93, y: 87, width: 320, height: 240, fade: 70 }],
     },
     tablet: { margin: { top: 0, bottom: 72, left: 32, right: 32 }, padding: pad(40) },
     phone: { margin: { top: 0, bottom: 56, left: 16, right: 16 }, padding: pad(32, 22), radius: 16 },
@@ -576,16 +592,21 @@ function home(img) {
     h3('What we cover on the first call', { size: 18 }),
     para('All about your business.', { fontSize: 14, margin: { top: 0, right: 0, bottom: 10, left: 0 } }),
     ...[["What's working", 'So we build on it.'], ["What isn't", 'Where time and money leak out.'], ["What you've tried", 'So we start from where you are.'], ["What we'd do first", 'A clear plan you can act on.']].map(([b, t], i) => rowBox([
-      numberDot(i + 1, { bg: MIST, color: BLUE, size: 32 }),
+      // Steps glow in turn (approved 15 Nov 2026, effect 4): an orange Ring over each number, 1.5 s apart.
+      ambientTurn(numberDot(i + 1, { bg: MIST, color: BLUE, size: 32 }), 'ring', i * 1.5, ORANGE),
       group([heading(b, { level: 'p', size: 15, weight: 700, spacing: 0, lineHeight: 1.45 }), para(t, { fontSize: 15, lineHeight: 1.45 })], { gap: 0 }),
     ])),
-  ], { span: 5, style: { ambient: { name: 'float', strength: 'subtle' }, base: { background: WHITE, border: { width: 1, color: LINE }, radius: 18, padding: pad(28), gap: 12, boxShadow: { x: 0, y: 20, blur: 50, spread: 0, color: 'rgba(11,28,36,.08)' } }, phone: { padding: pad(22) } } });
+  ], { span: 5, style: {
+    base: { background: WHITE, border: { width: 1, color: LINE }, radius: 18, padding: pad(28), gap: 12, boxShadow: { x: 0, y: 20, blur: 50, spread: 0, color: 'rgba(11,28,36,.08)' } }, phone: { padding: pad(22) },
+    // Effect 6 on the first-call card: only its shadow deepens under the pointer (no Float: not approved).
+    hover: { boxShadow: { x: 0, y: 26, blur: 60, spread: 0, color: 'rgba(11,28,36,.13)' } }, transition: 250,
+  } });
 
   const hero = band('Hero', [
     flowCol([
       eyebrow('Business consulting · Urbandale, Iowa'),
       // 52 px: "Build your business with" needs 635 px at 56 and the column has 607, so it broke into 3 lines (clicked 15 Nov).
-      heading('Build your business with Intelligent Analytics.', { level: 'h1', size: 52, phone: 38, hl: 'Intelligent Analytics.', spacing: -1.4, lineHeight: 1.1 }),
+      heading('Build your business with Intelligent Analytics.', { level: 'h1', size: 52, phone: 38, hl: 'Intelligent Analytics.', hlDraw: true, spacing: -1.4, lineHeight: 1.1 }),
       lead("We're business consultants. We sit down with you, find what's holding the business back, and set up the website, marketing, operations and numbers to fix it. One team, start to finish.", { maxWidth: 600, maxWidthUnit: 'px' }),
       ...buttons([BOOK_ITEM, { label: 'See what we do', link: link('/services/'), variant: 'outline' }]),
       w('icon-list', { items: ['Discovery call first', 'Fixed-price projects', 'Clients across the country'].map((t) => ({ text: t, icon: DOT })) }, {
@@ -596,8 +617,13 @@ function home(img) {
     heroCard,
   ], { bg: SAND, top: 84, bottom: 88, align: 'center', gap: 56, phoneTop: 44, phoneBottom: 52 });
   hero.style.base.gradient = { from: WHITE, to: SAND, angle: 180 };
-  hero.style.base.glows = [{ color: 'rgba(12,74,96,.08)', x: 92, y: 0, width: 560, fade: 70 }];
-  hero.style.ambient = { name: 'drift', strength: 'subtle' };
+  // Moving light (approved 15 Nov 2026, effect 1): the mockup's three lights (.hero .glow), behind the headline.
+  hero.style.base.glows = [
+    { color: 'rgba(171,223,241,.85)', x: 22, y: 38, width: 460, height: 320, fade: 68 },
+    { color: 'rgba(12,74,96,.22)', x: 40, y: 60, width: 420, height: 300, fade: 70 },
+    { color: 'rgba(239,108,51,.32)', x: 52, y: 88, width: 360, height: 260, fade: 70 },
+  ];
+  hero.style.ambient = { name: 'light', strength: 'subtle' };
 
   const tracks = TRACKS.map((t) => card([
     text(`<p>${t.homeTag}</p>`, { color: BLUE2, fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase' }),
