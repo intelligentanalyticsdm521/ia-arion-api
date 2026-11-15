@@ -39,8 +39,11 @@ test('Pricing: the old IDA level cards and data-plan ladder are gone; every plan
   assert.doesNotMatch(pricing, /"anchor":"ida"[,}]/);
   assert.doesNotMatch(pricing, /data plan/i, 'no "data plan" wording left on Pricing');
   assert.doesNotMatch(pricing, /Extra \$59|"price":"\$59"/, 'the old ladder price is gone');
-  // The plan cards: each product's four cards end with the plan's model and usage level.
-  const cards = pricingPage.sections.flatMap(allIn).filter((x) => x.type === 'price-table' && ['Free', 'Standard', 'Pro', 'Business'].includes(x.content.name));
+  // The plan cards: each product's four cards end with the plan's model and usage level (ARION, SPARK, OLIVER and
+  // STELLA; ARGUS and FORGE are priced on their own, pricing v5).
+  const tabs = allIn(pricingPage.sections.find((s) => s.label === 'Plans by product')).find((x) => x.type === 'tabs');
+  const fourTabs = tabs.children.filter((c) => ['arion', 'spark', 'oliver', 'stella'].includes(c.style.cssId));
+  const cards = fourTabs.flatMap((c) => allIn({ columns: [{ widgets: [c] }] })).filter((x) => x.type === 'price-table' && ['Free', 'Standard', 'Pro', 'Business'].includes(x.content.name));
   assert.equal(cards.length, 16);
   const want = { Free: 'IDA Basic, Free usage', Standard: 'IDA Basic, Free usage', Pro: 'IDA Advanced, Lite usage', Business: 'IDA Ultra (coming soon), Standard usage' };
   for (const c of cards) assert.equal(c.content.features.at(-1).text, want[c.content.name], c.content.name);
@@ -138,7 +141,7 @@ test('Intelligent Analytics, our sister company, in its own look on Home and Abo
   }
   assert.match(pageOf('products'), /Built with our sister company Intelligent Analytics/);
   assert.match(pageOf('pricing'), /Custom builds with our sister company Intelligent Analytics/);
-  assert.match(pageOf('pricing'), /"cssId":"argus-forge"/);
+  assert.match(pageOf('pricing'), /"cssId":"forge"/, 'the tag sits in the FORGE tab');
 });
 
 test('Terms and Privacy: real pages in plain words, indexed, with every data term Brandon set', () => {

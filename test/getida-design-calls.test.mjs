@@ -49,10 +49,11 @@ test('G10: Pricing shows one product at a time in tabs that hold its plans', () 
   const tabs = widgets(pr.sections).filter((w) => w.type === 'tabs' && w.content.items.some((r) => r.title === 'ARION'));
   assert.equal(tabs.length, 1);
   const t = tabs[0];
-  assert.deepEqual(t.content.items.map((r) => r.title), ['ARION', 'SPARK', 'OLIVER', 'STELLA']);
+  // ARGUS and FORGE have their own tabs since 15 Nov 2026 (pricing v5), in place of the placeholder box.
+  assert.deepEqual(t.content.items.map((r) => r.title), ['ARION', 'SPARK', 'OLIVER', 'STELLA', 'ARGUS', 'FORGE']);
   assert.deepEqual(t.content.items.map((r) => r.panel), t.children.map((c) => c.id), 'each tab names its panel');
-  assert.deepEqual(t.children.map((c) => c.type), ['group', 'group', 'group', 'group']);
-  assert.deepEqual(t.children.map((c) => c.style.cssId), ['arion', 'spark', 'oliver', 'stella'], '/pricing/#arion opens the ARION tab');
+  assert.deepEqual(t.children.map((c) => c.type), ['group', 'group', 'group', 'group', 'group', 'group']);
+  assert.deepEqual(t.children.map((c) => c.style.cssId), ['arion', 'spark', 'oliver', 'stella', 'argus', 'forge'], '/pricing/#arion opens the ARION tab');
   for (const c of t.children) assert.equal(widgets([{ columns: [{ widgets: c.children }] }]).filter((w) => w.type === 'price-table').length >= 4, true);
   const seo = t.children[0].children.find((c) => c.style?.cssId === 'seo');
   assert.ok(seo, 'the SEO levels sit in the ARION tab, at #seo');

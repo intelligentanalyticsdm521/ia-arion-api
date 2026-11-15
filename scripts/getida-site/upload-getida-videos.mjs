@@ -57,6 +57,26 @@ export function uploadPlan({ seriesDir, exists = fs.existsSync, size = (p) => fs
   return { files, missing, unlisted, bytes: files.reduce((n, f) => n + f.bytes, 0) };
 }
 
+/**
+ * DEV ONLY: the same files into a local site folder (the dev publish folder, lib/sitePublish/targets/folder.js), so
+ * the dev site plays every video with its poster (15 Nov 2026: only Meet IDA 1 had been copied there, so the other
+ * videos had no poster and no file and showed as black boxes). Copies only what is not there at the same size, and
+ * never writes the site's release manifest, so a Website Studio publish leaves the videos alone.
+ * @returns {{ copied: string[], same: string[] }}
+ */
+export function copyToFolder(plan, dir, { exists = fs.existsSync, size = (p) => fs.statSync(p).size, copy = (a, b) => { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(a, b); } } = {}) {
+  const copied = [];
+  const same = [];
+  for (const f of plan.files) {
+    const dest = path.join(dir, ...f.remote.split('/'));
+    if (!path.resolve(dest).startsWith(path.resolve(dir) + path.sep)) throw new Error(`bad path ${f.remote}`);
+    if (exists(dest) && size(dest) === f.bytes) { same.push(f.remote); continue; }
+    copy(f.local, dest);
+    copied.push(f.remote);
+  }
+  return { copied, same };
+}
+
 /** Where on the host, or why not. Pure. */
 export function targetFor(host, { confirm = null } = {}) {
   const h = String(host || '').toLowerCase();
@@ -128,4 +148,4 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch((e) => { console.error(`FAILED: ${e.message}`); process.exit(1); });
 }
 
-export default { uploadPlan, targetFor, PUBLIC_ROOT, DEFAULTS };
+export default { uploadPlan, copyToFolder, targetFor, PUBLIC_ROOT, DEFAULTS };

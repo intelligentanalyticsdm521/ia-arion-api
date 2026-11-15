@@ -68,9 +68,13 @@ test('every page links to Intelligent Analytics as the sister consulting company
   const footer = JSON.stringify(site.footer);
   assert.match(footer, /Intelligent Analytics.*Our sister company/);
   // v4: the legal line says it in plain words, the way the Intelligent Analytics footer mentions IDA AI.
-  assert.match(footer, /&copy; 2026 IDA AI &middot; Sister company of Intelligent Analytics &middot;/);
+  // Intelligent Analytics was founded in 2017 (Brandon, 15 Nov 2026: "the footer says 2026"): the line says so, and the
+  // contact placeholder that followed it is gone.
+  assert.match(footer, /&copy; 2026 IDA AI &middot; Sister company of Intelligent Analytics, founded 2017<\/p>/);
+  assert.doesNotMatch(footer, /placeholder/i);
   const about = JSON.stringify(site.pages.find((p) => p.id === 'about'));
   assert.match(about, /Our sister company/);
+  assert.match(about, /Business consulting since 2017 &middot; Urbandale, Iowa/, 'the sister company block says when IA started');
   assert.match(about, /Two companies\. One team behind your business\./);
   const text = JSON.stringify(site);
   assert.ok(!/add-on|addon|tenant|credits/i.test(text.replace(/data:[^"]+/g, '')), 'no add-on, tenant or credits wording');

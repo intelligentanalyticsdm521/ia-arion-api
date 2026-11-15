@@ -6,7 +6,8 @@
 //   node scripts/dev/getida-site/seed-getida-site.mjs            dry run: prints what it would do
 //   node scripts/dev/getida-site/seed-getida-site.mjs --apply    does it
 //        [--api http://localhost:4014] [--tenant <dev business id>] [--brand <IDA_brand folder>]
-//        [--ask-ida-api http://localhost:4111/api/v1/ida-demo]   (the LUMEN demo API the Ask IDA bubble calls)
+//        [--ask-ida-api http://localhost:4011/api/v1/ida-demo]   (the LUMEN demo API the Ask IDA bubble calls: the review
+//        LUMEN, which serves IDA AI's mark at /mark.svg; design.mjs ASK_IDA_DEV_API)
 //
 // What it does, through arion-api's own routes where one exists (the dev
 // auth seam, x-dev-tenant), else the same library calls IA staff use
@@ -20,6 +21,8 @@
 //      browser bar color; code before </body>: the Ask IDA bubble on every page (lib/askIda/askIdaWidget.js).
 //      The tab icon is the design's Site settings > Site icon (IDA's six-node mark, images.mjs siteIcon)
 //   4. the design: PUT /arion/sites/:id/design { kind: 'save' } (a version is kept)
+//   5. the demo videos, their posters and captions into the dev publish folder's videos/ (only what is missing),
+//      so every video shows its poster (scripts/getida-site/upload-getida-videos.mjs copyToFolder)
 // Publishing is NOT done here: open the site in Website Studio and press Publish.
 //
 // Guards (presence of a dev marker, never absence): NODE_ENV is not production,
@@ -36,7 +39,10 @@ import { upsertTarget, setPublishMode, listTargets } from '../../../lib/sitePubl
 import { generateSiteToken, hashSiteToken } from '../../../lib/siteToken.js';
 import { firePlatformEvent } from '../../../lib/platformEvents.js';
 import crypto from 'node:crypto';
-import { buildSite } from './design.mjs';
+import { buildSite, ASK_IDA_DEV_API } from './design.mjs';
+import { uploadPlan, copyToFolder, DEFAULTS as VIDEO_DEFAULTS } from '../../getida-site/upload-getida-videos.mjs';
+import { folderRoot } from '../../../lib/sitePublish/targets/folder.js';
+import path from 'node:path';
 import { askIdaEmbed } from '../../../lib/askIda/askIdaWidget.js';
 import { loadImages, headCode, DEFAULT_BRAND_DIR } from './images.mjs';
 
@@ -49,7 +55,7 @@ const TENANT = String(flag('tenant', '1a1a1a1a-0000-4000-8000-00000001a1a1')).to
 const DOMAIN = 'getida.ai';
 const FOLDER = 'getida-ai';
 const PUBLISH_BASE = String(process.env.DESIGN_PUBLISH_BASE || 'http://127.0.0.1:5190').replace(/\/+$/, '');
-const ASK_IDA_API = String(flag('ask-ida-api', 'http://localhost:4111/api/v1/ida-demo'));
+const ASK_IDA_API = String(flag('ask-ida-api', ASK_IDA_DEV_API));
 
 function die(m) { console.error(`REFUSED: ${m}`); process.exit(2); }
 
@@ -132,5 +138,11 @@ console.log(`head code: Sora and Manrope web fonts and bar color (${HEAD_HTML.le
 // 4. The design (a saved version).
 const put = await api('PUT', `/arion/sites/${siteId}/design?env=production`, { design, kind: 'save' });
 console.log('design saved:', put?.data?.hash || put?.data?.contentHash || 'ok');
+
+// 5. The demo videos with their posters and captions, into the dev publish folder (never the release manifest).
+const plan = uploadPlan({ seriesDir: flag('series-dir', VIDEO_DEFAULTS.seriesDir) });
+if (plan.missing.length) console.log(`videos: listed but missing in the series folder: ${plan.missing.join(', ')}`);
+const vids = copyToFolder(plan, path.join(folderRoot(), FOLDER));
+console.log(`videos: ${vids.copied.length} copied, ${vids.same.length} already there (${plan.files.length} files: .mp4, poster .jpg, captions .vtt)`);
 console.log(`\nNext: Portal > Digital Presence > pick ${DOMAIN} > Website Studio > Publish. It opens at ${PUBLISH_BASE}/__site/${FOLDER}`);
 process.exit(0);

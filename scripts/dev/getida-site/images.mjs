@@ -27,6 +27,12 @@ const webp = (dir, rel) => `data:image/webp;base64,${b64(readFileSync(path.join(
 // v2 (15 Nov 2026): the same art with its outer 80 px feathered to fully clear, so the faint haze no longer shows a square edge on Midnight.
 export const HERO_FILE = 'IDA_logo_HD_900_clear_v2.webp';
 export const MARK_FILE = 'IDA_logo_HD_264.webp';
+/**
+ * The Start free bands' logo (Brandon, 15 Nov 2026: "put the IDA AI logo at the top for branding"): the hero's clear
+ * HD hologram (IDA_logo_HD_900_clear_v2.webp) brought down to 240 px (Pillow, Lanczos, WebP quality 88), so it floats
+ * on the dark band with no square edge and weighs about 34 KB instead of the hero's 313 KB. Shown at 112 px.
+ */
+export const CTA_FILE = 'IDA_logo_HD_240_clear.webp';
 
 export function loadImages(dir = DEFAULT_BRAND_DIR) {
   const mark = webp(dir, MARK_FILE);
@@ -34,6 +40,7 @@ export function loadImages(dir = DEFAULT_BRAND_DIR) {
     mark: { src: mark, alt: 'IDA AI', width: 264, height: 264, origin: 'url' },
     hero: { src: webp(dir, HERO_FILE), alt: 'IDA AI logo', width: 900, height: 900, origin: 'url' },
     icon: { src: mark, alt: 'IDA AI logo', width: 264, height: 264, origin: 'url' },
+    cta: { src: webp(dir, CTA_FILE), alt: 'IDA AI', width: 240, height: 240, origin: 'url' },
     siteIcon: siteIcon(dir),
   };
 }
@@ -69,4 +76,4 @@ export function headCode() {
   return FONTS_HEAD + BAR_COLOR;
 }
 
-export default { loadImages, siteIcon, headCode, BAR_COLOR, FONTS_HEAD, HERO_FILE, MARK_FILE, DEFAULT_BRAND_DIR, SITE_ICON_SIZES };
+export default { loadImages, siteIcon, headCode, BAR_COLOR, FONTS_HEAD, HERO_FILE, MARK_FILE, CTA_FILE, DEFAULT_BRAND_DIR, SITE_ICON_SIZES };
