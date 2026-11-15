@@ -178,10 +178,11 @@ const engUrl = (t, slug) => (slug ? `/build-your-business/${t.key}/${slug}/` : t
 /* ── widgets ─────────────────────────────────────────────────────────────── */
 const w = (type, content = {}, extra = {}) => ({ id: id(type.replace(/[^a-z]/g, '') || 'w'), type, content, ...extra });
 
-const heading = (words, { level = 'h2', size = 36, color = INK, weight = 800, phone, align, href, hl, spacing = -0.5, lineHeight = 1.15 } = {}) => {
+const heading = (words, { level = 'h2', size = 36, color = INK, weight = 800, phone, align, href, hl, hlFirst = BLUE, hlOwn = true, spacing = -0.5, lineHeight = 1.15 } = {}) => {
   const out = w('heading', { text: words, ...(href ? { link: link(href) } : {}), ...(hl ? { highlight: hl } : {}) }, {
-    // The highlight on its own line, one line on a computer (Brandon 15 Nov 2026: sleeker): "Intelligent Analytics."
-    options: { level, ...(hl ? { hlLook: 'color', hlFrom: BLUE, hlLine: 'own' } : {}) },
+    // "Intelligent Analytics." in the brand's two colors (Brandon 15 Nov 2026): Intelligent in Core Blue (white on a
+    // dark background), Analytics in Action Orange; on its own line, one line on a computer (sleeker).
+    options: { level, ...(hl ? { hlLook: 'split', hlFrom: hlFirst, hlTo: ORANGE, ...(hlOwn ? { hlLine: 'own' } : {}) } : {}) },
     style: { base: { color, fontSize: size, fontWeight: weight, fontFamily: 'heading', lineHeight, letterSpacing: spacing, margin: pad(0), ...(align ? { align } : {}) }, ...(phone ? { phone: { fontSize: phone } } : {}) },
   });
   return out;
@@ -534,7 +535,7 @@ function footer(img) {
       columns: [
         col([
           w('site-logo', { image: img.logoWhite, link: link('/') }, { options: { height: 28 }, style: { base: { width: 220, widthMode: 'custom', margin: pad(0) } } }),
-          heading('Build your business with Intelligent Analytics.', { level: 'p', size: 17, weight: 700, color: WHITE, spacing: 0, lineHeight: 1.35 }),
+          heading('Build your business with Intelligent Analytics.', { level: 'p', size: 17, weight: 700, color: WHITE, spacing: 0, lineHeight: 1.35, hl: 'Intelligent Analytics.', hlFirst: WHITE, hlOwn: false }),
         ], { style: { base: { gap: 16 } } }),
         footLinks('Services', SERVICES.map((s) => [s.name, p(s.slug)])),
         footLinks('Build Your Business', [...TRACKS.map((t) => [t.short, trackUrl(t)]), ['How we work', '/how-we-work/'], ['Pricing', '/pricing/']]),

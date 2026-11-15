@@ -370,3 +370,16 @@ test('header menu: phone Drill-down, full screen, header buttons at the bottom, 
   assert.equal(nav.options.phoneButtons, true);
   assert.equal(nav.options.space, 14);
 });
+
+test('"Intelligent Analytics." in headings wears the brand colors: Intelligent in Core Blue (white on dark), Analytics in Action Orange (Brandon 15 Nov)', () => {
+  const s = buildSite(IMG);
+  const all = [...s.header, ...s.footer, ...s.pages.flatMap((p) => p.sections)].flatMap((x) => x.columns || []).flatMap((c) => c.widgets || []);
+  const hs = all.filter((w) => w.type === 'heading' && /Intelligent Analytics\./.test(w.content.text));
+  assert.ok(hs.length >= 2, 'the hero and the footer line');
+  for (const h of hs) {
+    assert.equal(h.content.highlight, 'Intelligent Analytics.');
+    assert.equal(h.options.hlLook, 'split');
+    assert.equal(h.options.hlTo, '#EF6C33');
+    assert.ok(['#0C4A60', '#FFFFFF'].includes(h.options.hlFrom), h.options.hlFrom);
+  }
+});
