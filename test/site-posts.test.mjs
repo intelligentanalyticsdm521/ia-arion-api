@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { cleanPostHtml, excerptOf, slugify, safeHref, safeSrc } from '../lib/sitePosts/html.js';
 import { checkLanding, checkLook, checkPost, checkTerm, landingLimit, landingLimitRefusal, isLive, publishView, LOOK_MAX_BYTES } from '../lib/sitePosts/store.js';
-import { importBase, mapWordPressPost, importWordPressPosts, readWordPressPosts, isOwnPicture, keepPictures } from '../lib/sitePosts/wordpressImport.js';
+import { importBase, mapWordPressPost, importWordPressPosts, readWordPressPosts, isOwnPicture, keepPictures, pointOwnLinks, ownPath } from '../lib/sitePosts/wordpressImport.js';
 import { isSignedStorageUrl, mediaPath, fetchImage, copySignedMedia, MAX_MEDIA_BYTES } from '../lib/sitePublish/media.js';
 import router, { postsDeps } from '../routes/arion/sitePosts.js';
 
@@ -168,7 +168,7 @@ test('importing twice brings nothing twice; a clashing address is renamed', asyn
     save: async (f, ref) => saved.push([ref, f.slug]),
   };
   const r = await importWordPressPosts({ siteId: SITE, landingId: LANDING, base: 'https://example.org' }, deps);
-  assert.deepEqual(r, { found: 3, imported: 2, skipped: 1, renamed: 2, pictures: 0, picturesMissed: 0 });
+  assert.deepEqual(r, { found: 3, imported: 2, skipped: 1, renamed: 2, pictures: 0, picturesMissed: 0, redirects: 0, linksPointed: 0, filesLeft: 0 });
   assert.deepEqual(saved, [['2', 'same-2'], ['3', 'same-3']]);
 });
 
@@ -227,6 +227,8 @@ function fakes({ tier = 'standard', site = { site_id: SITE, domain: 'example.org
     readWordPress: async () => [],
     importedRefs: async () => new Set(),
     pictureDeps: () => ({ fetchImage: async () => null, mediaPath: () => null, save: async () => {} }),
+    siteRedirects: async () => [],
+    pagePaths: async () => new Set(['/']),
   });
   return calls;
 }
@@ -395,4 +397,84 @@ test('a new blog page with its look reaches the store; the publish view carries 
   assert.equal(bad.body.error.code, 'BAD_LOOK');
   const v = publishView({ landings: [{ landingId: LANDING, name: 'B', slug: 'blog', kind: 'blog', intro: null, look: { options: { post_skin: 'archive' } }, posts: 0 }], posts: [], terms: [] });
   assert.deepEqual(v.landings[0].look, { options: { post_skin: 'archive' } });
+});
+
+/* ── addresses (link audit 15 Nov 2026: the IA site's 95 posts lived at the root) ── */
+
+const rootPost = (id, slug, body = '<p>x</p>') => wp(id, slug, {
+  link: `https://www.example.org/${slug}/`,
+  content: { rendered: body },
+  _embedded: {
+    author: [{ name: 'Avery', link: 'https://example.org/author/avery/' }],
+    'wp:term': [[{ taxonomy: 'category', name: 'How-To &amp; Resources', slug: 'how-to-resources' }, { taxonomy: 'category', name: 'Uncategorized', slug: 'uncategorized' }], [{ taxonomy: 'post_tag', name: "Brandon's Take", slug: 'brandons-take' }]],
+  },
+});
+
+test("a WordPress post's own address, its author's archive and its categories' and tags' WordPress addresses come with it", () => {
+  const m = mapWordPressPost(rootPost(9, 'scope-a-project'), { landingId: LANDING, base: 'https://example.org' });
+  assert.equal(m.oldPath, '/scope-a-project/', 'www or not, it is the site itself');
+  assert.equal(m.authorPath, '/author/avery/');
+  assert.deepEqual(m.terms, [{ kind: 'category', name: 'How-To & Resources', slug: 'how-to-resources' }, { kind: 'tag', name: "Brandon's Take", slug: 'brandons-take' }], "WordPress's slugs, not ours (how-to-and-resources, brandon-s-take)");
+  assert.equal(mapWordPressPost(rootPost(9, 'x'), { landingId: LANDING, base: 'https://other.example' }).oldPath, null, "another site's address is not this site's");
+  assert.equal(mapWordPressPost(rootPost(9, 'x'), { landingId: LANDING }).oldPath, null);
+  assert.deepEqual(ownPath('/a/b/?q=1#h', 'https://example.org'), { path: '/a/b/', rest: '?q=1#h' });
+  assert.equal(ownPath('https://evil.example/a/', 'https://example.org'), null);
+  assert.equal(ownPath('javascript:alert(1)', 'https://example.org'), null);
+});
+
+test("links in a post to the site's own pages point at their new addresses; other sites and uploaded files are left alone", () => {
+  const moved = new Map([['/other-post', '/insights/other-post/'], ['/platforms/x', 'https://ida.example/products/']]);
+  const html = '<p><a href="https://example.org/other-post/">a</a> <a href="/other-post/#part">b</a> <a href="https://www.example.org/platforms/x/">c</a>'
+    + ' <a href="https://example.org/contact/">d</a> <a href="https://example.org/wp-content/uploads/a.pdf">e</a> <a href="https://cdn.example/z/">f</a> <a href="#top">g</a> <a href="mailto:a@b.example">h</a></p>';
+  const r = pointOwnLinks(html, 'https://example.org', (p) => moved.get(p) || null);
+  assert.match(r.html, /<a href="\/insights\/other-post\/">a<\/a>/, 'a post brought over: its new address, no host');
+  assert.match(r.html, /<a href="\/insights\/other-post\/#part">b<\/a>/, 'its anchor kept');
+  assert.match(r.html, /<a href="https:\/\/ida\.example\/products\/">c<\/a>/, 'a redirected address: where it goes, no hop');
+  assert.match(r.html, /<a href="\/contact\/">d<\/a>/, 'any other page of the site: the same path on the new site');
+  assert.match(r.html, /<a href="https:\/\/example\.org\/wp-content\/uploads\/a\.pdf">e<\/a>/, 'an uploaded file keeps its address');
+  assert.match(r.html, /<a href="https:\/\/cdn\.example\/z\/">f<\/a>/);
+  assert.match(r.html, /<a href="#top">g<\/a>/);
+  assert.equal(r.changed, 4);
+  assert.equal(r.files, 1, 'counted: it goes when WordPress goes');
+});
+
+test('an import onto a landing page redirects every old address to the new one, the author archive to the landing page, and makes the WordPress categories first', async () => {
+  const saved = []; const redirects = []; const termLists = [];
+  const deps = {
+    read: async () => [rootPost(2, 'second', '<p>See <a href="https://example.org/first/">the first</a> and <a href="/book-a-call/">book</a>.</p>'), rootPost(1, 'first')],
+    existing: async () => new Set(),
+    takenSlugs: async () => new Set(),
+    siteRedirects: [{ from: '/book-a-call', to: 'https://book.example/ia/' }],
+    ensureTerms: async (list) => termLists.push(list),
+    redirect: async (from, to) => { redirects.push([from, to]); return true; },
+    save: async (f, ref) => saved.push([ref, f.slug, f.bodyHtml]),
+  };
+  const r = await importWordPressPosts({ siteId: SITE, landingId: LANDING, landingSlug: 'insights', base: 'https://example.org' }, deps);
+  assert.equal(r.imported, 2);
+  assert.equal(r.redirects, 3, 'two posts and one author archive');
+  assert.deepEqual(redirects, [['/first/', '/insights/first/'], ['/second/', '/insights/second/'], ['/author/avery/', '/insights/']]);
+  assert.equal(r.linksPointed, 2);
+  assert.match(saved[1][2], /href="\/insights\/first\/"/);
+  assert.match(saved[1][2], /href="https:\/\/book\.example\/ia\/"/);
+  assert.equal(termLists.length, 1, 'once, before the posts are saved');
+  assert.deepEqual(termLists[0].map((t) => t.slug), ['how-to-resources', 'brandons-take']);
+});
+
+test('the import route: the redirects go to SEO > Redirects, never for a page or landing page of the website; categories keep their WordPress slugs', async () => {
+  const redirected = []; const made = [];
+  fakes({ store: {
+    readAll: async () => ({ landings: [{ landingId: LANDING, name: 'Insights', slug: 'insights', posts: 0 }], posts: [], terms: [{ termId: 'T0', kind: 'tag', name: "Brandon's Take", slug: 'brandon-s-take', posts: 0 }] }),
+    createTerm: async (pool, siteId, t) => { made.push([t.kind, t.name, t.slug]); return 'TERM'; },
+  } });
+  Object.assign(postsDeps, {
+    readWordPress: async () => [rootPost(3, 'pricing'), rootPost(4, 'insights'), rootPost(5, 'real-post')],
+    siteRedirects: async () => [],
+    pagePaths: async () => new Set(['/', '/pricing']),
+    redirect: async (pool, siteId, from, to) => { redirected.push([from, to]); return true; },
+  });
+  const r = await call(app(), 'POST', `/arion/sites/${SITE}/site-posts/import-wordpress`, { landingId: LANDING });
+  assert.equal(r.status, 200);
+  assert.deepEqual(redirected, [['/real-post/', '/insights/real-post/'], ['/author/avery/', '/insights/']], '/pricing/ is a page of the website and /insights/ its landing page: kept');
+  assert.equal(r.body.data.redirects, 2);
+  assert.deepEqual(made, [['category', 'How-To & Resources', 'how-to-resources']], "a tag the website already has is not made again");
 });

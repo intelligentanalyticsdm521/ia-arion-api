@@ -9,6 +9,7 @@
 //   PUT    /landings/:landingId    DELETE /landings/:landingId (only when no post lives on it)
 //   POST   /terms                  a category or tag        PUT|DELETE /terms/:termId
 //   POST   /import-wordpress       { landingId, address? }  bring the WordPress site's posts over
+//                                  (each old address redirects to the post's new one; categories and tags keep WordPress's addresses)
 //   GET    /publish                what the website shows (live posts with bodies), for the Portal's compile
 //
 // Gated on arion_website_posts (middleware/arionRouteFeatures.js). A read-only
@@ -22,7 +23,8 @@ import { highestBaseTier } from '../../lib/tierCheck.js';
 import { fetchImage, mediaPath, isSignedStorageUrl } from '../../lib/sitePublish/media.js';
 import { saveSiteMedia } from '../../lib/sitePublish/store.js';
 import { postMoves, landingMoves, termMoves } from '../../lib/sitePosts/moves.js';
-import { addAuto } from '../../lib/siteRedirects/store.js';
+import { addAuto, bare, forPublish as redirectsForPublish } from '../../lib/siteRedirects/store.js';
+import { getDesign } from '../../lib/siteDesign/store.js';
 import { storageRefusal } from '../../lib/arionStorage.js';
 
 export const postsDeps = {
@@ -38,6 +40,15 @@ export const postsDeps = {
   /** An address a change moved redirects to the new one (ARION SEO > Redirects, piece 6). */
   redirect: (pool, siteId, from, to, by) => addAuto(pool, siteId, from, to, by),
   readWordPress: (base) => W.readWordPressPosts(base),
+  /** The redirects the website has (SEO > Redirects & 404s): an imported post's link to one of them points where it goes. */
+  siteRedirects: (pool, siteId) => redirectsForPublish(pool, siteId),
+  /** The addresses of the website's own pages (its live design): an import never redirects one of them away. */
+  pagePaths: async (pool, siteId) => {
+    const row = await getDesign(pool, siteId, 'production');
+    let pages = [];
+    try { pages = JSON.parse(row?.design_json || 'null')?.pages || []; } catch { pages = []; }
+    return new Set(pages.map((d, i) => (i === 0 ? '/' : `/${String(d.meta?.slug ?? d.id ?? '').replace(/^\/+|\/+$/g, '')}`)));
+  },
   /** 3.9: is there room for more? null = yes (lib/arionStorage.js storageRefusal). */
   storageRefusal: (pool, tenantId) => storageRefusal(pool, tenantId),
   /** How an import keeps the WordPress site's pictures on the platform (arion.site_media). */
@@ -236,11 +247,31 @@ router.post('/import-wordpress', async (req, res) => {
     if (!all.landings.some((l) => String(l.landingId).toLowerCase() === String(landingId).toLowerCase())) {
       return err(res, 400, 'LANDING_NOT_FOUND', 'That landing page is not on this website.');
     }
-    const r = await W.importWordPressPosts({ siteId: site.site_id, landingId, base }, {
+    const landing = all.landings.find((l) => String(l.landingId).toLowerCase() === String(landingId).toLowerCase());
+    // The website's own pages and landing pages are never redirected away by an import.
+    const keep = new Set([...(await postsDeps.pagePaths(pool, site.site_id)), ...all.landings.map((l) => `/${l.slug}`)].map((x) => bare(x).toLowerCase()));
+    const r = await W.importWordPressPosts({ siteId: site.site_id, landingId, landingSlug: landing.slug, base }, {
       read: postsDeps.readWordPress,
       existing: () => postsDeps.importedRefs(pool, site.site_id),
       pictures: postsDeps.pictureDeps(pool, site.site_id),
       takenSlugs: async () => new Set(all.posts.filter((p) => !p.trashed && String(p.landingId).toLowerCase() === String(landingId).toLowerCase()).map((p) => p.slug)),
+      siteRedirects: await postsDeps.siteRedirects(pool, site.site_id),
+      // Categories and tags keep WordPress's addresses: one the website does not have yet is made with WordPress's slug.
+      ensureTerms: async (list) => {
+        const have = new Set(all.terms.map((t) => `${t.kind}:${String(t.name).trim().toLowerCase()}`));
+        const slugs = new Set(all.terms.map((t) => `${t.kind}:${t.slug}`));
+        for (const t of list) {
+          if (have.has(`${t.kind}:${t.name.trim().toLowerCase()}`) || slugs.has(`${t.kind}:${t.slug}`)) continue;
+          try { await postsDeps.store.createTerm(pool, site.site_id, S.checkTerm(t)); } catch (e) { if (e.code !== 'NAME_TAKEN') throw e; }
+          have.add(`${t.kind}:${t.name.trim().toLowerCase()}`);
+          slugs.add(`${t.kind}:${t.slug}`);
+        }
+      },
+      // The post's WordPress address (and its author's archive) redirects to where it is now (SEO > Redirects).
+      redirect: async (from, to) => {
+        if (keep.has(bare(from).toLowerCase())) return false;
+        return postsDeps.redirect(pool, site.site_id, from, to, who(req));
+      },
       save: async (fields, sourceRef) => {
         const checked = S.checkPost(fields, { now: postsDeps.now() });
         await postsDeps.store.savePost(pool, site.site_id, checked, { by: who(req), source: 'wordpress', sourceRef });
