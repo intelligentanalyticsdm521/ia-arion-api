@@ -62,7 +62,9 @@ test('the look is State A: bottom right, Midnight pill with the orb, Ultraviolet
   assert.match(code, /\.bub\{[^}]*background:#0F1630/);
   assert.match(code, /\.me\{[^}]*background:#8B3DFF;color:#fff;border-radius:14px 14px 4px 14px/);
   assert.match(code, /\.ai\{[^}]*border-radius:14px 14px 14px 4px/);
-  assert.match(code, /@media \(max-width:560px\)\{[^']*\.w\.open \.pop\{position:fixed;inset:0/);
+  // The whole screen on a phone, below the top a site keeps clear (top, 0 unless set: the IA site's header, 15 Nov 2026).
+  assert.match(code, /@media \(max-width:560px\)\{[^']*\.w\.open \.pop\{position:fixed;inset:var\(--top,0px\) 0 0/);
+  assert.match(code, /'\.pop\{width:380px;height:min\(600px,calc\(100vh - 100px - var\(--top,0px\)\)\)/);
 });
 
 test('screen words: no em or en dashes, never tenant or credits, IDA without dots', () => {
