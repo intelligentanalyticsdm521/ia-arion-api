@@ -78,3 +78,10 @@ test('another brand of the business speaks for itself: getida.ai under Intellige
   assert.equal(brandForSite(ia, { who: 'brand', brand_choice: 'same', site_name: 'Shop' }), ia);
   assert.equal(brandForSite(ia, null), ia);
 });
+
+test('the business email stays out of search data unless the business chose to show it (IA shows no email, 15 Nov 2026)', async () => {
+  const { homeGraph } = await import('../lib/sitePublish/structuredData.js');
+  const brand = { business_name: 'Intelligent Analytics', email: 'info@example.com' };
+  assert.doesNotMatch(JSON.stringify(homeGraph('https://x.example', brand)), /info@example\.com/);
+  assert.match(JSON.stringify(homeGraph('https://x.example', { ...brand, email_public: true })), /info@example\.com/);
+});
