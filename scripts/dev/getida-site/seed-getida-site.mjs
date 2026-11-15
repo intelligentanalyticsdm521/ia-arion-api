@@ -1,7 +1,7 @@
 // scripts/dev/getida-site/seed-getida-site.mjs: DEV ONLY. Makes the getida.ai
 // marketing website a second Website Studio site of the Intelligent Analytics
-// business on the LOCAL dev stack, from Brandon's approved mockup v3
-// (knowledge-base/walks/MOCKUP_IDA_WEBSITE_v2_2026-11-10.html).
+// business on the LOCAL dev stack, from Brandon's approved mockup v4
+// (knowledge-base/walks/MOCKUP_IDA_WEBSITE_v4_2026-11-15.html, approved 15 Nov 2026).
 //
 //   node scripts/dev/getida-site/seed-getida-site.mjs            dry run: prints what it would do
 //   node scripts/dev/getida-site/seed-getida-site.mjs --apply    does it
@@ -16,7 +16,7 @@
 //   2. where it publishes: the dev FOLDER target (the Design Builder's dev publish
 //      folder, served by the Portal's scripts/design/dev-publish.mjs on 127.0.0.1:5190),
 //      publishing mode Static
-//   3. Tracking & scripts > head code: the Sora web font (not in the builder's font list) and the
+//   3. Tracking & scripts > head code: the Sora and Manrope web fonts (not in the builder's font list) and the
 //      tab icon (Website Studio has no favicon setting); code
 //      before </body>: the Ask IDA bubble on every page (lib/askIda/askIdaWidget.js)
 //   4. the design: PUT /arion/sites/:id/design { kind: 'save' } (a version is kept)
@@ -73,7 +73,7 @@ async function api(method, path, body) {
 
 const BRAND_DIR = flag('brand', DEFAULT_BRAND_DIR);
 const design = buildSite(loadImages(BRAND_DIR));
-// Head code: the Sora web font and the tab icon (images.mjs headCode).
+// Head code: the Sora and Manrope web fonts and the tab icon (images.mjs headCode).
 const HEAD_HTML = headCode(BRAND_DIR);
 console.log(`design: ${design.pages.length} pages (${design.pages.map((p) => p.title).join(', ')}), ${JSON.stringify(design).length} bytes`);
 
@@ -125,9 +125,9 @@ if (tok.recordset[0] && !tok.recordset[0].site_token_raw) {
 }
 console.log('target:', (await listTargets(pool, siteId)).map((t) => `${t.env}:${t.kind}@${t.root_path} -> ${t.public_url}`).join(', '));
 
-// 3. Tracking & scripts > head code: the Sora web font; code before </body>: the Ask IDA bubble.
+// 3. Tracking & scripts > head code: the web fonts and tab icon; code before </body>: the Ask IDA bubble.
 await api('PUT', `/arion/sites/${siteId}/publishing/tracking`, { ga4: null, metaPixel: null, headHtml: HEAD_HTML, bodyHtml: askIdaEmbed({ api: ASK_IDA_API }) });
-console.log(`head code: Sora web font and tab icon (${HEAD_HTML.length} characters); body code: Ask IDA bubble -> ${ASK_IDA_API}`);
+console.log(`head code: Sora and Manrope web fonts and tab icon (${HEAD_HTML.length} characters); body code: Ask IDA bubble -> ${ASK_IDA_API}`);
 
 // 4. The design (a saved version).
 const put = await api('PUT', `/arion/sites/${siteId}/design?env=production`, { design, kind: 'save' });

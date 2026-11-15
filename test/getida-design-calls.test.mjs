@@ -16,27 +16,37 @@ test('G2: getida.ai has its own Brand kit (IDA colors and the IDA mark)', () => 
   assert.deepEqual(site.settings.brand, { primary: '#8B3DFF', secondary: '#22C3D6', accent: '#22C3D6', text: '#0B1020', background: '#FFFFFF', logo: { src: IMG.mark.src, alt: 'IDA' } });
 });
 
-test('G5: the two headlines carry their gradient words (the mockup .grad)', () => {
-  const h = widgets(site.pages[0].sections).find((w) => w.type === 'heading' && w.content.text === 'Your business, run with AI.');
-  assert.equal(h.content.highlight, 'run with AI.');
+test('G5: the headlines carry their gradient words (the mockup .grad; v4 headlines, 15 Nov 2026)', () => {
+  const h = widgets(site.pages[0].sections).find((w) => w.type === 'heading' && w.content.text === 'The tools to run your business. The tools to grow it.');
+  assert.equal(h.content.highlight, 'The tools to grow it.');
   assert.deepEqual([h.options.hlLook, h.options.hlFrom, h.options.hlVia, h.options.hlTo, h.options.hlAngle], ['gradient', '#B9F5FF', '#22C3D6', '#8B3DFF', 90]);
   const a = widgets(pageOf('agencies').sections).find((w) => w.type === 'heading' && w.content.text === 'Sell IDA as your own software.');
   assert.equal(a.content.highlight, 'your own software.');
+  // v4: Products, Pricing and About have their gradient words too.
+  for (const [slug, words, hl] of [['products', 'Six products. One place.', 'One place.'], ['pricing', 'Four plans on every product. AI on every one.', 'AI on every one.'], ['about', 'Built to run your business. Built to be trusted with it.', 'Built to be trusted with it.']]) {
+    const x = widgets(pageOf(slug).sections).find((w) => w.type === 'heading' && w.content.text === words);
+    assert.equal(x?.content.highlight, hl, slug);
+    assert.equal(x.options.hlLook, 'gradient');
+  }
 });
 
-test('G7: every dark band is Midnight with the two radial glows, no straight gradient', () => {
+test('G7: every dark band is Midnight with its two radial glows, or the v4 deeper band with its own two, no straight gradient', () => {
   const dark = site.pages.flatMap((p) => p.sections).filter((s) => s.invert);
   assert.ok(dark.length >= 5);
+  const MIDNIGHT = [['rgba(139,61,255,.34)', 82, 18, 900, 460, 62], ['rgba(34,195,214,.16)', 10, 95, 700, 400, 60]];
+  const DEEP = [['rgba(34,195,214,.14)', 15, 10, 800, 420, 60], ['rgba(139,61,255,.28)', 90, 90, 900, 500, 62]];
   for (const s of dark) {
-    assert.equal(s.style.base.background, '#0F1630');
+    assert.ok(['#0F1630', '#0B1020'].includes(s.style.base.background), s.label);
     assert.equal(s.style.base.gradient, undefined);
-    assert.deepEqual(s.style.base.glows.map((g) => [g.color, g.x, g.y, g.width, g.height, g.fade]), [['rgba(139,61,255,.34)', 82, 18, 900, 460, 62], ['rgba(34,195,214,.16)', 10, 95, 700, 400, 60]]);
+    assert.deepEqual(s.style.base.glows.map((g) => [g.color, g.x, g.y, g.width, g.height, g.fade]), s.style.base.background === '#0F1630' ? MIDNIGHT : DEEP, s.label);
   }
+  assert.ok(dark.some((s) => s.style.base.background === '#0B1020'), 'v4 uses the deeper band (.dark.deep)');
 });
 
 test('G10: Pricing shows one product at a time in tabs that hold its plans', () => {
   const pr = pageOf('pricing');
-  const tabs = widgets(pr.sections).filter((w) => w.type === 'tabs');
+  // Two Tabs widgets on Pricing since v4: the product tabs, and the IDA AI grid's model picker on a phone.
+  const tabs = widgets(pr.sections).filter((w) => w.type === 'tabs' && w.content.items.some((r) => r.title === 'ARION'));
   assert.equal(tabs.length, 1);
   const t = tabs[0];
   assert.deepEqual(t.content.items.map((r) => r.title), ['ARION', 'SPARK', 'OLIVER', 'STELLA']);

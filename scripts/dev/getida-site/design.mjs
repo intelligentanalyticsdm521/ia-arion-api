@@ -1,22 +1,43 @@
 // scripts/dev/getida-site/design.mjs: the getida.ai marketing website as a
 // Website Studio design (schema 'ia-design-site', Portal src/design/schema.ts),
-// built from Brandon's approved mockup v3 (knowledge-base/walks/
-// MOCKUP_IDA_WEBSITE_v2_2026-11-10.html, reviewed 10 Nov 2026).
+// built from Brandon's approved mockup v4 (knowledge-base/walks/
+// MOCKUP_IDA_WEBSITE_v4_2026-11-15.html, approved 15 Nov 2026 with one change:
+// "For the platforms list them in two rows of 3 columns so there isn't a bunch
+// of white space"). Its "Questions for Brandon" take the mockup's defaults, as
+// drawn (he approved the mockup).
 //
 // Only Website Studio widgets are used, with the widget's own content slots,
 // options and Style settings (what a person sets in the builder). The one
 // exception is the "Compare all features" table on Pricing: no widget draws
 // an expandable table with plus marks and price tooltips, so it is a Raw HTML
-// block (the builder's own "html" widget), as the build brief allows.
+// block (the builder's own "html" widget), as the build brief allows. The v4
+// IDA AI pricing grid is built from Containers, not Raw HTML.
 //
 // Pure: buildSite(images) returns the JSON; nothing is written here.
+//
+// MOTION AND SHIMMER (v4 "Look"): left off for now; Website Studio's style system is getting "ambient
+// effects" (another build, 15 Nov 2026). Each mockup effect is marked in this file with
+// "AMBIENT EFFECT <code>" where it belongs, to switch on there later. All of them stop for visitors who
+// ask their device for less motion (the mockup's prefers-reduced-motion rule).
+//   E1 drift    a faint grid drifting behind every dark band (.dark::before, 44 px grid, 30 s)      band()
+//   E2 shine    the gradient words shimmer (.grad, 9 s)                                              GRAD
+//   E3 float    the hero logo floats (7 s) over a pulsing halo (5.5 s)                               home() hero
+//   E4 lift     cards lift on hover; on dark bands they glow (.pcard:hover, .dark .pcard)           card(), glassCard()
+//   E5 glow     the Ultraviolet button lifts and glows on hover; the outline one glows Aqua         priBtn(), ghostBtn()
+//   E6 hairline the header's bottom line and the footer's top line are Aqua-to-UV gradient lines   header(), footer()
+//   E7 fill     the sample usage meter fills from empty (2.2 s)                                      pricing() meter
+//   E8 orb      the Ask IDA bubble's orb pulses (4 s): lib/askIda/ask-ida.browser.js, not this design
+//   E9 lineglow on dark cards and the IDA AI grid, the colored top line glows (box-shadow 0 0 18px)  glassCard(), the grid
 
 import { termsSections, privacySections, legalHtml, LEGAL_BRANDS } from './legal.mjs';
 import { VIDEO_SERIES, videoFiles } from './videos.mjs';
 
 const MID = '#0F1630';
+const DEEP = '#0B1020';
 const UV = '#8B3DFF';
 const AQUA = '#22C3D6';
+const ICE = '#B9F5FF';
+const LILAC = '#C9A4FF';
 const INK = '#0B1020';
 const SLATE = '#5A6478';
 const MIST = '#EEF1F8';
@@ -25,6 +46,9 @@ const BODY2 = '#2A3350';
 const ONDARK = '#AEB8D6';
 const NAVTXT = '#C9D2EE';
 const P = { ARION: '#2D9CDB', SPARK: '#E64A28', OLIVER: '#FEC82C', STELLA: '#C2367F', FORGE: '#27AE7A', ARGUS: '#97CC04' };
+// Intelligent Analytics' own look, for the "Our sister company" blocks only (v4): Core Blue, Ink, one
+// orange, Sand behind, Manrope (head code loads it; images.mjs FONTS_HEAD).
+export const IA_LOOK = { blue: '#0C4A60', ink: '#0B1C24', orange: '#EF6C33', sand: '#F7F4F1', font: "'Manrope', 'Segoe UI', system-ui, sans-serif" };
 
 // Log in and Start free go to the IDA app. Its address is app.getida.ai (Brandon, 13 Nov 2026; it was
 // portal.getida.ai). If it is not live on launch day, the launch runs with
@@ -36,8 +60,9 @@ if (!/^https:\/\/(app\.getida\.ai|uat-app\.getida\.ai|portal\.getida\.ai|uat-por
 // IDA Ultra (proactive: IDA comes to you) is priced and packaged (13 Nov 2026) but not built yet, so the
 // site says "coming soon" for it. Set GETIDA_ULTRA_LIVE=1 for the launch build once it is.
 export const ULTRA_LIVE = process.env.GETIDA_ULTRA_LIVE === '1';
-// The mockup sends Start free to portal.getida.ai/start (its page 6, not built yet); today the
-// Portal's sign-up starts at /pricing (/signup redirects there), so that is where it goes.
+// The v4 mockup sends Start free to app.getida.ai/start (its page 6, the sign-up page, not built yet:
+// the Portal has no /start route, src/App.tsx, 15 Nov 2026). The Portal's real sign-up starts at
+// /pricing (/signup redirects there), so that is where it goes.
 export const START = `${PORTAL}/pricing`;
 /**
  * The theme: Dispatch, Classic, not following the Brand kit. A link and an
@@ -54,7 +79,6 @@ const HELP = `${PORTAL}/app/help`;
 // The sister company (Brandon, 11 Nov 2026): Intelligent Analytics is the consulting agency (consulting
 // and custom software); IDA AI is the software. The two sites link to each other.
 export const IA_SITE = 'https://intelligentanalyticsdm.com/';
-const IA_LINK = `<a href="${IA_SITE}">Intelligent Analytics</a>`;
 
 let n = 0;
 const id = (p) => `${p}-${++n}`;
@@ -73,15 +97,23 @@ const text = (body, base = {}, more = {}) => w('text', { body }, { style: { base
 const kicker = (words, dark) => text(`<p>${words}</p>`, { color: dark ? AQUA : UV, fontSize: 12, fontWeight: 600, letterSpacing: 1.7, textTransform: 'uppercase' });
 const lead = (words, dark, extra = {}) => text(`<p>${words}</p>`, { color: dark ? ONDARK : SLATE, fontSize: 16, ...extra });
 
+// The v4 buttons (.btn.pri, .btn.ghost): Ultraviolet in a gradient with a soft glow; the outline one on
+// dark bands has an Aqua edge. AMBIENT EFFECT E5 (hover lift and glow) belongs on both.
+const PRI_LOOK = { background: UV, gradient: { from: '#9B55FF', via: UV, to: '#6F2BE0', angle: 135 }, color: '#FFFFFF', border: { width: 1, color: UV }, radius: 10, boxShadow: { x: 0, y: 6, blur: 22, spread: 0, color: 'rgba(139,61,255,.45)' } };
+const GHOST_LOOK = { background: 'rgba(255,255,255,.04)', color: '#EAF0FF', border: { width: 1, color: 'rgba(34,195,214,.45)' }, radius: 10 };
+const SEC_LOOK = { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 };
 const button = (label, href, { variant = 'primary', size = 'l', dark = false } = {}) => {
-  const look = variant === 'primary' ? { background: UV, color: '#FFFFFF', border: { width: 1, color: UV }, radius: 10 }
-    : dark ? { background: 'transparent', color: '#EAF0FF', border: { width: 1, color: 'rgba(255,255,255,.28)' }, radius: 10 }
-      : { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 };
+  const look = variant === 'primary' ? PRI_LOOK : dark ? GHOST_LOOK : SEC_LOOK;
   return w('button', { label, link: link(href) }, { options: { variant: variant === 'primary' ? 'primary' : 'outline', size }, style: { base: look } });
 };
+const priBtn = (label, href, size = 'l') => button(label, href, { size });
+const ghostBtn = (label, href, size = 'l') => button(label, href, { variant: 'outline', size, dark: true });
+/** Buttons side by side (each its own Button widget, so each keeps its own look). */
+const btnRow = (buttons, { center = false } = {}) => group(buttons, { dir: 'row', gap: 10, align: 'center', ...(center ? { justify: 'center' } : {}) });
 
-const group = (children, { dir = 'column', gap = 8, align, justify, wrap, style } = {}) =>
-  w('group', {}, { options: { direction: dir, gap, ...(align ? { align } : {}), ...(justify ? { justify } : {}), ...(wrap === false ? { wrap: false } : {}) }, children, ...(style ? { style: { base: style } } : {}) });
+/** A Container. `phone: true` stacks a row under each other on a phone (Lay out, per device). */
+const group = (children, { dir = 'column', gap = 8, align, justify, wrap, style, phone } = {}) =>
+  w('group', {}, { options: { direction: dir, gap, ...(align ? { align } : {}), ...(justify ? { justify } : {}), ...(wrap === false ? { wrap: false } : {}), ...(phone ? { 'direction@phone': 'column' } : {}) }, children, ...(style ? { style: { base: style } } : {}) });
 
 /** A filled circle (an uploaded mark is drawn filled; the library's "dot" is a thin ring). */
 const DOT = { name: 'dot-filled', svg: '<circle cx="12" cy="12" r="10"/>', viewBox: '0 0 24 24', paint: 'fill' };
@@ -96,16 +128,15 @@ const pname = (name, color) => dotName(name, color);
 
 const ul = (items, base = {}) => text(`<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`, { color: BODY2, fontSize: 14, lineHeight: 1.5, ...base });
 
-const soon = (words) => text(`<p><strong>${words}</strong></p>`, {
-  fontSize: 11, color: MID, background: MIST, border: { width: 1, color: ONDARK, style: 'dashed' }, radius: 999,
+const soon = (words, dark = false) => text(`<p><strong>${words}</strong></p>`, {
+  fontSize: 11, letterSpacing: 0.4, color: dark ? '#EAF0FF' : MID, background: dark ? 'rgba(255,255,255,.06)' : MIST,
+  border: { width: 1, color: dark ? 'rgba(255,255,255,.35)' : ONDARK, style: 'dashed' }, radius: 999,
   padding: { top: 2, right: 9, bottom: 2, left: 9 }, alignSelf: 'start', widthMode: 'inline',
 });
 
 const placeholder = (title, words, dark = false) => text(`<p><strong>${title}</strong> ${words}</p>`, dark
   ? { color: NAVTXT, background: 'rgba(255,255,255,.04)', border: { width: 1, color: 'rgba(255,255,255,.3)', style: 'dashed' }, radius: 12, padding: pad(14), fontSize: 14 }
   : { color: SLATE, background: '#F5F7FC', border: { width: 1, color: ONDARK, style: 'dashed' }, radius: 12, padding: pad(14), fontSize: 14 });
-
-const note = (html) => text(html, { color: SLATE, background: MIST, radius: 12, padding: pad(14), fontSize: 14, border: { width: 1, color: LINE } });
 
 const chip = (name, color, dark) => dotName(name, color, {
   size: dark ? 13 : 12, textColor: dark ? '#FFFFFF' : MID, iconSize: 10,
@@ -125,7 +156,98 @@ const cardStyle = (topColor, { radius = 16, p = 18 } = {}) => ({
     ...(topColor ? { boxShadow: { x: 0, y: 4, blur: 0, spread: 0, color: topColor, inset: true } } : {}),
   },
 });
+// AMBIENT EFFECT E4 (lift on hover) belongs on card() and glassCard().
 const card = (widgets, topColor, o) => col(widgets, { style: cardStyle(topColor, o) });
+/** A card on a dark band (.dark .pcard): faint glass, a soft edge, the colored top line (AMBIENT EFFECT E9: its glow). */
+const GLASS = { background: 'rgba(255,255,255,.04)', gradient: { from: 'rgba(255,255,255,.06)', to: 'rgba(255,255,255,.02)', angle: 180 }, border: { width: 1, color: 'rgba(160,170,255,.18)' } };
+const glassCard = (widgets, topColor) => col(widgets, { style: { base: {
+  ...GLASS, radius: 16, padding: pad(18), gap: 8,
+  ...(topColor ? { boxShadow: { x: 0, y: 4, blur: 0, spread: 0, color: topColor, inset: true } } : {}),
+} } });
+/** A card's name and line on a dark band: the name in white, the line in Ice. */
+const glassHead = (name, line) => [
+  heading(name, { level: 'h3', size: 17, weight: 800, spacing: 1, color: '#FFFFFF' }),
+  text(`<p>${line}</p>`, { color: ICE, fontSize: 13 }),
+];
+const glassList = (items) => ul(items, { color: NAVTXT });
+
+/**
+ * The four brand pillars (v4 .pill): a numbered tile in an Aqua-to-UV glow, the name, the words. On a dark
+ * band they are glass; on a light band, white cards.
+ */
+const pillar = (num, name, words, dark) => col([
+  text(`<p><strong>${num}</strong></p>`, {
+    width: 34, widthMode: 'custom', align: 'center', radius: 10, padding: { top: 6, right: 0, bottom: 6, left: 0 }, color: '#FFFFFF', fontSize: 15, fontFamily: 'heading',
+    background: UV, gradient: { type: 'radial', kind: 'radial', from: 'rgba(34,195,214,.5)', to: 'rgba(139,61,255,.55)', at: { x: 30, y: 30 } },
+    boxShadow: { x: 0, y: 0, blur: 18, spread: 0, color: 'rgba(139,61,255,.45)' },
+  }),
+  heading(name, { level: 'h3', size: 16, weight: 700, color: dark ? '#FFFFFF' : MID }),
+  text(`<p>${words}</p>`, { color: dark ? NAVTXT : BODY2, fontSize: 14 }),
+], { style: { base: dark
+  ? { ...GLASS, border: { width: 1, color: 'rgba(160,170,255,.2)' }, radius: 16, padding: pad(18), gap: 6 }
+  : { background: '#FFFFFF', border: { width: 1, color: LINE }, radius: 16, padding: pad(18), gap: 6 } } });
+
+/** A small uppercase label in Ice on the dark IDA AI pricing band (.subh). */
+const subh = (words) => text(`<p>${words}</p>`, { color: ICE, fontSize: 13, fontWeight: 700, letterSpacing: 1.6, textTransform: 'uppercase' });
+
+/* ── Intelligent Analytics, our sister company, in IA's own look (v4) ───── */
+const IA_FONT = IA_LOOK.font;
+const iaBadge = () => text('<p>Our sister company</p>', {
+  color: '#CFE6EE', fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', fontFamily: IA_FONT,
+  border: { width: 1, color: 'rgba(207,230,238,.45)' }, radius: 999, padding: { top: 6, right: 10, bottom: 6, left: 10 }, widthMode: 'inline', alignSelf: 'start', lineHeight: 1,
+});
+const iaWordmark = () => group([
+  iaFont(heading('Intelligent Analytics', { level: 'p', size: 21, weight: 800, color: '#FFFFFF', spacing: 0.2 })),
+  text('<p>Business consulting &middot; Urbandale, Iowa</p>', { color: '#A9CBD7', fontSize: 13, fontWeight: 600, fontFamily: IA_FONT }),
+], { gap: 4 });
+const iaFont = (wd) => { wd.style.base.fontFamily = IA_FONT; return wd; };
+const iaTitle = (words) => iaFont(heading(words, { level: 'h3', size: 23, weight: 800, color: '#FFFFFF' }));
+const iaWords = (words) => text(`<p>${words}</p>`, { color: '#D4E4EA', fontSize: 15, lineHeight: 1.6, fontFamily: IA_FONT, maxWidth: 620, maxWidthUnit: 'px' });
+const iaButton = () => w('button', { label: 'Visit Intelligent Analytics', link: { href: IA_SITE, newTab: true }, icon: 'arrow-right' }, {
+  options: { variant: 'primary', size: 'm', iconPosition: 'after', iconGap: 8, iconSize: 16 },
+  style: { base: { background: IA_LOOK.orange, color: IA_LOOK.ink, border: { width: 1, color: IA_LOOK.orange }, radius: 10, fontFamily: IA_FONT, fontWeight: 700, fontSize: 15, padding: { top: 12, right: 20, bottom: 12, left: 20 }, widthMode: 'inline' } },
+});
+/** The block's panel (.ia): Core Blue to Ink from the top right, a faint orange glow at the bottom left. */
+const IA_PANEL = {
+  background: IA_LOOK.blue, gradient: { type: 'radial', kind: 'radial', from: '#14607B', via: IA_LOOK.blue, to: IA_LOOK.ink, at: { x: 100, y: 0 } },
+  glows: [{ color: 'rgba(239,108,51,.16)', x: 4, y: 96, width: 300, fade: 70 }],
+  radius: 18, padding: pad(30, 34),
+};
+/** The Sand band that holds the block (.iawrap). */
+const iaBand = (label, panel) => ({
+  id: id('s'), label,
+  style: { base: { background: IA_LOOK.sand, padding: { top: 44, bottom: 44, left: 24, right: 24 } }, phone: { padding: { top: 32, bottom: 32, left: 16, right: 16 } } },
+  columns: [col([panel])],
+});
+/** Home: who, why, and the button in one row (on a phone, under each other). */
+const iaBlockHome = () => iaBand('Our sister company: Intelligent Analytics', group([
+  { ...group([iaBadge(), iaWordmark()], { gap: 8 }), style: { base: { widthMode: 'inline' } } },
+  group([iaTitle('Rather have experts set it up with you?'), iaWords('Intelligent Analytics is IDA AI\'s sister company, a business consulting firm. They set up IDA for their clients, run the plan with them, and build custom software when off-the-shelf won\'t do.')], { gap: 8 }),
+  iaButton(),
+], { dir: 'row', gap: 28, align: 'center', style: IA_PANEL, phone: true }));
+/** About: the words and the button beside the two boxes, IDA AI the software and Intelligent Analytics the people. */
+const iaBlockAbout = () => {
+  const box = (name, words) => group([
+    iaFont(heading(name, { level: 'p', size: 15, weight: 800, color: '#FFFFFF' })),
+    text(`<p>${words}</p>`, { color: '#D4E4EA', fontSize: 14, fontFamily: IA_FONT }),
+  ], { gap: 2, style: { border: { width: 1, color: 'rgba(255,255,255,.18)' }, radius: 12, padding: { top: 12, right: 14, bottom: 12, left: 14 } } });
+  const split = group([
+    box('IDA AI', 'The software: website, customers, jobs, books, reports and AI in one place.'),
+    box('Intelligent Analytics', 'The people: business consulting, setup, and custom builds (FORGE).'),
+  ], { dir: 'grid', gap: 12 });
+  split.options.columns = 2;
+  return iaBand('Our sister company: Intelligent Analytics', group([
+    group([iaBadge(), iaWordmark(), iaTitle('Two companies. One team behind your business.'),
+      iaWords('IDA AI makes the software. Intelligent Analytics, our sister company, is the consulting firm: hands-on help setting IDA up, a plan run with you, and custom software built for your business.'),
+      iaButton()], { gap: 12 }),
+    split,
+  ], { dir: 'row', gap: 28, align: 'center', style: IA_PANEL, phone: true }));
+};
+/** The small Core Blue tag (.iachip) on the FORGE card and the ARGUS and FORGE note. */
+const iaChip = (words) => w('button', { label: words, link: { href: IA_SITE, newTab: true }, icon: { name: 'ia-dot', svg: '<circle cx="12" cy="12" r="10"/>', viewBox: '0 0 24 24', paint: 'fill' } }, {
+  options: { variant: 'primary', size: 'xs', iconPosition: 'before', iconGap: 8, iconSize: 7 },
+  style: { base: { background: IA_LOOK.blue, color: '#FFFFFF', border: { width: 1, color: IA_LOOK.blue }, radius: 9, fontFamily: IA_FONT, fontWeight: 700, fontSize: 12.5, padding: { top: 6, right: 11, bottom: 6, left: 11 }, widthMode: 'inline', alignSelf: 'start' } },
+});
 const stepCard = (num, title, body) => col([
   ...(num ? [text(`<p><strong>${num}</strong></p>`, { color: UV, fontSize: 13, fontFamily: 'heading', fontWeight: 800 })] : []),
   heading(title, { level: 'h3', size: 15, weight: 700 }),
@@ -141,19 +263,32 @@ const DARK_BG = {
     { color: 'rgba(34,195,214,.16)', x: 10, y: 95, width: 700, height: 400, fade: 60 },
   ],
 };
-// The mockup's gradient words (.grad): Heading > Highlight these words (gap G5, built 12 Nov 2026).
-const GRAD = { hlLook: 'gradient', hlFrom: '#B9F5FF', hlVia: AQUA, hlTo: UV, hlAngle: 90 };
+// v4's deeper dark band (.dark.deep): Deep #0B1020 with an Aqua glow top left and a UV glow bottom right.
+const DEEP_BG = {
+  background: DEEP,
+  glows: [
+    { color: 'rgba(34,195,214,.14)', x: 15, y: 10, width: 800, height: 420, fade: 60 },
+    { color: 'rgba(139,61,255,.28)', x: 90, y: 90, width: 900, height: 500, fade: 62 },
+  ],
+};
+// The mockup's gradient words (.grad): Heading > Highlight these words (gap G5, built 12 Nov 2026). v4 runs
+// the gradient Ice, Aqua, UV, Lilac; the Highlight takes three colors, so it is Ice, Aqua, UV.
+// AMBIENT EFFECT E2 (the shimmer, 9 s) belongs on every highlight.
+const GRAD = { hlLook: 'gradient', hlFrom: ICE, hlVia: AQUA, hlTo: UV, hlAngle: 90 };
 const highlight = (wd, words) => ({ ...wd, content: { ...wd.content, highlight: words }, options: { ...wd.options, ...GRAD } });
 
-/** A band: dark (Midnight, flipped scheme), mist, or plain white. */
+/**
+ * A band: dark (Midnight, flipped scheme), deep (the darker Midnight of v4), mist, or plain white.
+ * AMBIENT EFFECT E1 (the drifting grid) belongs on every dark and deep band.
+ */
 const band = (label, columns, { tone = 'white', anchor, perRow, perRowPhone, padY = 44, width, align, center } = {}) => ({
   id: id('s'), label, ...(anchor ? { anchor } : {}), ...(width ? { width } : {}),
   ...(perRow ? { perRow } : {}), ...(perRowPhone ? { perRowPhone } : {}),
-  ...(tone === 'dark' ? { invert: true } : {}),
+  ...(tone === 'dark' || tone === 'deep' ? { invert: true } : {}),
   style: {
     base: {
       padding: { top: padY, bottom: padY, left: 24, right: 24 },
-      ...(tone === 'dark' ? DARK_BG : tone === 'mist' ? { background: MIST } : { background: '#FFFFFF' }),
+      ...(tone === 'dark' ? DARK_BG : tone === 'deep' ? DEEP_BG : tone === 'mist' ? { background: MIST } : { background: '#FFFFFF' }),
       ...(align ? { alignItems: align } : {}), ...(center ? { align: 'center' } : {}),
     },
     phone: { padding: { top: Math.round(padY * 0.8), bottom: Math.round(padY * 0.8), left: 16, right: 16 } },
@@ -162,11 +297,12 @@ const band = (label, columns, { tone = 'white', anchor, perRow, perRowPhone, pad
 });
 
 /** A title block (kicker, heading, lead) over a row of cards: two sections, as the builder stacks them. */
-const titleBand = (label, { kicker: k, title, lead: l, tone = 'white', anchor, padBottom = 12, level = 'h2' } = {}) => {
-  const dark = tone === 'dark';
+const titleBand = (label, { kicker: k, title, lead: l, tone = 'white', anchor, padBottom = 12, level = 'h2', hl } = {}) => {
+  const dark = tone === 'dark' || tone === 'deep';
+  const h = heading(title, { level, size: 28, color: dark ? '#FFFFFF' : MID, phone: { fontSize: 22 } });
   const s = band(label, [col([
     ...(k ? [kicker(k, dark)] : []),
-    heading(title, { level, size: 28, color: dark ? '#FFFFFF' : MID, phone: { fontSize: 22 } }),
+    hl ? highlight(h, hl) : h,
     ...(l ? [lead(l, dark)] : []),
   ], { style: { base: { gap: 14 } } })], { tone, anchor });
   s.style.base.padding.bottom = padBottom;
@@ -184,17 +320,22 @@ const trailing = (label, widgets, tone = 'white') => {
   return s;
 };
 
-const pageHeaderBand = (k, title, l) => band('Page title', [col([
-  kicker(k, true),
-  heading(title, { level: 'h1', size: 30, color: '#FFFFFF', phone: { fontSize: 24 } }),
-  lead(l, true),
-], { style: { base: { gap: 14 } } })], { tone: 'dark' });
+/** A page's dark title band; `hl` = the words drawn in the gradient (v4). `extra` = widgets under the lead. */
+const pageHeaderBand = (k, title, l, { hl, extra = [] } = {}) => {
+  const h = heading(title, { level: 'h1', size: 34, color: '#FFFFFF', phone: { fontSize: 26 } });
+  return band('Page title', [col([
+    kicker(k, true),
+    hl ? highlight(h, hl) : h,
+    lead(l, true),
+    ...extra,
+  ], { style: { base: { gap: 14 } } })], { tone: 'dark' });
+};
 
-const ctaBand = (title, words, label = 'Start free') => band('Start free', [col([
-  heading(title, { level: 'h2', size: 30, color: '#FFFFFF', align: 'center', phone: { fontSize: 24 } }),
+const ctaBand = (title, words, label = 'Start free', href = START) => band('Start free', [col([
+  heading(title, { level: 'h2', size: 32, color: '#FFFFFF', align: 'center', phone: { fontSize: 24 } }),
   ...(words ? [lead(words, true, { align: 'center' })] : []),
-  w('buttons', { items: [{ label, link: link(START), variant: 'primary' }] }, { options: { size: 'l', align: 'center' }, style: { base: { align: 'center' } } }),
-], { style: { base: { gap: 14, alignItems: 'center', align: 'center' } } })], { tone: 'dark', center: true });
+  { ...priBtn(label, href), style: { base: { ...PRI_LOOK, alignSelf: 'center' } } },
+], { style: { base: { gap: 14, alignItems: 'center', align: 'center' } } })], { tone: 'dark', center: true, padY: 52 });
 
 /* ── the demo videos ─────────────────────────────────────────────────────── */
 // Website Studio's Video widget, Source: Self hosted (Portal src/design/widgets/basic.ts, 15 Nov 2026):
@@ -232,11 +373,14 @@ const NAV = [['Home', '/'], ['Products', '/products/'], ['Pricing', '/pricing/']
 function header(img) {
   return [{
     // On a phone: one row, the mark beside "IDA AI", the menu button, Start free (gap G15, built 12 Nov 2026).
+    // v4 .nav: Deep to Midnight, top to bottom. AMBIENT EFFECT E6 (the Aqua-to-UV hairline along its bottom)
+    // belongs here: a section border is one color, so the line waits for the effects build.
     id: 'site-header', tag: 'header', width: 'full', label: 'Header', invert: true, phoneLayout: 'fit',
-    style: { base: { background: MID, padding: { top: 12, bottom: 12, left: 24, right: 24 }, alignItems: 'center' }, phone: { padding: { top: 10, bottom: 10, left: 16, right: 16 } } },
+    style: { base: { background: MID, gradient: { from: DEEP, to: MID, angle: 180 }, padding: { top: 12, bottom: 12, left: 24, right: 24 }, alignItems: 'center' }, phone: { padding: { top: 10, bottom: 10, left: 16, right: 16 } } },
     columns: [
       col([
-        w('site-logo', { image: img.mark, link: link('/') }, { options: { height: 30 } }),
+        // The 264 px HD logo (v4), with its soft Aqua edge and UV glow (.mark).
+        w('site-logo', { image: img.mark, link: link('/') }, { options: { height: 32 }, style: { base: { radius: 9, boxShadow: { x: 0, y: 0, blur: 16, spread: 0, color: 'rgba(139,61,255,.45)' } } } }),
         w('heading', { text: 'IDA AI', link: link('/') }, { options: { level: 'p' }, style: { base: { color: '#FFFFFF', fontSize: 18, fontWeight: 700, letterSpacing: 2.9, fontFamily: 'heading', margin: pad(0) } } }),
       ], { span: 2, flex: { direction: 'row', align: 'center', gap: 8, wrap: false } }),
       col([w('nav-menu', { items: NAV.map(([label, href]) => ({ label, link: link(href) })), label: 'Main' }, {
@@ -246,7 +390,7 @@ function header(img) {
       col([
         // Hidden on a phone (no room), and a row of the phone menu there (Also show it in the phone menu, G15).
         w('button', { label: 'Log in', link: link(`${PORTAL}/`) }, { options: { variant: 'ghost', size: 's', phoneMenu: true }, style: { base: { color: NAVTXT, background: 'transparent', border: { width: 0, color: 'transparent' } }, hideOn: { phone: true } } }),
-        w('button', { label: 'Start free', link: link(START) }, { options: { variant: 'primary', size: 's' }, style: { base: { background: UV, color: '#FFFFFF', radius: 10 } } }),
+        w('button', { label: 'Start free', link: link(START) }, { options: { variant: 'primary', size: 's' }, style: { base: { ...PRI_LOOK } } }),
       ], { span: 3, flex: { direction: 'row', justify: 'end', align: 'center', gap: 14, wrap: false } }),
     ],
   }];
@@ -264,11 +408,12 @@ function footer(img) {
       id: 'site-footer', tag: 'footer', width: 'contained', label: 'Footer', invert: true, perRow: 1,
       style: { base: { background: INK, padding: { top: 36, bottom: 10, left: 24, right: 24 }, gap: 18 }, phone: { padding: { top: 28, bottom: 8, left: 16, right: 16 } } },
       columns: [
+        // AMBIENT EFFECT E6 (the UV-to-Aqua hairline along the footer's top) belongs here.
         col([
-          w('site-logo', { image: img.mark, link: link('/') }, { options: { height: 26 } }),
+          w('site-logo', { image: img.mark, link: link('/') }, { options: { height: 28 }, style: { base: { radius: 8 } } }),
           w('heading', { text: 'IDA AI', link: link('/') }, { options: { level: 'p' }, style: { base: { color: '#FFFFFF', fontSize: 15, fontWeight: 700, letterSpacing: 2.4, fontFamily: 'heading', margin: pad(0) } } }),
         ], { span: 12, flex: { direction: 'row', align: 'center', gap: 8, wrap: false } }),
-        col([heading('One login. One customer list. Everything in one place.', { level: 'p', size: 16, weight: 700, color: '#FFFFFF' })], { span: 12 }),
+        col([heading('The tools to run your business, and the tools to grow it.', { level: 'p', size: 16, weight: 700, color: '#FFFFFF' })], { span: 12 }),
       ],
     },
     {
@@ -288,7 +433,9 @@ function footer(img) {
       id: 'site-footer-legal', tag: 'footer', width: 'contained', label: 'Footer legal line', invert: true,
       style: { base: { background: INK, padding: { top: 14, bottom: 22, left: 24, right: 24 }, border: { width: 0, color: INK } }, phone: { padding: { top: 12, bottom: 18, left: 16, right: 16 } } },
       columns: [
-        col([text(`<p>&copy; 2026 IDA AI &middot; A sister company of ${IA_LINK}, the consulting agency &middot; [Contact placeholder: city, email and phone]</p>`, { color: ONDARK, fontSize: 13 })], { span: 8 }),
+        // v4: the sister company in plain words here, the way the Intelligent Analytics footer mentions IDA AI
+        // (the Company column above links to it).
+        col([text('<p>&copy; 2026 IDA AI &middot; Sister company of Intelligent Analytics &middot; [Contact placeholder: city, email and phone]</p>', { color: ONDARK, fontSize: 13 })], { span: 8 }),
         // Bottom room for the Ask IDA bubble (fixed, bottom right, about 56 px plus its 16 px margin): at the
         // end of the page "Terms · Privacy" sits above it, not under it (found 11 Nov 2026). A margin on
         // the last widget, because the published site ignores a header or footer SECTION's own padding
@@ -307,28 +454,52 @@ const page = (pid, title, slug, sections, { description, noindex, seoTitle } = {
   sections,
 });
 
+/** The six products, two rows of three (Brandon, 15 Nov 2026: "two rows of 3 columns so there isn't a bunch of white space"). */
+export const PLATFORM_KEYS = ['ARION', 'SPARK', 'OLIVER', 'STELLA', 'ARGUS', 'FORGE'];
+const PLATFORMS_PER_ROW = 3;
+/** The product chips in two rows of three (Ask IDA band), on every screen. */
+const chipGrid = (dark) => w('group', {}, {
+  label: 'Products, two rows of three',
+  options: { direction: 'grid', columns: PLATFORMS_PER_ROW, 'columns@tablet': PLATFORMS_PER_ROW, 'columns@phone': PLATFORMS_PER_ROW, gap: 8 },
+  children: PLATFORM_KEYS.map((k) => chip(k, P[k], dark)),
+});
+
+/** v4 hero proof chips (.proof): a glowing Aqua dot beside a few words. */
+const proofChip = (words) => {
+  const c = dotName(words, AQUA, {
+    size: 12.5, textColor: '#DDE5FF', iconSize: 7,
+    base: { widthMode: 'inline', gap: 7, background: 'rgba(255,255,255,.05)', border: { width: 1, color: 'rgba(34,195,214,.32)' }, radius: 999, padding: { top: 5, right: 12, bottom: 5, left: 12 } },
+  });
+  c.style.parts.title = { ...c.style.parts.title, fontWeight: 600, letterSpacing: 0 };
+  return c;
+};
+
 function home(img) {
   const hero = band('Hero', [
     col([
-      kicker('IDA AI', true),
-      highlight(heading('Your business, run with AI.', { level: 'h1', size: 50, color: '#FFFFFF', weight: 800, phone: { fontSize: 34 } }), 'run with AI.'),
-      lead('Everything you need to run your business in one place: website, marketing, jobs, invoices and books. No more juggling separate tools. AI is built into every plan, Free included.', true, { fontSize: 17 }),
-      w('buttons', { items: [{ label: 'Start free', link: link(START), variant: 'primary' }, { label: 'See how it works', link: link('/#how-it-works'), variant: 'outline' }] }, {
-        options: { size: 'l', gap: 10 }, style: { base: {}, parts: {} },
-      }),
+      kicker('IDA AI &middot; Intelligence, Data &amp; Agents', true),
+      highlight(heading('The tools to run your business. The tools to grow it.', { level: 'h1', size: 54, color: '#FFFFFF', weight: 800, spacing: -1.2, phone: { fontSize: 34 } }), 'The tools to grow it.'),
+      lead('Website, customers, jobs, invoices, books and reports in one place, with AI built into every plan, Free included. IDA works like a sharp colleague: it reads your numbers, tells you where each answer came from, and asks before anything goes out.', true, { fontSize: 17 }),
+      group(['Your data stays yours', 'Answers show their source', 'Asks before it acts'].map(proofChip), { dir: 'row', gap: 8, align: 'center' }),
+      btnRow([priBtn('Start free', START), ghostBtn('See how it works', '/#how-it-works')]),
       text('<p>Every Free plan is $0 a month and comes with IDA Basic. Start with one product, add the rest any time.</p>', { color: '#94A0BD', fontSize: 13 }),
-    ], { span: 7, style: { base: { gap: 18 } } }),
-    col([w('image', { image: img.hero }, { style: { base: { maxWidth: 460, radius: 9999, alignSelf: 'center' }, phone: { maxWidth: 300 } } })], { span: 5, style: { base: { alignItems: 'center' } } }),
+    ], { span: 6, style: { base: { gap: 18 } } }),
+    // The HD hologram logo, large, its background clear so it floats on Midnight (v4). A soft UV and Aqua
+    // halo sits behind it (.holo::before). AMBIENT EFFECT E3 belongs here: the logo floats (7 s) and the
+    // halo pulses (5.5 s).
+    col([w('image', { image: img.hero }, { style: { base: { maxWidth: 500, alignSelf: 'center' }, phone: { maxWidth: 300 } } })], { span: 6, style: { base: {
+      alignItems: 'center',
+      glows: [{ color: 'rgba(139,61,255,.5)', x: 50, y: 50, width: 380, fade: 70 }, { color: 'rgba(34,195,214,.16)', x: 50, y: 50, width: 520, fade: 70 }],
+    } } }),
   ], { tone: 'dark', align: 'center', padY: 48 });
-  hero.style.base.padding.top = 40;
+  hero.style.base.padding.bottom = 56;
 
+  // The three AI models (15 Nov 2026 decisions): Basic reads and answers; Advanced writes and runs agents you
+  // schedule; Ultra (coming soon) adds deep analysis on the most capable models and comes to you.
   const aiCards = [
-    card([heading('IDA Basic', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>On every plan, Free included</p>', { color: SLATE, fontSize: 13 }),
-      ul(['Answers "what is an email campaign, and how do I set one up?"', 'Walks you through every screen, step by step', 'Finds the insights in your own numbers', 'Runs the tools you already have'])], AQUA),
-    card([heading('IDA Advanced', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>Included on Pro. Add it to Free or Standard for $29 a month.</p>', { color: SLATE, fontSize: 13 }),
-      ul(['You ask, IDA writes: posts, emails and proposals', 'Plans your marketing and checks the results', 'Does the work across products, then asks for your OK', 'Uses the most capable AI models for the hard jobs'])], UV),
-    card([heading('IDA Ultra', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text(`<p>${ULTRA_LIVE ? 'Included on Business. Add it to any plan for $149 a month.' : 'Coming soon: included on Business, $149 a month on any other plan.'}</p>`, { color: SLATE, fontSize: 13 }),
-      ul(['IDA comes to you: "No blog post in 30 days. Want me to write one?"', 'A monthly plan and report, with ideas each week', 'Does the work for your OK, like Advanced']), ...(ULTRA_LIVE ? [] : [soon('Coming soon')])], MID),
+    glassCard([...glassHead('IDA Basic', 'On every plan, Free included'), glassList(['Reads your data and your content', 'Answers like "What did I invoice this month?"', 'Basic insights: "Why are my Q3 numbers down?"', '"Is this on brand?" checks on your own writing (soon)', 'Answers when you ask, on IDA\'s own Intelligence Layer'])], AQUA),
+    glassCard([...glassHead('IDA Advanced', 'Included on Pro, or from $29 a month'), glassList(['Everything in Basic', 'Writes your posts, emails, pages and proposals', 'Agents you schedule: "Every month, write me 12 blog posts."', 'Agents suggest what to change, and wait for your OK'])], UV),
+    glassCard([...glassHead('IDA Ultra', 'Included on Business'), glassList(['Everything in Advanced', 'Deep analysis on the most capable AI models', 'Comes to you with what to fix and what to try next', 'Your full AI consultant: a deep review every month, or every two weeks or weekly if you choose', 'Acts on its own only if you say so, inside hard limits it can never cross']), ...(ULTRA_LIVE ? [] : [soon('Coming soon', true)])], LILAC),
   ];
 
   const prodCards = [
@@ -340,35 +511,44 @@ function home(img) {
     ['FORGE', 'Built for you', ['Custom software when you need it', 'HESTIA for non-profits', 'IT Solutions']],
   ].map(([k, s, items]) => card([pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items)], P[k]));
 
-  const pill = (words, on) => text(`<p><strong>${words}</strong></p>`, {
-    fontSize: 12, color: on ? '#FFFFFF' : MID, background: on ? UV : '#FFFFFF', border: { width: 1, color: on ? UV : '#C3CADB' }, radius: 8,
-    padding: { top: 5, right: 10, bottom: 5, left: 10 }, widthMode: 'inline',
+  const levelChip = text('<p><strong>IDA Advanced</strong></p>', { fontSize: 12, color: '#5B21B6', background: 'rgba(139,61,255,.1)', border: { width: 1, color: 'rgba(139,61,255,.35)' }, radius: 999, padding: { top: 2, right: 9, bottom: 2, left: 9 }, widthMode: 'inline' });
+  const usedLine = text('<p><strong>Used:</strong> Customers &rsaquo; Billy Joe &middot; Services &rsaquo; Snow removal, Sidewalk salting</p>', {
+    color: SLATE, fontSize: 12, padding: { top: 7, right: 0, bottom: 0, left: 0 },
+    boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: '#C3CADB', inset: true },
   });
   const ask = band('Ask IDA', [
     col([
       kicker('Ask IDA', true),
-      heading('Ask it once. It knows who to call.', { level: 'h2', size: 28, color: '#FFFFFF', phone: { fontSize: 22 } }),
-      lead('IDA is the AI that runs across your whole business. Say what you need in plain words; IDA sends the work to the right product and shows you the result before it goes anywhere.', true),
-      w('group', {}, { options: { direction: 'grid', columns: 6, 'columns@tablet': 3, 'columns@phone': 3, gap: 8 }, children: ['ARION', 'SPARK', 'OLIVER', 'STELLA', 'ARGUS', 'FORGE'].map((k) => chip(k, P[k], true)) }),
+      heading('Ask once. IDA knows who to call.', { level: 'h2', size: 30, color: '#FFFFFF', phone: { fontSize: 22 } }),
+      lead('Say what you need in plain words. IDA sends the work to the right product, tells you what it used, and waits for your OK before anything goes out.', true),
+      chipGrid(true),
     ], { span: 6, style: { base: { gap: 12 } } }),
     col([group([
       text('<p>Make a proposal for Billy Joe for snow removal, and add sidewalk salting.</p>', { background: UV, color: '#FFFFFF', radius: 14, padding: { top: 9, right: 12, bottom: 9, left: 12 }, alignSelf: 'end', maxWidth: 88, maxWidthUnit: '%', fontSize: 14 }),
       group([
-        text('<p>IDA sent this to</p>', { color: SLATE, fontSize: 12 }),
-        chip('OLIVER', P.OLIVER, false),
-        text('<p>I found Billy Joe in your customers. Proposal drafted: snow removal plus sidewalk salting, priced from your services. Send it?</p>', { color: INK, fontSize: 14 }),
+        group([text('<p>IDA sent this to</p>', { color: SLATE, fontSize: 12 }), chip('OLIVER', P.OLIVER, false), levelChip], { dir: 'row', gap: 6, align: 'center' }),
+        text('<p>Found Billy Joe in your customers. I drafted a proposal for snow removal plus sidewalk salting, priced from your services. Want me to send it?</p>', { color: INK, fontSize: 14 }),
+        // "Shows its work" (v4): what the answer used.
+        usedLine,
         w('buttons', { items: [['Allow once', 'primary'], ['Always allow', 'outline'], ['Change something', 'outline'], ['No', 'outline']].map(([label, variant]) => ({ label, link: link('#ask-ida'), variant })) }, { options: { size: 'xs', gap: 6 } }),
       ], { gap: 8, style: { background: MIST, radius: 14, padding: { top: 10, right: 12, bottom: 10, left: 12 } } }),
-    ], { gap: 10, style: { background: '#FFFFFF', radius: 16, padding: pad(16), boxShadow: { x: 0, y: 18, blur: 50, spread: 0, color: 'rgba(0,0,0,.35)' } } })], { span: 6 }),
+    ], { gap: 10, style: { background: '#FFFFFF', radius: 16, padding: pad(16), boxShadow: { x: 0, y: 18, blur: 60, spread: 0, color: 'rgba(139,61,255,.3)' } } })], { span: 6 }),
   ], { tone: 'dark', anchor: 'ask-ida', align: 'center' });
   ask.style.base.gap = 22;
 
+  // Why owners trust it (v4): the four brand pillars replace "You stay in charge", with the honest line and
+  // the customer stories placeholder in the same deep band.
+  const trustEnd = trailing('Honest line and customer stories', [
+    group([soon('Coming soon', true), text('<p>Honest about what is live: if a feature isn\'t ready, this site says so.</p>', { color: NAVTXT, fontSize: 14 })], { dir: 'row', gap: 10, align: 'center' }),
+    placeholder('Placeholder: customer stories.', 'Real quotes from real customers go here once we have them, with their permission. Nothing is shown until then.', true),
+  ], 'deep');
+
   return page('home', 'Home', null, [
     hero,
-    titleBand('AI on every plan', { kicker: 'AI on every plan', title: 'Pick how much AI you want. Every plan starts with it.', lead: 'IDA is the AI inside every product. It comes in levels, so you start free and step up when your business needs more. Your highest plan sets your level.', tone: 'dark' }),
-    ...cardsBand('IDA levels', aiCards, { tone: 'dark', padTop: 8 }),
-    titleBand('Six products', { kicker: 'One place, six products', title: 'Everything a small business runs on' }),
-    ...cardsBand('Product cards', prodCards),
+    titleBand('AI on every plan', { kicker: 'AI on every plan', title: 'Three AI models. Every plan starts with one.', lead: 'IDA is the AI inside every product. IDA Basic comes with every plan. Step up to IDA Advanced when you want it to write and work on a schedule, and to IDA Ultra when you want an AI consultant that brings you the next move.', tone: 'deep' }),
+    ...cardsBand('IDA AI models', aiCards, { tone: 'deep', padTop: 8, extra: [trailing('See IDA AI pricing', [ghostBtn('See IDA AI pricing', '/pricing/#ida-pricing', 'm')], 'deep')] }),
+    titleBand('Six products', { kicker: 'One place, six products', title: 'Everything your business runs on. One login.' }),
+    ...cardsBand('Product cards', prodCards, { perRow: PLATFORMS_PER_ROW }),
     ask,
     titleBand('Four steps', { kicker: 'Start today', title: 'Up and running in four steps', tone: 'mist', anchor: 'how-it-works' }),
     ...cardsBand('Steps', [
@@ -377,17 +557,19 @@ function home(img) {
       stepCard('03', 'Ask IDA', '"Write this month\'s posts." "Who owes me money?"'),
       stepCard('04', 'Watch the how-to', 'Every screen has a guide and a video.'),
     ], { tone: 'mist', perRow: 4, perRowPhone: 1 }),
-    titleBand('Trust', { kicker: 'Why owners trust it', title: 'You stay in charge' }),
-    ...cardsBand('Trust cards', [
-      stepCard(null, 'Your OK comes first', 'IDA drafts the work and asks before anything is sent, posted or charged.'),
-      stepCard(null, 'One login, one customer list', 'Every product shares the same customers, so nothing is typed twice.'),
-      stepCard(null, 'Honest about what is live', 'If a feature is not ready, the site says "coming soon".'),
-    ]),
+    // The demo videos (built 15 Nov 2026 after v3; v4 does not draw them, and they stay).
     titleBand('Watch IDA work', { kicker: 'Watch IDA work', title: 'A couple of minutes each. See IDA run a business.', lead: 'Short videos, one series per job. Every business in them is made up for the demo.', tone: 'mist', anchor: 'videos' }),
     trailing('Videos', [firstVideos(), text('<p><a href="/how-to/#videos">See every video &rarr;</a></p>', { color: UV, fontSize: 14 })], 'mist'),
-    trailing('Customer stories', [placeholder('Placeholder: customer stories.', 'Real quotes from real customers go here once we have them, with their permission. Nothing is shown until then.')]),
-    ctaBand('Start free today.', '$0 a month on every product\'s Free plan. Upgrade only when you need more.'),
-  ], { seoTitle: 'IDA AI: your business, run with AI', description: 'IDA AI runs your website, marketing, jobs, invoices and books in one place, with AI on every plan. Start free.' });
+    titleBand('Trust', { kicker: 'Why owners trust it', title: 'Bold about the work. Careful with your business.', tone: 'deep' }),
+    ...cardsBand('Pillars', [
+      pillar('1', 'In your control', 'Your data stays yours. IDA asks before it sends, posts or charges anything, unless you tell it otherwise, and never past the hard limits you set.', true),
+      pillar('2', 'Shows its work', 'Every answer says where it came from: your invoices, your bookings, your customers. If IDA doesn\'t know, it says so instead of guessing.', true),
+      pillar('3', 'One place', 'Website, customers, jobs, books, reports and AI together. One login and one customer list, so nothing is typed twice.', true),
+      pillar('4', 'A helpful colleague', 'IDA talks like a sharp coworker: plain words, a straight answer, and the next step. No jargon, no hype.', true),
+    ], { tone: 'deep', perRow: 4, perRowPhone: 1, extra: [trustEnd] }),
+    iaBlockHome(),
+    ctaBand('Start free today.', '$0 a month on every product\'s Free plan, with IDA Basic included. Upgrade only when you need more.'),
+  ], { seoTitle: 'IDA AI: the tools to run your business and grow it', description: 'Website, customers, jobs, invoices, books and reports in one place, with AI on every plan. IDA shows where each answer came from and asks before it acts. Start free.' });
 }
 
 function products() {
@@ -397,30 +579,40 @@ function products() {
     ['OLIVER', 'Jobs, invoices, payments and booking', ['Quotes and proposals with e-signature', 'Jobs, scheduling and dispatch', 'Invoices, payments and reminders', 'Booking pages and a customer portal', 'A crew app for the field'], 'See OLIVER', '/pricing/#oliver'],
     ['STELLA', 'Books and accounting', ['Bank statements in, or automatic bank sync', 'An expense inbox that learns', 'Books that stay in order', 'Reports, month close and a pack for your accountant'], 'See STELLA', '/pricing/#stella', 'Bill pay: planned for early 2027'],
     ['ARGUS', 'Automations and your watchdog', ['Automations that run the routine work', 'Agents that work inside each product', 'Watches for things that need you', 'You set what it may do, and what needs your OK'], 'See ARGUS', '/pricing/#argus-forge'],
-    ['FORGE', 'Custom software, built for you', ['Custom software on the same platform', 'HESTIA for non-profits', 'IT Solutions'], 'Talk to us about FORGE', '/about/#contact', null, `<p>Custom builds are done with our sister company, ${IA_LINK}, the consulting agency.</p>`],
-  ].map(([k, s, items, more, href, soonWords, extra]) => card([
+    ['FORGE', 'Custom software, built for you', ['Custom software on the same platform', 'HESTIA for non-profits', 'IT Solutions'], 'Talk to us about FORGE', '/about/#contact', null, true],
+  ].map(([k, s, items, more, href, soonWords, ia]) => card([
     pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items),
     ...(soonWords ? [soon(soonWords)] : []),
-    ...(extra ? [text(extra, { color: SLATE, fontSize: 13 })] : []),
+    // FORGE: the small Core Blue tag, the sister company in its own look (v4).
+    ...(ia ? [iaChip('Built with our sister company Intelligent Analytics')] : []),
     w('button', { label: more, link: link(href) }, { options: { variant: 'ghost', size: 's' }, style: { base: { color: UV, padding: pad(0), margin: { top: 'auto' } } } }),
   ], P[k]));
   return page('products', 'Products', 'products', [
-    pageHeaderBand('Products', 'Everything in one place. Run with AI.', 'Each product does its own job well and has its own color. IDA sits in the middle and sends every request to the right one.'),
-    ...cardsBand('Product cards', cards, { padTop: 44 }),
+    pageHeaderBand('Products', 'Six products. One place.', 'Each product does its own job well and has its own color. IDA sits in the middle, sends every request to the right one, and shows you the result before it goes anywhere.', { hl: 'One place.' }),
+    ...cardsBand('Product cards', cards, { padTop: 44, perRow: PLATFORMS_PER_ROW }),
     ctaBand('Start with one. Add the rest any time.'),
   ], { seoTitle: 'Products: website, CRM, jobs, books and AI | IDA AI', description: 'ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE: six products in one place, with IDA in the middle sending every request to the right one.' });
 }
 
-/* ── pricing: copied from the mockup's data (the four catalog scopes of 10 Nov 2026, IDA Shop $9.99) ── */
+/* ── pricing: copied from the v4 mockup's data (the four catalog scopes of 10 Nov 2026, IDA Shop $9.99;
+ * IDA AI as decided 15 Nov 2026, PLAN_IDA_USAGE_MODEL section 9) ── */
 const PRICES = ['$0', '$49.99', '$99.99', '$199.99'];
 const TIERS = ['Free', 'Standard', 'Pro', 'Business'];
-const ADV = '+Add IDA Advanced to Free or Standard any time for $29/mo. Includes the Lite data plan.';
-const ULT = '+Add IDA Ultra to Free, Standard or Pro any time for $149/mo. Includes the Standard data plan.';
-const ULTRA_ROW = () => (ULTRA_LIVE
-  ? ['IDA Ultra: comes to you with a monthly plan and weekly ideas', null, ULT, ULT, ULT, 'Y']
-  : ['IDA Ultra: comes to you with a monthly plan and weekly ideas', 'Coming soon: included on Business, $149/mo on any other plan.', 'soon', 'soon', 'soon', 'soon']);
-const BIZ_AI = ULTRA_LIVE ? 'IDA Ultra and the Standard data plan' : 'IDA Advanced and the Standard data plan (IDA Ultra when it opens)';
-const DATA_ROW = ['Data plan included, shared by every product', 'Your highest plan sets it. Need more? Standard $29, Extra $59 or Max $149 a month.', 'Free', 'Free', 'Lite', 'Standard'];
+const ADV = '+Switch on IDA Advanced for your whole business any time, from $29/mo (Advanced Lite).';
+const ULT = ULTRA_LIVE ? '+IDA Ultra for your whole business, from $149/mo (Ultra Standard).' : '+Coming soon. IDA Ultra for your whole business, from $149/mo (Ultra Standard).';
+/**
+ * What each plan includes in IDA AI (v4): its model and its usage level, the last line of every plan card.
+ * The highest plan on any product sets both. Until Ultra opens, Business reads "IDA Ultra (coming soon),
+ * Standard usage" (the mockup's default for its question 1).
+ */
+export const AI_LINES = ['IDA Basic, Free usage', 'IDA Basic, Free usage', 'IDA Advanced, Lite usage', ULTRA_LIVE ? 'IDA Ultra, Standard usage' : 'IDA Ultra (coming soon), Standard usage'];
+/** The compare table's AI rows (v4): each model, then the usage level each plan includes ('~' cells). */
+const AI_ROWS = () => [
+  ['IDA Basic: reads your data and content, answers and basic insights', 'Answers when you ask, on IDA\'s own Intelligence Layer.', 'Y', 'Y', 'Y', 'Y'],
+  ['IDA Advanced: writes your content, runs agents you schedule', null, ADV, ADV, 'Y', 'Y'],
+  ['IDA Ultra: deep analysis, comes to you, your full AI consultant', 'Monthly deep review by default; every two weeks or weekly if you choose.', ULT, ULT, ULT, ULTRA_LIVE ? 'Y' : 'soon'],
+  ['AI usage included', 'One monthly allowance for your whole business. Your highest plan on any product sets it.', '~Free', '~Free', '~Lite', '~Standard'],
+];
 const STORE = 'Add 100 GB to any plan for $4.99/mo.';
 const SEOT = '+Add SEO tools any time, from $49.99/mo. See the three levels below.';
 const SHOP = '+Add to Free or Standard any time for $9.99/mo.';
@@ -428,19 +620,16 @@ const MBX = '+Add to any plan for $5/mo each. Limits apply.';
 const BOOK = '+Add to Free or Standard any time for $14.99/mo.';
 const USERS = '+Add to Standard, Pro or Business any time for $15/mo each.';
 const AI = (agent, agentTip) => ['AI', [
-  ['IDA Basic: answers, guided steps and insights', null, 'Y', 'Y', 'Y', 'Y'],
-  ['IDA Advanced: writes, plans and does the work for your OK', null, ADV, ADV, 'Y', 'Y'],
-  ULTRA_ROW(),
-  DATA_ROW,
+  ...AI_ROWS(),
   [agent, null, '-', '-', `+${agentTip}`, 'Y']]];
 
 export const PRODUCTS = [
   { k: 'ARION', c: P.ARION, tag: 'Websites and your whole digital presence',
     lim: ['1 website on a free IDA address', '1 website on your own domain', '1 website with staging', '3 websites'],
-    f: [['Website Studio builder, up to 5 pages', 'Forms that feed your customer list', 'Google profile: connect and view', 'Social: 1 network, 10 posts a month', 'Design Studio', 'IDA Basic and the Free data plan'],
-      ['Your own domain and a business mailbox', 'Full Google Business Profile and reviews', 'Facebook and Instagram, 30 days ahead', 'Google Analytics and Search Console', 'Media Library and brand voice', 'IDA Basic and the Free data plan'],
-      ['Change your site by asking IDA', 'X, LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', 'IDA Advanced and the Lite data plan'],
-      ['Multiple locations', 'Several accounts per network, approvals', 'Analytics reports', 'ARION agent included', BIZ_AI]],
+    f: [['Website Studio builder, up to 5 pages', 'Forms that feed your customer list', 'Google profile: connect and view', 'Social: 1 network, 10 posts a month', 'Design Studio', AI_LINES[0]],
+      ['Your own domain and a business mailbox', 'Full Google Business Profile and reviews', 'Facebook and Instagram, 30 days ahead', 'Google Analytics and Search Console', 'Media Library and brand voice', AI_LINES[1]],
+      ['Change your site by asking IDA', 'X, LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', AI_LINES[2]],
+      ['Multiple locations', 'Several accounts per network, approvals', 'Analytics reports', 'ARION agent included', AI_LINES[3]]],
     t: [['Website', [
       ['Website Studio builder: pages, posts, menus, brand and layout', null, 'Up to 5 pages', 'Y', 'Y', 'Y'],
       ['Websites', null, '1', '1', '1', '3'],
@@ -487,10 +676,10 @@ export const PRODUCTS = [
     seo: true },
   { k: 'SPARK', c: P.SPARK, tag: 'CRM, outreach and marketing',
     lim: ['500 contacts &middot; 1,000 emails a month', '2,500 contacts &middot; 10,000 emails a month', '10,000 contacts &middot; 50,000 emails a month', '25,000 contacts &middot; 150,000 emails a month'],
-    f: [['Contacts, lists and import', 'Email campaigns and templates', 'Forms and QR codes', 'Conversations inbox', 'IDA Basic and the Free data plan'],
-      ['Your own sending domain', 'Newsletter Studio', 'Starter journeys that follow up for you', 'Reviews hub and growth scorecard', 'IDA Basic and the Free data plan'],
-      ['Full journey builder and workflows', 'Sales pipelines, deals and forecast', 'Landing pages and A/B tests', '500 texts a month', 'IDA Advanced and the Lite data plan'],
-      ['Unlimited pipelines and rep forecast', 'Health scores and scoring rules', 'NPS surveys', '1,500 texts a month', 'SPARK agent included', BIZ_AI]],
+    f: [['Contacts, lists and import', 'Email campaigns and templates', 'Forms and QR codes', 'Conversations inbox', AI_LINES[0]],
+      ['Your own sending domain', 'Newsletter Studio', 'Starter journeys that follow up for you', 'Reviews hub and growth scorecard', AI_LINES[1]],
+      ['Full journey builder and workflows', 'Sales pipelines, deals and forecast', 'Landing pages and A/B tests', '500 texts a month', AI_LINES[2]],
+      ['Unlimited pipelines and rep forecast', 'Health scores and scoring rules', 'NPS surveys', '1,500 texts a month', 'SPARK agent included', AI_LINES[3]]],
     t: [['CRM', [
       ['Contacts included', null, '500', '2,500', '10,000', '25,000'],
       ['Contacts, lists and import', null, 'Y', 'Y', 'Y', 'Y'],
@@ -536,10 +725,10 @@ export const PRODUCTS = [
       'Direct mail postcards: $1.29 each.'] },
   { k: 'OLIVER', c: P.OLIVER, tag: 'Jobs, invoices, payments and booking',
     lim: ['1 user', '1 user', '5 users', '10 users'],
-    f: [['Invoices with card and bank payments', 'Proposals with e-signature', 'Automatic payment reminders', 'Customer list, shared with SPARK', 'IDA Basic and the Free data plan'],
-      ['Unlimited jobs and a job board', 'Calendar and scheduling', 'Customer portal on your own domain', 'Recurring invoices', 'IDA Basic and the Free data plan'],
-      ['Service plans: recurring jobs and billing', 'Crew App and time tracking', 'Booking pages included', 'Automations and auto-invoice', 'IDA Advanced and the Lite data plan'],
-      ['Dispatch board, territories and routing', 'Job costing and profit', 'Contractor payouts', 'No IDA payment fee', 'OLIVER agent included', BIZ_AI]],
+    f: [['Invoices with card and bank payments', 'Proposals with e-signature', 'Automatic payment reminders', 'Customer list, shared with SPARK', AI_LINES[0]],
+      ['Unlimited jobs and a job board', 'Calendar and scheduling', 'Customer portal on your own domain', 'Recurring invoices', AI_LINES[1]],
+      ['Service plans: recurring jobs and billing', 'Crew App and time tracking', 'Booking pages included', 'Automations and auto-invoice', AI_LINES[2]],
+      ['Dispatch board, territories and routing', 'Job costing and profit', 'Contractor payouts', 'No IDA payment fee', 'OLIVER agent included', AI_LINES[3]]],
     t: [['Invoices and payments', [
       ['Invoices with card and bank links', null, 'Y', 'Y', 'Y', 'Y'],
       ['Deposits and partial payments', null, 'Y', 'Y', 'Y', 'Y'],
@@ -587,10 +776,7 @@ export const PRODUCTS = [
       ['Automations, auto-invoice on completion', null, '-', '-', 'Y', 'Y'],
       ['Build your own rules', null, '-', '-', '-', 'Y']]],
     ['AI', [
-      ['IDA Basic: answers, guided steps and insights', null, 'Y', 'Y', 'Y', 'Y'],
-      ['IDA Advanced: writes, plans and does the work for your OK', null, ADV, ADV, 'Y', 'Y'],
-      ULTRA_ROW(),
-      DATA_ROW,
+      ...AI_ROWS(),
       ['OLIVER agent: Virtual Assistant, Customer Outreach, Scheduling', null, '-', '-', '+Add to Pro any time: $10/mo for the first agent, $5/mo for each one after.', 'Y'],
       ['AI phone answering and routing', null, '-', '-', 'soon', 'soon']]],
     ['Reports and insights', [
@@ -614,11 +800,13 @@ export const PRODUCTS = [
       'More Property Maps measurements: $4.99 per 25.'] },
   { k: 'STELLA', c: P.STELLA, tag: 'Books and accounting',
     lim: ['Import your bank statements', 'Automatic bank sync', 'Automatic bank sync', 'Automatic bank sync'],
-    f: [['Bank statements in by CSV or PDF', 'Sales-tax and estimated-tax reminders', 'IDA Basic and the Free data plan'],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'IDA Basic and the Free data plan'],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'IDA Advanced and the Lite data plan'],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'AI bookkeeper agent included', BIZ_AI]],
+    f: [['Bank statements in by CSV or PDF', 'Sales-tax and estimated-tax reminders', AI_LINES[0]],
+      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', AI_LINES[1]],
+      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', AI_LINES[2]],
+      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'AI bookkeeper agent included', AI_LINES[3]]],
     noplus: true,
+    // v4: STELLA's feature-by-plan list is not written yet (open from v3), so the panel says so.
+    ph: ['Placeholder: what each STELLA plan includes.', 'The STELLA catalog sets prices, bank data and extras; its feature-by-plan list is not written yet, so the cards and the table show only what is decided.'],
     t: [['Bank data', [
       ['Import bank statements (CSV or PDF)', null, 'Y', 'Y', 'Y', 'Y'],
       ['Automatic bank sync', null, '+Add to Free any time for $9.99/mo.', 'Y', 'Y', 'Y']]],
@@ -638,6 +826,7 @@ function cell(v) {
   if (v === 'Y') return '<span class="yes" role="img" aria-label="Included"></span>';
   if (v === '-') return '<span class="no" role="img" aria-label="Not on this plan"></span>';
   if (v === 'soon') return '<span class="sooncell">Coming soon</span>';
+  if (v.charAt(0) === '~') return `<span class="lvcell">${v.slice(1)}</span>`;
   if (v.charAt(0) === '+') return `<button type="button" class="addm" data-tip="${escAttr(v.slice(1))}" aria-label="Available: ${escAttr(v.slice(1))}">+</button>`;
   return v;
 }
@@ -670,6 +859,7 @@ export const CMP_STYLE = `<style>
 .ida-cmp .info{width:16px;height:16px;border:1px solid ${ONDARK};background:#fff;color:${SLATE};font-weight:600;font-size:11px;font-style:italic;margin-left:6px}
 .ida-cmp .addm:focus-visible,.ida-cmp .info:focus-visible,.ida-cmp summary:focus-visible{outline:2px solid ${AQUA};outline-offset:2px}
 .ida-cmp .sooncell{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:${MIST};color:${MID};border:1px dashed ${ONDARK};white-space:nowrap}
+.ida-cmp .lvcell{font-size:12.5px;font-weight:600;color:#5B21B6}
 .ida-cmp .foots{margin:0;padding-left:18px;font-size:13px;color:${SLATE};display:flex;flex-direction:column;gap:3px}
 #ida-tip{position:fixed;z-index:50;max-width:260px;background:${MID};color:#fff;font:500 13px/1.4 Inter,sans-serif;border-radius:10px;padding:8px 11px;box-shadow:0 10px 28px rgba(15,22,48,.35);pointer-events:none}
 #ida-tip[hidden]{display:none}
@@ -761,6 +951,7 @@ function productPanel(p, i) {
   const kids = [
     group([dotName(p.k, p.c, { size: 16 }), text(`<p>${p.tag}</p>`, { color: SLATE, fontSize: 14 })], { dir: 'row', align: 'center', gap: 10 }),
     cards,
+    ...(p.ph ? [placeholder(p.ph[0], p.ph[1])] : []),
     w('html', { code: compareHtml(p, i === 0) }, { label: `Compare all ${p.k} features` }),
   ];
   if (p.seo) {
@@ -781,85 +972,203 @@ function productPanel(p, i) {
   return anchored(group(kids, { gap: 14 }), p.k.toLowerCase());
 }
 
+/* ── the IDA AI pricing grid (v4, decided 15 Nov 2026): models across, usage levels down ── */
+/**
+ * Each level is described by what it fits, never by units (no points, no tokens). Free and Advanced Lite carry
+ * the plan's own examples; the others are said as "times" the room of a smaller level (the mockup's default
+ * for its question 2). Prices are a month, for the whole business. A null cell = not offered.
+ */
+export const IDA_MODELS = [
+  { name: 'IDA Basic', line: 'Reads and answers. On every plan.', color: AQUA },
+  { name: 'IDA Advanced', line: 'Writes, and runs agents you schedule.', color: UV },
+  { name: 'IDA Ultra', line: 'Deep analysis. Comes to you.', color: LILAC, soon: !ULTRA_LIVE },
+];
+export const IDA_LEVELS = [
+  { name: 'Free', fits: 'About 100 questions and 10 insights a month.', cells: [{ price: '$0', inc: 'Free and Standard plans' }, null, null] },
+  { name: 'Lite', fits: '5 times the room of Free.', cells: [{ price: '$5' }, { price: '$29', inc: 'Pro plans', fit: 'Fits about 12 blog posts with images, plus about 20 conversations, a month.' }, null] },
+  { name: 'Standard', fits: 'Twice the room of Lite.', cells: [{ price: '$10' }, { price: '$49' }, { price: '$149', inc: 'Business plans' }] },
+  { name: 'Extra', fits: '4 times the room of Lite.', cells: [{ price: '$19' }, { price: '$79' }, { price: '$179' }] },
+  { name: 'Max', fits: '10 times the room of Lite.', cells: [{ price: '$39' }, { price: '$119' }, { price: '$219' }] },
+];
+/** What the plans include (the grid's "Included on" cells, said in words). */
+export const IDA_INCLUDED = [
+  ['Free and Standard plans', 'IDA Basic, Free usage'],
+  ['Pro plans', 'IDA Advanced, Lite usage'],
+  ['Business plans', ULTRA_LIVE ? 'IDA Ultra, Standard usage' : 'IDA Ultra (coming soon), Standard usage'],
+];
+
+const GRID_LINE = 'rgba(160,170,255,.14)';
+/** One cell of the grid: a Container with the grid's top line (none on the heading row). */
+const gridCell = (kids, { head = false, topColor, label } = {}) => ({
+  ...group(kids, { gap: 3, style: {
+    padding: pad(14),
+    ...(head ? { background: 'rgba(255,255,255,.04)' } : {}),
+    // The heading row: each model's color as a 3 px top line (AMBIENT EFFECT E9: its glow). Other rows: the grid line.
+    ...(topColor ? { boxShadow: { x: 0, y: 3, blur: 0, spread: 0, color: topColor, inset: true } } : head ? {} : { boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: GRID_LINE, inset: true } }),
+  } }),
+  ...(label ? { label } : {}),
+});
+const levelHead = (L) => [heading(L.name, { level: 'p', size: 15, weight: 700, color: '#FFFFFF' }), text(`<p>${L.fits}</p>`, { color: ONDARK, fontSize: 12.5 })];
+const modelHead = (m) => [
+  heading(m.name, { level: 'p', size: 17, weight: 800, color: '#FFFFFF' }),
+  text(`<p>${m.line}</p>`, { color: ONDARK, fontSize: 12.5 }),
+  ...(m.soon ? [text('<p><strong>Coming soon</strong></p>', { color: '#E4D3FF', fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase', border: { width: 1, color: 'rgba(228,211,255,.7)', style: 'dashed' }, radius: 999, padding: { top: 1, right: 8, bottom: 1, left: 8 }, widthMode: 'inline', margin: { top: 6, right: 0, bottom: 0, left: 0 } })] : []),
+];
+/** A price cell: the price and "a month", then "Included on ..." (Ice-to-Aqua pill) and what it fits. */
+const priceCell = (c, ultra) => (c ? [
+  group([heading(c.price, { level: 'p', size: 24, weight: 800, color: ultra ? '#E4D3FF' : '#FFFFFF' }), text('<p>a month</p>', { color: ONDARK, fontSize: 12, padding: { top: 0, right: 0, bottom: 3, left: 0 } })], { dir: 'row', gap: 5, align: 'end', wrap: false }),
+  ...(c.inc ? [text(`<p><strong>Included on ${c.inc}</strong></p>`, { color: DEEP, fontSize: 11, letterSpacing: 0.3, background: AQUA, gradient: { from: ICE, to: AQUA, angle: 90 }, radius: 999, padding: { top: 2, right: 9, bottom: 2, left: 9 }, widthMode: 'inline', margin: { top: 6, right: 0, bottom: 0, left: 0 } })] : []),
+  ...(c.fit ? [text(`<p>${c.fit}</p>`, { color: ICE, fontSize: 12.5, margin: { top: 6, right: 0, bottom: 0, left: 0 } })] : []),
+] : [text('<p>Not offered</p>', { color: '#6F7A99', fontSize: 13 })]);
+
+/** Wide screens: the grid as Containers, four across (the level, then the three models). Hidden on a phone. */
+function idaGridWide() {
+  const cells = [
+    gridCell([heading('Usage level', { level: 'p', size: 17, weight: 800, color: '#FFFFFF' }), text('<p>Sized by what it fits</p>', { color: ONDARK, fontSize: 12.5 })], { head: true }),
+    ...IDA_MODELS.map((m) => gridCell(modelHead(m), { head: true, topColor: m.color })),
+    ...IDA_LEVELS.flatMap((L) => [gridCell(levelHead(L)), ...L.cells.map((c, j) => gridCell(priceCell(c, j === 2), { label: `${L.name} on ${IDA_MODELS[j].name}` }))]),
+  ];
+  const g = w('group', {}, {
+    label: 'IDA AI grid: models across, levels down',
+    options: { direction: 'grid', columns: 4, 'columns@tablet': 4, gap: 0 },
+    children: cells,
+    style: {
+      base: { background: 'rgba(11,16,32,.55)', border: { width: 1, color: 'rgba(160,170,255,.25)' }, radius: 16, boxShadow: { x: 0, y: 20, blur: 60, spread: 0, color: 'rgba(0,0,0,.35)' } },
+      hideOn: { phone: true },
+    },
+  });
+  return g;
+}
+
+/** A phone: one model at a time, picked with tabs (the mockup's model picker), each level a row. */
+function idaGridPhone() {
+  const panels = IDA_MODELS.map((m, j) => {
+    const rows = IDA_LEVELS.map((L) => {
+      const r = w('group', {}, { options: { direction: 'grid', columns: 2, 'columns@phone': 2, gap: 10 }, children: [group(levelHead(L), { gap: 2 }), group(priceCell(L.cells[j], j === 2), { gap: 3 })] });
+      r.style = { base: { padding: { top: 12, right: 12, bottom: 12, left: 12 }, boxShadow: { x: 0, y: 1, blur: 0, spread: 0, color: GRID_LINE, inset: true } } };
+      return r;
+    });
+    return group([group(modelHead(m), { gap: 3, style: { padding: pad(12), background: 'rgba(255,255,255,.04)', boxShadow: { x: 0, y: 3, blur: 0, spread: 0, color: m.color, inset: true } } }), ...rows], { gap: 0, style: { background: 'rgba(11,16,32,.55)', border: { width: 1, color: 'rgba(160,170,255,.25)' }, radius: 16 } });
+  });
+  return w('tabs', { items: IDA_MODELS.map((m, j) => ({ title: m.name.replace('IDA ', ''), panel: panels[j].id })) }, {
+    label: 'IDA AI grid on a phone: one model at a time',
+    options: { align: 'stretch' },
+    children: panels,
+    style: {
+      base: {},
+      hideOn: { desktop: true, tablet: true },
+      parts: {
+        tablist: { gap: 6, border: { width: 0, color: 'transparent' }, margin: { top: 0, right: 0, bottom: 12, left: 0 } },
+        tab: { background: 'rgba(255,255,255,.04)', color: '#EAF0FF', border: { width: 1, color: 'rgba(255,255,255,.25)' }, radius: 8, padding: { top: 8, right: 2, bottom: 8, left: 2 }, fontWeight: 600, fontSize: 12.5 },
+        tabActive: { background: UV, color: '#FFFFFF', border: { width: 1, color: UV } },
+      },
+    },
+  });
+}
+
+/** The sample meter (v4 .meter): how the app shows this month's AI usage. Its numbers and date are a sample. */
+function sampleMeter() {
+  return col([
+    text('<p><strong>Illustration &middot; sample, not real data</strong></p>', { color: SLATE, fontSize: 10.5, letterSpacing: 0.8, textTransform: 'uppercase', border: { width: 1, color: ONDARK, style: 'dashed' }, radius: 999, padding: { top: 2, right: 9, bottom: 2, left: 9 }, widthMode: 'inline', alignSelf: 'start' }),
+    group([heading('AI usage this month', { level: 'p', size: 15, weight: 700 }), text('<p>IDA Advanced &middot; Lite</p>', { color: SLATE, fontSize: 12.5 })], { dir: 'row', justify: 'between', align: 'center', gap: 8 }),
+    // AMBIENT EFFECT E7 (the bar fills from empty, 2.2 s) belongs here.
+    w('progress-bar', { label: 'AI usage this month (sample): 84% used', value: 84, showValue: false }, {
+      label: 'Sample meter, 84% used',
+      style: { base: {}, parts: {
+        label: { hidden: true },
+        track: { height: 12, radius: 999, background: '#E9ECF5' },
+        bar: { background: UV, gradient: { from: AQUA, via: UV, to: '#E4572E', angle: 90 }, boxShadow: { x: 0, y: 0, blur: 12, spread: 0, color: 'rgba(139,61,255,.5)' } },
+      } },
+    }),
+    group([text('<p>84% used</p>', { color: SLATE, fontSize: 12.5 }), text('<p>16% left this month</p>', { color: SLATE, fontSize: 12.5 })], { dir: 'row', justify: 'between', gap: 8 }),
+    w('alert', { title: '', body: '<p>You\'re getting close to your monthly limit. At this rate you\'ll run out on November 27.</p>' }, {
+      options: { kind: 'warning' },
+      style: { base: { background: '#FFF6EC', border: { width: 1, color: '#F6D2A8' }, radius: 10, color: '#5A3A12', fontSize: 13.5, padding: { top: 10, right: 12, bottom: 10, left: 12 } } },
+    }),
+  ], { span: 7, style: { base: { background: '#FFFFFF', radius: 16, padding: { top: 16, right: 18, bottom: 16, left: 18 }, gap: 10, boxShadow: { x: 0, y: 18, blur: 50, spread: 0, color: 'rgba(0,0,0,.35)' } } } });
+}
+
 function pricing() {
   // One product at a time, picked with tabs (the mockup's product tabs; gap G10, built 12 Nov 2026: a Tabs
   // widget whose tabs hold widgets). /pricing/#arion, #spark, #oliver, #stella and #seo open their tab.
   const panels = PRODUCTS.map((p, i) => productPanel(p, i));
   const tabs = w('tabs', { items: PRODUCTS.map((p, i) => ({ title: p.k, panel: panels[i].id })) }, {
+    label: 'Product tabs',
     children: panels,
     style: {
       base: {},
       parts: {
         tablist: { gap: 8, border: { width: 0, color: 'transparent' }, margin: { top: 0, right: 0, bottom: 18, left: 0 } },
         tab: { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 999, padding: { top: 8, right: 16, bottom: 8, left: 16 }, fontFamily: 'heading', fontWeight: 700, fontSize: 13, letterSpacing: 0.8 },
-        tabActive: { background: MID, color: '#FFFFFF', border: { width: 1, color: MID } },
+        tabActive: { background: MID, color: '#FFFFFF', border: { width: 1, color: MID }, boxShadow: { x: 0, y: 0, blur: 0, spread: 3, color: 'rgba(139,61,255,.2)' } },
       },
     },
   });
-  const plans = band('Plans by product', [col([tabs])]);
+  // ARGUS and FORGE (v4): a placeholder until their prices are set, with the sister company's tag for custom builds.
+  const argus = anchored(group([
+    text('<p><strong>Placeholder: ARGUS and FORGE pricing.</strong> ARGUS agents live inside each product: included on Business, and Pro can switch one on for $10 a month. FORGE is quoted per project. No other prices are shown until they are set.</p>', { color: SLATE, fontSize: 14 }),
+    iaChip('Custom builds with our sister company Intelligent Analytics'),
+  ], { gap: 8, style: { background: '#F5F7FC', border: { width: 1, color: ONDARK, style: 'dashed' }, radius: 12, padding: pad(14) } }), 'argus-forge');
+  const plans = band('Plans by product', [col([tabs, argus], { style: { base: { gap: 18 } } })]);
   plans.style.base.padding.top = 24;
-  plans.style.base.padding.bottom = 12;
-  const sections = [
-    pageHeaderBand('Pricing', 'Simple plans. The same four on every product.', 'Free $0, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product. Pick a product to see its plans. Start free and move up when you are ready.'),
+
+  // The two discounts (v4 .save).
+  const save = (bold, words) => text(`<p><strong>${bold}</strong> ${words}</p>`, { color: '#EAF0FF', fontSize: 13, fontWeight: 600, background: 'rgba(34,195,214,.12)', border: { width: 1, color: 'rgba(34,195,214,.45)' }, radius: 999, padding: { top: 5, right: 12, bottom: 5, left: 12 }, widthMode: 'inline' });
+  const discounts = group([save('5% off', 'with two or more products, automatically'), save('About 10% off', 'when you pay yearly')], { dir: 'row', gap: 8, align: 'center' });
+
+  // IDA AI pricing (v4, replaces v3's IDA level cards and the data-plan ladder).
+  const incl = w('group', {}, {
+    label: 'What your plans include',
+    options: { direction: 'grid', columns: 3, gap: 12 },
+    children: IDA_INCLUDED.map(([who, what]) => group([heading(who, { level: 'p', size: 15, weight: 700, color: '#FFFFFF' }), text(`<p>${what}</p>`, { color: NAVTXT, fontSize: 14 })], { gap: 3, style: { background: 'rgba(255,255,255,.05)', border: { width: 1, color: 'rgba(160,170,255,.22)' }, radius: 14, padding: { top: 14, right: 16, bottom: 14, left: 16 } } })),
+  });
+  const idaBand = band('IDA AI pricing', [col([
+    kicker('IDA AI pricing', true),
+    heading('Your AI model, at the level you use.', { level: 'h2', size: 30, color: '#FFFFFF', phone: { fontSize: 22 } }),
+    lead('One AI allowance for your whole business, shared by every product and everyone on your team. Your plans already include a model and a level. Step up either one when you want more.', true),
+    subh('What your plans include'),
+    incl,
+    lead('Your highest plan on any product sets both. Example: ARION Pro with SPARK Free gives your whole business IDA Advanced with Lite usage.', true, { fontSize: 14 }),
+    subh('Every model, every level, a month'),
+    idaGridWide(),
+    idaGridPhone(),
+    ul(['Help and how-to answers never use your allowance.', 'What a level fits depends on the model: Basic reads and answers, Advanced and Ultra also write, and Ultra\'s deep analysis comes out of the same allowance.', 'Prices are a month, for your whole business.'], { color: ONDARK, fontSize: 13 }),
+  ], { style: { base: { gap: 16 } } })], { tone: 'deep', anchor: 'ida-pricing' });
+  idaBand.style.base.padding.bottom = 16;
+  const meterBand = band('Sample usage meter', [
+    col([
+      subh('No points, no tokens, no math'),
+      heading('One meter, and a heads-up before you run low.', { level: 'h3', size: 22, color: '#FFFFFF', phone: { fontSize: 19 } }),
+      lead('You never count anything. The app shows how much of this month\'s AI usage is gone, and when you\'re getting close it tells you the day you\'ll run out at your current pace.', true, { fontSize: 15 }),
+    ], { span: 5, style: { base: { gap: 10 } } }),
+    sampleMeter(),
+  ], { tone: 'deep', align: 'center' });
+  meterBand.style.base.padding.top = 16;
+  meterBand.style.base.gap = 22;
+
+  return page('pricing', 'Pricing', 'pricing', [
+    pageHeaderBand('Pricing', 'Four plans on every product. AI on every one.', 'Free $0, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product. Pick a product to see its plans. Start free and move up when you\'re ready.', { hl: 'AI on every one.', extra: [discounts] }),
     plans,
-  ];
-  // IDA's levels and the data plans (Brandon, 13 Nov 2026): Free and Standard -> IDA Basic + Free data;
-  // Pro -> IDA Advanced + Lite; Business -> IDA Ultra + Standard; the highest plan sets both; upgrades
-  // $29 (Advanced, includes Lite) and $149 (Ultra, includes Standard); more usage Standard $29, Extra
-  // $59, Max $149 a month. Prices match platform-api's catalog and oliver-api's price script.
-  const priceCard = (name, price, period, line, items, { pop = false, soonWords = null } = {}) => w('price-table', {
-    name, subtitle: line, price, period, features: items.map((t) => ({ text: t })), button: 'Start free', link: link(START),
-  }, { style: { base: { background: '#FFFFFF', radius: 16, border: { width: pop ? 2 : 1, color: pop ? UV : LINE }, padding: pad(18) },
-    parts: { name: { color: MID, fontSize: 15 }, subtitle: { color: MID, fontSize: 13, background: MIST, radius: 10, padding: { top: 8, right: 10, bottom: 8, left: 10 }, fontWeight: 700 },
-      price: { color: MID, fontSize: 30 }, period: { color: SLATE, fontSize: 13 }, features: { color: BODY2, fontSize: 14 }, checks: { color: UV },
-      button: pop ? { background: UV, color: '#FFFFFF', border: { width: 1, color: UV }, radius: 10 } : { background: '#FFFFFF', color: MID, border: { width: 1, color: '#D6DCEB' }, radius: 10 } } } });
-  const idaCards = group([
-    priceCard('IDA Basic', '$0', 'on every plan', 'Free and Standard plans', ['Answers from your own business data', 'Walks you through every screen', 'Finds the insights in your numbers', 'Includes the Free data plan']),
-    priceCard('IDA Advanced', '$29', 'a month on Free or Standard', 'Included on Pro', ['You ask, IDA writes and does the work', 'Posts, emails, proposals and plans', 'Asks for your OK before anything goes out', 'Includes the Lite data plan'], { pop: true }),
-    priceCard('IDA Ultra', '$149', ULTRA_LIVE ? 'a month on Free, Standard or Pro' : 'a month, coming soon', 'Included on Business', ['IDA comes to you with ideas and the work', 'A monthly plan and report, ideas each week', 'Reviews monthly; weekly if you choose', 'Includes the Standard data plan']),
-  ], { dir: 'grid', gap: 14 });
-  idaCards.options.columns = 3; idaCards.options['columns@tablet'] = 3; idaCards.options['columns@phone'] = 1;
-  const idaBand = band('IDA levels', [col([
-    kicker('AI on every plan', false),
-    heading('IDA comes with every plan. Step up when you want more.', { level: 'h2', size: 26, phone: { fontSize: 21 } }),
-    lead('Your highest plan on any product sets your IDA level and your data plan. On a lower plan, add the level you want on its own.', false),
-    idaCards,
-    ...(ULTRA_LIVE ? [] : [text('<p>IDA Ultra is coming soon. Until it opens, Business plans have IDA Advanced with the Standard data plan.</p>', { color: SLATE, fontSize: 13 })]),
-  ], { style: { base: { gap: 14 } } })], { tone: 'mist', anchor: 'ida' });
-  const dataRows = [
-    ['Free', '$0', 'with your plan', 'With Free and Standard plans', '1x usage each month'],
-    ['Lite', '$0', 'with your plan', 'With Pro plans, or IDA Advanced', '1.5x usage each month'],
-    ['Standard', '$29', 'a month', 'Included with Business, or IDA Ultra', '3x usage each month'],
-    ['Extra', '$59', 'a month', 'For busy months and bigger teams', '6x usage each month'],
-    ['Max', '$149', 'a month', 'For heavy AI work across products', '15x usage each month'],
-  ];
-  const dataCards = group(dataRows.map(([nm, price, period, who, size], j) => priceCard(nm, price, period, who, [size, j < 2 ? 'Comes with your plan' : 'Add it any time, cancel any time'], { pop: j === 2 })), { dir: 'grid', gap: 12 });
-  dataCards.options.columns = 5; dataCards.options['columns@tablet'] = 3; dataCards.options['columns@phone'] = 1;
-  const dataBand = band('Data plans', [col([
-    kicker('Data plans', false),
-    heading('How much AI work IDA does each month.', { level: 'h2', size: 26, phone: { fontSize: 21 } }),
-    lead('One data plan is shared by every product you have. When a month runs out, work waits until the next month or until you add more; nothing is ever charged without your OK.', false),
-    dataCards,
-  ], { style: { base: { gap: 14 } } })], { anchor: 'data-plans' });
-  const argus = band('ARGUS and FORGE', [col([note(`<p><strong>ARGUS and FORGE.</strong> ARGUS agents live inside each product: included on Business, and Pro can switch one on for $10 a month. FORGE is quoted per project: <a href="/about/#contact">talk to us</a>. Custom builds are done with our sister company, ${IA_LINK}.</p>`)])], { anchor: 'argus-forge' });
-  argus.style.base.padding.top = 24;
-  sections.push(idaBand, dataBand, argus, ctaBand('Every product starts free.'));
-  return page('pricing', 'Pricing', 'pricing', sections, { seoTitle: 'Pricing: Free, Standard, Pro and Business plans | IDA AI', description: 'Free, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product. AI on every plan, and every feature compared plan by plan.' });
+    idaBand,
+    meterBand,
+    ctaBand('Every product starts free.'),
+  ], { seoTitle: 'Pricing: Free, Standard, Pro and Business plans | IDA AI', description: 'Free, Standard $49.99, Pro $99.99 and Business $199.99 a month, per product, with AI on every plan. Every feature and every IDA AI level, compared.' });
 }
 
 function agencies() {
   const hero = band('Hero', [col([
     kicker('For agencies', true),
-    highlight(heading('Sell IDA as your own software.', { level: 'h1', size: 46, color: '#FFFFFF', weight: 800, phone: { fontSize: 32 } }), 'your own software.'),
+    highlight(heading('Sell IDA as your own software.', { level: 'h1', size: 48, color: '#FFFFFF', weight: 800, spacing: -1, phone: { fontSize: 32 } }), 'your own software.'),
     lead('Resell the whole platform under your name. Your logo, your colors, your address, your prices. Your clients log in to your brand, and you keep the relationship.', true, { fontSize: 17 }),
-    w('buttons', { items: [{ label: 'Become a partner', link: link('#partner'), variant: 'primary' }, { label: 'See how white label works', link: link('#white-label'), variant: 'outline' }] }, { options: { size: 'l', gap: 10 } }),
+    btnRow([priBtn('Become a partner', '#partner'), ghostBtn('See how white label works', '#white-label')]),
   ], { style: { base: { gap: 18 } } })], { tone: 'dark', padY: 48 });
+  hero.style.base.padding.bottom = 56;
   return page('agencies', 'For agencies', 'agencies', [
     hero,
     titleBand('Two ways', { kicker: 'Two ways to work with us', title: 'Resell it, or make it yours', anchor: 'white-label' }),
     ...cardsBand('Agency cards', [
       card([heading('Resell IDA', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>Sell IDA to your clients and run it for them</p>', { color: SLATE, fontSize: 13 }), ul(['Set up and manage every client from one agency login', 'Switch into a client\'s account to do the work', 'Sell your own services on top: SEO, ads, content'])], UV),
-      card([heading('White label', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>Your brand on everything the client sees</p>', { color: SLATE, fontSize: 13 }), ul(['Your name, logo and colors in the Portal', 'Your own address for the Portal and for client sites', 'Emails and documents carry your brand'])], AQUA),
+      card([heading('White label', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>Your brand on everything the client sees</p>', { color: SLATE, fontSize: 13 }), ul(['Your name, logo and colors in the app', 'Your own address for the app and for client sites', 'Emails and documents carry your brand'])], AQUA),
       card([heading('You keep the relationship', { level: 'h3', size: 17, weight: 800, spacing: 1 }), text('<p>Your clients stay your clients</p>', { color: SLATE, fontSize: 13 }), ul(['You set the price and send the bill', 'Ask IDA works for your team and your clients', 'The how-to library is there for both of you'])], MID),
     ]),
     titleBand('How it works', { title: 'How it works', tone: 'mist' }),
@@ -869,36 +1178,41 @@ function agencies() {
       stepCard('03', 'Add clients', 'Create each client and pick their products.'),
       stepCard('04', 'Run and grow', 'Do the work, or let IDA draft it for your OK.'),
     ], { tone: 'mist', perRow: 4 }),
-    trailing('Agency pricing', [note('<p><strong>Agency pricing.</strong> Partner prices and terms are set with each agency. <a href="/about/#contact">Talk to us</a>.</p>')], 'mist'),
-    (() => { const c = ctaBand('Put your name on it.', null, 'Become a partner'); c.anchor = 'partner'; c.columns[0].widgets[1].content.items[0].link = link('/about/#contact'); return c; })(),
+    // v4: the wording recorded when the site was built (wholesale prices are not shown), in the "Do it" look.
+    trailing('Agency pricing', [text('<p><strong>Agency pricing.</strong> Partner prices and terms are set with each agency. <a href="/about/#contact">Talk to us.</a></p>', { color: INK, fontSize: 14, background: MIST, radius: 10, padding: { top: 12, right: 14, bottom: 12, left: 14 }, boxShadow: { x: 4, y: 0, blur: 0, spread: 0, color: UV, inset: true } })], 'mist'),
+    (() => { const c = ctaBand('Put your name on it.', null, 'Become a partner', '/about/#contact'); c.anchor = 'partner'; return c; })(),
   ], { seoTitle: 'For agencies: resell IDA under your own brand | IDA AI', description: 'Resell IDA under your own brand: your logo, colors, address and prices. Your clients log in to your brand and you keep the relationship.' });
 }
 
 function about(img) {
   return page('about', 'About', 'about', [
-    pageHeaderBand('About IDA', 'Calm intelligence you can trust with your whole business.', 'IDA stands for Intelligence, Data &amp; Agents. It is one place that runs the whole business, with an AI that knows which part to call, built for owners who are tired of juggling tools.'),
-    titleBand('Beliefs', { title: 'What we believe' }),
-    ...cardsBand('Belief cards', [
-      stepCard(null, 'Intelligent, not cold', 'The AI does the busywork and explains itself in plain words.'),
-      stepCard(null, 'Trustworthy with your money and customers', 'Nothing goes out without your OK, and you choose what IDA may do on its own.'),
-      stepCard(null, 'Modern, never gimmicky', 'A step ahead, and honest about what is live and what is coming soon.'),
-    ]),
+    pageHeaderBand('About IDA AI', 'Built to run your business. Built to be trusted with it.', 'IDA stands for Intelligence, Data &amp; Agents. It is one place that runs the whole business, with an AI that knows which part to call, built for owners who are tired of juggling tools.', { hl: 'Built to be trusted with it.' }),
+    // v4: the four brand pillars replace "What we believe".
+    titleBand('What IDA stands for', { title: 'What IDA stands for' }),
+    ...cardsBand('Pillars', [
+      pillar('1', 'In your control', 'Your data stays yours. IDA asks before it acts unless you say otherwise, and always inside hard limits.', false),
+      pillar('2', 'Shows its work', 'Every answer says where it came from. Bold, and never made up.', false),
+      pillar('3', 'One place', 'Website, customers, jobs, books, reports and AI together. Fewer logins, less juggling.', false),
+      pillar('4', 'A helpful colleague', 'Warm, direct and specific. Not a robot, and not a hype machine.', false),
+    ], { perRow: 4, perRowPhone: 1 }),
     titleBand('The logo', { title: 'The logo' }),
     (() => {
       const s = band('Logo story', [
         col([text('<p>The bright center is IDA. The six colors around it are the <a href="/products/">products</a>: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Every line runs back to the center, because every request does too.</p>', { color: BODY2, fontSize: 15 })], { span: 6 }),
-        col([w('image', { image: img.icon }, { style: { base: { maxWidth: 200, radius: 44, alignSelf: 'center' } } })], { span: 6, style: { base: { alignItems: 'center' } } }),
+        // The 264 px HD logo with its soft Aqua edge and UV glow (v4).
+        col([w('image', { image: img.icon }, { style: { base: { maxWidth: 220, radius: 48, alignSelf: 'center', boxShadow: { x: 0, y: 16, blur: 44, spread: 0, color: 'rgba(139,61,255,.35)' } }, phone: { maxWidth: 180 } } })], { span: 6, style: { base: { alignItems: 'center' } } }),
       ], { align: 'center' });
       s.style.base.padding.top = 8; s.style.base.gap = 22;
       return s;
     })(),
-    trailing('Sister company', [note(`<p><strong>Our sister company.</strong> IDA AI makes the software. ${IA_LINK} is our sister company and the consulting agency: hands-on help and custom software built for your business. <a href="${IA_SITE}">Visit Intelligent Analytics</a></p>`)]),
     trailing('Our story and contact', [
       placeholder('Placeholder: our story.', 'Who built IDA, why, and where the company is based. Your words go here; nothing is invented.'),
       w('anchor', { name: 'contact' }, {}),
       placeholder('Placeholder: contact.', 'Email, phone and address once chosen. The same details fill the footer line.'),
     ]),
-  ], { seoTitle: 'About IDA: Intelligence, Data and Agents | IDA AI', description: 'IDA stands for Intelligence, Data & Agents: one place that runs the whole business, with an AI that knows which part to call.' });
+    // v4: Intelligent Analytics, our sister company, in its own look (it replaces v3's note).
+    iaBlockAbout(),
+  ], { seoTitle: 'About IDA AI: Intelligence, Data and Agents | IDA AI', description: 'IDA stands for Intelligence, Data & Agents: one place that runs the whole business, with an AI that knows which part to call. Built to be trusted with it.' });
 }
 
 const GUIDES = [

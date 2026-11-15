@@ -27,28 +27,118 @@ test('Log in and Start free go to app.getida.ai (Brandon, 13 Nov 2026)', () => {
   for (const bad of ['https://app.getida.ai.evil.example', 'http://app.getida.ai', 'https://evil.example']) assert.ok(!re.test(bad), bad);
 });
 
-test('Pricing: IDA levels by plan, the two upgrades, and the data plan ladder', () => {
+// v4 (approved 15 Nov 2026): the IDA AI grid replaces v3's IDA level cards and the data-plan ladder.
+const pricingPage = site.pages.find((p) => p.id === 'pricing');
+const idaBand = pricingPage.sections.find((s) => s.anchor === 'ida-pricing');
+const allIn = (s) => widgetsIn(s);
+const textOf = (x) => (x.type === 'heading' ? x.content.text : x.type === 'text' ? x.content.body.replace(/<[^>]+>/g, '') : '');
+
+test('Pricing: the old IDA level cards and data-plan ladder are gone; every plan card and table names its model and level', () => {
   const pricing = pageOf('pricing');
-  assert.match(pricing, /"anchor":"ida"/);
-  assert.match(pricing, /"anchor":"data-plans"/);
-  for (const w of ['IDA Basic', 'IDA Advanced', 'IDA Ultra', 'Free and Standard plans', 'Included on Pro', 'Included on Business', 'Includes the Lite data plan', 'Includes the Standard data plan']) assert.ok(pricing.includes(w), w);
-  assert.match(pricing, /"name":"IDA Advanced","subtitle":"Included on Pro","price":"\$29"/);
-  assert.match(pricing, /"name":"IDA Ultra","subtitle":"Included on Business","price":"\$149"/);
-  for (const [nm, price] of [['Free', '$0'], ['Lite', '$0'], ['Standard', '$29'], ['Extra', '$59'], ['Max', '$149']]) {
-    assert.ok(pricing.includes(`"name":"${nm}","subtitle"`) && pricing.includes(`"price":"${price}"`), `${nm} ${price}`);
-  }
-  assert.ok(!pricing.includes('Can be added to Free or Standard at any time. Ask us for the price.'), 'the IDA Advanced price is decided now');
-  assert.match(pricing, /Add IDA Advanced to Free or Standard any time for \$29\/mo\. Includes the Lite data plan\./);
-  assert.match(pricing, /Data plan included, shared by every product/);
-  assert.match(pricing, /IDA Basic and the Free data plan/);
-  assert.match(pricing, /IDA Advanced and the Lite data plan/);
+  assert.doesNotMatch(pricing, /"anchor":"data-plans"/);
+  assert.doesNotMatch(pricing, /"anchor":"ida"[,}]/);
+  assert.doesNotMatch(pricing, /data plan/i, 'no "data plan" wording left on Pricing');
+  assert.doesNotMatch(pricing, /Extra \$59|"price":"\$59"/, 'the old ladder price is gone');
+  // The plan cards: each product's four cards end with the plan's model and usage level.
+  const cards = pricingPage.sections.flatMap(allIn).filter((x) => x.type === 'price-table' && ['Free', 'Standard', 'Pro', 'Business'].includes(x.content.name));
+  assert.equal(cards.length, 16);
+  const want = { Free: 'IDA Basic, Free usage', Standard: 'IDA Basic, Free usage', Pro: 'IDA Advanced, Lite usage', Business: 'IDA Ultra (coming soon), Standard usage' };
+  for (const c of cards) assert.equal(c.content.features.at(-1).text, want[c.content.name], c.content.name);
+  // The compare tables: the three models and the usage level each plan includes.
+  for (const w of ['IDA Basic: reads your data and content, answers and basic insights', 'IDA Advanced: writes your content, runs agents you schedule', 'IDA Ultra: deep analysis, comes to you, your full AI consultant', 'AI usage included', 'class=\\"lvcell\\">Lite<', 'Switch on IDA Advanced for your whole business any time, from $29/mo (Advanced Lite).', 'Coming soon. IDA Ultra for your whole business, from $149/mo (Ultra Standard).']) assert.ok(pricing.includes(w), w);
+});
+
+test('Pricing: the IDA AI grid, models across and levels down, built from Containers (no Raw HTML)', () => {
+  assert.ok(idaBand, 'the IDA AI pricing band, at /pricing/#ida-pricing');
+  assert.equal(idaBand.style.base.background, '#0B1020', 'a deep dark band');
+  const ws = allIn(idaBand);
+  assert.ok(!ws.some((x) => x.type === 'html'), 'no Raw HTML in the IDA AI band');
+  const grid = ws.find((x) => x.type === 'group' && x.label === 'IDA AI grid: models across, levels down');
+  assert.equal(grid.options.direction, 'grid');
+  assert.equal(grid.options.columns, 4);
+  assert.equal(grid.style.hideOn.phone, true, 'a phone gets the one-model-at-a-time picker instead');
+  assert.equal(grid.children.length, 4 * 6, 'a heading row and five levels, four cells each');
+  const cellWords = grid.children.map((c) => allIn({ columns: [{ widgets: [c] }] }).map(textOf).filter(Boolean).join(' | '));
+  assert.deepEqual(cellWords.slice(1, 4).map((t) => t.split(' | ')[0]), ['IDA Basic', 'IDA Advanced', 'IDA Ultra'], 'models across');
+  assert.deepEqual([4, 8, 12, 16, 20].map((i) => cellWords[i].split(' | ')[0]), ['Free', 'Lite', 'Standard', 'Extra', 'Max'], 'levels down');
+  const row = (i) => cellWords.slice(i + 1, i + 4);
+  assert.deepEqual(row(4).map((t) => t.split(' | ')[0]), ['$0', 'Not offered', 'Not offered']);
+  assert.deepEqual(row(8).map((t) => t.split(' | ')[0]), ['$5', '$29', 'Not offered']);
+  assert.deepEqual(row(12).map((t) => t.split(' | ')[0]), ['$10', '$49', '$149']);
+  assert.deepEqual(row(16).map((t) => t.split(' | ')[0]), ['$19', '$79', '$179']);
+  assert.deepEqual(row(20).map((t) => t.split(' | ')[0]), ['$39', '$119', '$219']);
+  // Which plans include what: on the grid and in words above it.
+  assert.match(row(4)[0], /Included on Free and Standard plans/);
+  assert.match(row(8)[1], /Included on Pro plans/);
+  assert.match(row(12)[2], /Included on Business plans/);
+  assert.match(cellWords[3], /Coming soon/, 'Ultra is marked coming soon');
+  const incl = ws.find((x) => x.label === 'What your plans include');
+  assert.deepEqual(allIn({ columns: [{ widgets: [incl] }] }).map(textOf).filter(Boolean), ['Free and Standard plans', 'IDA Basic, Free usage', 'Pro plans', 'IDA Advanced, Lite usage', 'Business plans', 'IDA Ultra (coming soon), Standard usage']);
+  assert.ok(ws.some((x) => /Your highest plan on any product sets both/.test(textOf(x))));
+  // No units: levels are described by what they fit, never by points, tokens or the ladder's numbers.
+  const words = ws.map(textOf).join(' ');
+  for (const n of ['300', '1,500', '3,000', '6,000', '15,000', 'tokens a', 'points a', 'credits', 'units']) assert.ok(!words.includes(n), n);
+  // The phone picker: one model at a time.
+  const phone = ws.find((x) => x.type === 'tabs');
+  assert.deepEqual(phone.content.items.map((r) => r.title), ['Basic', 'Advanced', 'Ultra']);
+  assert.deepEqual(phone.style.hideOn, { desktop: true, tablet: true });
+  assert.equal(phone.children.length, 3);
+});
+
+test('Pricing: the sample usage meter is labeled as a sample, and the two discounts show', () => {
+  const meter = pricingPage.sections.find((s) => s.label === 'Sample usage meter');
+  const ws = allIn(meter);
+  const bar = ws.find((x) => x.type === 'progress-bar');
+  assert.equal(bar.content.value, 84);
+  assert.match(bar.content.label, /sample/);
+  assert.ok(ws.some((x) => textOf(x) === 'Illustration · sample, not real data' || /Illustration &middot; sample, not real data/.test(x.content?.body ?? '')), 'labeled as a sample');
+  assert.ok(ws.some((x) => x.type === 'alert' && /run out on November 27/.test(x.content.body)));
+  const pricing = pageOf('pricing');
+  assert.match(pricing, /<strong>5% off<\/strong> with two or more products, automatically/);
+  assert.match(pricing, /<strong>About 10% off<\/strong> when you pay yearly/);
 });
 
 test('IDA Ultra is not built yet: coming soon unless GETIDA_ULTRA_LIVE=1', () => {
   assert.equal(ULTRA_LIVE, false);
-  assert.match(pageOf('home'), /Coming soon: included on Business, \$149 a month on any other plan\./);
-  assert.match(pageOf('pricing'), /IDA Ultra is coming soon/);
-  assert.match(pageOf('pricing'), /IDA Advanced and the Standard data plan \(IDA Ultra when it opens\)/);
+  const home = site.pages.find((p) => p.id === 'home');
+  const models = home.sections.find((s) => s.label === 'IDA AI models');
+  const ultra = models.columns[2].widgets.map(textOf);
+  assert.equal(ultra[0], 'IDA Ultra');
+  assert.equal(ultra[1], 'Included on Business');
+  assert.ok(ultra.includes('Coming soon'), 'the Ultra card says coming soon');
+  assert.match(pageOf('pricing'), /IDA Ultra \(coming soon\), Standard usage/);
+});
+
+// Brandon's one change to v4 (15 Nov 2026): "For the platforms list them in two rows of 3 columns so there isn't
+// a bunch of white space": every list or grid of the six products is two rows of three.
+test('the six products sit in two rows of three wherever they are a grid', () => {
+  const six = ['ARION', 'SPARK', 'OLIVER', 'STELLA', 'ARGUS', 'FORGE'];
+  const nameOf = (c) => c.widgets.find((x) => x.type === 'icon-box')?.content.title;
+  for (const [pid, label] of [['home', 'Product cards'], ['products', 'Product cards']]) {
+    const s = sectionOf(pid, label);
+    assert.equal(s.perRow, 3, `${pid}: three across`);
+    assert.deepEqual(s.columns.map(nameOf), six, `${pid}: six cards, two rows`);
+  }
+  const chips = widgetsIn(sectionOf('home', 'Ask IDA')).find((x) => x.label === 'Products, two rows of three');
+  assert.equal(chips.options.direction, 'grid');
+  for (const k of ['columns', 'columns@tablet', 'columns@phone']) assert.equal(chips.options[k], 3, k);
+  assert.deepEqual(chips.children.map((c) => c.content.title), six);
+});
+
+test('Intelligent Analytics, our sister company, in its own look on Home and About; small tags on FORGE and ARGUS and FORGE pricing', () => {
+  for (const id of ['home', 'about']) {
+    const s = site.pages.find((p) => p.id === id).sections.find((x) => x.label === 'Our sister company: Intelligent Analytics');
+    assert.ok(s, `${id}: the block`);
+    const j = JSON.stringify(s);
+    assert.equal(s.style.base.background, '#F7F4F1', 'Sand behind it');
+    for (const c of ['#0C4A60', '#0B1C24', '#EF6C33', 'Manrope']) assert.ok(j.includes(c), `${id}: ${c}`);
+    assert.doesNotMatch(j, /#8B3DFF|"fontFamily":"heading"/, `${id}: no IDA Ultraviolet or Sora inside it`);
+    assert.match(j, /Our sister company/);
+    assert.match(j, /"href":"https:\/\/intelligentanalyticsdm\.com\/","newTab":true/);
+  }
+  assert.match(pageOf('products'), /Built with our sister company Intelligent Analytics/);
+  assert.match(pageOf('pricing'), /Custom builds with our sister company Intelligent Analytics/);
+  assert.match(pageOf('pricing'), /"cssId":"argus-forge"/);
 });
 
 test('Terms and Privacy: real pages in plain words, indexed, with every data term Brandon set', () => {

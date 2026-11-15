@@ -1,10 +1,10 @@
-// getida.ai launch pieces (T19, 11 Nov 2026): the launch script's guards, the hero logo's faded
-// background (gap G6), the tab icon head code, and the sister-company links.
+// getida.ai launch pieces (T19, 11 Nov 2026): the launch script's guards, the v4 logos (15 Nov 2026),
+// the tab icon and fonts head code, and the sister-company links.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readArgs, targetKind, ASK_IDA_DEFAULT } from '../scripts/getida-site/launch-getida-site.mjs';
-import { heroLogoSvg, faviconHead, headCode, DEFAULT_BRAND_DIR } from '../scripts/dev/getida-site/images.mjs';
+import { faviconHead, headCode, loadImages, HERO_FILE, MARK_FILE, DEFAULT_BRAND_DIR } from '../scripts/dev/getida-site/images.mjs';
 
 const IA_ID = '1a1a1a1a-0000-4000-8000-00000001a1a1';
 
@@ -35,12 +35,19 @@ test('the bubble points at the public demo API over https on production', () => 
   assert.match(readArgs(['--tenant', IA_ID, '--hostinger', 'cpanel']).problems.join(' '), /hpanel\|api/);
 });
 
-test('the hero logo keeps its picture and fades its square background to clear (G6)', () => {
-  const src = '<svg><defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="16" cy="16.5" r="31"><stop offset="0" stop-color="#06206a"/><stop offset="1" stop-color="#010813"/></radialGradient></defs><rect fill="url(#bg)"/><circle r="1"/></svg>';
-  const out = heroLogoSvg(src);
-  assert.match(out, /<radialGradient id="bg"[^>]*>.*stop-opacity="0"\/><\/radialGradient>/);
-  assert.ok(out.includes('<rect fill="url(#bg)"/><circle r="1"/>'), 'everything but the background gradient is unchanged');
-  assert.throws(() => heroLogoSvg('<svg><rect/></svg>'), /background gradient/);
+test('v4 logos: the 900 px HD hologram (clear background) in the hero, the 264 px HD logo in the menu, footer and About', { skip: !existsSync(DEFAULT_BRAND_DIR) && 'IDA_brand folder not on this computer' }, () => {
+  assert.equal(HERO_FILE, 'IDA_logo_HD_900_clear.webp');
+  assert.equal(MARK_FILE, 'IDA_logo_HD_264.webp');
+  const img = loadImages();
+  assert.match(img.hero.src, /^data:image\/webp;base64,/);
+  assert.deepEqual([img.hero.width, img.hero.height], [900, 900]);
+  const hero = Buffer.from(img.hero.src.split(',')[1], 'base64');
+  assert.equal(hero.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(hero.toString('ascii', 12, 16), 'VP8X', 'an extended WebP (it can carry a clear background)');
+  assert.ok(hero[20] & 0x10, 'the WebP has an alpha channel: its background is clear');
+  assert.equal(hero.readUIntLE(24, 3) + 1, 900);
+  assert.match(img.mark.src, /^data:image\/webp;base64,/);
+  assert.equal(img.icon.src, img.mark.src, 'About uses the same 264 px HD logo');
 });
 
 test('head code: Sora, the tab icon as SVG and PNG, the Midnight bar color, inside the 20,000 limit', { skip: !existsSync(DEFAULT_BRAND_DIR) && 'IDA_brand folder not on this computer' }, () => {
@@ -50,6 +57,7 @@ test('head code: Sora, the tab icon as SVG and PNG, the Midnight bar color, insi
   assert.match(fav, /<meta name="theme-color" content="#0F1630">/);
   const head = headCode();
   assert.match(head, /family=Sora/);
+  assert.match(head, /family=Manrope/, 'the sister company blocks are in Manrope (v4)');
   assert.ok(head.length < 20_000, `head code ${head.length} characters`);
 });
 
@@ -60,9 +68,11 @@ test('every page links to Intelligent Analytics as the sister consulting company
   assert.equal(IA_SITE, 'https://intelligentanalyticsdm.com/');
   const footer = JSON.stringify(site.footer);
   assert.match(footer, /Intelligent Analytics.*Our sister company/);
-  assert.match(footer, /A sister company of <a href=\\"https:\/\/intelligentanalyticsdm\.com\/\\">Intelligent Analytics<\/a>, the consulting agency/);
+  // v4: the legal line says it in plain words, the way the Intelligent Analytics footer mentions IDA AI.
+  assert.match(footer, /&copy; 2026 IDA AI &middot; Sister company of Intelligent Analytics &middot;/);
   const about = JSON.stringify(site.pages.find((p) => p.id === 'about'));
-  assert.match(about, /Our sister company\./);
+  assert.match(about, /Our sister company/);
+  assert.match(about, /Two companies\. One team behind your business\./);
   const text = JSON.stringify(site);
   assert.ok(!/add-on|addon|tenant|credits/i.test(text.replace(/data:[^"]+/g, '')), 'no add-on, tenant or credits wording');
   assert.ok(!text.includes('\u2014'), 'no em dashes');
