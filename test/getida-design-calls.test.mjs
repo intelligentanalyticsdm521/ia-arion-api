@@ -23,7 +23,7 @@ test('G5: the headlines carry their gradient words (the mockup .grad; v4 headlin
   const a = widgets(pageOf('agencies').sections).find((w) => w.type === 'heading' && w.content.text === 'Sell IDA as your own software.');
   assert.equal(a.content.highlight, 'your own software.');
   // v4: Products, Pricing and About have their gradient words too.
-  for (const [slug, words, hl] of [['products', 'Six products. One place.', 'One place.'], ['pricing', 'Start free. Pay for what you use. AI on every plan.', 'AI on every plan.'], ['about', 'Built to run your business. Built to be trusted with it.', 'Built to be trusted with it.']]) {
+  for (const [slug, words, hl] of [['products', 'Six products. One place.', 'One place.'], ['pricing', 'Start free. Pay for what you use. AI on every plan.', 'AI on every plan.'], ['about', 'A smarter way to do business.', 'smarter way']]) {
     const x = widgets(pageOf(slug).sections).find((w) => w.type === 'heading' && w.content.text === words);
     assert.equal(x?.content.highlight, hl, slug);
     assert.equal(x.options.hlLook, 'gradient');
@@ -89,4 +89,13 @@ test('the AI price cells size the price and "a month" to their words (a phone dr
   for (const s of pricing.sections) for (const c of s.columns) for (const wd of c.widgets) see(wd);
   assert.ok(rows.length >= 10, `${rows.length} price rows`);
   for (const r of rows) for (const c of r.children) assert.equal(c.style.base.widthMode, 'inline', JSON.stringify(c.content).slice(0, 40));
+});
+
+test("About leads with why IDA AI was started; no logo section (Brandon 15 Nov 2026: no one cares about the logo)", () => {
+  const ab = pageOf('about');
+  const all = JSON.stringify(ab.sections);
+  assert.match(all, /Why we started IDA AI/);
+  assert.match(all, /all your tools in one place/);
+  assert.doesNotMatch(all, /The logo|bright center|Logo story/, 'MUTATION guard: the logo story is gone');
+  assert.ok(ab.meta.description.length <= 160);
 });

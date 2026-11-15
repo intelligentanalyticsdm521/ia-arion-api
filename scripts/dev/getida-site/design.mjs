@@ -1509,7 +1509,7 @@ function pricing() {
 
   // The two discounts (v4 .save).
   const save = (bold, words) => text(`<p><strong>${bold}</strong> ${words}</p>`, { color: '#EAF0FF', fontSize: 13, fontWeight: 600, background: 'rgba(34,195,214,.12)', border: { width: 1, color: 'rgba(34,195,214,.45)' }, radius: 999, padding: { top: 5, right: 12, bottom: 5, left: 12 }, widthMode: 'inline' });
-  const discounts = group([save('5% off', 'with two or more products, automatically'), save('About 10% off', 'when you pay yearly')], { dir: 'row', gap: 8, align: 'center' });
+  const discounts = group([save('5% off', 'with two or more products, automatically'), save('10% off', 'when you pay yearly')], { dir: 'row', gap: 8, align: 'center' });
 
   // IDA AI pricing (v4, replaces v3's IDA level cards and the data-plan ladder).
   const incl = w('group', {}, {
@@ -1548,7 +1548,7 @@ function pricing() {
     idaBand,
     meterBand,
     ctaBand('Every product starts free.'),
-  ], { seoTitle: 'Pricing: start free, pay monthly or yearly | IDA AI', description: 'Start free, pay for what you use: ARION, OLIVER and STELLA from Free, SPARK by how much you send, plus ARGUS and FORGE. Pay yearly to save about 10%.' });
+  ], { seoTitle: 'Pricing: start free, pay monthly or yearly | IDA AI', description: 'Start free, pay for what you use: ARION, OLIVER and STELLA from Free, SPARK by how much you send, plus ARGUS and FORGE. Pay yearly to save 10%.' });
 }
 
 function agencies() {
@@ -1583,25 +1583,29 @@ function agencies() {
 
 function about(img) {
   return page('about', 'About', 'about', [
-    pageHeaderBand('About IDA AI', 'Built to run your business. Built to be trusted with it.', 'IDA stands for Intelligence, Data &amp; Agents. It is one place that runs the whole business, with an AI that knows which part to call, built for owners who are tired of juggling tools.', { hl: 'Built to be trusted with it.' }),
+    // Brandon, 15 Nov 2026: "No one cares about the logo. The about page is about how we wanted to start a smarter way
+    // to do business with all your tools in one place." The story leads; the logo section is gone.
+    pageHeaderBand('About IDA AI', 'A smarter way to do business.', 'We started IDA AI to put all your tools in one place: your website, customers, jobs, invoices, books and reports, with an AI inside that knows how they fit together.', { hl: 'smarter way' }),
+    (() => {
+      const s = band('Why we started', [
+        col([
+          heading('Why we started IDA AI', { level: 'h2', size: 26, phone: { fontSize: 21 } }),
+          text('<p>Most owners run their business on a pile of separate tools: one for the website, one for customers and email, one for quotes and invoices, one for the books. Each has its own login and its own bill, and none of them talk to each other, so the owner ends up being the glue.</p>', { color: BODY2, fontSize: 16 }),
+          text('<p>We wanted a smarter way to do business. Every tool in one place, sharing one customer list and one set of numbers, with IDA, the AI inside, doing the busywork and asking before it acts. IDA stands for Intelligence, Data &amp; Agents.</p>', { color: BODY2, fontSize: 16 }),
+          text('<p><a href="/products/">See the six products</a></p>', { color: INK, fontSize: 15 }),
+        ], { span: 12, style: { base: { gap: 12, maxWidth: 760 } } }),
+      ]);
+      s.style.base.gap = 22;
+      return s;
+    })(),
     // v4: the four brand pillars replace "What we believe".
-    titleBand('What IDA stands for', { title: 'What IDA stands for' }),
+    titleBand('What we stand for', { title: 'What we stand for' }),
     ...cardsBand('Pillars', [
       pillar('1', 'In your control', 'Your data stays yours. IDA asks before it acts unless you say otherwise, and always inside hard limits.', false),
       pillar('2', 'Shows its work', 'Every answer says where it came from. Bold, and never made up.', false),
       pillar('3', 'One place', 'Website, customers, jobs, books, reports and AI together. Fewer logins, less juggling.', false),
       pillar('4', 'A helpful colleague', 'Warm, direct and specific. Not a robot, and not a hype machine.', false),
     ], { perRow: 4, perRowPhone: 1 }),
-    titleBand('The logo', { title: 'The logo' }),
-    (() => {
-      const s = band('Logo story', [
-        col([text('<p>The bright center is IDA. The six colors around it are the <a href="/products/">products</a>: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Every line runs back to the center, because every request does too.</p>', { color: BODY2, fontSize: 15 })], { span: 6 }),
-        // The 264 px HD logo with its soft Aqua edge and UV glow (v4).
-        col([w('image', { image: img.icon }, { style: { base: { maxWidth: 220, radius: 48, alignSelf: 'center', boxShadow: { x: 0, y: 16, blur: 44, spread: 0, color: 'rgba(139,61,255,.35)' } }, phone: { maxWidth: 180 } } })], { span: 6, style: { base: { alignItems: 'center' } } }),
-      ], { align: 'center' });
-      s.style.base.padding.top = 8; s.style.base.gap = 22;
-      return s;
-    })(),
     // Our story and the contact details were placeholders (gone, Brandon 15 Nov 2026; on the open-pieces plan). The
     // #contact anchor stays (Contact, Talk to us and Become a partner open it) with the two ways to reach us today.
     trailing('Contact', [
@@ -1611,7 +1615,7 @@ function about(img) {
     ]),
     // v4: Intelligent Analytics, our sister company, in its own look (it replaces v3's note).
     iaBlockAbout(),
-  ], { seoTitle: 'About IDA AI: Intelligence, Data and Agents | IDA AI', description: 'IDA stands for Intelligence, Data & Agents: one place that runs the whole business, with an AI that knows which part to call. Built to be trusted with it.' });
+  ], { seoTitle: 'About IDA AI: a smarter way to do business', description: 'We started IDA AI for a smarter way to do business: your website, customers, jobs, books and AI in one place, instead of tools that never talk.' });
 }
 
 const GUIDES = [

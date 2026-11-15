@@ -124,7 +124,7 @@ test('the header says how each product is priced (v5), never "four plans on ever
   const t = JSON.stringify(pricing);
   assert.match(t, /Start free\. Pay for what you use\. AI on every plan\./);
   assert.doesNotMatch(t, /Four plans on every product|per product\. ARGUS/);
-  assert.match(t, /About 10% off<\/strong> when you pay yearly/);
+  assert.match(t, />10% off<\/strong> when you pay yearly/);
 });
 
 test('Start buttons carry the plan and the period sign-up reads; SPARK also its volume and Leads', () => {

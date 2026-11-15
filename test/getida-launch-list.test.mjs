@@ -102,7 +102,7 @@ test('Pricing: the sample usage meter is labeled as a sample, and the two discou
   assert.ok(ws.some((x) => x.type === 'alert' && /run out on November 27/.test(x.content.body)));
   const pricing = pageOf('pricing');
   assert.match(pricing, /<strong>5% off<\/strong> with two or more products, automatically/);
-  assert.match(pricing, /<strong>About 10% off<\/strong> when you pay yearly/);
+  assert.match(pricing, /<strong>10% off<\/strong> when you pay yearly/);
 });
 
 test('IDA Ultra is not built yet: coming soon unless GETIDA_ULTRA_LIVE=1', () => {
