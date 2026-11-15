@@ -277,6 +277,6 @@ test('getida.ai v4 effects are on (Brandon 15 Nov: "more shimmer and other effec
   assert.ok(n(/"ambient":\{"name":"shimmer","strength":"bold"\}/g) >= 3, 'shimmer on the highlights');
   assert.ok(n(/"ambient":\{"name":"drift","strength":"bold"\}/g) >= 5, 'drift on dark bands');
   assert.equal(n(/"ambient":\{"name":"float","strength":"bold"\}/g), 1, 'the hero logo floats');
-  assert.equal(n(/"ambient":\{"name":"glow","strength":"bold"\}/g), 1, 'its halo pulses');
+  assert.equal(n(/"ambient":\{"name":"glow","strength":"bold"\}/g), 0, 'no box-shadow pulse around the hero column (it drew a rectangle, clicked 15 Nov)');
   assert.ok(n(/"hover":\{"transform":\{"y":-4\}\}/g) >= 6, 'cards lift on hover');
 });

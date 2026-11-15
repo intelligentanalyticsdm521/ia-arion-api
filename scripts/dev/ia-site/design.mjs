@@ -180,7 +180,8 @@ const w = (type, content = {}, extra = {}) => ({ id: id(type.replace(/[^a-z]/g, 
 
 const heading = (words, { level = 'h2', size = 36, color = INK, weight = 800, phone, align, href, hl, spacing = -0.5, lineHeight = 1.15 } = {}) => {
   const out = w('heading', { text: words, ...(href ? { link: link(href) } : {}), ...(hl ? { highlight: hl } : {}) }, {
-    options: { level, ...(hl ? { hlLook: 'color', hlFrom: BLUE } : {}) },
+    // The highlight on its own line, one line on a computer (Brandon 15 Nov 2026: sleeker): "Intelligent Analytics."
+    options: { level, ...(hl ? { hlLook: 'color', hlFrom: BLUE, hlLine: 'own' } : {}) },
     style: { base: { color, fontSize: size, fontWeight: weight, fontFamily: 'heading', lineHeight, letterSpacing: spacing, margin: pad(0), ...(align ? { align } : {}) }, ...(phone ? { phone: { fontSize: phone } } : {}) },
   });
   return out;

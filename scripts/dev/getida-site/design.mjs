@@ -276,7 +276,8 @@ const DEEP_BG = {
 // The mockup's gradient words (.grad): Heading > Highlight these words (gap G5, built 12 Nov 2026). v4 runs
 // the gradient Ice, Aqua, UV, Lilac; the Highlight takes three colors, so it is Ice, Aqua, UV.
 // AMBIENT EFFECT E2 (the shimmer, 9 s) belongs on every highlight.
-const GRAD = { hlLook: 'gradient', hlFrom: ICE, hlVia: AQUA, hlTo: UV, hlAngle: 90 };
+// hlLine own (Brandon 15 Nov 2026): the highlighted words ("The tools to grow it.") on a line of their own, one line on a computer.
+const GRAD = { hlLook: 'gradient', hlFrom: ICE, hlVia: AQUA, hlTo: UV, hlAngle: 90, hlLine: 'own' };
 // E2 ON (15 Nov 2026): Motion effects > Ambient effect = Shimmer, Bold: a glint sweeps through the highlighted words.
 const highlight = (wd, words) => ({ ...wd, content: { ...wd.content, highlight: words }, options: { ...wd.options, ...GRAD }, style: { ...wd.style, ambient: { name: 'shimmer', strength: 'bold' } } });
 
@@ -492,11 +493,13 @@ function home(img) {
     // The HD hologram logo, large, its background clear so it floats on Midnight (v4). A soft UV and Aqua
     // halo sits behind it (.holo::before). AMBIENT EFFECT E3 belongs here: the logo floats (7 s) and the
     // halo pulses (5.5 s).
-    // E3 ON (15 Nov 2026): the logo floats (Ambient effect = Float, Bold, 7 s) and its halo pulses (Glow pulse, Bold, 5.5 s).
+    // E3 ON (15 Nov 2026): the logo floats (Ambient effect = Float, Bold, 7 s). The halo pulse is NOT the Glow pulse
+    // effect: that pulses a box shadow, which drew a rectangle around the column (clicked on dev 15 Nov).
     col([w('image', { image: img.hero }, { style: { base: { maxWidth: 500, alignSelf: 'center' }, phone: { maxWidth: 300 }, ambient: { name: 'float', strength: 'bold' } } })], { span: 6, style: { base: {
       alignItems: 'center',
-      glows: [{ color: 'rgba(139,61,255,.5)', x: 50, y: 50, width: 380, fade: 70 }, { color: 'rgba(34,195,214,.16)', x: 50, y: 50, width: 520, fade: 70 }],
-    }, ambient: { name: 'glow', strength: 'bold' } } }),
+      // The halo fades out inside its box (radius x fade < half the box), so no square edge shows on Midnight.
+      glows: [{ color: 'rgba(139,61,255,.5)', x: 50, y: 50, width: 320, fade: 70 }, { color: 'rgba(34,195,214,.16)', x: 50, y: 50, width: 350, fade: 70 }],
+    } } }),
   ], { tone: 'dark', align: 'center', padY: 48 });
   hero.style.base.padding.bottom = 56;
 
