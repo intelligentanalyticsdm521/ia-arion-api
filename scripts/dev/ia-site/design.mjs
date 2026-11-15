@@ -666,17 +666,54 @@ const KEEP_TOOLS = () => 'Already on Mailchimp, Brevo or another tool you like? 
 const IDA_LINE = "IDA AI is our sister company's software. We run our clients' businesses on it every day.";
 const BOOKKEEPING = 'Because you run on IDA, your bookkeeping and invoicing tools live in the same place as your jobs and customers.';
 
+/** A service card on the hub (the approved card: icon, name, one line, ticks, Learn more). */
+const serviceCard = (s) => card([
+  serviceIcon(s.key),
+  h3(s.name, { href: p(s.slug) }),
+  para(s.line, { fontSize: 15 }),
+  ticks(s.bullets, { fontSize: 14, margin: { top: 6, right: 0, bottom: 8, left: 0 } }),
+  arrowLink('Learn more', p(s.slug), { fontSize: 15 }),
+]);
+const menuIcon = (icon) => w('icon', { icon, label: '' }, { options: { size: 22, view: 'stacked', shape: 'square' }, style: { base: { color: BLUE, background: MIST, radius: 10, padding: pad(9) } } });
+/** A service the menu lists without a page of its own (SEO, CRM Setup, ...): the same card, no link. A menu link with its own page outside the ten (HESTIA) keeps Learn more. */
+const menuCard = (l, href) => card([
+  menuIcon(l.icon),
+  h3(l.label, href ? { href } : {}),
+  para(l.line, { fontSize: 15 }),
+  ...(href ? [arrowLink('Learn more', href, { fontSize: 15 })] : []),
+]);
+/**
+ * The hub's four groups, as the Services mega menu groups them (megaMenus.mjs, approved 15 Nov 2026): each a
+ * section at the anchor the menu's group link and "All of" link open (#digital-presence, #digital-marketing,
+ * #custom-software-ai, #data-analytics-reporting). A menu link to one of the ten service pages shows that
+ * service's card; Marketing, CRM and leads (a page the menu has no row for) leads Digital Marketing, so every
+ * one of the ten pages keeps its card on the hub.
+ */
+export const HUB_GROUP_EXTRA = Object.freeze({ 'digital-marketing': ['leads'] });
+function hubGroups() {
+  return SERVICES_MEGA.groups.flatMap((g, i) => {
+    const anchor = String(g.link.href).split('#')[1];
+    const seen = new Set();
+    const cards = [];
+    for (const key of HUB_GROUP_EXTRA[anchor] || []) { seen.add(key); cards.push(serviceCard(svc(key))); }
+    for (const l of g.links) {
+      const href = String(l.link.href);
+      const s = SERVICES.find((x) => p(x.slug) === href);
+      if (s) { if (!seen.has(s.key)) { seen.add(s.key); cards.push(serviceCard(s)); } continue; }
+      cards.push(menuCard(l, href.includes('#') ? null : href));
+    }
+    const bg = i % 2 ? SAND : WHITE;
+    return [
+      band(`${g.name} title`, [secHead(null, g.name, g.line)], { bg, anchor, bottom: 0 }),
+      band(g.name, cards, { bg, top: 40, perRow: 3, gap: 20 }),
+    ];
+  });
+}
+
 function servicesHub() {
-  const cards = SERVICES.map((s) => card([
-    serviceIcon(s.key),
-    h3(s.name, { href: p(s.slug) }),
-    para(s.line, { fontSize: 15 }),
-    ticks(s.bullets, { fontSize: 14, margin: { top: 6, right: 0, bottom: 8, left: 0 } }),
-    arrowLink('Learn more', p(s.slug), { fontSize: 15 }),
-  ]));
   return page('services', 'Services', 'services', [
     pageHero({ eb: 'Services', title: 'Everything a small business runs on, set up by one team.', sub: 'Pick one service or bring us the whole business. Either way you work with the same people from the first call to the last fix.' }),
-    band('Services', cards, { perRow: 3, gap: 20 }),
+    ...hubGroups(),
     statement('How the services fit together', 'How the services fit together.', "Most of our work touches more than one of these. A new website is only worth it if the leads land in your CRM and somebody follows up. That's why we look at the whole business on the first call, then do the work in the order that pays off first.", { bg: SAND }),
     idaBox('Where it runs', `${IDA_LINE} ${KEEP_TOOLS()}`, undefined, undefined, { top: 88 }),
     callBlock(),

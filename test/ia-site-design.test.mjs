@@ -450,3 +450,48 @@ test('no page says "free call" anywhere (Brandon 15 Nov: discovery call; calls a
   assert.doesNotMatch(j, /free (first )?call|Free, and all about/i);
   assert.match(j, /discovery call/i);
 });
+
+test('every anchor a link opens exists on its page: the header, footer and every page (link audit 15 Nov: four #groups were missing on /services/)', () => {
+  // The id Website Studio gives a section with an anchor (Portal src/design/compile.ts), or a widget's own CSS id.
+  const idOf = (a) => String(a).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+  const ids = new Map(site.pages.map((pg, i) => {
+    const set = new Set();
+    for (const s of pg.sections) if (s.anchor) set.add(idOf(s.anchor));
+    walk(pg, (n) => { if (n.style?.cssId) set.add(String(n.style.cssId)); });
+    return [pathOf(pg, i), set];
+  }));
+  const missing = new Set();
+  const check = (href, here) => {
+    const m = /^(\/[^#?]*)?#([^#]+)$/.exec(String(href || ''));
+    if (!m) return;
+    const to = m[1] || here;
+    if (!ids.has(to)) return; // another site's page, or a redirect (the link test covers those)
+    if (!ids.get(to).has(m[2])) missing.add(`${to}#${m[2]} (from ${here})`);
+  };
+  const scan = (node, here) => walk(node, (n) => {
+    if (n.href) check(n.href, here);
+    for (const v of Object.values(n)) if (typeof v === 'string') for (const x of v.matchAll(/href="([^"]+)"/g)) check(x[1], here);
+  });
+  site.pages.forEach((pg, i) => scan(pg, pathOf(pg, i)));
+  scan(site.header, '/');
+  scan(site.footer, '/');
+  assert.deepEqual([...missing], []);
+  // The four groups the Services mega menu opens are on the hub, in the menu's order.
+  const hub = pageById('services');
+  assert.deepEqual(hub.sections.filter((s) => s.anchor).map((s) => s.anchor), ['digital-presence', 'digital-marketing', 'custom-software-ai', 'data-analytics-reporting']);
+});
+
+test('the services hub lists each group as the mega menu does, and keeps every one of the ten service pages', async () => {
+  const { SERVICES_MEGA } = await import('../scripts/dev/ia-site/megaMenus.mjs');
+  const hub = pageById('services');
+  const titled = (s) => widgets(s).filter((n) => n.type === 'heading' && n.options?.level === 'h3').map((n) => n.content.text);
+  const byName = new Map(SERVICES.map((s) => [`/${s.slug}/`, s.name]));
+  for (const g of SERVICES_MEGA.groups) {
+    const shown = titled(hub.sections.find((s) => s.label === g.name));
+    const want = g.links.map((l) => byName.get(l.link.href) || l.label);
+    for (const name of want) assert.ok(shown.includes(name), `${g.name}: ${name}`);
+  }
+  const links = new Set(widgets(hub).filter((n) => n.type === 'button' && n.content.label === 'Learn more').map((n) => n.content.link.href));
+  for (const s of SERVICES) assert.ok(links.has(`/${s.slug}/`), `the hub keeps ${s.name}`);
+  assert.ok(links.has('/services/custom-software/hestia/'));
+});
