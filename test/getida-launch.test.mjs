@@ -36,7 +36,7 @@ test('the bubble points at the public demo API over https on production', () => 
 });
 
 test('v4 logos: the 900 px HD hologram (clear background) in the hero, the 264 px HD logo in the menu, footer and About', { skip: !existsSync(DEFAULT_BRAND_DIR) && 'IDA_brand folder not on this computer' }, () => {
-  assert.equal(HERO_FILE, 'IDA_logo_HD_900_clear.webp');
+  assert.equal(HERO_FILE, 'IDA_logo_HD_900_clear_v2.webp', 'the HD hologram with its edge feathered clear (no square on Midnight, 15 Nov)');
   assert.equal(MARK_FILE, 'IDA_logo_HD_264.webp');
   const img = loadImages();
   assert.match(img.hero.src, /^data:image\/webp;base64,/);

@@ -24,7 +24,8 @@ const webp = (dir, rel) => `data:image/webp;base64,${b64(readFileSync(path.join(
  *   mark  IDA_logo_HD_264.webp: the HD logo at 264 px, in the menu, the footer and the Brand kit.
  *   icon  the same 264 px HD logo on About ("The logo").
  */
-export const HERO_FILE = 'IDA_logo_HD_900_clear.webp';
+// v2 (15 Nov 2026): the same art with its outer 80 px feathered to fully clear, so the faint haze no longer shows a square edge on Midnight.
+export const HERO_FILE = 'IDA_logo_HD_900_clear_v2.webp';
 export const MARK_FILE = 'IDA_logo_HD_264.webp';
 
 export function loadImages(dir = DEFAULT_BRAND_DIR) {
