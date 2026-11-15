@@ -596,7 +596,7 @@ function home(img) {
   return page('home', 'Home', null, [
     hero,
     statement('Not more tools', "Most small businesses don't need more tools.", "They need the right few, set up properly, by someone who understands how the business actually runs. That's the work we do. We look at the whole picture first, then fix things in the order that pays off."),
-    band('What we do title', [secHead('What we do', 'Ten services. One team.')], { bg: SAND, bottom: 0 }),
+    band('What we do title', [secHead('What we do', 'From your website to your reports. One team.')], { bg: SAND, bottom: 0 }),
     band('What we do', SERVICES.map(tile), { bg: SAND, top: 40, bottom: 0, perRow: 5, perRowPhone: 2, gap: 20 }),
     band('What we do link', [col([arrowLink('See all services', '/services/')])], { bg: SAND, top: 28 }),
     band('Build Your Business title', [secHead('Build Your Business', 'Four tracks that cover the whole business.', 'Start with the one that hurts most, or run all four.')], { bottom: 0 }),

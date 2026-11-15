@@ -337,3 +337,9 @@ test("Brandon's answers, 15 Nov 2026: no prices or charges, no placeholders, leg
   assert.doesNotMatch(by('contact'), /"type":"form"/, 'no message form on Contact');
   assert.ok(!built.pages.find((p) => p.id === 'home').sections.some((x) => /Work we have done/.test(x.label)), 'Work we have done hidden');
 });
+
+test('Home "What we do" names no service count (Brandon 15 Nov: "we have more than ten services")', () => {
+  const home = JSON.stringify(buildSite(IMG).pages.find((p) => p.id === "home"));
+  assert.doesNotMatch(home, /\b(ten|10|eleven|twelve) services\b/i);
+  assert.match(home, /From your website to your reports\. One team\./);
+});
