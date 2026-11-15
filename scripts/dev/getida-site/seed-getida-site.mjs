@@ -25,6 +25,7 @@
 //   4. the design: PUT /arion/sites/:id/design { kind: 'save' } (a version is kept)
 //   5. the demo videos, their posters and captions into the dev publish folder's videos/ (only what is missing),
 //      so every video shows its poster (scripts/getida-site/upload-getida-videos.mjs copyToFolder)
+//   6. /llms.txt (the product pages' words for AI tools) into the dev publish folder (write-getida-llms.mjs)
 // Publishing is NOT done here: open the site in Website Studio and press Publish.
 //
 // Guards (presence of a dev marker, never absence): NODE_ENV is not production,
@@ -43,6 +44,7 @@ import { firePlatformEvent } from '../../../lib/platformEvents.js';
 import crypto from 'node:crypto';
 import { buildSite, ASK_IDA_DEV_API } from './design.mjs';
 import { uploadPlan, copyToFolder, DEFAULTS as VIDEO_DEFAULTS } from '../../getida-site/upload-getida-videos.mjs';
+import { llmsText, writeToFolder as writeLlms } from '../../getida-site/write-getida-llms.mjs';
 import { folderRoot } from '../../../lib/sitePublish/targets/folder.js';
 import path from 'node:path';
 import { askIdaEmbed } from '../../../lib/askIda/askIdaWidget.js';
@@ -157,5 +159,10 @@ const plan = uploadPlan({ seriesDir: flag('series-dir', VIDEO_DEFAULTS.seriesDir
 if (plan.missing.length) console.log(`videos: listed but missing in the series folder: ${plan.missing.join(', ')}`);
 const vids = copyToFolder(plan, path.join(folderRoot(), FOLDER));
 console.log(`videos: ${vids.copied.length} copied, ${vids.same.length} already there (${plan.files.length} files: .mp4, poster .jpg, captions .vtt)`);
+
+// 6. /llms.txt for AI tools, written from the same page data (scripts/getida-site/write-getida-llms.mjs), into the dev
+// publish folder only; a publish leaves it there (it is not in the release manifest).
+const llms = writeLlms(path.join(folderRoot(), FOLDER), llmsText(design));
+console.log(`llms.txt: ${llms.written ? 'written' : 'unchanged'} ${llms.path}`);
 console.log(`\nNext: Portal > Digital Presence > pick ${DOMAIN} > Website Studio > Publish. It opens at ${PUBLISH_BASE}/__site/${FOLDER}`);
 process.exit(0);
