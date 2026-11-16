@@ -28,10 +28,12 @@ import crypto from 'node:crypto';
 import { platformInternalToken } from '../../lib/platformEnv.js';
 import { runWebsiteAction, refuse } from '../../lib/websiteBuilder/argusWebsite.js';
 import { runSocialAction } from '../../lib/socialPlan/argusSocial.js';
+// The AI hand-off door's blog drafts (16 Nov 2026): website.blog_homes, website.blog_draft (lib/sitePosts/handoffDraft.js).
+import { runBlogAction, BLOG_ACTIONS } from '../../lib/sitePosts/handoffDraft.js';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const argusDoorDeps = { env: process.env, runWebsiteAction, runSocialAction };
+export const argusDoorDeps = { env: process.env, runWebsiteAction, runSocialAction, runBlogAction };
 const deps = argusDoorDeps;
 
 /** x-internal-token must be one of PLATFORM_INTERNAL_TOKEN's values (constant time); unset fails closed. */
@@ -83,6 +85,8 @@ export function makeArgusActionsRouter() {
     try {
       // social.*: IDA runs your social media (lib/socialPlan/argusSocial.js); everything else is the website's.
       if (name.startsWith('social.')) return send(res, await deps.runSocialAction(name, b));
+      // website.blog_*: a blog post saved as a DRAFT in Website Studio > Posts (the AI hand-off door, 16 Nov 2026).
+      if (Object.prototype.hasOwnProperty.call(BLOG_ACTIONS, name)) return send(res, await deps.runBlogAction(name, b));
       return send(res, await deps.runWebsiteAction(name, b));
     } catch (err) {
       console.error(`[POST /internal/argus/actions/${name}] ${b.tenantId}:`, err?.message || err);
