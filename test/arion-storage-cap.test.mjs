@@ -14,8 +14,11 @@
 //   M5 extra storage not added                        -> "extra storage bought" red
 //   M6 NEAR_SHARE 0.5                                 -> "the near-limit note" red
 //
-// DARK (16 Nov 2026): refuses only with CAP_ARION_STORAGE_ENFORCE on (lib/planCap.js); off, the
-// check measures and logs and the import goes through.
+//   M9 the default flipped (not in CAP_DEFAULT_ON)    -> "not set = ON, today's production" red
+//
+// 16 Nov 2026: CAP_ARION_STORAGE_ENFORCE (lib/planCap.js) is ON when not set (this cap refused on
+// production before the setting existed); only an explicit "off" turns it off, and then the check
+// measures and logs and the import goes through.
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -26,7 +29,7 @@ import {
   STORAGE_USED_SQL, STORAGE_CAP_KEY, GB, storageLimitGb, storageMeter, storageMessage, storageRefusal, storageDeps, storageUsed,
   storageCheck, extraStorageGb, EXTRA_STORAGE_KEY,
 } from "../lib/arionStorage.js";
-import { CAP_SETTING, NEAR_SHARE } from "../lib/planCap.js";
+import { CAP_SETTING, CAP_DEFAULT_ON, NEAR_SHARE, capEnforced } from "../lib/planCap.js";
 import { arionCapability, arionLimit } from "../lib/arionCatalog.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -71,12 +74,22 @@ test("the meter: at the cap is full; a picture that does not fit is full; under 
   assert.equal(storageMessage(1), "Your plan includes 1 GB of storage and it is full. Delete files you no longer need, or upgrade for more.");
 });
 
-test("the setting: CAP_ARION_STORAGE_ENFORCE, OFF by default", () => {
+test("the setting: CAP_ARION_STORAGE_ENFORCE, ON by default; only an explicit off turns it off", () => {
   assert.equal(CAP_SETTING.arion_storage, "CAP_ARION_STORAGE_ENFORCE");
+  assert.ok(CAP_DEFAULT_ON.includes("CAP_ARION_STORAGE_ENFORCE"));
+  for (const env of [{}, { CAP_ARION_STORAGE_ENFORCE: "" }, { CAP_ARION_STORAGE_ENFORCE: "x" }, ON]) assert.equal(capEnforced("CAP_ARION_STORAGE_ENFORCE", env), true, JSON.stringify(env));
+  for (const v of ["off", "false", "0", "no"]) assert.equal(capEnforced("CAP_ARION_STORAGE_ENFORCE", { CAP_ARION_STORAGE_ENFORCE: v }), false, v);
 });
 
-test("OFF (no setting, or off): a full business is not refused and gets no note", async () => {
-  for (const env of [{}, { CAP_ARION_STORAGE_ENFORCE: "off" }]) {
+test("not set = ON, today's production: full storage refuses the import", async () => {
+  storageDeps.env = () => ({});
+  storageDeps.getEntitlements = async () => payload(1);
+  storageDeps.storageUsed = async () => used(GB + 1);
+  assert.equal((await storageRefusal({}, "t"))?.error, "storage_limit_reached");
+});
+
+test("OFF (an explicit off): a full business is not refused and gets no note", async () => {
+  for (const env of [{ CAP_ARION_STORAGE_ENFORCE: "off" }, { CAP_ARION_STORAGE_ENFORCE: "false" }]) {
     storageDeps.env = () => env;
     storageDeps.getEntitlements = async () => payload(1);
     storageDeps.storageUsed = async () => used(GB + 1);
@@ -120,7 +133,7 @@ test("the near-limit note at 80% or more (ON); none below or OFF", async () => {
   assert.ok(![0x2014, 0x2013].some((c0) => c.note.includes(String.fromCharCode(c0))), "no em or en dash");
   storageDeps.storageUsed = async () => used(GB * 7);
   assert.equal((await storageCheck({}, "t")).note, null);
-  storageDeps.env = () => ({});
+  storageDeps.env = () => ({ CAP_ARION_STORAGE_ENFORCE: "off" });
   storageDeps.storageUsed = async () => used(GB * 8.2);
   assert.equal((await storageCheck({}, "t")).note, null);
 });
