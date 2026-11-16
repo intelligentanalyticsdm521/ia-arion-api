@@ -19,6 +19,7 @@ import { hmacKey as altchaKey } from '../lib/formRobotCheck.js';
 import { withoutGuardFields, MIN_SECONDS, TRAP_FIELDS, STAMP_FIELD, ALTCHA_FIELD, ALTCHA_SHOWN_FIELD } from '../lib/formSpamRules.mjs';
 import { deliverFormSubmission } from '../lib/formDelivery.js';
 import { loadSignupOutcome } from '../lib/addWebsite/signupOutcome.js';
+import { notifyFormOwner } from '../lib/formOwnerNotice.js';
 
 const router = Router();
 
@@ -35,6 +36,7 @@ export const submitDeps = {
   resolveBookingTarget,
   redeemProvisionCode,
   judgeWebsiteSubmission,
+  notifyFormOwner,
 };
 
 // requireSiteToken first (it finds the site and its business), then the ARION
@@ -259,6 +261,14 @@ router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
       await transaction.rollback();
       throw txErr;
     }
+
+    // A static site's form message that nothing else tells the owner about (no SPARK, or the form's SPARK switch
+    // off): "New message from your website", behind ARION_FORM_OWNER_EMAIL (gap G6, lib/formOwnerNotice.js decides).
+    // After the commit, never awaited, never failing the visitor's send.
+    Promise.resolve().then(() => submitDeps.notifyFormOwner({
+      tenantId, submissionId, fromStaticSite: !!req.staticSiteForm, isSpam, capture: capture.capture,
+      message: { first_name, last_name, email, phone, message, fields: storedFields, page: req.staticSiteForm?.page, domain: req.site?.domain },
+    })).catch((e) => console.warn('[forms/submit] owner notice:', e?.message));
 
     // `verdict` and `robot` are for the IA plugin, which stops a form builder's
     // own e-mail when the verdict is spam. A robot is never told which check.

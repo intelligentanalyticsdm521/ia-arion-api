@@ -101,6 +101,7 @@ import { reportSkip, usableValue } from '../lib/configHealth.js';
 import { googleConnectScopeLogged, googleRedirectUri } from '../lib/googleOAuthConfig.js';
 import { BRAND } from "../lib/brand.js";
 import { agencyNameFor } from '../lib/agencyName.js';
+import { actorEmail } from '../lib/actorOf.js';
 
 /** A DNS record the platform keeps: whose it is and who changes it, named from data (defect 13 Nov 2026). PURE. */
 export function managedRecordWords(agencyName) {
@@ -2223,7 +2224,7 @@ router.post('/integrations/google/connect', async (req, res) => {
   // 2026-06-27 — Sign state via HMAC + embed initiator email so the
   // callback can reject cross-account refresh-token swaps. See
   // lib/oauthState.js for the threat model.
-  const initiatorEmail = (req.user?.email || req.tenant?.userEmail || '').toLowerCase() || null;
+  const initiatorEmail = (actorEmail(req) || req.tenant?.userEmail || '').toLowerCase() || null;
   let state;
   try {
     state = signOAuthState({ tenantId, siteId, setupMode, returnUrl, initiatorEmail });
@@ -2286,7 +2287,7 @@ router.post('/sites/:siteId/provision-code', async (req, res) => {
 
     const { createProvisionCode } = await import('../lib/provisionCodes.js');
     const result = await createProvisionCode(pool, {
-      tenantId, siteId, createdBy: req.user?.email || req.user?.userId || null,
+      tenantId, siteId, createdBy: actorEmail(req) || req.user?.userId || null,
       ttlDays: Number(ttl_days) > 0 ? Number(ttl_days) : 7,
     });
 
@@ -7304,7 +7305,7 @@ router.post('/sites/:siteId/plugin/updates/plugin', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const { siteId } = req.params;
   const pluginFile = req.body?.plugin;
-  const userEmail = req.user?.email || req.user?.userId || null;
+  const userEmail = actorEmail(req) || req.user?.userId || null;
 
   if (!pluginFile) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'plugin is required', status: 400 } });
 
@@ -7363,7 +7364,7 @@ router.post('/sites/:siteId/plugin/updates/theme', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const { siteId } = req.params;
   const stylesheet = req.body?.stylesheet;
-  const userEmail = req.user?.email || req.user?.userId || null;
+  const userEmail = actorEmail(req) || req.user?.userId || null;
 
   if (!stylesheet) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'stylesheet is required', status: 400 } });
 
@@ -7411,7 +7412,7 @@ router.post('/sites/:siteId/plugin/updates/theme', async (req, res) => {
 router.post('/sites/:siteId/plugin/updates/core', async (req, res) => {
   const tenantId = req.tenant.tenantId;
   const { siteId } = req.params;
-  const userEmail = req.user?.email || req.user?.userId || null;
+  const userEmail = actorEmail(req) || req.user?.userId || null;
   try {
     const pool = await getServicesPool();
     const site = await getSiteForTenant(pool, tenantId, siteId);

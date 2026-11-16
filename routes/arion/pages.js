@@ -136,6 +136,7 @@ export const aiDeps = { getServicesPool, siteWithPurchasedTier, loadBrandContext
 import {
   ACTION_GENERATE_SECTION, ACTION_ASSEMBLE_PAGE, builderActionPrice,
 } from '../../lib/websiteBuilder/builderMeter.js';
+import { actorEmail } from '../../lib/actorOf.js';
 
 const router = Router({ mergeParams: true });
 
@@ -817,7 +818,7 @@ router.put('/pages/:pageId/draft', async (req, res) => {
 
     const stored = await saveDraft(pool, {
       tenantId, siteId, pageId, sections: incoming, title,
-      savedBy: req.user?.email || null,
+      savedBy: actorEmail(req),
     });
     // NEVER a green answer on a write that did not land
     // (reference_catch_swallow_report_success).
@@ -1574,7 +1575,7 @@ router.post('/pages/:pageId/sections/:handle/ai-edit', async (req, res) => {
       diffPlain: p.diff_plain,
       creditsCharged: p.cost_units,
       model: p.model,
-      actorEmail: req.user?.email || null,
+      actorEmail: actorEmail(req),
     });
 
     return res.status(201).json({
@@ -1670,7 +1671,7 @@ router.post('/pages/:pageId/ai-edit', async (req, res) => {
       diffPlain: p.diff_plain,
       creditsCharged: p.cost_units,
       model: p.model,
-      actorEmail: req.user?.email || null,
+      actorEmail: actorEmail(req),
     });
 
     return res.status(201).json({

@@ -92,7 +92,9 @@ test('Elementor Pro Menu: content width when the Menu fits its content; with no 
   assert.equal(navIn(header([C('top', [fit])], [{ slug: 'general', name: 'General', items: GENERAL }])).content.items[0].width, 'content');
   const empty = W('m2', 'mega-menu', { menu_items: [] });
   const chrome = header([C('top', [empty])]);
-  assert.equal(navIn(chrome), undefined);
+  // Nothing else in it: the header came to 0 widgets, so none is made and the report says so (D-IMPORTER-ATOMIC-EMPTY).
+  assert.equal(chrome.header, null);
+  assert.equal(chrome.headerEmpty, true);
 });
 
 /* ── Elementor Pro's Menu, from the published page ─────────────────── */

@@ -45,6 +45,7 @@ import { hostingerStubActive } from '../../lib/hostingerStub.js';
 import { readPrefill } from '../../lib/websiteBuilder/buildPrefill.js';
 import { generateSiteToken, hashSiteToken } from '../../lib/siteToken.js';
 import { firePlatformEvent } from '../../lib/platformEvents.js';
+import { actorOf } from '../../lib/actorOf.js';
 
 const router = Router();
 router.use(requireArionTenantAdmin);
@@ -66,7 +67,7 @@ export const addDeps = {
 };
 
 const err = (res, status, code, message, extra = {}) => res.status(status).json({ error: { code, message, status }, ...extra });
-const who = (req) => req.user?.email || req.user?.preferred_username || req.user?.name || req.user?.oid || null;
+const who = (req) => actorOf(req);
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SOMETHING_WRONG = 'Something went wrong on our side. Nothing was charged. Try again in a minute; if it keeps happening, tell us and we will sort it out.';
 
