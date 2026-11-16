@@ -1060,22 +1060,6 @@
       "limit_by_tier": null
     },
     {
-      "key": "my_brand_social_connect_x",
-      "name": "Connect X (Twitter)",
-      "product": "my_brand",
-      "feature": "arion_feature_social_media",
-      "kind": "action",
-      "min_tier": "pro",
-      "addon": null,
-      "addon_included_tier": null,
-      "availability": "live",
-      "aliases": [
-        "social_connect_twitter",
-        "social_connect_x"
-      ],
-      "limit_by_tier": null
-    },
-    {
       "key": "my_brand_social_connect_linkedin",
       "name": "Connect LinkedIn",
       "product": "my_brand",
