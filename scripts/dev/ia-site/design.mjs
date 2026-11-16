@@ -621,6 +621,24 @@ function footer(img) {
  * "keyword titles on every page" 15 Nov 2026). Its lower half for search engines and AI search (seoSections) goes below
  * the approved top, before the call block that closes the page.
  */
+/**
+ * Website Studio search builds (MOCKUP_IA_SEO_PAGE_2026-11-15, approved 15 Nov 2026). B2, This page > Page >
+ * Structured data: the ten service pages are a Service of Intelligent Analytics, served in the Des Moines metro, Iowa
+ * and the United States (the mockup's search data line); About and Contact say what they are. B3, Site settings >
+ * Business details for search: the phone, hours, Urbandale, Iowa and the area served the site shows; no email (the
+ * site shows none: D-SD-EMAIL); no social profiles until Brandon gives the real ones (plan question 4). B1, About this
+ * business, for AI tools: the approved About search description.
+ */
+export const AREA_SERVED = 'Des Moines metro, Iowa, United States';
+const searchKind = (pid) => (pid.startsWith('svc-') ? { kind: 'service', area: AREA_SERVED } : pid === 'about' ? { kind: 'about' } : pid === 'contact' ? { kind: 'contact' } : null);
+export const SEARCH_SETTINGS = {
+  about: 'Intelligent Analytics is a business consulting firm in Urbandale, Iowa. We help small businesses and nonprofits set up how they run, and keep it running.',
+  business: {
+    phone: PHONE, city: 'Urbandale', state: 'Iowa', areaServed: AREA_SERVED,
+    hours: [{ days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '09:00', closes: '17:00' }],
+  },
+};
+
 const page = (pid, title, slug, sections, { seoTitle, description, noindex } = {}) => {
   const list = sections.flat().filter(Boolean);
   const lower = seoSections(pid);
@@ -631,7 +649,7 @@ const page = (pid, title, slug, sections, { seoTitle, description, noindex } = {
   const [t, d] = SEO_META[pid] || [];
   return {
     schema: 'ia-design', version: 1, mode: 'website', id: pid, title,
-    meta: { title: t || seoTitle || `${title} | Intelligent Analytics`, ...(slug ? { slug } : {}), ...((d || description) ? { description: d || description } : {}), ...(noindex ? { noindex: true } : {}) },
+    meta: { title: t || seoTitle || `${title} | Intelligent Analytics`, ...(slug ? { slug } : {}), ...((d || description) ? { description: d || description } : {}), ...(noindex ? { noindex: true } : {}), ...(searchKind(pid) ? { schema: searchKind(pid) } : {}) },
     theme: THEME,
     sections: list,
   };
@@ -1335,6 +1353,8 @@ export function buildSite(images) {
       typography: { heading: HEADING_FONT, body: BODY_FONT, baseSize: 16 },
       buttons: { radius: 10, weight: 700, caps: false },
       layout: { contentWidth: 1096, columnGap: 20 },
+      // Search engines and AI tools (studio builds B1 and B3).
+      search: SEARCH_SETTINGS,
     },
   };
 }
