@@ -8,6 +8,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 import {
   recordDraftOrigin, recordApprovedFinal, vendorOf, sha256, VENDORS, _resetForTests,
@@ -45,7 +47,7 @@ test('the helper names vendors the same way LUMEN does', () => {
   assert.equal(vendorOf('openai'), 'openai');
   assert.equal(vendorOf('google'), 'gemini');
   assert.equal(vendorOf('mistral'), null);
-  assert.deepEqual([...VENDORS], ['claude', 'openai', 'gemini', 'ida-basic', 'human']);
+  assert.deepEqual([...VENDORS], ['claude', 'openai', 'gemini', 'ida-basic', 'human', 'pasted']);
 });
 
 test('the two repos keep the same helper (a change to one without the other goes red)', () => {
@@ -58,7 +60,12 @@ test('the two repos keep the same helper (a change to one without the other goes
     .replace(/\r/g, '')
     .trim();
   const mine = body(fs.readFileSync(new URL('../lib/argus/textOrigin.js', import.meta.url), 'utf8'));
-  const lumenPath = new URL('../../df1116-lumen/src/lib/argus/textOrigin.js', import.meta.url);
+  // The LUMEN checkout beside this one: same folder prefix (trn-arion -> trn-lumen), else df1116-lumen, else rv-lumen.
+  const here = fileURLToPath(new URL('..', import.meta.url)).replace(/[\/]+$/, '');
+  const prefix = path.basename(here).replace(/-arion$/, '');
+  const lumenPath = [`${prefix}-lumen`, 'df1116-lumen', 'rv-lumen']
+    .map((d) => new URL(`../../${d}/src/lib/argus/textOrigin.js`, import.meta.url))
+    .find((u) => fs.existsSync(u)) || new URL('../../df1116-lumen/src/lib/argus/textOrigin.js', import.meta.url);
   if (!fs.existsSync(lumenPath)) return; // the LUMEN copy is not beside this checkout
   const theirs = body(fs.readFileSync(lumenPath, 'utf8'));
   assert.equal(mine, theirs);
@@ -154,7 +161,7 @@ test('a person\'s own wording is a human row (the helper, no draft behind it)', 
   const pool = decisionPool({ draftRow: null });
   const out = await recordApprovedFinal(pool, { tenantId: T, kind: 'website_copy', text: 'We fix roofs.', approvedBy: 'p', matchByText: false });
   assert.equal(out.vendor, 'human');
-  assert.match(ledger(pool, 'INSERT INTO')[0].text, /'human'/);
+  assert.equal(ledger(pool, 'INSERT INTO')[0].params.vendor, 'human');
   assert.equal(sha256('We fix roofs.').length, 64);
 });
 
