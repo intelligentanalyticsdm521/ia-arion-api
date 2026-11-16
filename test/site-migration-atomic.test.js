@@ -241,3 +241,13 @@ test('an old header that comes to 0 widgets: "Not imported" with the reason, not
   assert.match(report.header.why, /has a header, but nothing in it could be read/);
   assert.equal(report.footer.status, 'none', 'no footer on the old site: none found, as before');
 });
+
+test('the plugin data in a shape this does not read (a newer Elementor): the words come from the published element, not lost', () => {
+  const data = [AC('c1', 'e-flexbox', [AW('a16dc32', 'e-heading', { title: T('html-v9', { words: S('unknown') }) })])];
+  const html = '<html><body><div data-elementor-type="wp-page" data-elementor-id="12"><h1 class="e-heading-base e-default-h1" data-e-type="widget" data-id="a16dc32">Pressure Washing &amp; Snow Removal, Every Season</h1></div></body></html>';
+  const out = convertPage({ origin: ORIGIN, key: '/', url: `${ORIGIN}/`, html, elementorData: data, sheets: [], pathMap: PATHS, siteName: 'Rolling In It', pageId: 'home' });
+  const h = all(out.doc.sections).find((w) => w.type === 'heading');
+  assert.equal(h.content.text, 'Pressure Washing & Snow Removal, Every Season');
+  assert.equal(h.options.level, 'h1');
+  assert.equal(out.ctx.htmlParts.length, 0);
+});
