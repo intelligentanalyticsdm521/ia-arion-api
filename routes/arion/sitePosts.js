@@ -25,7 +25,7 @@ import { saveSiteMedia } from '../../lib/sitePublish/store.js';
 import { postMoves, landingMoves, termMoves } from '../../lib/sitePosts/moves.js';
 import { addAuto, bare, forPublish as redirectsForPublish } from '../../lib/siteRedirects/store.js';
 import { getDesign } from '../../lib/siteDesign/store.js';
-import { storageRefusal } from '../../lib/arionStorage.js';
+import { storageCheck } from '../../lib/arionStorage.js';
 
 export const postsDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
@@ -49,8 +49,8 @@ export const postsDeps = {
     try { pages = JSON.parse(row?.design_json || 'null')?.pages || []; } catch { pages = []; }
     return new Set(pages.map((d, i) => (i === 0 ? '/' : `/${String(d.meta?.slug ?? d.id ?? '').replace(/^\/+|\/+$/g, '')}`)));
   },
-  /** 3.9: is there room for more? null = yes (lib/arionStorage.js storageRefusal). */
-  storageRefusal: (pool, tenantId) => storageRefusal(pool, tenantId),
+  /** 3.9: is there room for more? { refusal, note } (lib/arionStorage.js storageCheck; refuses only with CAP_ARION_STORAGE_ENFORCE on). */
+  storageCheck: (pool, tenantId) => storageCheck(pool, tenantId),
   /** How an import keeps the WordPress site's pictures on the platform (arion.site_media). */
   pictureDeps: (pool, siteId) => ({
     fetchImage: (url) => fetchImage(url, { allowSvg: false }),
@@ -240,7 +240,8 @@ router.post('/import-wordpress', async (req, res) => {
   try {
     // 3.9: a WordPress import brings its pictures in; refused once the plan's storage is full
     // (lib/arionStorage.js). Nothing already stored is touched.
-    const full = await postsDeps.storageRefusal(pool, req.tenant?.tenantId || site.tenant_id);
+    const room = await postsDeps.storageCheck(pool, req.tenant?.tenantId || site.tenant_id);
+    const full = room.refusal;
     if (full) return res.status(402).json({ error: { code: 'STORAGE_LIMIT_REACHED', message: full.message, status: 402, details: { limitGb: full.limitGb, usedBytes: full.usedBytes } } });
     const base = W.importBase(site, req.body?.address || null, postsDeps.env);
     const all = await postsDeps.store.readAll(pool, site.site_id);
@@ -277,7 +278,7 @@ router.post('/import-wordpress', async (req, res) => {
         await postsDeps.store.savePost(pool, site.site_id, checked, { by: who(req), source: 'wordpress', sourceRef });
       },
     });
-    return res.json({ data: { ...r, from: base } });
+    return res.json({ data: { ...r, from: base }, ...(room.note ? { limit_note: { kind: 'storage', message: room.note } } : {}) });
   } catch (e) { return answer(res, e, 'import'); }
 });
 

@@ -10,6 +10,12 @@
 //   M1 storageMeter ignores addingBytes             -> "a picture that does not fit" red
 //   M2 the import's storage check removed            -> "the WordPress import asks first" red
 //   M3 STORAGE_USED_SQL drops the Media Library line -> "measures all three" red
+//   M4 the setting ignored (enforced always true)     -> "OFF: nothing is refused" red
+//   M5 extra storage not added                        -> "extra storage bought" red
+//   M6 NEAR_SHARE 0.5                                 -> "the near-limit note" red
+//
+// DARK (16 Nov 2026): refuses only with CAP_ARION_STORAGE_ENFORCE on (lib/planCap.js); off, the
+// check measures and logs and the import goes through.
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -18,14 +24,17 @@ import { fileURLToPath } from "node:url";
 
 import {
   STORAGE_USED_SQL, STORAGE_CAP_KEY, GB, storageLimitGb, storageMeter, storageMessage, storageRefusal, storageDeps, storageUsed,
+  storageCheck, extraStorageGb, EXTRA_STORAGE_KEY,
 } from "../lib/arionStorage.js";
+import { CAP_SETTING, NEAR_SHARE } from "../lib/planCap.js";
 import { arionCapability, arionLimit } from "../lib/arionCatalog.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const saved = { ...storageDeps };
 afterEach(() => Object.assign(storageDeps, saved));
 
-const payload = (limit, allowed = true) => ({ sources: { catalog: "ok" }, features: { [STORAGE_CAP_KEY]: { allowed, limit } } });
+const payload = (limit, allowed = true, more = {}) => ({ sources: { catalog: "ok" }, addon_units: { decided: true, units: {} }, ...more, features: { [STORAGE_CAP_KEY]: { allowed, limit }, ...(more.features || {}) } });
+const ON = { CAP_ARION_STORAGE_ENFORCE: "on" };
 const used = (bytes) => ({ bytes, parts: { websites: bytes, site_pictures: 0, media_library: 0 } });
 
 test("the numbers are the catalog's: 1 / 10 / 50 / 200 GB, nothing typed in the module", () => {
@@ -62,12 +71,68 @@ test("the meter: at the cap is full; a picture that does not fit is full; under 
   assert.equal(storageMessage(1), "Your plan includes 1 GB of storage and it is full. Delete files you no longer need, or upgrade for more.");
 });
 
-test("storageRefusal: full is refused, room is not, a failure lets it through", async () => {
+test("the setting: CAP_ARION_STORAGE_ENFORCE, OFF by default", () => {
+  assert.equal(CAP_SETTING.arion_storage, "CAP_ARION_STORAGE_ENFORCE");
+});
+
+test("OFF (no setting, or off): a full business is not refused and gets no note", async () => {
+  for (const env of [{}, { CAP_ARION_STORAGE_ENFORCE: "off" }]) {
+    storageDeps.env = () => env;
+    storageDeps.getEntitlements = async () => payload(1);
+    storageDeps.storageUsed = async () => used(GB + 1);
+    assert.equal(await storageRefusal({}, "t"), null);
+    storageDeps.storageUsed = async () => used(GB * 0.9);
+    assert.deepEqual(await storageCheck({}, "t"), { refusal: null, note: null });
+  }
+});
+
+test("extra storage bought adds its blocks (catalog block size); unreadable extra never refuses", async () => {
+  const withBlocks = (n, size = 100, decided = true) => payload(10, true, {
+    addon_units: { decided, units: { [EXTRA_STORAGE_KEY]: n } },
+    features: { [EXTRA_STORAGE_KEY]: { allowed: true, availability: "coming_soon", terms: size == null ? {} : { units: size, price_cents: 499 } } },
+  });
+  assert.deepEqual(extraStorageGb(withBlocks(2)), { gb: 200, known: true });
+  assert.equal(storageLimitGb(withBlocks(2)), 210);
+  assert.equal(storageLimitGb(withBlocks(0)), 10);
+  assert.deepEqual(extraStorageGb(withBlocks(2, null)), { gb: 0, known: false });
+  storageDeps.env = () => ON;
+  storageDeps.storageUsed = async () => used(GB * 50);
+  storageDeps.getEntitlements = async () => withBlocks(1);
+  assert.equal(await storageRefusal({}, "t"), null, "10 + 100 GB holds 50 GB");
+  storageDeps.getEntitlements = async () => withBlocks(0, 100, false);
+  assert.equal(await storageRefusal({}, "t"), null, "extra storage undecided: never refused");
+});
+
+test("the way up names the extra storage add-on only when it is sold", () => {
+  const sold = payload(1, true, { features: { [EXTRA_STORAGE_KEY]: { availability: "live" } } });
+  assert.equal(storageMessage(1, sold), "Your plan includes 1 GB of storage and it is full. Delete files you no longer need, add more storage on Plan & Pricing, or upgrade for more.");
+  assert.equal(storageMessage(1, payload(1)), "Your plan includes 1 GB of storage and it is full. Delete files you no longer need, or upgrade for more.");
+});
+
+test("the near-limit note at 80% or more (ON); none below or OFF", async () => {
+  assert.equal(NEAR_SHARE, 0.8);
+  storageDeps.env = () => ON;
+  storageDeps.getEntitlements = async () => payload(10);
+  storageDeps.storageUsed = async () => used(GB * 8.2);
+  const c = await storageCheck({}, "t");
+  assert.equal(c.refusal, null);
+  assert.equal(c.note, "You are using 8.2 GB of the 10 GB of storage your plan includes. Delete files you no longer need, or upgrade for more.");
+  assert.ok(![0x2014, 0x2013].some((c0) => c.note.includes(String.fromCharCode(c0))), "no em or en dash");
+  storageDeps.storageUsed = async () => used(GB * 7);
+  assert.equal((await storageCheck({}, "t")).note, null);
+  storageDeps.env = () => ({});
+  storageDeps.storageUsed = async () => used(GB * 8.2);
+  assert.equal((await storageCheck({}, "t")).note, null);
+});
+
+test("ON: full is refused, room is not, a failure lets it through", async () => {
+  storageDeps.env = () => ON;
   storageDeps.getEntitlements = async () => payload(1);
   storageDeps.storageUsed = async () => used(GB + 1);
   const r = await storageRefusal({}, "t");
   assert.equal(r.error, "storage_limit_reached");
   assert.equal(r.limitGb, 1);
+  assert.equal(r.setting, "CAP_ARION_STORAGE_ENFORCE");
   storageDeps.storageUsed = async () => used(10);
   assert.equal(await storageRefusal({}, "t"), null);
   storageDeps.storageUsed = async () => { throw new Error("db down"); };
@@ -77,17 +142,18 @@ test("storageRefusal: full is refused, room is not, a failure lets it through", 
 test("the WordPress import asks first; the meter route exists; publish and post saves are not refused", () => {
   const posts = fs.readFileSync(path.join(ROOT, "routes/arion/sitePosts.js"), "utf8");
   const imp = posts.slice(posts.indexOf("router.post('/import-wordpress'"));
-  assert.ok(imp.indexOf("postsDeps.storageRefusal(") > -1 && imp.indexOf("postsDeps.storageRefusal(") < imp.indexOf("W.importWordPressPosts("));
-  assert.match(imp, /status\(402\)\.json\(\{ error: \{ code: 'STORAGE_LIMIT_REACHED'/);
+  assert.ok(imp.indexOf("postsDeps.storageCheck(") > -1 && imp.indexOf("postsDeps.storageCheck(") < imp.indexOf("W.importWordPressPosts("));
+  assert.match(imp, /const full = room\.refusal;\s*if \(full\) return res\.status\(402\)\.json\(\{ error: \{ code: 'STORAGE_LIMIT_REACHED'/);
+  assert.match(imp, /limit_note: \{ kind: 'storage', message: room\.note \}/, "the note rides the import's answer");
   const save = posts.slice(posts.indexOf("async function save("), posts.indexOf("router.post('/posts'"));
-  assert.ok(!/storageRefusal/.test(save), "saving a post is never refused for storage");
+  assert.ok(!/storageRefusal|storageCheck/.test(save), "saving a post is never refused for storage");
   const sites = fs.readFileSync(path.join(ROOT, "routes/arion/sites.js"), "utf8");
   assert.ok(sites.indexOf("router.get('/storage'") > -1 && sites.indexOf("router.get('/storage'") < sites.indexOf("router.get('/:siteId'"), "the meter is matched before /:siteId");
 });
 
 test("the same SQL as LUMEN's src/lib/arionStorage.js (when it is beside this repo)", async (t) => {
   // The first sibling found: the candidate (ic-) is compared with the candidate.
-  const sibs = ["ic-lumen", "cs-lumen"].map((d) => path.join(ROOT, "..", d, "src/lib/arionStorage.js")).filter((p) => fs.existsSync(p)).slice(0, 1);
+  const sibs = ["cp-lumen", "ic-lumen", "cs-lumen"].map((d) => path.join(ROOT, "..", d, "src/lib/arionStorage.js")).filter((p) => fs.existsSync(p)).slice(0, 1);
   if (!sibs.length) return t.skip("no LUMEN checkout beside this repo");
   const { createRequire } = await import("node:module");
   const require = createRequire(import.meta.url);
