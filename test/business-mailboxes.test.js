@@ -48,7 +48,7 @@ test('included by ARION tier: Free 0 (1 with the domain add-on), Standard 1, Pro
   assert.equal(paidByFor(3, extra), 'extra');
   assert.equal(extra.extra_price_cents, 500, '$5 a month, from the catalog');
   assert.equal(extra.domain_addon_price_cents, 999);
-  assert.equal(extra.more_space, 'it_addon', 'more space leads to the IT add-on');
+  assert.equal(extra.more_space, null, 'more space is not offered (16 Nov 2026, mockup question 5: no IT add-on is sold)');
 });
 
 test('without its own domain a business has no mailbox, and is told what to buy', () => {
@@ -88,7 +88,7 @@ test('the order plan\'s own quotas win; the settings (10 GB, 1,000 a day) until 
   const s = limitsSentence(settings);
   assert.match(s, /10 GB/);
   assert.match(s, /1,000 emails a day/);
-  assert.match(s, /IT add-on/);
+  assert.doesNotMatch(s, /IT add-on|more space/i, 'question 5, Recommended: the IT add-on line is dropped');
   assert.doesNotMatch(s, /—|tenant|credits/i);
 });
 
@@ -167,7 +167,7 @@ test('no purchase call anywhere in the mailbox code', () => {
   for (const f of ['allowance.js', 'limits.js', 'dns.js', 'provider.js', 'provision.js', 'store.js']) {
     const src = fs.readFileSync(path.join(here, '..', 'lib', 'mailboxes', f), 'utf8');
     const code = src.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n');
-    assert.doesNotMatch(code, /billing\/v1\/orders|purchaseDomain|createWhoisProfile|createDnsRecords|deleteDnsRecords/, `${f} buys nothing and writes no DNS`);
+    assert.doesNotMatch(code, /billing\/v1\/orders|purchaseDomain|createWhoisProfile|createDnsRecords|deleteDnsRecords/, `${f} buys nothing and calls no DNS write itself (records go through deps.writeZone behind the gate)`);
   }
 });
 
@@ -225,7 +225,7 @@ test('a mailbox is made, its password shown once, its limits recorded', async ()
   assert.equal(list.mailboxes[0].address, 'info@acme.example');
   assert.equal(JSON.stringify(list).includes(r.password), false, 'the list never carries the password');
   assert.equal(list.dns.plan.add.length > 0, true);
-  assert.match(list.limits.sentence, /IT add-on/);
+  assert.equal(list.limits.sentence, 'Each mailbox holds 10 GB and sends up to 1,000 emails a day.');
 });
 
 test('names Hostinger refuses, reserved names, a second domain and a taken address are refused before anything', async () => {

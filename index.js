@@ -72,6 +72,7 @@ import onboardingGoogleOauthRouter from './routes/onboarding/google-oauth.js';
 import onboardingBingOauthRouter from './routes/onboarding/bing-oauth.js';
 import adminOnboardExistingRouter from './routes/admin/onboardExisting.js';
 import adminSiteRequestsRouter from './routes/admin/siteRequests.js';
+import { createMailboxesAdminRouter } from './routes/arion/mailboxes.js';
 import provisioningRouter from './routes/provisioning.js';
 import pluginRouter from './routes/plugin.js';
 import argusRouter from './routes/argus.js';
@@ -281,6 +282,8 @@ app.use('/admin', adminSiteRequestsRouter);
 app.use('/admin', adminSpamMonitorRouter);
 // IDA staff: reported free websites, take down and put back (founder only; routes/freeSites.js).
 app.use('/admin', createFreeSitesAdminRouter());
+// IDA staff: business mailboxes waiting for a Hostinger step (founder only; routes/arion/mailboxes.js).
+app.use('/admin', createMailboxesAdminRouter());
 // Provisioning endpoints (no JWT auth — authenticated via single-use provisioning code in body
 // or the PROVISIONER_SHARED_SECRET header for worker callbacks).
 // Called by the IA Plugin's bootstrap class on a freshly-provisioned client site.
