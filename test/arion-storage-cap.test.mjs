@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   STORAGE_USED_SQL, STORAGE_CAP_KEY, GB, storageLimitGb, storageMeter, storageMessage, storageRefusal, storageDeps, storageUsed,
-  storageCheck, extraStorageGb, EXTRA_STORAGE_KEY,
+  storageCheck, extraStorageGb, EXTRA_STORAGE_KEY, storageCapShape,
 } from "../lib/arionStorage.js";
 import { CAP_SETTING, CAP_DEFAULT_ON, NEAR_SHARE, capEnforced } from "../lib/planCap.js";
 import { arionCapability, arionLimit } from "../lib/arionCatalog.js";
@@ -95,7 +95,7 @@ test("OFF (an explicit off): a full business is not refused and gets no note", a
     storageDeps.storageUsed = async () => used(GB + 1);
     assert.equal(await storageRefusal({}, "t"), null);
     storageDeps.storageUsed = async () => used(GB * 0.9);
-    assert.deepEqual(await storageCheck({}, "t"), { refusal: null, note: null });
+    assert.deepEqual(await storageCheck({}, "t"), { refusal: null, note: null, cap: null });
   }
 });
 
@@ -157,7 +157,8 @@ test("the WordPress import asks first; the meter route exists; publish and post 
   const imp = posts.slice(posts.indexOf("router.post('/import-wordpress'"));
   assert.ok(imp.indexOf("postsDeps.storageCheck(") > -1 && imp.indexOf("postsDeps.storageCheck(") < imp.indexOf("W.importWordPressPosts("));
   assert.match(imp, /const full = room\.refusal;\s*if \(full\) return res\.status\(402\)\.json\(\{ error: \{ code: 'STORAGE_LIMIT_REACHED'/);
-  assert.match(imp, /limit_note: \{ kind: 'storage', message: room\.note \}/, "the note rides the import's answer");
+  assert.match(imp, /limit_note: limitNoteOf\('storage', room\.cap\)/, "the note, with the shared shape, rides the import's answer");
+  assert.match(imp, /details: \{ limitGb: full\.limitGb, usedBytes: full\.usedBytes, \.\.\.room\.cap \}/, "the refusal carries the shape");
   const save = posts.slice(posts.indexOf("async function save("), posts.indexOf("router.post('/posts'"));
   assert.ok(!/storageRefusal|storageCheck/.test(save), "saving a post is never refused for storage");
   const sites = fs.readFileSync(path.join(ROOT, "routes/arion/sites.js"), "utf8");
@@ -179,4 +180,50 @@ test("the same SQL as LUMEN's src/lib/arionStorage.js (when it is beside this re
     compared += 1;
   }
   if (!compared) t.skip("no LUMEN sibling carries the storage cap yet");
+});
+
+// 16 Nov 2026: the storage cap's note and refusal carry ONE shape { setting, limit, used, unit,
+// wayUp, sentence } (lib/planCap.js capShape), so a limit screen can draw a bar without more API work.
+//
+// MUTATIONS (each made, red here, restored):
+//   M10 the refusal's shape dropped from storageCheck            -> "the refusal carries the shape" red
+//   M11 the note's shape dropped                                 -> "the note carries the shape" red
+//   M12 the way up always "upgrade"                              -> "the add-on is the way up" red
+//   M13 used in bytes instead of GB                              -> "the refusal carries the shape" red
+//   M14 the import route stops passing the shape                 -> "the WordPress import asks first" red
+test("the refusal carries the shape: GB, used now, the way up as data; the old fields stay", async () => {
+  storageDeps.env = () => ON;
+  storageDeps.getEntitlements = async () => payload(1);
+  storageDeps.storageUsed = async () => used(GB * 1.5);
+  const c = await storageCheck({}, "t");
+  assert.deepEqual(c.cap, {
+    setting: "CAP_ARION_STORAGE_ENFORCE", limit: 1, used: 1.5, unit: "GB",
+    wayUp: { kind: "upgrade", label: "Upgrade your plan" },
+    sentence: "Your plan includes 1 GB of storage and it is full. Delete files you no longer need, or upgrade for more.",
+  });
+  for (const k of Object.keys(c.cap)) assert.deepEqual(c.refusal[k], c.cap[k], `refusal.${k}`);
+  assert.equal(c.refusal.message, c.cap.sentence);
+  assert.equal(c.refusal.limitGb, 1);
+  assert.equal(c.refusal.usedBytes, GB * 1.5);
+  assert.equal(c.note, null);
+});
+
+test("the note carries the shape (used = GB after this file)", async () => {
+  storageDeps.env = () => ON;
+  storageDeps.getEntitlements = async () => payload(10);
+  storageDeps.storageUsed = async () => used(GB * 8.2);
+  const c = await storageCheck({}, "t");
+  assert.equal(c.refusal, null);
+  assert.equal(c.cap.used, 8.2);
+  assert.equal(c.cap.limit, 10);
+  assert.equal(c.cap.unit, "GB");
+  assert.equal(c.cap.sentence, c.note);
+  storageDeps.storageUsed = async () => used(GB * 7);
+  assert.equal((await storageCheck({}, "t")).cap, null, "not near: no shape");
+});
+
+test("the add-on is the way up when it is sold, with its label", () => {
+  const sold = payload(1, true, { features: { [EXTRA_STORAGE_KEY]: { availability: "live" } } });
+  assert.deepEqual(storageCapShape({ usedBytes: GB, limitGb: 1, payload: sold, sentence: "s" }).wayUp, { kind: "addon", label: "Add more storage" });
+  assert.deepEqual(storageCapShape({ usedBytes: GB, limitGb: 1, payload: payload(1), sentence: "s" }).wayUp, { kind: "upgrade", label: "Upgrade your plan" });
 });

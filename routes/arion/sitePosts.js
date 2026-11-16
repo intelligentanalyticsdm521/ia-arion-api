@@ -26,6 +26,7 @@ import { postMoves, landingMoves, termMoves } from '../../lib/sitePosts/moves.js
 import { addAuto, bare, forPublish as redirectsForPublish } from '../../lib/siteRedirects/store.js';
 import { getDesign } from '../../lib/siteDesign/store.js';
 import { storageCheck } from '../../lib/arionStorage.js';
+import { limitNoteOf } from '../../lib/planCap.js';
 
 export const postsDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
@@ -242,7 +243,7 @@ router.post('/import-wordpress', async (req, res) => {
     // (lib/arionStorage.js). Nothing already stored is touched.
     const room = await postsDeps.storageCheck(pool, req.tenant?.tenantId || site.tenant_id);
     const full = room.refusal;
-    if (full) return res.status(402).json({ error: { code: 'STORAGE_LIMIT_REACHED', message: full.message, status: 402, details: { limitGb: full.limitGb, usedBytes: full.usedBytes } } });
+    if (full) return res.status(402).json({ error: { code: 'STORAGE_LIMIT_REACHED', message: full.message, status: 402, details: { limitGb: full.limitGb, usedBytes: full.usedBytes, ...room.cap } } });
     const base = W.importBase(site, req.body?.address || null, postsDeps.env);
     const all = await postsDeps.store.readAll(pool, site.site_id);
     if (!all.landings.some((l) => String(l.landingId).toLowerCase() === String(landingId).toLowerCase())) {
@@ -278,7 +279,7 @@ router.post('/import-wordpress', async (req, res) => {
         await postsDeps.store.savePost(pool, site.site_id, checked, { by: who(req), source: 'wordpress', sourceRef });
       },
     });
-    return res.json({ data: { ...r, from: base }, ...(room.note ? { limit_note: { kind: 'storage', message: room.note } } : {}) });
+    return res.json({ data: { ...r, from: base }, ...(room.note ? { limit_note: limitNoteOf('storage', room.cap) } : {}) });
   } catch (e) { return answer(res, e, 'import'); }
 });
 
