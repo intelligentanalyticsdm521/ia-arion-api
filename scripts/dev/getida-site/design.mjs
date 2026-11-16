@@ -921,7 +921,7 @@ export const PRODUCTS = [
     t: [['Website', [
       ['Website Studio builder: pages, posts, menus, brand and layout', null, 'Up to 5 pages', 'Y', 'Y', 'Y'],
       ['Websites', null, '1', '1', '1', '3'],
-      ['Another website', null, '-', '-', '-', '+Add to Business any time for $29.99/mo each.'],
+      ['Another website', 'One more website with its own domain, on any paid plan.', '-', '+Add any time for $29.99/mo each.', '+Add any time for $24.99/mo each.', '+Add more any time for $19.99/mo each.'],
       ['Forms that send leads to SPARK', null, 'Y', 'Y', 'Y', 'Y'],
       ['Your own domain, no "Built with IDA" badge', null, '+Add to Free any time for $9.99/mo. Includes your first business mailbox.', 'Y', 'Y', 'Y'],
       ['Business mailboxes', 'Add more mailboxes to any plan for $5/mo each. Starter mailboxes; size limits apply.', 'With your own domain: 1', '1', '3', '10'],
