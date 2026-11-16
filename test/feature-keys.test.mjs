@@ -14,6 +14,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { namedFeatureKeys, checkFeatureKeysAtStartup } from '../lib/featureKeys.js';
@@ -43,11 +44,27 @@ test('the fixture is a copy of the catalog keys ({count, keys})', () => {
 // byte; before this test a stale copy stayed green here (M7). MUTATION (run by
 // hand 2026-10-15): dropping 'agent_arion' from the copy turns this RED;
 // restored byte for byte, GREEN.
-test("the copy is platform-api's test/fixtures/feature-keys.json byte for byte (when platform-api is beside this repo)", (t) => {
-  const theirs = path.join(ROOT, '..', 'platform-api-septa', 'test', 'fixtures', 'feature-keys.json');
-  if (!fs.existsSync(theirs)) { t.skip(`platform-api-septa is not beside this worktree (${theirs})`); return; }
+// 16 Nov 2026: this once read ../platform-api-septa, a stale worktree on release/sept-a-2026, so the
+// copy was compared with a catalog from three releases ago (and a fresh copy would have FAILED).
+// The truth is the platform-api checkout on the SAME branch as this one: the release line's
+// worktrees (rv-*, bl*-*) are all on one branch name, so the match is by branch.
+function platformCheckoutOnThisBranch() {
+  const git = (cwd, ...args) => { try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+  const mine = git(ROOT, 'rev-parse', '--abbrev-ref', 'HEAD');
+  if (!mine || mine === 'HEAD') return null;
+  const beside = path.join(ROOT, '..');
+  for (const name of fs.readdirSync(beside)) {
+    if (!/platform/i.test(name)) continue;
+    const file = path.join(beside, name, 'test', 'fixtures', 'feature-keys.json');
+    if (fs.existsSync(file) && git(path.join(beside, name), 'rev-parse', '--abbrev-ref', 'HEAD') === mine) return file;
+  }
+  return null;
+}
+test("the copy is platform-api's test/fixtures/feature-keys.json byte for byte (when a platform-api checkout on this branch is beside this repo)", (t) => {
+  const theirs = platformCheckoutOnThisBranch();
+  if (!theirs) { t.skip('no platform-api checkout on this branch beside this worktree'); return; }
   const ours = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'feature-keys.json'));
-  assert.ok(ours.equals(fs.readFileSync(theirs)), 'refresh test/fixtures/feature-keys.json from platform-api (copy the file, do not edit it)');
+  assert.ok(ours.equals(fs.readFileSync(theirs)), `refresh test/fixtures/feature-keys.json from ${theirs} (copy the file, do not edit it)`);
 });
 
 test('every key arion-api gates on is in the catalog copy', () => {
