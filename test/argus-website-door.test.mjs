@@ -160,7 +160,9 @@ test('door: the right token answers in the contract shape; a bad body is 400; an
 });
 
 test('the door offers only the website actions, and none of them publishes', () => {
-  assert.deepEqual(Object.keys(WEBSITE_ACTIONS).sort(), ['website.add_page', 'website.add_section', 'website.change_text', 'website.discard_page', 'website.discard_proposal', 'website.pages']);
+  // 17 Nov 2026 (D-ASK-IDA-POST-CATEGORY-MISROUTE): website.posts (read) and website.post_terms (a post's categories
+  // and tags, after the owner's Allow once; test/argus-post-terms-door.test.mjs). Neither publishes either.
+  assert.deepEqual(Object.keys(WEBSITE_ACTIONS).sort(), ['website.add_page', 'website.add_section', 'website.change_text', 'website.discard_page', 'website.discard_proposal', 'website.pages', 'website.post_terms', 'website.posts']);
   const src = fs.readFileSync(new URL('../lib/websiteBuilder/argusWebsite.js', import.meta.url), 'utf8');
   for (const writer of ['writePageSections', 'undoPage', 'pluginPost', 'markProposalsApplied', 'writePageSettings']) {
     assert.ok(!src.includes(writer), `${writer} is never reached from ARGUS's door (Approve is the builder's own save)`);
