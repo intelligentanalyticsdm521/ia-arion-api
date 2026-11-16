@@ -72,6 +72,7 @@ import { freePolicy, isFreeSite } from '../lib/freeSites/policy.js';
 import { capPagePlan } from '../lib/freeSites/gates.js';
 import { optOutFrom, stampSignupModelLearning } from '../lib/modelLearning.js';
 import { getAddChoice } from '../lib/addWebsite/store.js';
+import { actorOf, actorEmail } from '../lib/actorOf.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -133,7 +134,7 @@ export const buildDeps = {
 };
 
 const err = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
-const who = (req) => req.user?.email || req.user?.preferred_username || req.user?.name || req.user?.oid || null;
+const who = (req) => actorOf(req);
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -197,7 +198,7 @@ function resolver(mode) {
     const site = siteId ? await siteRow(pool, tenantId, siteId) : null;
     if (!site) { err(res, 404, 'SITE_NOT_FOUND', 'This business has no website to build yet.'); return null; }
     const path = req.query.path === 'consulting' || req.body?.path === 'consulting' ? 'consulting' : 'self_serve';
-    return { tenantId, site, email: req.user?.email || null, path, by: who(req) || 'portal' };
+    return { tenantId, site, email: actorEmail(req), path, by: who(req) || 'portal' };
   };
 }
 

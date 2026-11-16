@@ -27,6 +27,7 @@ import { addAuto, bare, forPublish as redirectsForPublish } from '../../lib/site
 import { getDesign } from '../../lib/siteDesign/store.js';
 import { storageRefusal } from '../../lib/arionStorage.js';
 import { purchasedArionTier } from '../../lib/purchasedArionTier.js';
+import { actorOf } from '../../lib/actorOf.js';
 
 export const postsDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
@@ -79,7 +80,7 @@ export const postsDeps = {
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const err = (res, status, code, message, extra = {}) => res.status(status).json({ error: { code, message, status, ...extra } });
-const who = (req) => req.user?.email || req.user?.preferred_username || req.user?.name || req.user?.oid || null;
+const who = (req) => actorOf(req);
 
 function answer(res, e, where) {
   if (e && e.status && e.status < 500) return err(res, e.status, e.code || 'BAD_REQUEST', e.message, e.limit != null ? { limit: e.limit } : {});
