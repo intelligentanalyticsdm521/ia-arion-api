@@ -9,7 +9,14 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { askIdaEmbed, bubbleCode, squeeze, SITES, MAX_BODY_CODE } from '../lib/askIda/askIdaWidget.js';
-import { iaAskIdaBody, ASK_IDA_PUBLIC_API, ASK_IDA_SITE, ASK_IDA_GREETING, ASK_IDA_DEV_API } from '../scripts/dev/ia-site/askIda.mjs';
+
+// The public Ask IDA API getida.ai calls (scripts/getida-site/launch-getida-site.mjs ASK_IDA_DEFAULT).
+const ASK_IDA_PUBLIC_API = 'https://demo-api.getida.ai/api/v1/ida-demo';
+// A site's own greeting and next step, the bubble's two options (the Intelligent Analytics site used them
+// until 16 Nov 2026, when it moved to the business website chat; the options stay part of the bubble).
+const GREETING = 'Hi, I am IDA. Ask me about IDA AI.';
+const CTA = { label: 'Book a call', href: 'https://book.example.test/ida/' };
+const siteEmbed = (api) => askIdaEmbed({ api, site: 'getida.ai', greeting: GREETING, cta: CTA, ring: false });
 
 const API = 'https://demo-api.example.test/api/v1/ida-demo';
 
@@ -45,7 +52,7 @@ function page(embed, answers) {
       : path === '/ask' ? answers.shift() : {};
     return { status: 200, json: async () => ({ data }) };
   };
-  const ctx = vm.createContext({ window: {}, addEventListener() {}, document, fetch, location: { href: 'https://intelligentanalyticsdm.com/', origin: 'https://intelligentanalyticsdm.com' }, sessionStorage: { getItem() { throw new Error('off'); }, setItem() { throw new Error('off'); } }, setTimeout, URL, JSON, Promise });
+  const ctx = vm.createContext({ window: {}, addEventListener() {}, document, fetch, location: { href: 'https://getida.ai/', origin: 'https://getida.ai' }, sessionStorage: { getItem() { throw new Error('off'); }, setItem() { throw new Error('off'); } }, setTimeout, URL, JSON, Promise });
   vm.runInContext(embed.replace(/^<script>/, '').replace(/<\/script>$/, ''), ctx);
   const find = (pred) => body.all(pred);
   return { body, sent, find };
@@ -53,7 +60,7 @@ function page(embed, answers) {
 const ticks = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 
 test('the bubble sends its site key with every POST to the demo API (visits and ask here; events and speak use the same post()), and draws the site\'s greeting', async () => {
-  const p = page(iaAskIdaBody(API), [{ answer: 'Every project is priced after a free call.', node: 'ida', links: [{ label: 'Book a call', href: 'https://book.getida.ai/intelligent-analytics/' }], questionsLeft: 11 }]);
+  const p = page(siteEmbed(API), [{ answer: 'Every plan starts free.', node: 'ida', links: [{ label: 'Book a call', href: CTA.href }], questionsLeft: 11 }]);
   const [bub] = p.find((e) => e.className === 'bub');
   bub.fire('click');
   await ticks();
@@ -63,15 +70,15 @@ test('the bubble sends its site key with every POST to the demo API (visits and 
   await ticks();
   const posts = p.sent.filter((s) => s.method === 'POST');
   assert.deepEqual(posts.map((s) => s.url.replace(API, '')), ['/visits', '/ask']);
-  for (const s of posts) assert.equal(s.body.site, 'intelligentanalyticsdm.com', s.url);
+  for (const s of posts) assert.equal(s.body.site, 'getida.ai', s.url);
   assert.equal(posts[1].body.question, 'How much is a website?');
   const words = p.body.textContent;
-  assert.ok(words.includes(ASK_IDA_GREETING), 'the IA greeting');
+  assert.ok(words.includes(GREETING), 'the site\'s own greeting');
   assert.ok(!words.includes('Ask me what IDA costs'), 'not getida.ai\'s greeting');
   assert.ok(words.includes('How do I book a free call?'), 'the site\'s own question chips');
   assert.equal(input.placeholder, 'Ask IDA a question');
   // The answer's next step (the site's Book a call) is drawn as a link.
-  const book = p.find((e) => e.tag === 'a' && e.href === 'https://book.getida.ai/intelligent-analytics/');
+  const book = p.find((e) => e.tag === 'a' && e.href === CTA.href);
   assert.ok(book.length >= 2, 'Book a call under the greeting and under the answer');
   // Under the box: Powered by IDA AI, never a countdown (Brandon 15 Nov 2026: not friendly).
   assert.ok(words.includes('Powered by IDA AI'));
@@ -98,17 +105,17 @@ test('the getida.ai embeds send getida.ai: the dev seed, the paste-in script and
 });
 
 test('the site key and greeting are checked: only the allowlist, plain words', () => {
-  assert.deepEqual(SITES, ['intelligentanalyticsdm.com', 'getida.ai']);
+  assert.deepEqual(SITES, ['getida.ai']);
+  assert.throws(() => askIdaEmbed({ api: API, site: 'intelligentanalyticsdm.com' }), /site/, 'IA runs the business website chat since 16 Nov 2026');
   assert.throws(() => askIdaEmbed({ api: API, site: 'evil.example' }), /site/);
   assert.throws(() => askIdaEmbed({ api: API, greeting: '<img src=x onerror=alert(1)>' }), /greeting/);
   assert.throws(() => askIdaEmbed({ api: API, greeting: 'x'.repeat(141) }), /greeting/);
-  assert.equal(ASK_IDA_SITE, 'intelligentanalyticsdm.com');
 });
 
 /* ── IDA AI's mark ────────────────────────────────────────────────────── */
 
 test('IDA AI\'s mark is a picture from the demo API in the launcher (26 px), the header (28 px) and each answer row (20 px)', async () => {
-  const p = page(iaAskIdaBody(API), [{ answer: 'x', node: 'ida' }]);
+  const p = page(siteEmbed(API), [{ answer: 'x', node: 'ida' }]);
   const marks = () => p.find((e) => e.tag === 'img' && e.className === 'mk');
   const launcher = p.find((e) => e.className === 'bub')[0].children.find((c) => c.tag === 'img');
   const header = p.find((e) => e.className === 'ph')[0].children.find((c) => c.tag === 'img');
@@ -123,7 +130,7 @@ test('IDA AI\'s mark is a picture from the demo API in the launcher (26 px), the
 });
 
 test('if the mark does not load, the old gradient dot is drawn in its place, so the bubble never breaks', () => {
-  const p = page(iaAskIdaBody(API), []);
+  const p = page(siteEmbed(API), []);
   const bub = p.find((e) => e.className === 'bub')[0];
   const img = bub.children.find((c) => c.tag === 'img');
   img.onerror();
@@ -149,10 +156,8 @@ test('the mark LUMEN serves is the approved small icon (scripts/getida-site/ida-
 
 /* ── the code box and the minifier ────────────────────────────────────── */
 
-test('the IA embed and the getida.ai embed fit the 20,000-character box with room to spare', () => {
-  const ia = iaAskIdaBody(ASK_IDA_PUBLIC_API);
+test('the getida.ai embed fits the 20,000-character box with room to spare', () => {
   const ida = askIdaEmbed({ api: ASK_IDA_PUBLIC_API, site: 'getida.ai', presence: '/presence/' });
-  assert.ok(ia.length <= MAX_BODY_CODE - 500, `IA ${ia.length}`);
   assert.ok(ida.length <= MAX_BODY_CODE - 500, `getida.ai ${ida.length}`);
 });
 
@@ -168,14 +173,15 @@ test('squeeze: spaces next to punctuation go, outside strings only; string liter
   new vm.Script(`(function (C) {${bubbleCode()}})`);
 });
 
-test('the IA production setup writes the bubble pointed at the public Ask IDA API (the same address as getida.ai\'s launch)', () => {
+test('the IA site carries no Ask IDA bubble any more (Ask your business Phase 2, 16 Nov 2026): its setup and its dev seed write no code before </body>; getida.ai keeps the public API', () => {
   const setup = fs.readFileSync('scripts/ia-site-cutover/setup-ia-site-prod.mjs', 'utf8');
-  assert.match(setup, /import \{ iaAskIdaBody, ASK_IDA_PUBLIC_API \} from '\.\.\/dev\/ia-site\/askIda\.mjs';/);
-  assert.match(setup, /const BODY = iaAskIdaBody\(ASK_IDA_PUBLIC_API\);/);
+  assert.doesNotMatch(setup, /askIda|iaAskIdaBody|demo-api\.getida\.ai/);
+  assert.match(setup, /const BODY = '';/);
   assert.match(setup, /bodyHtml: BODY \}/);
-  assert.doesNotMatch(setup, /bodyHtml: ''/);
+  const seed = fs.readFileSync('scripts/dev/ia-site/seed-ia-site.mjs', 'utf8');
+  assert.doesNotMatch(seed, /askIda|iaAskIdaBody/);
+  assert.match(seed, /const BODY_HTML = '';/);
+  assert.equal(fs.existsSync('scripts/dev/ia-site/askIda.mjs'), false, 'replace means delete');
   const launch = fs.readFileSync('scripts/getida-site/launch-getida-site.mjs', 'utf8');
   assert.equal(launch.match(/export const ASK_IDA_DEFAULT = '([^']+)'/)[1], ASK_IDA_PUBLIC_API);
-  assert.equal(ASK_IDA_PUBLIC_API, 'https://demo-api.getida.ai/api/v1/ida-demo');
-  assert.notEqual(ASK_IDA_PUBLIC_API, ASK_IDA_DEV_API);
 });

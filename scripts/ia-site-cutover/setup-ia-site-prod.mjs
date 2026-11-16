@@ -9,9 +9,10 @@
 // What --apply does, with the product's own library calls (the same ones the routes and Add a website use):
 //   1. the design: siteDesign/store.putDesign, production, kind 'save' (the previous design is kept as a version)
 //   2. Tracking & scripts: GA4 G-280JCFM3EK, the Search Console tag, Manrope + Sora, the bar color (the tab
-//      icon is the design's Site settings > Site icon, the IA mark, from the same design builder), and the
-//      Ask IDA bubble before </body> (scripts/dev/ia-site/askIda.mjs: site intelligentanalyticsdm.com, Book a
-//      call), pointed at the public Ask IDA API both marketing sites use, demo-api.getida.ai (ASK_IDA_PUBLIC_API)
+//      icon is the design's Site settings > Site icon, the IA mark, from the same design builder), and NO code
+//      before </body>: since Ask your business Phase 2 (16 Nov 2026) the site's chat is the business website
+//      chat, added at every publish while IA's chat is on (IDA Basic for websites, "Ask IDA", set as data by
+//      LUMEN scripts/chat/setup-ia-website-chat.mjs). Until 16 Nov this put IDA's demo bubble there.
 //   3. SEO > Redirects & 404s: the redirect map (added when missing, the same as the dev seed)
 //   4. where it publishes: the domain's own folder on IA's Hostinger account over SFTP (switch 'swap': only
 //      the site's own files are written; WordPress's files stay until they are moved aside by hand), mode Static
@@ -28,7 +29,6 @@ import { iaStaticHost, domainRoot } from '../../lib/websiteBuilder/staticHost.js
 import { buildSite } from '../dev/ia-site/design.mjs';
 import { loadImages, headCode, GA4 } from '../dev/ia-site/images.mjs';
 import { REDIRECTS } from '../dev/ia-site/redirects.mjs';
-import { iaAskIdaBody, ASK_IDA_PUBLIC_API } from '../dev/ia-site/askIda.mjs';
 
 const IA = '8C9527B9-8999-4B31-A306-F3D4CCC39FBD';
 const DOMAIN = 'intelligentanalyticsdm.com';
@@ -50,7 +50,7 @@ if (!site || String(site.site_id).toUpperCase() !== SITE_ID) { console.error('RE
 const design = buildSite(loadImages());
 const text = JSON.stringify(design);
 const HEAD = headCode();
-const BODY = iaAskIdaBody(ASK_IDA_PUBLIC_API);
+const BODY = '';
 const now = await getDesign(pool, SITE_ID, 'production').catch(() => null);
 console.log(`site ${SITE_ID} ${DOMAIN} (mode ${site.publish_mode || 'unset'}); design ${design.pages.length} pages, ${text.length} bytes; production design today: ${now ? 'yes' : 'none'}`);
 console.log('targets today:', (await listTargets(pool, SITE_ID)).map((t) => `${t.env}:${t.kind}@${t.root_path}`).join(', ') || 'none');
@@ -62,7 +62,7 @@ const row = await putDesign(pool, { siteId: SITE_ID, env: 'production', text, by
 console.log('design saved:', row?.hash || row?.content_hash || 'ok');
 // 2. Tracking & scripts.
 await setTracking(pool, SITE_ID, normalizeTracking({ ga4: GA4, metaPixel: null, headHtml: HEAD, bodyHtml: BODY }));
-console.log(`Ask IDA -> ${ASK_IDA_PUBLIC_API} (${BODY.length} characters)`);
+console.log('code before </body>: none (the website chat is added at publish)');
 console.log('tracking: GA4', GA4);
 // 3. Redirects.
 const have = await R.list(pool, SITE_ID);

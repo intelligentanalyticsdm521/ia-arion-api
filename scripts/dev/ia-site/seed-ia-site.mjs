@@ -18,7 +18,7 @@
 //   3. Settings > Publishing > Tracking & scripts: GA4 G-280JCFM3EK; head code = the Search Console
 //      verification tag (runbook site notes), Manrope (not in the builder's font list) and the bar color
 //      (the tab icon is the design's Site settings > Site icon, the IA mark: images.mjs siteIcon);
-//      code before </body> = the Ask IDA bubble (askIda.mjs: IDA's chat, Book a call in place of Start free)
+//      code before </body> = none (the site's chat is the business website chat, added at publish)
 //   4. SEO > Redirects & 404s: the redirect map (copy section 6, runbook: /book-a-call and /sharethelove)
 //   5. the design: PUT /arion/sites/:id/design { kind: 'save' } (a version is kept)
 // Publishing is NOT done here: open the site in Website Studio and press Publish.
@@ -39,7 +39,6 @@ import { firePlatformEvent } from '../../../lib/platformEvents.js';
 import { buildSite } from './design.mjs';
 import { loadImages, headCode, GA4, DEFAULT_BRAND_DIR } from './images.mjs';
 import { REDIRECTS } from './redirects.mjs';
-import { iaAskIdaBody, ASK_IDA_DEV_API } from './askIda.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -74,8 +73,11 @@ async function api(method, path, body) {
 const BRAND_DIR = flag('brand', DEFAULT_BRAND_DIR);
 const design = buildSite(loadImages(BRAND_DIR));
 const HEAD_HTML = headCode();
-// Code before </body>: the Ask IDA bubble, calling the dev LUMEN demo API (or --ask-ida-api).
-const BODY_HTML = iaAskIdaBody(String(flag('ask-ida-api', ASK_IDA_DEV_API)));
+// Code before </body>: nothing. The site's chat is the business website chat (Ask your business Phase 2,
+// 16 Nov 2026): the bubble is added at every publish while the site's chat is switched on (SPARK > Leads >
+// Lead sources > Website chat), set up as IDA Basic for websites, "Ask IDA" (LUMEN
+// scripts/chat/setup-ia-website-chat.mjs). It no longer carries IDA's demo bubble.
+const BODY_HTML = '';
 console.log(`design: ${design.pages.length} pages, ${JSON.stringify(design).length} bytes; head code ${HEAD_HTML.length} characters; ${REDIRECTS.length} redirects`);
 
 const existing = (await pool.request().input('t', sql.UniqueIdentifier, TENANT).input('d', sql.NVarChar(253), DOMAIN)
@@ -115,7 +117,7 @@ console.log('target:', (await listTargets(pool, siteId)).map((t) => `${t.env}:${
 
 // 3. Tracking & scripts.
 await api('PUT', `/arion/sites/${siteId}/publishing/tracking`, { ga4: GA4, metaPixel: null, headHtml: HEAD_HTML, bodyHtml: BODY_HTML });
-console.log(`tracking: GA4 ${GA4}; head code: Search Console tag, Manrope, bar color; Site icon: ${design.settings?.icon ? 'the IA mark' : 'none'}; body code: the Ask IDA bubble (${BODY_HTML.length} characters)`);
+console.log(`tracking: GA4 ${GA4}; head code: Search Console tag, Manrope, bar color; Site icon: ${design.settings?.icon ? 'the IA mark' : 'none'}; body code: none (the website chat comes at publish)`);
 
 // 4. SEO > Redirects & 404s (kept when the same from-address is already there).
 const have = (await api('GET', `/arion/sites/${siteId}/seo-redirects`))?.data?.redirects || [];
