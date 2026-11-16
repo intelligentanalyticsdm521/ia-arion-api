@@ -1005,7 +1005,7 @@ export const PRODUCTS = [
     ['Leads', [
       ['Leads packages: Essentials, Growth, Authority', 'Stops at your monthly number; never charged past it.', '+From $49.99/mo. See the Leads cards above.', '+From $49.99/mo. See the Leads cards above.', '+From $49.99/mo. See the Leads cards above.', '+From $49.99/mo. See the Leads cards above.']]],
     AI('SPARK agent: Bulk Marketing, Promotions', 'Add to Pro any time for $10/mo.')],
-    n: ['Going past your amount: extra contacts $2 per 1,000 and extra emails $1 per 1,000 a month, coming soon. Until then, sends past your amount wait for next month or a bigger volume.',
+    n: ['Going past your amount: extra contacts $2 per 1,000 and extra emails $1 per 1,000 a month, coming soon. Until then, sends past your amount wait for next month or a bigger volume, and new contacts past your amount wait for a bigger volume.',
       'Texts on Standard: $30 per 1,000, plus carrier registration at cost.',
       'Leads: one-time leads $1.50 each (at least 10).',
       'Direct mail postcards: $1.29 each.'] },

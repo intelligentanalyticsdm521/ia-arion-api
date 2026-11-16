@@ -226,4 +226,8 @@ test("the add-on is the way up when it is sold, with its label", () => {
   const sold = payload(1, true, { features: { [EXTRA_STORAGE_KEY]: { availability: "live" } } });
   assert.deepEqual(storageCapShape({ usedBytes: GB, limitGb: 1, payload: sold, sentence: "s" }).wayUp, { kind: "addon", label: "Add more storage" });
   assert.deepEqual(storageCapShape({ usedBytes: GB, limitGb: 1, payload: payload(1), sentence: "s" }).wayUp, { kind: "upgrade", label: "Upgrade your plan" });
+  // 16 Nov 2026 (plan limits Question 6; getida.ai "Add 100 GB to any plan for $4.99/mo."): with the
+  // catalog row's terms, the label names the block and the price a month rides along.
+  const priced = payload(1, true, { features: { [EXTRA_STORAGE_KEY]: { availability: "live", terms: { price_cents: 499, units: 100 } } } });
+  assert.deepEqual(storageCapShape({ usedBytes: GB, limitGb: 1, payload: priced, sentence: "s" }).wayUp, { kind: "addon", label: "Add 100 GB", priceMonthly: 4.99 });
 });
