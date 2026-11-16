@@ -304,7 +304,7 @@ test('social.picture says what it read and what it did NOT read (a Growth plan i
   const keep = { ...socialDoorDeps };
   Object.assign(socialDoorDeps, {
     getServicesPool: async () => ({ request() { const r = { input() { return r; }, async query() { return { recordset: [{ title: 'About', url: 'https://x.test/about/', description: 'Who we work with' }] }; } }; return r; } }),
-    briefFor: async () => ({ ok: true, brief: { businessName: { value: 'Intelligent Analytics' } } }),
+    briefFor: async () => ({ ok: true, brief: { borrowed: { businessName: 'Intelligent Analytics' }, fields: { description: { set: true, value: 'Consulting' } } } }),
     knowledgeFor: async () => ({ ok: true, knowledge: { playbook_md: '', version: null } }),
   });
   try {
@@ -315,20 +315,21 @@ test('social.picture says what it read and what it did NOT read (a Growth plan i
     assert.equal(by['Social Media playbook'].text, 'None yet.');
     assert.equal(by['Growth plan'].read, false);
     assert.match(out.summary, /Not read: Growth plan/);
+    assert.equal(out.data.business, 'Intelligent Analytics');
   } finally { Object.assign(socialDoorDeps, keep); }
 });
 
-test('social.plan_propose writes nothing and returns the headed sections; a write door needs an idempotency key', async () => {
+test('social.propose writes nothing and returns the headed sections; a write door needs an idempotency key', async () => {
   const keep = { ...socialDoorDeps };
   Object.assign(socialDoorDeps, {
     getServicesPool: async () => ({}),
     readSocialPlan: async () => ({ roles: { 'arion.social': { playbook_md: IA_PLAN, settings: { posts_per_week: 4 } } }, understood: ['x'], missing: [] }),
   });
   try {
-    const out = await runSocialAction('social.plan_propose', { tenantId: T, actor: {}, key: null, input: { text: 'my answers' } });
+    const out = await runSocialAction('social.propose', { tenantId: T, actor: {}, key: null, input: { text: 'my answers' } });
     assert.equal(out.ok, true);
     assert.deepEqual(out.data.sections.map((s) => s.heading), [...PLAN_HEADINGS]);
-    const empty = await runSocialAction('social.plan_propose', { tenantId: T, actor: {}, key: null, input: {} });
+    const empty = await runSocialAction('social.propose', { tenantId: T, actor: {}, key: null, input: {} });
     assert.equal(empty.ok, false);
     const noKey = await runSocialAction('social.week_approve', { tenantId: T, actor: {}, key: null, input: {} });
     assert.equal(noKey.error, 'idempotency_key_required');
