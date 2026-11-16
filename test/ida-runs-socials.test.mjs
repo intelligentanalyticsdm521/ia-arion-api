@@ -357,3 +357,36 @@ test('social.week_approve approves only THIS business\'s waiting drafts of that 
     assert.match(out.summary, /Approved 1 post; each goes out at its planned time/);
   } finally { Object.assign(socialDoorDeps, keep); }
 });
+
+test('an approved reel goes to Social Hub WITH its MP4 as a reel (LUMEN keeps it in the Media Library); a post keeps its picture', async () => {
+  const { handoffSocial } = await import('../lib/contentAgent/socialHandoff.js');
+  const keep = process.env.PLATFORM_INTERNAL_TOKEN;
+  process.env.PLATFORM_INTERNAL_TOKEN = 'k';
+  const id = '11111111-2222-4333-8444-555555555555';
+  const run = async (row) => {
+    const sent = [];
+    const pool = { request() { const r = { input() { return r; }, async query(text) {
+      if (/SELECT output_id, content_type/.test(text)) return { recordset: [row] };
+      if (/SET scheduled_social_post_id = @claim/.test(text)) return { recordset: [{ affected: 1 }] };
+      return { recordset: [] };
+    } }; return r; } };
+    const out = await handoffSocial(pool, {
+      tenantId: T, outputId: id, scheduledFor: '2026-11-23T14:00:00Z', approvedBy: 'o@x.test',
+      env: { LUMEN_API_BASE_URL: 'https://lumen.test', LUMEN_INTERNAL_SERVICE_TOKEN: 't' },
+      guard: async () => ({ ok: true }), previewReady: async () => false, reelColumnsOf: async () => ', reel_json, video_uri, visual_by, visual_note',
+      timeZone: async () => TZ,
+      fetchImpl: async (_u, init) => { sent.push(JSON.parse(init.body)); return { ok: true, json: async () => ({ data: { post_id: 'p1', status: 'scheduled' } }) }; },
+    });
+    return { out, body: sent[0] };
+  };
+  try {
+    const reel = await run({ output_id: id, content_type: 'social_reel', review_status: 'approved', body_markdown: 'The right few tools.', scheduled_social_post_id: null, featured_image_uri: null, video_uri: 'content-agent/x/reel.mp4' });
+    assert.equal(reel.out.ok, true);
+    assert.equal(reel.body.content_type, 'reel');
+    assert.match(reel.body.video_url, /\/public\/content-image\/11111111-2222-4333-8444-555555555555\/[0-9a-f]{32}\.mp4$/);
+    assert.equal(reel.body.image_url, undefined);
+    const post = await run({ output_id: id, content_type: 'social_post', review_status: 'approved', body_markdown: 'x', scheduled_social_post_id: null, featured_image_uri: 'content-agent/x/post.png', video_uri: null });
+    assert.match(post.body.image_url, /\.jpg$/);
+    assert.equal(post.body.video_url, undefined);
+  } finally { if (keep === undefined) delete process.env.PLATFORM_INTERNAL_TOKEN; else process.env.PLATFORM_INTERNAL_TOKEN = keep; }
+});
