@@ -1,0 +1,285 @@
+{
+  "id": "roofing",
+  "name": "Roofing",
+  "version": 1,
+  "match": ["roof", "shingle", "gutter", "soffit", "fascia", "flashing", "skylight", "metal roof", "reroof"],
+  "words": { "job": "roofing", "place": "roof", "places": "roofs", "crew": "crew" },
+  "cta_label": "Request a quote",
+  "form_fields": ["Name", "Email", "Phone", "Property address", "Tell us about your roof"],
+  "layouts": {
+    "home": [
+      { "id": "roof.home.services-first", "sections": ["hero", "services", "why_us", "process", "cta"] },
+      { "id": "roof.home.local", "when": ["service_area_list"], "sections": ["hero", "services", "service_areas", "why_us", "cta"] },
+      { "id": "roof.home.steps-first", "sections": ["hero", "process", "services", "why_us", "cta"] }
+    ],
+    "services": [{ "id": "roof.services.standard", "sections": ["hero", "services", "process", "faq", "cta"] }],
+    "service": [{ "id": "roof.service.standard", "sections": ["hero", "about", "faq", "cta"] }],
+    "about": [{ "id": "roof.about.story", "sections": ["hero", "about", "why_us", "cta"] }],
+    "contact": [{ "id": "roof.contact.standard", "sections": ["hero", "contact"] }],
+    "service-area": [{ "id": "roof.area.standard", "sections": ["hero", "cta"] }],
+    "reviews": [{ "id": "roof.reviews.standard", "sections": ["hero", "cta"] }],
+    "blog": [{ "id": "roof.blog.standard", "sections": ["hero"] }],
+    "shop": [{ "id": "roof.shop.standard", "sections": ["hero"] }]
+  },
+  "service_catalog": [
+    { "match": "replace|new roof|reroof|install", "icon": "shield", "lines": [
+      "A new roof built to protect your home for the long run.",
+      "We remove the old roof and put on a new one with care.",
+      "When repairs are not enough, a new roof gives you a fresh start."
+    ] },
+    { "match": "repair|leak|patch|fix", "icon": "gear", "lines": [
+      "We find the problem and fix it before it gets worse.",
+      "Leaks, loose shingles and worn spots repaired the right way.",
+      "Small repairs now can save you from bigger ones later."
+    ] },
+    { "match": "inspect|assess|check", "icon": "search", "lines": [
+      "A close look at your roof so you know where it stands.",
+      "We check shingles, flashing and vents and tell you what we find.",
+      "Know what your roof needs before you decide."
+    ] },
+    { "match": "storm|hail|wind|damage", "icon": "shield", "lines": [
+      "After a storm, we check your roof and help you plan the fix.",
+      "Hail and wind can hide damage. We help you find it.",
+      "We help you get your roof back in shape after bad weather."
+    ] },
+    { "match": "gutter|downspout", "icon": "check", "lines": [
+      "Gutters that carry water away from your roof and your walls.",
+      "We clean, repair and put up gutters and downspouts.",
+      "Working gutters help protect your roof, siding and foundation."
+    ] },
+    { "match": "metal", "icon": "shield", "lines": [
+      "Metal roofing that stands up to the weather.",
+      "A clean, modern look with a strong metal roof.",
+      "We help you pick the metal roof that fits your home."
+    ] },
+    { "match": "flat|commercial|membrane|tpo|epdm", "icon": "globe", "lines": [
+      "Roofing for flat and low-slope roofs on homes and buildings.",
+      "We work on the roofs that keep businesses dry.",
+      "Flat roofs need their own know-how. We bring it."
+    ] },
+    { "match": "skylight|chimney|vent|flashing|soffit|fascia", "icon": "gear", "lines": [
+      "The details around your roof matter as much as the shingles.",
+      "We seal and repair the spots where leaks often start.",
+      "Careful work on the edges, vents and openings of your roof."
+    ] }
+  ],
+  "service_fallback": { "icon": "check", "lines": [
+    "{service_name} from {business_name}. Ask us what is included.",
+    "Ask us about {service_name_lower} for your home.",
+    "Tell us about your roof and we will talk through {service_name_lower} with you."
+  ] },
+  "sections": {
+    "hero": {
+      "home": [
+        { "id": "roof.hero.home.1", "voice": ["friendly"], "headline": { "any": ["Roofing in {city}, done right", "Roofing, done right"] }, "subheadline": [{ "any": ["{business_name} helps people across {service_area_list} keep a solid roof overhead.", "{business_name} helps you keep a solid roof overhead."] }, "Tell us what your roof needs."], "cta": "Request a quote", "image_alt": "A roofer at work on a shingle roof" },
+        { "id": "roof.hero.home.2", "voice": ["bold"], "headline": "A roof you can count on", "subheadline": [{ "any": ["{business_name} handles {services_list} in {city}.", "{business_name} handles {services_list}."] }], "cta": "Get started", "image_alt": "A new roof under a blue sky" },
+        { "id": "roof.hero.home.3", "voice": ["warm"], "headline": "Protecting the home you love", "subheadline": ["Your roof keeps your family safe. We help keep it strong.", { "any": ["{business_name} has worked on roofs since {founded_year}.", "{business_name} is here when your roof needs help."] }], "cta": "Talk to us", "image_alt": "A family home with a well-kept roof" },
+        { "id": "roof.hero.home.4", "voice": ["professional"], "headline": { "any": ["Roofing services in {city}", "Roofing services"] }, "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers roofing for your home."] }, "Clear quotes and careful work."], "cta": "Request a quote", "image_alt": "Clean rows of new shingles" },
+        { "id": "roof.hero.home.5", "voice": ["friendly", "bold"], "headline": "Worried about your roof?", "subheadline": ["You do not have to figure it out alone.", "{business_name} will take a look and tell you what we see."], "cta": "Get a quote", "image_alt": "A roofer checking a roof" },
+        { "id": "roof.hero.home.6", "voice": ["professional", "warm"], "headline": { "any": ["{business_name}: {tagline}", "{business_name}"] }, "subheadline": [{ "any": ["Roofing for homes across {service_area_list}.", "Roofing for your home."] }, { "any": ["Call {phone} to get started.", "Send us a message to get started."] }], "cta": "Request a quote", "image_alt": "A finished roof on a sunny day" },
+        { "id": "roof.hero.home.7", "voice": ["bold"], "headline": { "any": ["Strong roofs for {city}", "Strong roofs, solid work"] }, "subheadline": ["Built with care and checked before we leave.", { "any": ["That is what {business_name} brings to {service_area_list}.", "That is what {business_name} brings to your home."] }], "cta": "Get started", "image_alt": "A roofing crew on a ridge line" },
+        { "id": "roof.hero.home.8", "voice": ["friendly", "professional"], "headline": "Roof help, from the ground up", "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers roofing services."] }, "Tell us what is going on and we handle the rest."], "cta": "Request a quote", "image_alt": "A ladder against a home with a new roof" }
+      ]
+    },
+    "services": [
+      { "id": "roof.services.1", "voice": ["friendly"], "headline": "What we do", "subheadline": "From small repairs to a whole new roof." },
+      { "id": "roof.services.2", "voice": ["professional"], "headline": "Our roofing services", "subheadline": { "any": ["{business_name} offers {service_count_word} services in {city}.", "{business_name} offers these services."] } },
+      { "id": "roof.services.3", "voice": ["bold"], "headline": "Everything your roof needs", "subheadline": "Top to bottom, edge to edge." },
+      { "id": "roof.services.4", "voice": ["warm"], "headline": "How we can help", "subheadline": "Tell us what is worrying you about your roof." },
+      { "id": "roof.services.5", "voice": ["professional", "friendly"], "headline": "Services", "subheadline": "Ask about any service below for your home." },
+      { "id": "roof.services.6", "voice": ["bold", "friendly"], "headline": "Roofing, handled", "subheadline": "Choose a service to learn more." },
+      { "id": "roof.services.7", "voice": ["warm", "professional"], "headline": "Care for your whole roof", "subheadline": "Pick the services your roof needs." },
+      { "id": "roof.services.8", "voice": ["friendly", "bold"], "headline": "Our services", "subheadline": { "any": ["Here is what {business_name} does in {city}.", "Here is what {business_name} does."] } }
+    ],
+    "about": [
+      { "id": "roof.about.1", "voice": ["friendly", "warm"], "headline": "About {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} started in {founded_year}.", "{business_name} is a roofing crew."] }, { "any": ["We work on roofs across {service_area_list}.", "We help people keep their roofs in good shape."] }], ["{differentiators}.", "We take pride in a roof done well."]],
+        "image_alt": "The {business_name} crew on a roof" },
+      { "id": "roof.about.2", "voice": ["professional"], "headline": "Our story", "subheadline": { "any": ["{tagline}."] },
+        "paragraphs": [["{business_name} offers {services_list}.", { "any": ["Our crew works in {service_area_list}.", "Our crew works on homes near you."] }], ["{licenses}.", "We keep things simple: clear quotes and careful work."]],
+        "image_alt": "A {business_name} roofer at work" },
+      { "id": "roof.about.3", "voice": ["bold"], "headline": "Who we are", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} runs {business_name}.", "{business_name} is built on hard work."] }, "We show up ready to work on your roof."], ["{differentiators}.", { "any": ["Find us on roofs across {service_area_list}.", "Get in touch and see the difference."] }]],
+        "image_alt": "Roofing tools ready for the day" },
+      { "id": "roof.about.4", "voice": ["warm"], "headline": "A crew that cares about your home", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} has worked on roofs for {years_in_business} years.", "{business_name} works on roofs like yours."] }, "We treat your home with respect."], [{ "any": ["We are proud to work in {city}.", "We are proud of the work we do."] }, "{differentiators}."]],
+        "image_alt": "A house with a fresh new roof" },
+      { "id": "roof.about.5", "voice": ["professional", "friendly"], "headline": "What we are about", "subheadline": "",
+        "paragraphs": [["At {business_name}, roofing is what we do.", "{differentiators}."], [{ "any": ["We work with {target_audience}.", "We work with people who want a roof they can trust."] }, { "any": ["Our service area covers {service_area_list}.", "Ask us if we work in your area."] }]],
+        "image_alt": "A strong roof by {business_name}" },
+      { "id": "roof.about.6", "voice": ["friendly"], "headline": "Hi, we are {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} and the crew work on roofs in {city}.", "Our crew works on roofs near you."] }, "We like a solid roof and a happy customer."], ["{licenses}.", "Got a question about your roof? We are happy to talk."]],
+        "image_alt": "A friendly roofing crew" },
+      { "id": "roof.about.7", "voice": ["professional", "bold"], "headline": "Built on careful work", "subheadline": "",
+        "paragraphs": [[{ "any": ["Since {founded_year}, {business_name} has kept roofs strong.", "{business_name} keeps roofs strong."] }, "{differentiators}."], ["We offer {services_list}.", "One call and your roof is taken care of."]],
+        "image_alt": "Neat shingle lines on a new roof" },
+      { "id": "roof.about.8", "voice": ["warm", "friendly"], "headline": "A solid roof over your head", "subheadline": "",
+        "paragraphs": [["{business_name} helps people feel safe under their roof.", { "any": ["Today we work in {service_area_list}.", "Today we work on homes like yours."] }], [{ "any": ["We work with {target_audience}.", "We work with people who want peace of mind."] }, "{tagline}."]],
+        "image_alt": "A cozy home with a sturdy roof" }
+    ],
+    "why_us": [
+      { "id": "roof.why.1", "voice": ["friendly"], "headline": "Why people choose us", "subheadline": "",
+        "points": [
+          { "title": "Close to home", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "What sets us apart", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Easy to reach", "description": { "any": ["Call {phone} or send a message.", "Send a message any time."] } },
+          { "title": "Clear quotes", "description": "You know what the work includes before we start." },
+          { "title": "One call", "description": "Ask about your whole roof at once." }
+        ] },
+      { "id": "roof.why.2", "voice": ["professional"], "headline": "Why {business_name}", "subheadline": "",
+        "points": [
+          { "title": "Licensed", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "Local", "description": "Based in {home_city}.", "when": ["home_city"] },
+          { "title": "Our difference", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Straightforward", "description": "Plain answers and a clear price." },
+          { "title": "Focused", "description": "Roofing is what we do." }
+        ] },
+      { "id": "roof.why.3", "voice": ["bold"], "headline": "The {business_name} difference", "subheadline": "",
+        "points": [
+          { "title": "Ready to work", "description": "We arrive with what the job needs." },
+          { "title": "Solid results", "description": "A roof that looks right and does its job." },
+          { "title": "Real talk", "description": "We tell you what your roof needs, nothing more." },
+          { "title": "Our edge", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] },
+      { "id": "roof.why.4", "voice": ["warm"], "headline": "Why people trust us", "subheadline": "",
+        "points": [
+          { "title": "We care", "description": "We work on your home like it is our own." },
+          { "title": "Neighbors", "description": "We work in {city}.", "when": ["city"] },
+          { "title": "Honest advice", "description": "Repair or replace, we help you choose what makes sense." },
+          { "title": "Here for you", "description": { "any": ["Questions? Call {phone}.", "Questions? Send us a message."] } }
+        ] },
+      { "id": "roof.why.5", "voice": ["professional", "friendly"], "headline": "What you can expect", "subheadline": "",
+        "points": [
+          { "title": "Clear plans", "description": "We agree on the work before we start." },
+          { "title": "A clean site", "description": "We pick up the debris when the job is done." },
+          { "title": "Simple contact", "description": { "any": ["Reach us at {email} or {phone}.", "Reach us at {phone}.", "Reach us through our contact page."] } },
+          { "title": "Experience", "description": "{business_name} has worked on roofs for {years_in_business} years.", "when": ["years_in_business"] }
+        ] },
+      { "id": "roof.why.6", "voice": ["bold", "professional"], "headline": "Why hire us", "subheadline": "",
+        "points": [
+          { "title": "Many services, one call", "description": "We offer {services_list}.", "when": ["services_list"] },
+          { "title": "Close by", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "Licensed", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "No guesswork", "description": "You get a clear quote for the work." },
+          { "title": "Careful work", "description": "We protect your yard and home while we work." }
+        ] },
+      { "id": "roof.why.7", "voice": ["friendly", "warm"], "headline": "Good reasons to call us", "subheadline": "",
+        "points": [
+          { "title": "Peace of mind", "description": "Know what is going on with your roof." },
+          { "title": "A home you feel safe in", "description": "A roof that keeps the weather out." },
+          { "title": "Friendly people", "description": "We are easy to talk to and glad to help." },
+          { "title": "Made for you", "description": "We work with {target_audience}.", "when": ["target_audience"] }
+        ] },
+      { "id": "roof.why.8", "voice": ["professional"], "headline": "Why work with a pro", "subheadline": "",
+        "points": [
+          { "title": "Know-how", "description": "We know how roofs fail and how to fix them." },
+          { "title": "Safety", "description": "Roof work is risky. Leave the ladder to us." },
+          { "title": "Your time", "description": "We handle the work so you can get on with your day." },
+          { "title": "Our promise to you", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] }
+    ],
+    "process": [
+      { "id": "roof.process.1", "voice": ["friendly"], "headline": "Getting your roof fixed", "subheadline": "Three easy steps.",
+        "steps": [
+          { "title": "Tell us about your roof", "description": "Share what you see, like leaks, missing shingles or worn spots." },
+          { "title": "Get your quote", "description": "We send a clear price for the work." },
+          { "title": "Rest easy", "description": "Our crew takes care of the rest." }
+        ] },
+      { "id": "roof.process.2", "voice": ["professional"], "headline": "How we work", "subheadline": "",
+        "steps": [
+          { "title": "First contact", "description": { "any": ["Call {phone} or send a message with your address.", "Send a message with your address."] } },
+          { "title": "A look at the roof", "description": "We look at the roof and talk about what we find." },
+          { "title": "Your plan", "description": "We set out the work, the timing and the price." },
+          { "title": "The work", "description": "Our crew does the job and cleans up after." }
+        ] },
+      { "id": "roof.process.3", "voice": ["bold"], "headline": "Simple as that", "subheadline": "",
+        "steps": [
+          { "title": "Call or click", "description": "Reach out and tell us what is going on." },
+          { "title": "We quote", "description": "A clear price for your roof." },
+          { "title": "We build", "description": "You get a roof that does its job." }
+        ] },
+      { "id": "roof.process.4", "voice": ["warm"], "headline": "From hello to a solid roof", "subheadline": "",
+        "steps": [
+          { "title": "Say hello", "description": "Tell us a bit about you and your home." },
+          { "title": "We listen", "description": "We ask what worries you about your roof." },
+          { "title": "We plan together", "description": "You choose the work that fits." },
+          { "title": "We take care of it", "description": "Your roof gets steady, careful work." }
+        ] }
+    ],
+    "faq": [
+      { "id": "roof.faq.1", "voice": ["friendly"], "headline": "Common questions", "subheadline": "",
+        "items": [
+          { "q": "What areas do you serve?", "a": { "any": ["We work in {service_area_list}.", "We work within {area_radius_miles} miles of {area_center}."] } },
+          { "q": "What services do you offer?", "a": "We offer {services_list}." },
+          { "q": "How do I get a quote?", "a": { "any": ["Call us at {phone} or send a message on our contact page.", "Send a message on our contact page."] } },
+          { "q": "How much does a roof cost?", "a": "Every roof is different, so we price each job on its own. Send us a few details to get your price." },
+          { "q": "What are your hours?", "a": "Our hours are {hours_line}." },
+          { "q": "Are you licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "roof.faq.2", "voice": ["professional"], "headline": "Frequently asked questions", "subheadline": "",
+        "items": [
+          { "q": "Which services does {business_name} provide?", "a": "We provide {services_list}." },
+          { "q": "Where do you work?", "a": "Our service area is {service_area_list}." },
+          { "q": "How is pricing set?", "a": "We price each job by the size of the roof and the work it needs." },
+          { "q": "How long have you been in business?", "a": "{business_name} started in {founded_year}." },
+          { "q": "How do I contact you?", "a": { "any": ["Call {phone} or email {email}.", "Call {phone}.", "Email {email}.", "Use the form on our contact page."] } },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] },
+      { "id": "roof.faq.3", "voice": ["bold"], "headline": "Got questions?", "subheadline": "Here are quick answers.",
+        "items": [
+          { "q": "Do you come to my area?", "a": "We work in {service_area_list}. Not on the list? Ask us." },
+          { "q": "What makes you different?", "a": "{differentiators}." },
+          { "q": "Repair or replace?", "a": "It depends on your roof. We take a look and tell you what we think." },
+          { "q": "How do I start?", "a": { "any": ["Call {phone} or use our contact form.", "Use our contact form."] } },
+          { "q": "What do you do?", "a": "We offer {services_list}." }
+        ] },
+      { "id": "roof.faq.4", "voice": ["warm"], "headline": "Questions we hear a lot", "subheadline": "",
+        "items": [
+          { "q": "Do I need to be home when you work?", "a": "Tell us what works for you when you get in touch and we will plan around it." },
+          { "q": "Can you help with my whole roof?", "a": "We offer {services_list}, so we can often do it all." },
+          { "q": "Where are you based?", "a": "We are based in {home_city}." },
+          { "q": "How do I get a price?", "a": "Send a message with your address and what you need, and we will reply with a quote." },
+          { "q": "Who will I talk to?", "a": "You will talk with {owner_name} or our crew." },
+          { "q": "What are your hours?", "a": "We are open {hours_line}." }
+        ] },
+      { "id": "roof.faq.5", "voice": ["friendly", "professional"], "headline": "Roofing questions", "subheadline": "",
+        "items": [
+          { "q": "Do you work in {city}?", "a": "Yes. We work in {service_area_list}." },
+          { "q": "Can you look at my roof first?", "a": "Get in touch and we will set a time to look at your roof." },
+          { "q": "What does a quote include?", "a": "It lists the work, the materials and the price." },
+          { "q": "What if I have a question after the job?", "a": { "any": ["Call us at {phone}.", "Send us a message and we will help."] } },
+          { "q": "Are you insured or licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "roof.faq.6", "voice": ["professional", "bold"], "headline": "Before you book", "subheadline": "",
+        "items": [
+          { "q": "What should I have ready?", "a": "Your address and a short note about what you see on the roof." },
+          { "q": "Do you do small repairs?", "a": "Ask us about {first_service} and any repair you need." },
+          { "q": "What is your service area?", "a": "We serve {service_area_list}." },
+          { "q": "Why choose {business_name}?", "a": "{differentiators}." },
+          { "q": "How do I reach you?", "a": { "any": ["Email {email} or call {phone}.", "Call {phone}.", "Email {email}.", "Use our contact page."] } }
+        ] },
+      { "id": "roof.faq.7", "voice": ["friendly", "warm"], "headline": "Need to know", "subheadline": "",
+        "items": [
+          { "q": "How do I know if my roof needs work?", "a": "Leaks, stains on the ceiling and missing shingles are signs. Ask us to take a look." },
+          { "q": "What do you charge?", "a": "It depends on your roof and the work it needs. Ask us for a quote." },
+          { "q": "How many services do you offer?", "a": "We offer {service_count_word}: {services_list}." },
+          { "q": "Where do you work?", "a": "We work in and around {city}." },
+          { "q": "How long have you done this?", "a": "We have worked on roofs for {years_in_business} years." }
+        ] },
+      { "id": "roof.faq.8", "voice": ["professional"], "headline": "Questions and answers", "subheadline": "",
+        "items": [
+          { "q": "What does {business_name} do?", "a": "{business_name} offers {services_list}." },
+          { "q": "Where is {business_name} located?", "a": { "any": ["We are at {address_line}.", "We are based in {home_city}."] } },
+          { "q": "When are you open?", "a": "We are open {hours_line}." },
+          { "q": "How do I request service?", "a": "Use the form on our contact page and we will follow up." },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] }
+    ],
+    "cta": [
+      { "id": "roof.cta.1", "voice": ["friendly"], "headline": "Ready to fix your roof?", "subheadline": "Tell us what you need and we will send a quote.", "primary": "Request a quote" },
+      { "id": "roof.cta.2", "voice": ["bold"], "headline": "Let's get your roof in shape", "subheadline": "One message is all it takes.", "primary": "Get started" },
+      { "id": "roof.cta.3", "voice": ["warm"], "headline": "Let us worry about the roof", "subheadline": "You enjoy your home. We do the work.", "primary": "Talk to us" },
+      { "id": "roof.cta.4", "voice": ["professional"], "headline": { "any": ["Roofing in {city}, made simple", "Roofing, made simple"] }, "subheadline": "Request a quote from {business_name} today.", "primary": "Request a quote" }
+    ]
+  }
+}

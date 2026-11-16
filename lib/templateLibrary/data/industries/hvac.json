@@ -1,0 +1,285 @@
+{
+  "id": "hvac",
+  "name": "Heating and cooling (HVAC)",
+  "version": 1,
+  "match": ["hvac", "heating", "cooling", "furnace", "air condition", "\\ba/?c\\b", "heat pump", "duct", "boiler", "ventilat", "mini[- ]split", "thermostat"],
+  "words": { "job": "heating and cooling", "place": "home", "places": "homes", "crew": "team" },
+  "cta_label": "Request service",
+  "form_fields": ["Name", "Email", "Phone", "Address", "What is going on with your heating or cooling?"],
+  "layouts": {
+    "home": [
+      { "id": "hvac.home.services-first", "sections": ["hero", "services", "why_us", "process", "cta"] },
+      { "id": "hvac.home.local", "when": ["service_area_list"], "sections": ["hero", "services", "service_areas", "why_us", "cta"] },
+      { "id": "hvac.home.steps-first", "sections": ["hero", "process", "services", "why_us", "cta"] }
+    ],
+    "services": [{ "id": "hvac.services.standard", "sections": ["hero", "services", "process", "faq", "cta"] }],
+    "service": [{ "id": "hvac.service.standard", "sections": ["hero", "about", "faq", "cta"] }],
+    "about": [{ "id": "hvac.about.story", "sections": ["hero", "about", "why_us", "cta"] }],
+    "contact": [{ "id": "hvac.contact.standard", "sections": ["hero", "contact"] }],
+    "service-area": [{ "id": "hvac.area.standard", "sections": ["hero", "cta"] }],
+    "reviews": [{ "id": "hvac.reviews.standard", "sections": ["hero", "cta"] }],
+    "blog": [{ "id": "hvac.blog.standard", "sections": ["hero"] }],
+    "shop": [{ "id": "hvac.shop.standard", "sections": ["hero"] }]
+  },
+  "service_catalog": [
+    { "match": "furnace|heat(ing)? repair|heater|no heat|boiler", "icon": "gear", "lines": [
+      "When the heat stops working, we find out why and fix it.",
+      "We look at your furnace and get it running again.",
+      "Heating repair that gets your home warm again."
+    ] },
+    { "match": "a/?c|air condition|cooling repair|no cool", "icon": "snowflake", "lines": [
+      "When the air stops blowing cool, we track down the cause.",
+      "We look at your air conditioner and get it cooling again.",
+      "Cooling repair for the hot days when you need it most."
+    ] },
+    { "match": "install|replace|new (system|unit|furnace|air)|upgrade", "icon": "shield", "lines": [
+      "A new system sized for your home and the way you live.",
+      "We help you pick a new system and put it in with care.",
+      "When repairs no longer make sense, a new system gives you a fresh start."
+    ] },
+    { "match": "tune|maint|check|service plan|inspect", "icon": "search", "lines": [
+      "A seasonal check keeps your system running smoothly.",
+      "We clean, test and adjust your system before the busy season.",
+      "Regular care helps you catch small problems before they grow."
+    ] },
+    { "match": "heat pump|mini[- ]split|ductless", "icon": "bolt", "lines": [
+      "Heat pumps that warm your home in winter and cool it in summer.",
+      "Ductless systems for rooms the main system does not reach.",
+      "We help you see if a heat pump fits your home."
+    ] },
+    { "match": "duct|vent|air flow|airflow", "icon": "gear", "lines": [
+      "Ductwork that moves air to the rooms that need it.",
+      "We look for leaks and blockages in your ducts.",
+      "Better air flow can make every room feel more even."
+    ] },
+    { "match": "air quality|filter|humid|purif", "icon": "heart", "lines": [
+      "Cleaner air in the home you breathe in every day.",
+      "Filters, humidifiers and more for the air in your home.",
+      "We help you find the right fix for dry, dusty or stuffy air."
+    ] },
+    { "match": "thermostat|smart|control", "icon": "bolt", "lines": [
+      "A thermostat that is easy to use and set.",
+      "We put in and set up thermostats that fit your system.",
+      "Control your comfort from the wall or your phone."
+    ] }
+  ],
+  "service_fallback": { "icon": "check", "lines": [
+    "{service_name} from {business_name}. Ask us what is included.",
+    "Ask us about {service_name_lower} for your home.",
+    "Tell us about your system and we will talk through {service_name_lower} with you."
+  ] },
+  "sections": {
+    "hero": {
+      "home": [
+        { "id": "hvac.hero.home.1", "voice": ["friendly"], "headline": { "any": ["Heating and cooling in {city}", "Heating and cooling, done right"] }, "subheadline": [{ "any": ["{business_name} keeps homes across {service_area_list} comfortable.", "{business_name} keeps your home comfortable."] }, "Tell us what is going on and we will help."], "cta": "Request service", "image_alt": "A technician working on a home heating system" },
+        { "id": "hvac.hero.home.2", "voice": ["bold"], "headline": "Comfort you can count on", "subheadline": [{ "any": ["{business_name} handles {services_list} in {city}.", "{business_name} handles {services_list}."] }], "cta": "Get started", "image_alt": "An outdoor air conditioning unit beside a home" },
+        { "id": "hvac.hero.home.3", "voice": ["warm"], "headline": "A home that feels just right", "subheadline": ["Warm in winter, cool in summer.", { "any": ["{business_name} has helped homes stay comfortable since {founded_year}.", "{business_name} is here when your system needs help."] }], "cta": "Talk to us", "image_alt": "A cozy living room on a cold day" },
+        { "id": "hvac.hero.home.4", "voice": ["professional"], "headline": { "any": ["HVAC services in {city}", "HVAC services"] }, "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers heating and cooling for your home."] }, "Clear answers and careful work."], "cta": "Request service", "image_alt": "A technician checking a furnace" },
+        { "id": "hvac.hero.home.5", "voice": ["friendly", "bold"], "headline": "Too hot? Too cold?", "subheadline": ["You do not have to figure it out alone.", "{business_name} will take a look and tell you what we find."], "cta": "Get help", "image_alt": "A thermostat on a wall" },
+        { "id": "hvac.hero.home.6", "voice": ["professional", "warm"], "headline": { "any": ["{business_name}: {tagline}", "{business_name}"] }, "subheadline": [{ "any": ["Heating and cooling for homes across {service_area_list}.", "Heating and cooling for your home."] }, { "any": ["Call {phone} to get started.", "Send us a message to get started."] }], "cta": "Request service", "image_alt": "A clean, quiet heating and cooling system" },
+        { "id": "hvac.hero.home.7", "voice": ["bold"], "headline": { "any": ["Stay comfortable in {city}", "Stay comfortable all year"] }, "subheadline": ["Heating and cooling work done with care and checked before we leave.", { "any": ["That is what {business_name} brings to {service_area_list}.", "That is what {business_name} brings to your home."] }], "cta": "Get started", "image_alt": "A technician with tools beside an outdoor unit" },
+        { "id": "hvac.hero.home.8", "voice": ["friendly", "professional"], "headline": "Heating and cooling help, start to finish", "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers heating and cooling services."] }, "Tell us what is going on and we handle the rest."], "cta": "Request service", "image_alt": "A technician talking with a homeowner" }
+      ]
+    },
+    "services": [
+      { "id": "hvac.services.1", "voice": ["friendly"], "headline": "What we do", "subheadline": "From a quick fix to a whole new system." },
+      { "id": "hvac.services.2", "voice": ["professional"], "headline": "Our heating and cooling services", "subheadline": { "any": ["{business_name} offers {service_count_word} services in {city}.", "{business_name} offers these services."] } },
+      { "id": "hvac.services.3", "voice": ["bold"], "headline": "Everything your system needs", "subheadline": "Heat, air and everything in between." },
+      { "id": "hvac.services.4", "voice": ["warm"], "headline": "How we can help", "subheadline": "Tell us what is bothering you about your heat or air." },
+      { "id": "hvac.services.5", "voice": ["professional", "friendly"], "headline": "Services", "subheadline": "Ask about any service below for your home." },
+      { "id": "hvac.services.6", "voice": ["bold", "friendly"], "headline": "Heating and cooling, handled", "subheadline": "Choose a service to learn more." },
+      { "id": "hvac.services.7", "voice": ["warm", "professional"], "headline": "Care for your whole system", "subheadline": "Pick the services your home needs." },
+      { "id": "hvac.services.8", "voice": ["friendly", "bold"], "headline": "Our services", "subheadline": { "any": ["Here is what {business_name} does in {city}.", "Here is what {business_name} does."] } }
+    ],
+    "about": [
+      { "id": "hvac.about.1", "voice": ["friendly", "warm"], "headline": "About {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} started in {founded_year}.", "{business_name} is a heating and cooling team."] }, { "any": ["We work in homes across {service_area_list}.", "We help people keep their homes comfortable."] }], ["{differentiators}.", "We take pride in a system that runs the way it should."]],
+        "image_alt": "The {business_name} team at work" },
+      { "id": "hvac.about.2", "voice": ["professional"], "headline": "Our story", "subheadline": { "any": ["{tagline}."] },
+        "paragraphs": [["{business_name} offers {services_list}.", { "any": ["Our team works in {service_area_list}.", "Our team works in homes near you."] }], ["{licenses}.", "We keep things simple: clear answers and careful work."]],
+        "image_alt": "A {business_name} technician at work" },
+      { "id": "hvac.about.3", "voice": ["bold"], "headline": "Who we are", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} runs {business_name}.", "{business_name} is built on hard work."] }, "We show up ready to work on your system."], ["{differentiators}.", { "any": ["Find us in homes across {service_area_list}.", "Get in touch and see the difference."] }]],
+        "image_alt": "Heating and cooling tools ready for the day" },
+      { "id": "hvac.about.4", "voice": ["warm"], "headline": "A team that cares about your comfort", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} has worked on heating and cooling for {years_in_business} years.", "{business_name} works on systems like yours."] }, "We treat your home with respect."], [{ "any": ["We are proud to work in {city}.", "We are proud of the work we do."] }, "{differentiators}."]],
+        "image_alt": "A comfortable family room" },
+      { "id": "hvac.about.5", "voice": ["professional", "friendly"], "headline": "What we are about", "subheadline": "",
+        "paragraphs": [["At {business_name}, heating and cooling is what we do.", "{differentiators}."], [{ "any": ["We work with {target_audience}.", "We work with people who want a home that feels right."] }, { "any": ["Our service area covers {service_area_list}.", "Ask us if we work in your area."] }]],
+        "image_alt": "A well-kept system by {business_name}" },
+      { "id": "hvac.about.6", "voice": ["friendly"], "headline": "Hi, we are {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} and the team work in homes in {city}.", "Our team works in homes near you."] }, "We like a quiet system and a happy customer."], ["{licenses}.", "Got a question about your heat or air? We are happy to talk."]],
+        "image_alt": "A friendly heating and cooling team" },
+      { "id": "hvac.about.7", "voice": ["professional", "bold"], "headline": "Built on careful work", "subheadline": "",
+        "paragraphs": [[{ "any": ["Since {founded_year}, {business_name} has kept homes comfortable.", "{business_name} keeps homes comfortable."] }, "{differentiators}."], ["We offer {services_list}.", "One call and your system is taken care of."]],
+        "image_alt": "A technician checking a system" },
+      { "id": "hvac.about.8", "voice": ["warm", "friendly"], "headline": "Comfort for the people you love", "subheadline": "",
+        "paragraphs": [["{business_name} helps people feel at home in every season.", { "any": ["Today we work in {service_area_list}.", "Today we work in homes like yours."] }], [{ "any": ["We work with {target_audience}.", "We work with people who want peace of mind."] }, "{tagline}."]],
+        "image_alt": "A family relaxing at home" }
+    ],
+    "why_us": [
+      { "id": "hvac.why.1", "voice": ["friendly"], "headline": "Why people choose us", "subheadline": "",
+        "points": [
+          { "title": "Close to home", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "What sets us apart", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Easy to reach", "description": { "any": ["Call {phone} or send a message.", "Send a message any time."] } },
+          { "title": "Clear answers", "description": "You know what the work includes before we start." },
+          { "title": "One call", "description": "Ask about your heat and your air at once." }
+        ] },
+      { "id": "hvac.why.2", "voice": ["professional"], "headline": "Why {business_name}", "subheadline": "",
+        "points": [
+          { "title": "Credentials", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "Local", "description": "Based in {home_city}.", "when": ["home_city"] },
+          { "title": "Our difference", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Straightforward", "description": "Plain answers and a clear price." },
+          { "title": "Focused", "description": "Heating and cooling is what we do." }
+        ] },
+      { "id": "hvac.why.3", "voice": ["bold"], "headline": "The {business_name} difference", "subheadline": "",
+        "points": [
+          { "title": "Ready to work", "description": "We arrive with what the job needs." },
+          { "title": "Real results", "description": "A system that runs the way it should." },
+          { "title": "Real talk", "description": "We tell you what your system needs, nothing more." },
+          { "title": "Our edge", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] },
+      { "id": "hvac.why.4", "voice": ["warm"], "headline": "Why people trust us", "subheadline": "",
+        "points": [
+          { "title": "We care", "description": "We work in your home like it is our own." },
+          { "title": "Neighbors", "description": "We work in {city}.", "when": ["city"] },
+          { "title": "Honest advice", "description": "Repair or replace, we help you choose what makes sense." },
+          { "title": "Here for you", "description": { "any": ["Questions? Call {phone}.", "Questions? Send us a message."] } }
+        ] },
+      { "id": "hvac.why.5", "voice": ["professional", "friendly"], "headline": "What you can expect", "subheadline": "",
+        "points": [
+          { "title": "Clear plans", "description": "We agree on the work before we start." },
+          { "title": "A tidy home", "description": "We clean up when the job is done." },
+          { "title": "Simple contact", "description": { "any": ["Reach us at {email} or {phone}.", "Reach us at {phone}.", "Reach us through our contact page."] } },
+          { "title": "Experience", "description": "{business_name} has worked on heating and cooling for {years_in_business} years.", "when": ["years_in_business"] }
+        ] },
+      { "id": "hvac.why.6", "voice": ["bold", "professional"], "headline": "Why hire us", "subheadline": "",
+        "points": [
+          { "title": "Many services, one call", "description": "We offer {services_list}.", "when": ["services_list"] },
+          { "title": "Close by", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "Credentials", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "No guesswork", "description": "You get a clear price for the work." },
+          { "title": "Careful work", "description": "We protect your floors and your things while we work." }
+        ] },
+      { "id": "hvac.why.7", "voice": ["friendly", "warm"], "headline": "Good reasons to call us", "subheadline": "",
+        "points": [
+          { "title": "Peace of mind", "description": "Know what is going on with your system." },
+          { "title": "A home that feels right", "description": "Warm when it is cold out and cool when it is hot." },
+          { "title": "Friendly people", "description": "We are easy to talk to and glad to help." },
+          { "title": "Made for you", "description": "We work with {target_audience}.", "when": ["target_audience"] }
+        ] },
+      { "id": "hvac.why.8", "voice": ["professional"], "headline": "Why work with a pro", "subheadline": "",
+        "points": [
+          { "title": "Know-how", "description": "We know how systems fail and how to fix them." },
+          { "title": "The right tools", "description": "Some fixes need tools most homes do not have." },
+          { "title": "Your time", "description": "We handle the work so you can get on with your day." },
+          { "title": "Our promise to you", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] }
+    ],
+    "process": [
+      { "id": "hvac.process.1", "voice": ["friendly"], "headline": "Getting your home comfortable", "subheadline": "Three easy steps.",
+        "steps": [
+          { "title": "Tell us what is going on", "description": "Share what you notice, like odd noises, weak air flow or rooms that never feel right." },
+          { "title": "We take a look", "description": "We find the cause and explain it in plain words." },
+          { "title": "Relax", "description": "Our team takes care of the rest." }
+        ] },
+      { "id": "hvac.process.2", "voice": ["professional"], "headline": "How we work", "subheadline": "",
+        "steps": [
+          { "title": "First contact", "description": { "any": ["Call {phone} or send a message with your address.", "Send a message with your address."] } },
+          { "title": "A look at the system", "description": "We check your system and talk about what we find." },
+          { "title": "Your plan", "description": "We set out the work, the timing and the price." },
+          { "title": "The work", "description": "Our team does the job and tests it before we go." }
+        ] },
+      { "id": "hvac.process.3", "voice": ["bold"], "headline": "Simple as that", "subheadline": "",
+        "steps": [
+          { "title": "Call or click", "description": "Reach out and tell us what is going on." },
+          { "title": "We find it", "description": "We track down the problem." },
+          { "title": "We fix it", "description": "You get a system that does its job." }
+        ] },
+      { "id": "hvac.process.4", "voice": ["warm"], "headline": "From hello to a comfortable home", "subheadline": "",
+        "steps": [
+          { "title": "Say hello", "description": "Tell us a bit about you and your home." },
+          { "title": "We listen", "description": "We ask what feels wrong in your home." },
+          { "title": "We plan together", "description": "You choose the work that fits." },
+          { "title": "We take care of it", "description": "Your system gets steady, careful work." }
+        ] }
+    ],
+    "faq": [
+      { "id": "hvac.faq.1", "voice": ["friendly"], "headline": "Common questions", "subheadline": "",
+        "items": [
+          { "q": "What areas do you serve?", "a": { "any": ["We work in {service_area_list}.", "We work within {area_radius_miles} miles of {area_center}."] } },
+          { "q": "What services do you offer?", "a": "We offer {services_list}." },
+          { "q": "How do I ask for service?", "a": { "any": ["Call us at {phone} or send a message on our contact page.", "Send a message on our contact page."] } },
+          { "q": "How much does a repair cost?", "a": "Every system is different, so we price each job on its own. Send us a few details to get your price." },
+          { "q": "What are your hours?", "a": "Our hours are {hours_line}." },
+          { "q": "Are you licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "hvac.faq.2", "voice": ["professional"], "headline": "Frequently asked questions", "subheadline": "",
+        "items": [
+          { "q": "Which services does {business_name} provide?", "a": "We provide {services_list}." },
+          { "q": "Where do you work?", "a": "Our service area is {service_area_list}." },
+          { "q": "How is pricing set?", "a": "We price each job by the system and the work it needs." },
+          { "q": "How long have you been in business?", "a": "{business_name} started in {founded_year}." },
+          { "q": "How do I contact you?", "a": { "any": ["Call {phone} or email {email}.", "Call {phone}.", "Email {email}.", "Use the form on our contact page."] } },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] },
+      { "id": "hvac.faq.3", "voice": ["bold"], "headline": "Got questions?", "subheadline": "Here are quick answers.",
+        "items": [
+          { "q": "Do you come to my area?", "a": "We work in {service_area_list}. Not on the list? Ask us." },
+          { "q": "What makes you different?", "a": "{differentiators}." },
+          { "q": "Repair or replace?", "a": "It depends on your system. We take a look and tell you what we think." },
+          { "q": "How do I start?", "a": { "any": ["Call {phone} or use our contact form.", "Use our contact form."] } },
+          { "q": "What do you do?", "a": "We offer {services_list}." }
+        ] },
+      { "id": "hvac.faq.4", "voice": ["warm"], "headline": "Questions we hear a lot", "subheadline": "",
+        "items": [
+          { "q": "Do I need to be home when you come?", "a": "Tell us what works for you when you get in touch and we will plan around it." },
+          { "q": "Can you help with heating and cooling?", "a": "We offer {services_list}, so we can often do it all." },
+          { "q": "Where are you based?", "a": "We are based in {home_city}." },
+          { "q": "How do I get a price?", "a": "Send a message with your address and what you need, and we will reply." },
+          { "q": "Who will I talk to?", "a": "You will talk with {owner_name} or our team." },
+          { "q": "What are your hours?", "a": "We are open {hours_line}." }
+        ] },
+      { "id": "hvac.faq.5", "voice": ["friendly", "professional"], "headline": "Heating and cooling questions", "subheadline": "",
+        "items": [
+          { "q": "Do you work in {city}?", "a": "Yes. We work in {service_area_list}." },
+          { "q": "Can you look at my system first?", "a": "Get in touch and we will set a time to look at your system." },
+          { "q": "What does a quote include?", "a": "It lists the work, the parts and the price." },
+          { "q": "What if I have a question after the job?", "a": { "any": ["Call us at {phone}.", "Send us a message and we will help."] } },
+          { "q": "Are you insured or licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "hvac.faq.6", "voice": ["professional", "bold"], "headline": "Before you book", "subheadline": "",
+        "items": [
+          { "q": "What should I have ready?", "a": "Your address and a short note about what your system is doing." },
+          { "q": "Do you do small repairs?", "a": "Ask us about {first_service} and any repair you need." },
+          { "q": "What is your service area?", "a": "We serve {service_area_list}." },
+          { "q": "Why choose {business_name}?", "a": "{differentiators}." },
+          { "q": "How do I reach you?", "a": { "any": ["Email {email} or call {phone}.", "Call {phone}.", "Email {email}.", "Use our contact page."] } }
+        ] },
+      { "id": "hvac.faq.7", "voice": ["friendly", "warm"], "headline": "Need to know", "subheadline": "",
+        "items": [
+          { "q": "How do I know if my system needs work?", "a": "Strange noises, weak air flow and rooms that never feel right are signs. Ask us to take a look." },
+          { "q": "What do you charge?", "a": "It depends on your system and the work it needs. Ask us for a quote." },
+          { "q": "How many services do you offer?", "a": "We offer {service_count_word}: {services_list}." },
+          { "q": "Where do you work?", "a": "We work in and around {city}." },
+          { "q": "How long have you done this?", "a": "We have worked on heating and cooling for {years_in_business} years." }
+        ] },
+      { "id": "hvac.faq.8", "voice": ["professional"], "headline": "Questions and answers", "subheadline": "",
+        "items": [
+          { "q": "What does {business_name} do?", "a": "{business_name} offers {services_list}." },
+          { "q": "Where is {business_name} located?", "a": { "any": ["We are at {address_line}.", "We are based in {home_city}."] } },
+          { "q": "When are you open?", "a": "We are open {hours_line}." },
+          { "q": "How do I request service?", "a": "Use the form on our contact page and we will follow up." },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] }
+    ],
+    "cta": [
+      { "id": "hvac.cta.1", "voice": ["friendly"], "headline": "Ready to feel comfortable again?", "subheadline": "Tell us what is going on and we will help.", "primary": "Request service" },
+      { "id": "hvac.cta.2", "voice": ["bold"], "headline": "Let's get your system running right", "subheadline": "One message is all it takes.", "primary": "Get started" },
+      { "id": "hvac.cta.3", "voice": ["warm"], "headline": "Let us worry about the heat and air", "subheadline": "You enjoy your home. We do the work.", "primary": "Talk to us" },
+      { "id": "hvac.cta.4", "voice": ["professional"], "headline": { "any": ["Heating and cooling in {city}, made simple", "Heating and cooling, made simple"] }, "subheadline": "Request service from {business_name} today.", "primary": "Request service" }
+    ]
+  }
+}

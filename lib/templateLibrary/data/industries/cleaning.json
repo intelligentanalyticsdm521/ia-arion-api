@@ -1,0 +1,285 @@
+{
+  "id": "cleaning",
+  "name": "Cleaning",
+  "version": 1,
+  "match": ["clean", "maid", "janitor", "housekeep", "pressure wash", "power wash", "window wash", "carpet", "upholster", "move[- ]out", "deep clean", "disinfect"],
+  "words": { "job": "cleaning", "place": "home", "places": "homes", "crew": "team" },
+  "cta_label": "Request a quote",
+  "form_fields": ["Name", "Email", "Phone", "Address", "What would you like cleaned?"],
+  "layouts": {
+    "home": [
+      { "id": "clean.home.services-first", "sections": ["hero", "services", "why_us", "process", "cta"] },
+      { "id": "clean.home.local", "when": ["service_area_list"], "sections": ["hero", "services", "service_areas", "why_us", "cta"] },
+      { "id": "clean.home.steps-first", "sections": ["hero", "process", "services", "why_us", "cta"] }
+    ],
+    "services": [{ "id": "clean.services.standard", "sections": ["hero", "services", "process", "faq", "cta"] }],
+    "service": [{ "id": "clean.service.standard", "sections": ["hero", "about", "faq", "cta"] }],
+    "about": [{ "id": "clean.about.story", "sections": ["hero", "about", "why_us", "cta"] }],
+    "contact": [{ "id": "clean.contact.standard", "sections": ["hero", "contact"] }],
+    "service-area": [{ "id": "clean.area.standard", "sections": ["hero", "cta"] }],
+    "reviews": [{ "id": "clean.reviews.standard", "sections": ["hero", "cta"] }],
+    "blog": [{ "id": "clean.blog.standard", "sections": ["hero"] }],
+    "shop": [{ "id": "clean.shop.standard", "sections": ["hero"] }]
+  },
+  "service_catalog": [
+    { "match": "deep", "icon": "check", "lines": [
+      "A top to bottom clean for the spots that need extra attention.",
+      "We get into corners, baseboards and the places a quick clean skips.",
+      "A deep clean is a great reset for a home that needs it."
+    ] },
+    { "match": "move|vacat|turnover|rental|airbnb", "icon": "truck", "lines": [
+      "Moving in or out? We clean so the place is ready for what comes next.",
+      "Empty rooms, cabinets and appliances cleaned for the next move.",
+      "A clean start for a new home, or a clean finish for the old one."
+    ] },
+    { "match": "office|commercial|janitor|business|workplace", "icon": "users", "lines": [
+      "A clean workplace for your team and your visitors.",
+      "Desks, break rooms and restrooms kept clean and ready.",
+      "Cleaning on a schedule that works around your business hours."
+    ] },
+    { "match": "window|glass", "icon": "check", "lines": [
+      "Clear, streak-free windows that let the light in.",
+      "We clean glass, frames and sills for a bright, finished look.",
+      "Clean windows make the whole place feel new."
+    ] },
+    { "match": "carpet|rug|upholster", "icon": "check", "lines": [
+      "Carpets and rugs cleaned to lift dirt and refresh the room.",
+      "We clean the fabric surfaces that see the most use.",
+      "Fresh carpets make a room look and feel better."
+    ] },
+    { "match": "pressure|power wash|exterior|siding|driveway|deck", "icon": "bolt", "lines": [
+      "Pressure washing for siding, drives, decks and walks.",
+      "We wash away the dirt and grime that builds up outside.",
+      "A clean outside makes a strong first impression."
+    ] },
+    { "match": "post|construction|renovat|remodel", "icon": "gear", "lines": [
+      "After the builders leave, we clear the dust and debris.",
+      "A detailed clean after a remodel, so you can move back in.",
+      "We clean up the fine dust that construction leaves behind."
+    ] },
+    { "match": "regular|recurring|weekly|biweekly|monthly|standard|house|home|maid|residential", "icon": "heart", "lines": [
+      "Regular cleaning keeps your home fresh without you lifting a finger.",
+      "Kitchens, bathrooms, floors and dusting, done on a schedule that suits you.",
+      "Come home to clean rooms and more free time."
+    ] }
+  ],
+  "service_fallback": { "icon": "check", "lines": [
+    "{service_name} from {business_name}. Ask us what is included.",
+    "Ask us about {service_name_lower} for your home.",
+    "Tell us about your space and we will talk through {service_name_lower} with you."
+  ] },
+  "sections": {
+    "hero": {
+      "home": [
+        { "id": "clean.hero.home.1", "voice": ["friendly"], "headline": { "any": ["A cleaner home in {city}", "A cleaner home, without the work"] }, "subheadline": [{ "any": ["{business_name} cleans homes across {service_area_list}.", "{business_name} does the cleaning so you do not have to."] }, "Tell us what you need cleaned."], "cta": "Request a quote", "image_alt": "A bright, freshly cleaned living room" },
+        { "id": "clean.hero.home.2", "voice": ["bold"], "headline": "Clean, done right", "subheadline": [{ "any": ["{business_name} offers {services_list} in {city}.", "{business_name} offers {services_list}."] }], "cta": "Get started", "image_alt": "A spotless kitchen counter" },
+        { "id": "clean.hero.home.3", "voice": ["warm"], "headline": "Come home to clean", "subheadline": ["We take care of the cleaning, so you can take care of everything else.", { "any": ["{business_name} has cleaned since {founded_year}.", "{business_name} is here to help."] }], "cta": "Talk to us", "image_alt": "A tidy bedroom with fresh linens" },
+        { "id": "clean.hero.home.4", "voice": ["professional"], "headline": { "any": ["Cleaning services in {city}", "Cleaning services you can rely on"] }, "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers cleaning for your home."] }, "Clear quotes and careful work."], "cta": "Request a quote", "image_alt": "A clean, organized home office" },
+        { "id": "clean.hero.home.5", "voice": ["friendly", "bold"], "headline": "Get your weekends back", "subheadline": ["Skip the scrubbing.", "{business_name} handles the cleaning."], "cta": "Get a quote", "image_alt": "A relaxed family in a clean living room" },
+        { "id": "clean.hero.home.6", "voice": ["professional", "warm"], "headline": { "any": ["{business_name}: {tagline}", "{business_name}"] }, "subheadline": [{ "any": ["Cleaning for homes across {service_area_list}.", "Cleaning for your home."] }, { "any": ["Call {phone} to get started.", "Send us a message to get started."] }], "cta": "Request a quote", "image_alt": "A gleaming bathroom" },
+        { "id": "clean.hero.home.7", "voice": ["bold"], "headline": { "any": ["The clean {city} deserves", "Sparkling rooms, less stress"] }, "subheadline": ["Kitchens, baths and floors, clean and fresh.", { "any": ["That is what {business_name} brings to {service_area_list}.", "That is what {business_name} brings to your home."] }], "cta": "Get started", "image_alt": "Shining hardwood floors" },
+        { "id": "clean.hero.home.8", "voice": ["friendly", "professional"], "headline": "Cleaning that fits your schedule", "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers home cleaning."] }, "Pick what you need and we handle the rest."], "cta": "Request a quote", "image_alt": "A cleaner wiping a kitchen counter" }
+      ]
+    },
+    "services": [
+      { "id": "clean.services.1", "voice": ["friendly"], "headline": "What we clean", "subheadline": "Pick one service or put a few together." },
+      { "id": "clean.services.2", "voice": ["professional"], "headline": "Our cleaning services", "subheadline": { "any": ["{business_name} offers {service_count_word} services in {city}.", "{business_name} offers these services."] } },
+      { "id": "clean.services.3", "voice": ["bold"], "headline": "Every room, covered", "subheadline": "From the kitchen to the closets." },
+      { "id": "clean.services.4", "voice": ["warm"], "headline": "How we can help", "subheadline": "Tell us what would make your week easier." },
+      { "id": "clean.services.5", "voice": ["professional", "friendly"], "headline": "Services", "subheadline": "Ask about any service below as a one-time clean or a regular visit." },
+      { "id": "clean.services.6", "voice": ["bold", "friendly"], "headline": "Cleaning, handled", "subheadline": "Choose a service to learn more." },
+      { "id": "clean.services.7", "voice": ["warm", "professional"], "headline": "Care for your whole space", "subheadline": "Pick the services your home needs." },
+      { "id": "clean.services.8", "voice": ["friendly", "bold"], "headline": "Our services", "subheadline": { "any": ["Here is what {business_name} does in {city}.", "Here is what {business_name} does."] } }
+    ],
+    "about": [
+      { "id": "clean.about.1", "voice": ["friendly", "warm"], "headline": "About {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} started in {founded_year}.", "{business_name} is a cleaning team."] }, { "any": ["We clean homes across {service_area_list}.", "We help people keep their homes fresh and clean."] }], ["{differentiators}.", "We take pride in a job done well."]],
+        "image_alt": "The {business_name} team at work" },
+      { "id": "clean.about.2", "voice": ["professional"], "headline": "Our story", "subheadline": { "any": ["{tagline}."] },
+        "paragraphs": [["{business_name} offers {services_list}.", { "any": ["Our team works in {service_area_list}.", "Our team works in homes near you."] }], ["{licenses}.", "We keep things simple: clear quotes and careful work."]],
+        "image_alt": "A {business_name} cleaner at work" },
+      { "id": "clean.about.3", "voice": ["bold"], "headline": "Who we are", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} runs {business_name}.", "{business_name} is built on hard work."] }, "We show up ready to clean."], ["{differentiators}.", { "any": ["Find us in homes across {service_area_list}.", "Get in touch and see the difference."] }]],
+        "image_alt": "Cleaning supplies ready for the day" },
+      { "id": "clean.about.4", "voice": ["warm"], "headline": "A team that cares about your home", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} has cleaned homes for {years_in_business} years.", "{business_name} cleans homes like yours."] }, "We treat your home with respect."], [{ "any": ["We are proud to work in {city}.", "We are proud of the work we do."] }, "{differentiators}."]],
+        "image_alt": "A neat, sunny kitchen" },
+      { "id": "clean.about.5", "voice": ["professional", "friendly"], "headline": "What we are about", "subheadline": "",
+        "paragraphs": [["At {business_name}, cleaning is what we do.", "{differentiators}."], [{ "any": ["We work with {target_audience}.", "We work with people who want more time for what matters."] }, { "any": ["Our service area covers {service_area_list}.", "Ask us if we work in your area."] }]],
+        "image_alt": "A clean living room by {business_name}" },
+      { "id": "clean.about.6", "voice": ["friendly"], "headline": "Hi, we are {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} and the team clean homes in {city}.", "Our team cleans homes near you."] }, "We like a clean space and a happy customer."], ["{licenses}.", "Got a question about cleaning? We are happy to talk."]],
+        "image_alt": "A friendly cleaning team" },
+      { "id": "clean.about.7", "voice": ["professional", "bold"], "headline": "Built on careful work", "subheadline": "",
+        "paragraphs": [[{ "any": ["Since {founded_year}, {business_name} has kept homes clean.", "{business_name} keeps homes clean."] }, "{differentiators}."], ["We offer {services_list}.", "One call and your cleaning is taken care of."]],
+        "image_alt": "Polished counters and floors" },
+      { "id": "clean.about.8", "voice": ["warm", "friendly"], "headline": "Your home, cared for", "subheadline": "",
+        "paragraphs": [["{business_name} helps people enjoy a clean home.", { "any": ["Today we work in {service_area_list}.", "Today we work in homes like yours."] }], [{ "any": ["We work with {target_audience}.", "We work with busy people who want their time back."] }, "{tagline}."]],
+        "image_alt": "A cozy, clean family room" }
+    ],
+    "why_us": [
+      { "id": "clean.why.1", "voice": ["friendly"], "headline": "Why people choose us", "subheadline": "",
+        "points": [
+          { "title": "Close to home", "description": "We clean in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "What sets us apart", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Easy to reach", "description": { "any": ["Call {phone} or send a message.", "Send a message any time."] } },
+          { "title": "Clear quotes", "description": "You know what the clean includes before we start." },
+          { "title": "One call", "description": "Ask about all of your cleaning at once." }
+        ] },
+      { "id": "clean.why.2", "voice": ["professional"], "headline": "Why {business_name}", "subheadline": "",
+        "points": [
+          { "title": "Licensed", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "Local", "description": "Based in {home_city}.", "when": ["home_city"] },
+          { "title": "Our difference", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Straightforward", "description": "Plain answers and a clear price." },
+          { "title": "Focused", "description": "Cleaning is what we do." }
+        ] },
+      { "id": "clean.why.3", "voice": ["bold"], "headline": "The {business_name} difference", "subheadline": "",
+        "points": [
+          { "title": "Ready to work", "description": "We arrive with what the job needs." },
+          { "title": "Real results", "description": "Fresh rooms you notice the moment you walk in." },
+          { "title": "Real talk", "description": "We tell you what your space needs, nothing more." },
+          { "title": "Our edge", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] },
+      { "id": "clean.why.4", "voice": ["warm"], "headline": "Why our customers stay with us", "subheadline": "",
+        "points": [
+          { "title": "We care", "description": "Your home gets the care we give our own." },
+          { "title": "Neighbors", "description": "We work in {city}.", "when": ["city"] },
+          { "title": "Honest advice", "description": "We help you choose the clean that makes sense." },
+          { "title": "Here for you", "description": { "any": ["Questions? Call {phone}.", "Questions? Send us a message."] } }
+        ] },
+      { "id": "clean.why.5", "voice": ["professional", "friendly"], "headline": "What you can expect", "subheadline": "",
+        "points": [
+          { "title": "Clear plans", "description": "We agree on what gets cleaned before we start." },
+          { "title": "Careful work", "description": "We treat your things with care." },
+          { "title": "Simple contact", "description": { "any": ["Reach us at {email} or {phone}.", "Reach us at {phone}.", "Reach us through our contact page."] } },
+          { "title": "Experience", "description": "{business_name} has cleaned for {years_in_business} years.", "when": ["years_in_business"] }
+        ] },
+      { "id": "clean.why.6", "voice": ["bold", "professional"], "headline": "Why hire us", "subheadline": "",
+        "points": [
+          { "title": "Many services, one call", "description": "We offer {services_list}.", "when": ["services_list"] },
+          { "title": "Close by", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "Licensed", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "No guesswork", "description": "You get a clear quote for the clean." },
+          { "title": "Attention to detail", "description": "We notice the little things." }
+        ] },
+      { "id": "clean.why.7", "voice": ["friendly", "warm"], "headline": "Good reasons to call us", "subheadline": "",
+        "points": [
+          { "title": "Your time back", "description": "Let us handle the cleaning." },
+          { "title": "A home you enjoy", "description": "Fresh, tidy and ready for you." },
+          { "title": "Friendly people", "description": "We are easy to talk to and glad to help." },
+          { "title": "Made for you", "description": "We work with {target_audience}.", "when": ["target_audience"] }
+        ] },
+      { "id": "clean.why.8", "voice": ["professional"], "headline": "Why work with a pro", "subheadline": "",
+        "points": [
+          { "title": "Know-how", "description": "We know how to clean each surface the right way." },
+          { "title": "A clear routine", "description": "A steady plan for each room." },
+          { "title": "Your time", "description": "Spend it on what you like, not on chores." },
+          { "title": "Our promise to you", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] }
+    ],
+    "process": [
+      { "id": "clean.process.1", "voice": ["friendly"], "headline": "Getting your home clean", "subheadline": "Three easy steps.",
+        "steps": [
+          { "title": "Tell us about your home", "description": "Share the size, the rooms and what you want cleaned." },
+          { "title": "Get your quote", "description": "We send a clear price for the clean." },
+          { "title": "Enjoy a clean home", "description": "Our team takes care of the rest." }
+        ] },
+      { "id": "clean.process.2", "voice": ["professional"], "headline": "How we work", "subheadline": "",
+        "steps": [
+          { "title": "First contact", "description": { "any": ["Call {phone} or send a message with your address.", "Send a message with your address."] } },
+          { "title": "Your needs", "description": "We go over the rooms and any special requests." },
+          { "title": "Your plan", "description": "We set out what is included, the timing and the price." },
+          { "title": "The clean", "description": "Our team cleans and checks the details." }
+        ] },
+      { "id": "clean.process.3", "voice": ["bold"], "headline": "Simple as that", "subheadline": "",
+        "steps": [
+          { "title": "Call or click", "description": "Reach out and tell us what you need." },
+          { "title": "We quote", "description": "A clear price for your space." },
+          { "title": "We clean", "description": "You walk into fresh, clean rooms." }
+        ] },
+      { "id": "clean.process.4", "voice": ["warm"], "headline": "From hello to a fresh home", "subheadline": "",
+        "steps": [
+          { "title": "Say hello", "description": "Tell us a bit about you and your home." },
+          { "title": "We listen", "description": "We ask what matters most to you." },
+          { "title": "We plan together", "description": "You pick the services that fit." },
+          { "title": "We take care of it", "description": "Your home gets steady, careful cleaning." }
+        ] }
+    ],
+    "faq": [
+      { "id": "clean.faq.1", "voice": ["friendly"], "headline": "Common questions", "subheadline": "",
+        "items": [
+          { "q": "What areas do you serve?", "a": { "any": ["We clean in {service_area_list}.", "We work within {area_radius_miles} miles of {area_center}."] } },
+          { "q": "What services do you offer?", "a": "We offer {services_list}." },
+          { "q": "How do I get a quote?", "a": { "any": ["Call us at {phone} or send a message on our contact page.", "Send a message on our contact page."] } },
+          { "q": "How much does cleaning cost?", "a": "Every home is different, so we price each clean on its own. Send us a few details to get your price." },
+          { "q": "What are your hours?", "a": "Our hours are {hours_line}." },
+          { "q": "Are you licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "clean.faq.2", "voice": ["professional"], "headline": "Frequently asked questions", "subheadline": "",
+        "items": [
+          { "q": "Which services does {business_name} provide?", "a": "We provide {services_list}." },
+          { "q": "Where do you work?", "a": "Our service area is {service_area_list}." },
+          { "q": "How is pricing set?", "a": "We price each clean by the size of the space and the work it needs." },
+          { "q": "How long have you been in business?", "a": "{business_name} started in {founded_year}." },
+          { "q": "How do I contact you?", "a": { "any": ["Call {phone} or email {email}.", "Call {phone}.", "Email {email}.", "Use the form on our contact page."] } },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] },
+      { "id": "clean.faq.3", "voice": ["bold"], "headline": "Got questions?", "subheadline": "Here are quick answers.",
+        "items": [
+          { "q": "Do you come to my area?", "a": "We clean in {service_area_list}. Not on the list? Ask us." },
+          { "q": "What makes you different?", "a": "{differentiators}." },
+          { "q": "Can I book just one clean?", "a": "Tell us what you need and we will let you know." },
+          { "q": "How do I start?", "a": { "any": ["Call {phone} or use our contact form.", "Use our contact form."] } },
+          { "q": "What do you do?", "a": "We offer {services_list}." }
+        ] },
+      { "id": "clean.faq.4", "voice": ["warm"], "headline": "Questions we hear a lot", "subheadline": "",
+        "items": [
+          { "q": "Do I need to be home when you clean?", "a": "Tell us what works for you when you get in touch and we will plan around it." },
+          { "q": "Can you clean my whole home?", "a": "We offer {services_list}, so we can often do it all." },
+          { "q": "Where are you based?", "a": "We are based in {home_city}." },
+          { "q": "How do I get a price?", "a": "Send a message with your address and what you need, and we will reply with a quote." },
+          { "q": "Who will I talk to?", "a": "You will talk with {owner_name} or our team." },
+          { "q": "What are your hours?", "a": "We are open {hours_line}." }
+        ] },
+      { "id": "clean.faq.5", "voice": ["friendly", "professional"], "headline": "Cleaning questions", "subheadline": "",
+        "items": [
+          { "q": "Do you clean in {city}?", "a": "Yes. We clean in {service_area_list}." },
+          { "q": "Can I add rooms or services later?", "a": "Of course. Just let us know what you would like to add." },
+          { "q": "What does a quote include?", "a": "It lists what we clean, how often we come and the price." },
+          { "q": "What if I have a question after a clean?", "a": { "any": ["Call us at {phone}.", "Send us a message and we will help."] } },
+          { "q": "Are you insured or licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "clean.faq.6", "voice": ["professional", "bold"], "headline": "Before you book", "subheadline": "",
+        "items": [
+          { "q": "What should I have ready?", "a": "Your address and a short list of what you want cleaned." },
+          { "q": "Do you offer regular cleaning?", "a": "Ask us about a regular plan for {first_service}." },
+          { "q": "What is your service area?", "a": "We serve {service_area_list}." },
+          { "q": "Why choose {business_name}?", "a": "{differentiators}." },
+          { "q": "How do I reach you?", "a": { "any": ["Email {email} or call {phone}.", "Call {phone}.", "Email {email}.", "Use our contact page."] } }
+        ] },
+      { "id": "clean.faq.7", "voice": ["friendly", "warm"], "headline": "Need to know", "subheadline": "",
+        "items": [
+          { "q": "Do you bring your own supplies?", "a": "Ask us when you get in touch and we will tell you what we bring." },
+          { "q": "What do you charge?", "a": "It depends on your space and the services you pick. Ask us for a quote." },
+          { "q": "How many services do you offer?", "a": "We offer {service_count_word}: {services_list}." },
+          { "q": "Where do you work?", "a": "We work in and around {city}." },
+          { "q": "How long have you done this?", "a": "We have cleaned for {years_in_business} years." }
+        ] },
+      { "id": "clean.faq.8", "voice": ["professional"], "headline": "Questions and answers", "subheadline": "",
+        "items": [
+          { "q": "What does {business_name} do?", "a": "{business_name} offers {services_list}." },
+          { "q": "Where is {business_name} located?", "a": { "any": ["We are at {address_line}.", "We are based in {home_city}."] } },
+          { "q": "When are you open?", "a": "We are open {hours_line}." },
+          { "q": "How do I request a clean?", "a": "Use the form on our contact page and we will follow up." },
+          { "q": "Who do you clean for?", "a": "We work with {target_audience}." }
+        ] }
+    ],
+    "cta": [
+      { "id": "clean.cta.1", "voice": ["friendly"], "headline": "Ready for a cleaner home?", "subheadline": "Tell us what you need and we will send a quote.", "primary": "Request a quote" },
+      { "id": "clean.cta.2", "voice": ["bold"], "headline": "Let's make it shine", "subheadline": "One message is all it takes.", "primary": "Get started" },
+      { "id": "clean.cta.3", "voice": ["warm"], "headline": "Let us take care of the cleaning", "subheadline": "You enjoy your home. We do the work.", "primary": "Talk to us" },
+      { "id": "clean.cta.4", "voice": ["professional"], "headline": { "any": ["Cleaning in {city}, made simple", "Cleaning, made simple"] }, "subheadline": "Request a quote from {business_name} today.", "primary": "Request a quote" }
+    ]
+  }
+}

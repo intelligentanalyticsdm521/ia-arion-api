@@ -1,0 +1,285 @@
+{
+  "id": "electrical",
+  "name": "Electrical",
+  "version": 1,
+  "match": ["electric", "wiring", "rewir", "breaker", "electrical panel", "outlet", "lighting", "generator", "ev charg", "circuit", "ceiling fan"],
+  "words": { "job": "wiring", "place": "home", "places": "homes", "crew": "team" },
+  "cta_label": "Request service",
+  "form_fields": ["Name", "Email", "Phone", "Address", "What electrical work do you need?"],
+  "layouts": {
+    "home": [
+      { "id": "elec.home.services-first", "sections": ["hero", "services", "why_us", "process", "cta"] },
+      { "id": "elec.home.local", "when": ["service_area_list"], "sections": ["hero", "services", "service_areas", "why_us", "cta"] },
+      { "id": "elec.home.steps-first", "sections": ["hero", "process", "services", "why_us", "cta"] }
+    ],
+    "services": [{ "id": "elec.services.standard", "sections": ["hero", "services", "process", "faq", "cta"] }],
+    "service": [{ "id": "elec.service.standard", "sections": ["hero", "about", "faq", "cta"] }],
+    "about": [{ "id": "elec.about.story", "sections": ["hero", "about", "why_us", "cta"] }],
+    "contact": [{ "id": "elec.contact.standard", "sections": ["hero", "contact"] }],
+    "service-area": [{ "id": "elec.area.standard", "sections": ["hero", "cta"] }],
+    "reviews": [{ "id": "elec.reviews.standard", "sections": ["hero", "cta"] }],
+    "blog": [{ "id": "elec.blog.standard", "sections": ["hero"] }],
+    "shop": [{ "id": "elec.shop.standard", "sections": ["hero"] }]
+  },
+  "service_catalog": [
+    { "match": "panel|breaker|service upgrade|fuse", "icon": "bolt", "lines": [
+      "A panel with room for the way your home uses power today.",
+      "We repair and replace panels and breakers.",
+      "Breakers that keep tripping are telling you something. We find out what."
+    ] },
+    { "match": "wir|rewir|circuit", "icon": "gear", "lines": [
+      "New wiring and new circuits run neatly and with care.",
+      "We find the problem in the wiring and fix it.",
+      "Older homes often need wiring brought up to date. We can help."
+    ] },
+    { "match": "light|fixture|recessed|chandelier", "icon": "check", "lines": [
+      "Lighting that makes your rooms feel brighter.",
+      "We put in fixtures, recessed lights and more.",
+      "The right light can change how a room looks and feels."
+    ] },
+    { "match": "outlet|switch|gfci|usb", "icon": "check", "lines": [
+      "Outlets and switches where you need them.",
+      "We repair and add outlets, switches and dimmers.",
+      "Outlets that do not work get checked and fixed."
+    ] },
+    { "match": "fan", "icon": "gear", "lines": [
+      "Ceiling fans put in and wired the right way.",
+      "Keep the air moving with a fan where you want it.",
+      "We hang and wire ceiling fans of every size."
+    ] },
+    { "match": "generator|backup|standby", "icon": "shield", "lines": [
+      "Backup power for when the lights go out.",
+      "We help you pick a generator and hook it up.",
+      "Keep the essentials running when the power is down."
+    ] },
+    { "match": "ev|charg|car", "icon": "bolt", "lines": [
+      "A charger at home for your electric car.",
+      "We put in car chargers in garages and driveways.",
+      "Charge your car at home, overnight."
+    ] },
+    { "match": "inspect|safety|check|troubleshoot|repair", "icon": "search", "lines": [
+      "A close look at your wiring so you know where it stands.",
+      "Flickering lights or warm outlets? We track down the cause.",
+      "Know what your electrical system needs before you decide."
+    ] }
+  ],
+  "service_fallback": { "icon": "check", "lines": [
+    "{service_name} from {business_name}. Ask us what is included.",
+    "Ask us about {service_name_lower} for your home.",
+    "Tell us what you need and we will talk through {service_name_lower} with you."
+  ] },
+  "sections": {
+    "hero": {
+      "home": [
+        { "id": "elec.hero.home.1", "voice": ["friendly"], "headline": { "any": ["Electrical work in {city}, done right", "Electrical work, done right"] }, "subheadline": [{ "any": ["{business_name} helps homes across {service_area_list} keep the power on.", "{business_name} helps keep the power on in your home."] }, "Tell us what you need and we will help."], "cta": "Request service", "image_alt": "An electrician working on a panel" },
+        { "id": "elec.hero.home.2", "voice": ["bold"], "headline": "Power you can count on", "subheadline": [{ "any": ["{business_name} handles {services_list} in {city}.", "{business_name} handles {services_list}."] }], "cta": "Get started", "image_alt": "A neat electrical panel" },
+        { "id": "elec.hero.home.3", "voice": ["warm"], "headline": "Light and power for the home you love", "subheadline": ["Good wiring is easy to forget until something goes wrong.", { "any": ["{business_name} has done electrical work since {founded_year}.", "{business_name} is here when your home needs electrical help."] }], "cta": "Talk to us", "image_alt": "A warm, well-lit living room" },
+        { "id": "elec.hero.home.4", "voice": ["professional"], "headline": { "any": ["Electrical services in {city}", "Electrical services"] }, "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers electrical work for your home."] }, "Clear answers and careful work."], "cta": "Request service", "image_alt": "An electrician checking an outlet" },
+        { "id": "elec.hero.home.5", "voice": ["friendly", "bold"], "headline": "Flickering lights or a dead outlet?", "subheadline": ["You do not have to figure it out alone.", "{business_name} will take a look and tell you what we find."], "cta": "Get help", "image_alt": "A light switch on a wall" },
+        { "id": "elec.hero.home.6", "voice": ["professional", "warm"], "headline": { "any": ["{business_name}: {tagline}", "{business_name}"] }, "subheadline": [{ "any": ["Electrical work for homes across {service_area_list}.", "Electrical work for your home."] }, { "any": ["Call {phone} to get started.", "Send us a message to get started."] }], "cta": "Request service", "image_alt": "Bright new light fixtures in a kitchen" },
+        { "id": "elec.hero.home.7", "voice": ["bold"], "headline": { "any": ["Powering homes in {city}", "Powering your home"] }, "subheadline": ["Electrical work done with care and checked before we leave.", { "any": ["That is what {business_name} brings to {service_area_list}.", "That is what {business_name} brings to your home."] }], "cta": "Get started", "image_alt": "An electrician with tools on a ladder" },
+        { "id": "elec.hero.home.8", "voice": ["friendly", "professional"], "headline": "Electrical help, start to finish", "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers electrical services."] }, "Tell us what you need and we handle the rest."], "cta": "Request service", "image_alt": "An electrician talking with a homeowner" }
+      ]
+    },
+    "services": [
+      { "id": "elec.services.1", "voice": ["friendly"], "headline": "What we do", "subheadline": "From a new outlet to a new panel." },
+      { "id": "elec.services.2", "voice": ["professional"], "headline": "Our electrical services", "subheadline": { "any": ["{business_name} offers {service_count_word} services in {city}.", "{business_name} offers these services."] } },
+      { "id": "elec.services.3", "voice": ["bold"], "headline": "Everything your wiring needs", "subheadline": "Panels, circuits, lights and outlets." },
+      { "id": "elec.services.4", "voice": ["warm"], "headline": "How we can help", "subheadline": "Tell us what is bothering you about your lights or power." },
+      { "id": "elec.services.5", "voice": ["professional", "friendly"], "headline": "Services", "subheadline": "Ask about any service below for your home." },
+      { "id": "elec.services.6", "voice": ["bold", "friendly"], "headline": "Electrical work, handled", "subheadline": "Choose a service to learn more." },
+      { "id": "elec.services.7", "voice": ["warm", "professional"], "headline": "Care for your whole electrical system", "subheadline": "Pick the services your home needs." },
+      { "id": "elec.services.8", "voice": ["friendly", "bold"], "headline": "Our services", "subheadline": { "any": ["Here is what {business_name} does in {city}.", "Here is what {business_name} does."] } }
+    ],
+    "about": [
+      { "id": "elec.about.1", "voice": ["friendly", "warm"], "headline": "About {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} started in {founded_year}.", "{business_name} is an electrical team."] }, { "any": ["We work in homes across {service_area_list}.", "We help people keep their lights and power working."] }], ["{differentiators}.", "We take pride in electrical work done well."]],
+        "image_alt": "The {business_name} team at work" },
+      { "id": "elec.about.2", "voice": ["professional"], "headline": "Our story", "subheadline": { "any": ["{tagline}."] },
+        "paragraphs": [["{business_name} offers {services_list}.", { "any": ["Our team works in {service_area_list}.", "Our team works in homes near you."] }], ["{licenses}.", "We keep things simple: clear answers and careful work."]],
+        "image_alt": "A {business_name} electrician at work" },
+      { "id": "elec.about.3", "voice": ["bold"], "headline": "Who we are", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} runs {business_name}.", "{business_name} is built on hard work."] }, "We show up ready to work on your wiring."], ["{differentiators}.", { "any": ["Find us in homes across {service_area_list}.", "Get in touch and see the difference."] }]],
+        "image_alt": "Electrical tools ready for the day" },
+      { "id": "elec.about.4", "voice": ["warm"], "headline": "A team that cares about your home", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} has done electrical work for {years_in_business} years.", "{business_name} works on homes like yours."] }, "We treat your home with respect."], [{ "any": ["We are proud to work in {city}.", "We are proud of the work we do."] }, "{differentiators}."]],
+        "image_alt": "A bright, well-lit home" },
+      { "id": "elec.about.5", "voice": ["professional", "friendly"], "headline": "What we are about", "subheadline": "",
+        "paragraphs": [["At {business_name}, electrical work is what we do.", "{differentiators}."], [{ "any": ["We work with {target_audience}.", "We work with people who want wiring they can trust."] }, { "any": ["Our service area covers {service_area_list}.", "Ask us if we work in your area."] }]],
+        "image_alt": "Neat electrical work by {business_name}" },
+      { "id": "elec.about.6", "voice": ["friendly"], "headline": "Hi, we are {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} and the team work in homes in {city}.", "Our team works in homes near you."] }, "We like a neat panel and a happy customer."], ["{licenses}.", "Got a question about your lights or power? We are happy to talk."]],
+        "image_alt": "A friendly electrical team" },
+      { "id": "elec.about.7", "voice": ["professional", "bold"], "headline": "Built on careful work", "subheadline": "",
+        "paragraphs": [[{ "any": ["Since {founded_year}, {business_name} has kept homes powered.", "{business_name} keeps homes powered."] }, "{differentiators}."], ["We offer {services_list}.", "One call and your electrical work is taken care of."]],
+        "image_alt": "An electrician checking a panel" },
+      { "id": "elec.about.8", "voice": ["warm", "friendly"], "headline": "Power you do not have to think about", "subheadline": "",
+        "paragraphs": [["{business_name} helps people get back to their day.", { "any": ["Today we work in {service_area_list}.", "Today we work in homes like yours."] }], [{ "any": ["We work with {target_audience}.", "We work with people who want peace of mind."] }, "{tagline}."]],
+        "image_alt": "A family room lit for the evening" }
+    ],
+    "why_us": [
+      { "id": "elec.why.1", "voice": ["friendly"], "headline": "Why people choose us", "subheadline": "",
+        "points": [
+          { "title": "Close to home", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "What sets us apart", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Easy to reach", "description": { "any": ["Call {phone} or send a message.", "Send a message any time."] } },
+          { "title": "Clear answers", "description": "You know what the work includes before we start." },
+          { "title": "One call", "description": "Ask about all your electrical work at once." }
+        ] },
+      { "id": "elec.why.2", "voice": ["professional"], "headline": "Why {business_name}", "subheadline": "",
+        "points": [
+          { "title": "Credentials", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "Local", "description": "Based in {home_city}.", "when": ["home_city"] },
+          { "title": "Our difference", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Straightforward", "description": "Plain answers and a clear price." },
+          { "title": "Focused", "description": "Electrical work is what we do." }
+        ] },
+      { "id": "elec.why.3", "voice": ["bold"], "headline": "The {business_name} difference", "subheadline": "",
+        "points": [
+          { "title": "Ready to work", "description": "We arrive with what the job needs." },
+          { "title": "Real results", "description": "Lights and power that work the way they should." },
+          { "title": "Real talk", "description": "We tell you what your home needs, nothing more." },
+          { "title": "Our edge", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] },
+      { "id": "elec.why.4", "voice": ["warm"], "headline": "Why people trust us", "subheadline": "",
+        "points": [
+          { "title": "We care", "description": "We work in your home like it is our own." },
+          { "title": "Neighbors", "description": "We work in {city}.", "when": ["city"] },
+          { "title": "Honest advice", "description": "Repair or replace, we help you choose what makes sense." },
+          { "title": "Here for you", "description": { "any": ["Questions? Call {phone}.", "Questions? Send us a message."] } }
+        ] },
+      { "id": "elec.why.5", "voice": ["professional", "friendly"], "headline": "What you can expect", "subheadline": "",
+        "points": [
+          { "title": "Clear plans", "description": "We agree on the work before we start." },
+          { "title": "A tidy home", "description": "We clean up when the job is done." },
+          { "title": "Simple contact", "description": { "any": ["Reach us at {email} or {phone}.", "Reach us at {phone}.", "Reach us through our contact page."] } },
+          { "title": "Experience", "description": "{business_name} has done electrical work for {years_in_business} years.", "when": ["years_in_business"] }
+        ] },
+      { "id": "elec.why.6", "voice": ["bold", "professional"], "headline": "Why hire us", "subheadline": "",
+        "points": [
+          { "title": "Many services, one call", "description": "We offer {services_list}.", "when": ["services_list"] },
+          { "title": "Close by", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "Credentials", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "No guesswork", "description": "You get a clear price for the work." },
+          { "title": "Careful work", "description": "We protect your floors and walls while we work." }
+        ] },
+      { "id": "elec.why.7", "voice": ["friendly", "warm"], "headline": "Good reasons to call us", "subheadline": "",
+        "points": [
+          { "title": "Peace of mind", "description": "Know what is going on behind your walls." },
+          { "title": "A home that works", "description": "Lights that turn on and outlets that do their job." },
+          { "title": "Friendly people", "description": "We are easy to talk to and glad to help." },
+          { "title": "Made for you", "description": "We work with {target_audience}.", "when": ["target_audience"] }
+        ] },
+      { "id": "elec.why.8", "voice": ["professional"], "headline": "Why work with a pro", "subheadline": "",
+        "points": [
+          { "title": "Know-how", "description": "We know how wiring fails and how to fix it." },
+          { "title": "Leave it to us", "description": "Electrical work is not a weekend project. Leave it to a pro." },
+          { "title": "Your time", "description": "We handle the work so you can get on with your day." },
+          { "title": "Our promise to you", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] }
+    ],
+    "process": [
+      { "id": "elec.process.1", "voice": ["friendly"], "headline": "Getting your electrical work done", "subheadline": "Three easy steps.",
+        "steps": [
+          { "title": "Tell us what you need", "description": "Share what is going on, like a dead outlet, a light you want or a breaker that trips." },
+          { "title": "We take a look", "description": "We find the cause and explain it in plain words." },
+          { "title": "Relax", "description": "Our team takes care of the rest." }
+        ] },
+      { "id": "elec.process.2", "voice": ["professional"], "headline": "How we work", "subheadline": "",
+        "steps": [
+          { "title": "First contact", "description": { "any": ["Call {phone} or send a message with your address.", "Send a message with your address."] } },
+          { "title": "A look at the job", "description": "We look at your wiring and talk about what we find." },
+          { "title": "Your plan", "description": "We set out the work, the timing and the price." },
+          { "title": "The work", "description": "Our team does the job and tests it before we go." }
+        ] },
+      { "id": "elec.process.3", "voice": ["bold"], "headline": "Simple as that", "subheadline": "",
+        "steps": [
+          { "title": "Call or click", "description": "Reach out and tell us what you need." },
+          { "title": "We find it", "description": "We track down the problem or plan the new work." },
+          { "title": "We wire it", "description": "You get lights and power that do their job." }
+        ] },
+      { "id": "elec.process.4", "voice": ["warm"], "headline": "From hello to a home that works", "subheadline": "",
+        "steps": [
+          { "title": "Say hello", "description": "Tell us a bit about you and your home." },
+          { "title": "We listen", "description": "We ask what is going wrong or what you want added." },
+          { "title": "We plan together", "description": "You choose the work that fits." },
+          { "title": "We take care of it", "description": "Your home gets steady, careful work." }
+        ] }
+    ],
+    "faq": [
+      { "id": "elec.faq.1", "voice": ["friendly"], "headline": "Common questions", "subheadline": "",
+        "items": [
+          { "q": "What areas do you serve?", "a": { "any": ["We work in {service_area_list}.", "We work within {area_radius_miles} miles of {area_center}."] } },
+          { "q": "What services do you offer?", "a": "We offer {services_list}." },
+          { "q": "How do I ask for service?", "a": { "any": ["Call us at {phone} or send a message on our contact page.", "Send a message on our contact page."] } },
+          { "q": "How much does electrical work cost?", "a": "No two jobs are alike, so we price each one on its own. Send us a few details to get your price." },
+          { "q": "What are your hours?", "a": "Our hours are {hours_line}." },
+          { "q": "Are you licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "elec.faq.2", "voice": ["professional"], "headline": "Frequently asked questions", "subheadline": "",
+        "items": [
+          { "q": "Which services does {business_name} provide?", "a": "We provide {services_list}." },
+          { "q": "Where do you work?", "a": "Our service area is {service_area_list}." },
+          { "q": "How is pricing set?", "a": "We price each job by the work and the parts it needs." },
+          { "q": "How long have you been in business?", "a": "{business_name} started in {founded_year}." },
+          { "q": "How do I contact you?", "a": { "any": ["Call {phone} or email {email}.", "Call {phone}.", "Email {email}.", "Use the form on our contact page."] } },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] },
+      { "id": "elec.faq.3", "voice": ["bold"], "headline": "Got questions?", "subheadline": "Here are quick answers.",
+        "items": [
+          { "q": "Do you come to my area?", "a": "We work in {service_area_list}. Not on the list? Ask us." },
+          { "q": "What makes you different?", "a": "{differentiators}." },
+          { "q": "Repair or replace?", "a": "It depends on what we find. We take a look and tell you what we think." },
+          { "q": "How do I start?", "a": { "any": ["Call {phone} or use our contact form.", "Use our contact form."] } },
+          { "q": "What do you do?", "a": "We offer {services_list}." }
+        ] },
+      { "id": "elec.faq.4", "voice": ["warm"], "headline": "Questions we hear a lot", "subheadline": "",
+        "items": [
+          { "q": "Do I need to be home when you come?", "a": "Tell us what works for you when you get in touch and we will plan around it." },
+          { "q": "Can you help with more than one job?", "a": "We offer {services_list}, so we can often do it all." },
+          { "q": "Where are you based?", "a": "We are based in {home_city}." },
+          { "q": "How do I get a price?", "a": "Send a message with your address and what you need, and we will reply." },
+          { "q": "Who will I talk to?", "a": "You will talk with {owner_name} or our team." },
+          { "q": "What are your hours?", "a": "We are open {hours_line}." }
+        ] },
+      { "id": "elec.faq.5", "voice": ["friendly", "professional"], "headline": "Electrical questions", "subheadline": "",
+        "items": [
+          { "q": "Do you work in {city}?", "a": "Yes. We work in {service_area_list}." },
+          { "q": "Can you look at the problem first?", "a": "Get in touch and we will set a time to take a look." },
+          { "q": "What does a quote include?", "a": "It lists the work, the parts and the price." },
+          { "q": "What if I have a question after the job?", "a": { "any": ["Call us at {phone}.", "Send us a message and we will help."] } },
+          { "q": "Are you insured or licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "elec.faq.6", "voice": ["professional", "bold"], "headline": "Before you book", "subheadline": "",
+        "items": [
+          { "q": "What should I have ready?", "a": "Your address and a short note about what you need." },
+          { "q": "Do you do small jobs?", "a": "Ask us about {first_service} and any small job you need." },
+          { "q": "What is your service area?", "a": "We serve {service_area_list}." },
+          { "q": "Why choose {business_name}?", "a": "{differentiators}." },
+          { "q": "How do I reach you?", "a": { "any": ["Email {email} or call {phone}.", "Call {phone}.", "Email {email}.", "Use our contact page."] } }
+        ] },
+      { "id": "elec.faq.7", "voice": ["friendly", "warm"], "headline": "Need to know", "subheadline": "",
+        "items": [
+          { "q": "How do I know if I need an electrician?", "a": "Flickering lights, breakers that trip and outlets that feel warm are signs. Ask us to take a look." },
+          { "q": "What do you charge?", "a": "It depends on the job and the parts it needs. Ask us for a quote." },
+          { "q": "How many services do you offer?", "a": "We offer {service_count_word}: {services_list}." },
+          { "q": "Where do you work?", "a": "We work in and around {city}." },
+          { "q": "How long have you done this?", "a": "We have done electrical work for {years_in_business} years." }
+        ] },
+      { "id": "elec.faq.8", "voice": ["professional"], "headline": "Questions and answers", "subheadline": "",
+        "items": [
+          { "q": "What does {business_name} do?", "a": "{business_name} offers {services_list}." },
+          { "q": "Where is {business_name} located?", "a": { "any": ["We are at {address_line}.", "We are based in {home_city}."] } },
+          { "q": "When are you open?", "a": "We are open {hours_line}." },
+          { "q": "How do I request service?", "a": "Use the form on our contact page and we will follow up." },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] }
+    ],
+    "cta": [
+      { "id": "elec.cta.1", "voice": ["friendly"], "headline": "Ready to get it fixed?", "subheadline": "Tell us what you need and we will help.", "primary": "Request service" },
+      { "id": "elec.cta.2", "voice": ["bold"], "headline": "Let's get your power working right", "subheadline": "One message is all it takes.", "primary": "Get started" },
+      { "id": "elec.cta.3", "voice": ["warm"], "headline": "Let us worry about the wiring", "subheadline": "You enjoy your home. We do the work.", "primary": "Talk to us" },
+      { "id": "elec.cta.4", "voice": ["professional"], "headline": { "any": ["Electrical work in {city}, made simple", "Electrical work, made simple"] }, "subheadline": "Request service from {business_name} today.", "primary": "Request service" }
+    ]
+  }
+}

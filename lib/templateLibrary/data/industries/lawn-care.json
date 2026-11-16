@@ -1,0 +1,290 @@
+{
+  "id": "lawn-care",
+  "name": "Lawn care and landscaping",
+  "version": 1,
+  "match": ["lawn", "landscap", "mow", "\\byard", "turf", "garden", "snow (removal|plow)", "hardscap", "\\bsod\\b", "aerat", "mulch", "outdoor_services"],
+  "words": { "job": "lawn care", "place": "yard", "places": "yards", "crew": "crew" },
+  "cta_label": "Request a quote",
+  "form_fields": ["Name", "Email", "Phone", "Property address", "What do you need done?"],
+  "layouts": {
+    "home": [
+      { "id": "lawn.home.services-first", "sections": ["hero", "services", "why_us", "process", "cta"] },
+      { "id": "lawn.home.local", "when": ["service_area_list"], "sections": ["hero", "services", "service_areas", "why_us", "cta"] },
+      { "id": "lawn.home.steps-first", "sections": ["hero", "process", "services", "why_us", "cta"] }
+    ],
+    "services": [{ "id": "lawn.services.standard", "sections": ["hero", "services", "process", "faq", "cta"] }],
+    "service": [{ "id": "lawn.service.standard", "sections": ["hero", "about", "faq", "cta"] }],
+    "about": [{ "id": "lawn.about.story", "sections": ["hero", "about", "why_us", "cta"] }],
+    "contact": [{ "id": "lawn.contact.standard", "sections": ["hero", "contact"] }],
+    "service-area": [{ "id": "lawn.area.standard", "sections": ["hero", "cta"] }],
+    "reviews": [{ "id": "lawn.reviews.standard", "sections": ["hero", "cta"] }],
+    "blog": [{ "id": "lawn.blog.standard", "sections": ["hero"] }],
+    "shop": [{ "id": "lawn.shop.standard", "sections": ["hero"] }]
+  },
+  "service_catalog": [
+    { "match": "mow|cut", "icon": "leaf", "lines": [
+      "Regular mowing keeps your lawn neat and even through the growing season.",
+      "We mow, trim the edges and clear the clippings off walks and drives.",
+      "A well-kept lawn starts with steady, careful mowing at the right height."
+    ] },
+    { "match": "edg|trim", "icon": "leaf", "lines": [
+      "Clean edges along walks, beds and drives give your yard a finished look.",
+      "We trim the spots a mower cannot reach, so nothing looks shaggy.",
+      "Sharp edges and tidy borders make a big difference to curb appeal."
+    ] },
+    { "match": "fertiliz|feed|weed|treatment", "icon": "leaf", "lines": [
+      "Feeding and weed control help your grass grow thick and green.",
+      "We treat your lawn so it can crowd out weeds and stay healthy.",
+      "The right treatment at the right time of year keeps your lawn strong."
+    ] },
+    { "match": "aerat|overseed|seed|thatch", "icon": "leaf", "lines": [
+      "Aeration and seeding help tired lawns breathe and fill in thin spots.",
+      "Loosening packed soil lets water and roots reach deeper.",
+      "New seed in the right season brings back bare and patchy areas."
+    ] },
+    { "match": "leaf|leaves|fall|spring|clean ?up|cleanup", "icon": "leaf", "lines": [
+      "We clear leaves, sticks and debris so your yard is ready for the season.",
+      "A seasonal cleanup gets beds, lawn and walks back in shape.",
+      "We haul away the mess, so all you see is a clean yard."
+    ] },
+    { "match": "snow|plow|ice|salt", "icon": "snowflake", "lines": [
+      "We clear snow from drives and walks so you can get where you need to go.",
+      "Snow removal keeps your property safe and open through the winter.",
+      "When the snow piles up, our crew digs you out."
+    ] },
+    { "match": "landscap|design|plant|bed|mulch|shrub|hedge|tree", "icon": "leaf", "lines": [
+      "Plants, beds and mulch that suit your yard and how you use it.",
+      "We plant, prune and refresh beds so your yard looks cared for.",
+      "From new beds to fresh mulch, we help your yard look its best."
+    ] },
+    { "match": "hardscap|patio|paver|wall|stone|walkway", "icon": "gear", "lines": [
+      "Patios, walkways and walls that add space and style to your yard.",
+      "Stone and paver work built to fit your yard and your plans.",
+      "Hardscape projects that make your outdoor space easier to enjoy."
+    ] },
+    { "match": "sod|irrigat|sprinkler|water", "icon": "leaf", "lines": [
+      "We help your lawn get the water and the start it needs.",
+      "Fresh sod and good watering give you a green lawn sooner.",
+      "Healthy grass starts below the surface, with the right water and soil."
+    ] }
+  ],
+  "service_fallback": { "icon": "check", "lines": [
+    "{service_name} from {business_name}. Ask us what is included.",
+    "Ask us about {service_name_lower} for your yard.",
+    "Tell us about your yard and we will talk through {service_name_lower} with you."
+  ] },
+  "sections": {
+    "hero": {
+      "home": [
+        { "id": "lawn.hero.home.1", "voice": ["friendly"], "headline": { "any": ["Lawn care in {city}, done right", "Lawn care, done right"] }, "subheadline": [{ "any": ["{business_name} keeps yards across {service_area_list} looking their best.", "{business_name} keeps yards looking their best."] }, "Tell us what your yard needs."], "cta": "Request a quote", "image_alt": { "any": ["A freshly mowed lawn in {city}", "A freshly mowed lawn"] } },
+        { "id": "lawn.hero.home.2", "voice": ["bold"], "headline": "A yard you are proud of", "subheadline": [{ "any": ["{business_name} handles {services_list} for {city} and nearby.", "{business_name} handles the yard work, so you do not have to."] }], "cta": "Get started", "image_alt": "A green, even lawn with clean edges" },
+        { "id": "lawn.hero.home.3", "voice": ["warm"], "headline": { "any": ["Your neighbors for lawn care in {city}", "Lawn care from people who care"] }, "subheadline": ["We look after your yard like it is our own.", { "any": ["{business_name} has worked on yards since {founded_year}.", "{business_name} is here when your yard needs a hand."] }], "cta": "Talk to us", "image_alt": "A tidy front yard with trimmed beds" },
+        { "id": "lawn.hero.home.4", "voice": ["professional"], "headline": { "any": ["Yard care in {city}", "Yard care you can count on"] }, "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers lawn care for your yard."] }, "Clear quotes and steady work."], "cta": "Request a quote", "image_alt": "A well-kept lawn and landscaped beds" },
+        { "id": "lawn.hero.home.5", "voice": ["friendly", "bold"], "headline": "Less yard work for you", "subheadline": [{ "any": ["Spend your weekends how you like. {business_name} takes care of the lawn.", "{business_name} takes care of the lawn."] }], "cta": "Get a quote", "image_alt": "A family relaxing on a freshly cut lawn" },
+        { "id": "lawn.hero.home.6", "voice": ["professional", "warm"], "headline": { "any": ["{business_name}: {tagline}", "{business_name}"] }, "subheadline": [{ "any": ["Lawn care and yard work across {service_area_list}.", "Lawn care and yard work for your home."] }, { "any": ["Call {phone} to get started.", "Send us a message to get started."] }], "cta": "Request a quote", "image_alt": "A healthy lawn on a sunny day" },
+        { "id": "lawn.hero.home.7", "voice": ["bold"], "headline": { "any": ["Sharp lawns for {city}", "Sharp lawns, clean edges"] }, "subheadline": ["Neat, green and cared for.", { "any": ["That is what {business_name} brings to {service_area_list}.", "That is what {business_name} brings to your yard."] }], "cta": "Get started", "image_alt": "Neat mowing stripes on a lawn" },
+        { "id": "lawn.hero.home.8", "voice": ["friendly", "professional"], "headline": "Yard care that fits your week", "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers lawn care and yard work."] }, "Pick what you need and we handle the rest."], "cta": "Request a quote", "image_alt": "A lawn crew at work on a front yard" }
+      ]
+    },
+    "services": [
+      { "id": "lawn.services.1", "voice": ["friendly"], "headline": "What we do", "subheadline": "Pick one service or put a few together for your yard." },
+      { "id": "lawn.services.2", "voice": ["professional"], "headline": "Our lawn and yard services", "subheadline": { "any": ["{business_name} offers {service_count_word} services for yards in {city}.", "{business_name} offers these services for your yard."] } },
+      { "id": "lawn.services.3", "voice": ["bold"], "headline": "Everything your yard needs", "subheadline": "From the first cut to the last leaf." },
+      { "id": "lawn.services.4", "voice": ["warm"], "headline": "How we can help", "subheadline": "Tell us what would make your yard easier to enjoy." },
+      { "id": "lawn.services.5", "voice": ["professional", "friendly"], "headline": "Services", "subheadline": "Ask about any service below as a one-time job or a regular plan." },
+      { "id": "lawn.services.6", "voice": ["bold", "friendly"], "headline": "Yard work, handled", "subheadline": "Choose a service to learn more." },
+      { "id": "lawn.services.7", "voice": ["warm", "professional"], "headline": "Care for every part of your yard", "subheadline": "Pick the services your yard needs." },
+      { "id": "lawn.services.8", "voice": ["friendly", "bold"], "headline": "Our services", "subheadline": { "any": ["Here is what {business_name} does in {city}.", "Here is what {business_name} does."] } }
+    ],
+    "about": [
+      { "id": "lawn.about.1", "voice": ["friendly", "warm"], "headline": { "any": ["About {business_name}"] }, "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} started in {founded_year}.", "{business_name} is a lawn care crew."] }, { "any": ["We work on yards across {service_area_list}.", "We help people keep their yards in good shape."] }], ["{differentiators}.", "We like the work, and it shows in the yards we care for."]],
+        "image_alt": "The {business_name} crew on the job" },
+      { "id": "lawn.about.2", "voice": ["professional"], "headline": "Our story", "subheadline": { "any": ["{tagline}."] },
+        "paragraphs": [["{business_name} offers {services_list}.", { "any": ["Our crew works in {service_area_list}.", "Our crew works on homes and businesses near you."] }], ["{licenses}.", "We keep things simple: clear quotes and good work."]],
+        "image_alt": "A {business_name} crew member mowing a lawn" },
+      { "id": "lawn.about.3", "voice": ["bold"], "headline": "Who we are", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} runs {business_name}.", "{business_name} is built on hard work."] }, "We show up ready to work on your yard."], ["{differentiators}.", { "any": ["Find us on yards across {service_area_list}.", "Get in touch and see the difference."] }]],
+        "image_alt": "Lawn equipment ready for the day" },
+      { "id": "lawn.about.4", "voice": ["warm"], "headline": "A crew that cares about your yard", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} has worked on yards for {years_in_business} years.", "{business_name} works on yards like yours."] }, "We treat every yard with care."], [{ "any": ["We are proud to work in {city}.", "We are proud of the work we do."] }, "{differentiators}."]],
+        "image_alt": "A neat yard with fresh mulch beds" },
+      { "id": "lawn.about.5", "voice": ["professional", "friendly"], "headline": "What we are about", "subheadline": "",
+        "paragraphs": [["At {business_name}, we focus on lawn care and yard work.", "{differentiators}."], [{ "any": ["We work with {target_audience}.", "We work with people who want a yard they enjoy."] }, { "any": ["Our service area covers {service_area_list}.", "Ask us if we work in your area."] }]],
+        "image_alt": "A healthy green lawn by {business_name}" },
+      { "id": "lawn.about.6", "voice": ["friendly"], "headline": "Hi, we are {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} and the crew look after yards in {city}.", "Our crew looks after yards near you."] }, "We like a job done well and a yard that looks good."], ["{licenses}.", "Got a question about your yard? We are happy to talk."]],
+        "image_alt": "A friendly lawn care crew" },
+      { "id": "lawn.about.7", "voice": ["professional", "bold"], "headline": "Built on good work", "subheadline": "",
+        "paragraphs": [[{ "any": ["Since {founded_year}, {business_name} has kept yards in shape.", "{business_name} keeps yards in shape."] }, "{differentiators}."], ["We offer {services_list}.", "One crew, one call, a yard you do not have to think about."]],
+        "image_alt": "Edged walk and trimmed lawn" },
+      { "id": "lawn.about.8", "voice": ["warm", "friendly"], "headline": "Our yard, your yard", "subheadline": "",
+        "paragraphs": [["{business_name} helps people enjoy their yards.", { "any": ["Today we work in {service_area_list}.", "Today we work on yards like yours."] }], [{ "any": ["We work with {target_audience}.", "We work with people who would rather spend weekends off."] }, "{tagline}."]],
+        "image_alt": "A backyard ready for a summer evening" }
+    ],
+    "why_us": [
+      { "id": "lawn.why.1", "voice": ["friendly"], "headline": "Why people choose us", "subheadline": "",
+        "points": [
+          { "title": "Close to home", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "What sets us apart", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Easy to reach", "description": { "any": ["Call {phone} or send a message.", "Send a message any time."] } },
+          { "title": "Clear quotes", "description": "You know what the work includes before we start." },
+          { "title": "One call", "description": "Ask about all of your yard work at once." }
+        ] },
+      { "id": "lawn.why.2", "voice": ["professional"], "headline": "Why {business_name}", "subheadline": "",
+        "points": [
+          { "title": "Licensed", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "Local", "description": "Based in {home_city}.", "when": ["home_city"] },
+          { "title": "Our difference", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Straightforward", "description": "Plain answers and a clear price." },
+          { "title": "Focused", "description": "Lawn care and yard work is what we do." }
+        ] },
+      { "id": "lawn.why.3", "voice": ["bold"], "headline": "The {business_name} difference", "subheadline": "",
+        "points": [
+          { "title": "We show up ready", "description": "The right tools for your yard on day one." },
+          { "title": "Sharp results", "description": "Clean lines, tidy beds and no mess left behind." },
+          { "title": "Real talk", "description": "We tell you what your yard needs, nothing more." },
+          { "title": "Our edge", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] },
+      { "id": "lawn.why.4", "voice": ["warm"], "headline": "Why our customers stay with us", "subheadline": "",
+        "points": [
+          { "title": "We care", "description": "Your yard gets the same care we give our own." },
+          { "title": "Neighbors", "description": "We work in {city}.", "when": ["city"] },
+          { "title": "Honest advice", "description": "We help you choose what makes sense for your yard." },
+          { "title": "Here for you", "description": { "any": ["Questions? Call {phone}.", "Questions? Send us a message."] } }
+        ] },
+      { "id": "lawn.why.5", "voice": ["professional", "friendly"], "headline": "What you can expect", "subheadline": "",
+        "points": [
+          { "title": "Clear plans", "description": "We agree on the work before we start." },
+          { "title": "Tidy work", "description": "We leave your walks and drives clean." },
+          { "title": "Simple contact", "description": { "any": ["Reach us at {email} or {phone}.", "Reach us at {phone}.", "Reach us through our contact page."] } },
+          { "title": "Experience", "description": "{business_name} has worked on yards for {years_in_business} years.", "when": ["years_in_business"] }
+        ] },
+      { "id": "lawn.why.6", "voice": ["bold", "professional"], "headline": "Why hire us", "subheadline": "",
+        "points": [
+          { "title": "Many services, one call", "description": "We offer {services_list}.", "when": ["services_list"] },
+          { "title": "Built here", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "Licensed", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "No guesswork", "description": "You get a clear quote for the work." },
+          { "title": "Good gear", "description": "Well-kept equipment for a clean cut." }
+        ] },
+      { "id": "lawn.why.7", "voice": ["friendly", "warm"], "headline": "Good reasons to call us", "subheadline": "",
+        "points": [
+          { "title": "Your weekends back", "description": "Let us handle the yard work." },
+          { "title": "A yard you enjoy", "description": "Neat, green and ready for you." },
+          { "title": "Friendly people", "description": "We are easy to talk to and glad to help." },
+          { "title": "Made for you", "description": "We work with {target_audience}.", "when": ["target_audience"] }
+        ] },
+      { "id": "lawn.why.8", "voice": ["professional"], "headline": "Why work with a pro", "subheadline": "",
+        "points": [
+          { "title": "Know-how", "description": "We know what keeps a lawn healthy through the year." },
+          { "title": "The right tools", "description": "Well-kept gear that does the job well." },
+          { "title": "Your time", "description": "Spend it on what you like, not on yard chores." },
+          { "title": "Our promise to you", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] }
+    ],
+    "process": [
+      { "id": "lawn.process.1", "voice": ["friendly"], "headline": "Getting your yard in shape", "subheadline": "Three easy steps.",
+        "steps": [
+          { "title": "Tell us about your yard", "description": "Share the size, the services you want and any problem spots." },
+          { "title": "Get your quote", "description": "We send a clear price for the work." },
+          { "title": "Enjoy your yard", "description": "Our crew takes care of the rest." }
+        ] },
+      { "id": "lawn.process.2", "voice": ["professional"], "headline": "How we work", "subheadline": "",
+        "steps": [
+          { "title": "First contact", "description": { "any": ["Call {phone} or send a message with your address.", "Send a message with your address."] } },
+          { "title": "A look at the yard", "description": "We look at the lawn, the beds and what you want done." },
+          { "title": "Your plan", "description": "We set out the services, the timing and the price." },
+          { "title": "Ongoing care", "description": "We keep your yard on track through the season." }
+        ] },
+      { "id": "lawn.process.3", "voice": ["bold"], "headline": "Simple as that", "subheadline": "",
+        "steps": [
+          { "title": "Call or click", "description": "Reach out and tell us what you need." },
+          { "title": "We quote", "description": "A clear price for your yard." },
+          { "title": "We mow, trim and clean up", "description": "You get a yard that looks sharp." }
+        ] },
+      { "id": "lawn.process.4", "voice": ["warm"], "headline": "From hello to a happy yard", "subheadline": "",
+        "steps": [
+          { "title": "Say hello", "description": "Tell us a bit about you and your yard." },
+          { "title": "We listen", "description": "We ask what matters most to you." },
+          { "title": "We plan together", "description": "You pick the services that fit." },
+          { "title": "We take care of it", "description": "Your yard gets steady, careful work." }
+        ] }
+    ],
+    "faq": [
+      { "id": "lawn.faq.1", "voice": ["friendly"], "headline": "Common questions", "subheadline": "",
+        "items": [
+          { "q": "What areas do you serve?", "a": { "any": ["We work in {service_area_list}.", "We work within {area_radius_miles} miles of {area_center}."] } },
+          { "q": "What services do you offer?", "a": "We offer {services_list}." },
+          { "q": "How do I get a quote?", "a": { "any": ["Call us at {phone} or send a message on our contact page.", "Send a message on our contact page."] } },
+          { "q": "How much does lawn care cost?", "a": "Every yard is different, so we price each job on its own. Send us a few details to get your price." },
+          { "q": "What are your hours?", "a": "Our hours are {hours_line}." },
+          { "q": "Are you licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "lawn.faq.2", "voice": ["professional"], "headline": "Frequently asked questions", "subheadline": "",
+        "items": [
+          { "q": "Which services does {business_name} provide?", "a": "We provide {services_list}." },
+          { "q": "Where do you work?", "a": "Our service area is {service_area_list}." },
+          { "q": "How is pricing set?", "a": "We price each job by the size of the yard and the work it needs." },
+          { "q": "How long have you been in business?", "a": "{business_name} started in {founded_year}." },
+          { "q": "How do I contact you?", "a": { "any": ["Call {phone} or email {email}.", "Call {phone}.", "Email {email}.", "Use the form on our contact page."] } },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] },
+      { "id": "lawn.faq.3", "voice": ["bold"], "headline": "Got questions?", "subheadline": "Here are quick answers.",
+        "items": [
+          { "q": "Do you come to my area?", "a": "We work in {service_area_list}. Not on the list? Ask us." },
+          { "q": "What makes you different?", "a": "{differentiators}." },
+          { "q": "Can I book just one job?", "a": "Tell us what you need and we will let you know." },
+          { "q": "How do I start?", "a": { "any": ["Call {phone} or use our contact form.", "Use our contact form."] } },
+          { "q": "What do you do?", "a": "We offer {services_list}." }
+        ] },
+      { "id": "lawn.faq.4", "voice": ["warm"], "headline": "Questions we hear a lot", "subheadline": "",
+        "items": [
+          { "q": "Do I need to be home when you come?", "a": "Tell us what works for you when you get in touch and we will plan around it." },
+          { "q": "Can you help with my whole yard?", "a": "We offer {services_list}, so we can often do it all." },
+          { "q": "Where are you based?", "a": "We are based in {home_city}." },
+          { "q": "How do I get a price?", "a": "Send a message with your address and what you need, and we will reply with a quote." },
+          { "q": "Who will I talk to?", "a": "You will talk with {owner_name} or our crew." },
+          { "q": "What are your hours?", "a": "We are open {hours_line}." }
+        ] },
+      { "id": "lawn.faq.5", "voice": ["friendly", "professional"], "headline": "Lawn care questions", "subheadline": "",
+        "items": [
+          { "q": "Do you work in {city}?", "a": "Yes. We work in {service_area_list}." },
+          { "q": "Can I add more services later?", "a": "Of course. Just let us know what you would like to add." },
+          { "q": "What does a quote include?", "a": "It lists the services, how often we come and the price." },
+          { "q": "What if I have a question after a visit?", "a": { "any": ["Call us at {phone}.", "Send us a message and we will help."] } },
+          { "q": "Are you insured or licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "lawn.faq.6", "voice": ["professional", "bold"], "headline": "Before you book", "subheadline": "",
+        "items": [
+          { "q": "What should I have ready?", "a": "Your address and a short list of what you want done." },
+          { "q": "Do you offer regular service?", "a": "Ask us about a regular plan for {first_service}." },
+          { "q": "What is your service area?", "a": "We serve {service_area_list}." },
+          { "q": "Why choose {business_name}?", "a": "{differentiators}." },
+          { "q": "How do I reach you?", "a": { "any": ["Email {email} or call {phone}.", "Call {phone}.", "Email {email}.", "Use our contact page."] } }
+        ] },
+      { "id": "lawn.faq.7", "voice": ["friendly", "warm"], "headline": "Need to know", "subheadline": "",
+        "items": [
+          { "q": "Can you look at my yard first?", "a": "Get in touch and we will set a time to talk about your yard." },
+          { "q": "What do you charge?", "a": "It depends on your yard and the services you pick. Ask us for a quote." },
+          { "q": "How many services do you offer?", "a": "We offer {service_count_word}: {services_list}." },
+          { "q": "Where do you work?", "a": "We work in and around {city}." },
+          { "q": "How long have you done this?", "a": "We have worked on yards for {years_in_business} years." }
+        ] },
+      { "id": "lawn.faq.8", "voice": ["professional"], "headline": "Questions and answers", "subheadline": "",
+        "items": [
+          { "q": "What does {business_name} do?", "a": "{business_name} offers {services_list}." },
+          { "q": "Where is {business_name} located?", "a": { "any": ["We are at {address_line}.", "We are based in {home_city}."] } },
+          { "q": "When are you open?", "a": "We are open {hours_line}." },
+          { "q": "How do I request service?", "a": "Use the form on our contact page and we will follow up." },
+          { "q": "Do you work with businesses too?", "a": "We work with {target_audience}." }
+        ] }
+    ],
+    "cta": [
+      { "id": "lawn.cta.1", "voice": ["friendly"], "headline": "Ready for a better yard?", "subheadline": "Tell us what you need and we will send a quote.", "primary": "Request a quote" },
+      { "id": "lawn.cta.2", "voice": ["bold"], "headline": "Let's get your lawn in shape", "subheadline": "One message is all it takes.", "primary": "Get started" },
+      { "id": "lawn.cta.3", "voice": ["warm"], "headline": "Let us take care of the yard", "subheadline": "You enjoy it. We do the work.", "primary": "Talk to us" },
+      { "id": "lawn.cta.4", "voice": ["professional"], "headline": { "any": ["Lawn care in {city}, made simple", "Lawn care, made simple"] }, "subheadline": "Request a quote from {business_name} today.", "primary": "Request a quote" }
+    ]
+  }
+}
