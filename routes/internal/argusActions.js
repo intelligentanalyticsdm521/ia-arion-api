@@ -27,10 +27,11 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { platformInternalToken } from '../../lib/platformEnv.js';
 import { runWebsiteAction, refuse } from '../../lib/websiteBuilder/argusWebsite.js';
+import { runSocialAction } from '../../lib/socialPlan/argusSocial.js';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const argusDoorDeps = { env: process.env, runWebsiteAction };
+export const argusDoorDeps = { env: process.env, runWebsiteAction, runSocialAction };
 const deps = argusDoorDeps;
 
 /** x-internal-token must be one of PLATFORM_INTERNAL_TOKEN's values (constant time); unset fails closed. */
@@ -80,6 +81,8 @@ export function makeArgusActionsRouter() {
     const b = readDoorBody(req.body);
     if (b.problem) return send(res, refuse(400, 'bad_request', b.problem));
     try {
+      // social.*: IDA runs your social media (lib/socialPlan/argusSocial.js); everything else is the website's.
+      if (name.startsWith('social.')) return send(res, await deps.runSocialAction(name, b));
       return send(res, await deps.runWebsiteAction(name, b));
     } catch (err) {
       console.error(`[POST /internal/argus/actions/${name}] ${b.tenantId}:`, err?.message || err);
