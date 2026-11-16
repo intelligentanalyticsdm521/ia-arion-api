@@ -928,6 +928,54 @@ router.patch('/sites/:siteId/ai-cap', attachAgencyContext(), async (req, res) =>
   }
 });
 
+// The saved service area on an arion.site row (service_area_json), parsed; null
+// when unset or unreadable. One copy for /overview and /setup-signals.
+export function serviceAreaFromRow(site) {
+  try {
+    const raw = site?.service_area_json;
+    if (!raw) return null;
+    return typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch { return null; }
+}
+
+// --- GET /arion/setup-signals ---
+// Command Center load review (15 Nov 2026). The Get started card asked
+// /arion/sites and then /arion/overview for each site (up to five), 6-7.5 s
+// each on production: every overview runs seven database reads and three calls
+// to the site's WordPress, and the card reads four yes/no answers from it.
+// Those four live on the arion.site row, so this answers them in ONE read on
+// the tenant index, for the same sites the card asked about (the newest five,
+// the order /arion/sites lists them), with the same rules /overview uses.
+export const SETUP_SIGNALS_SQL = `
+  SELECT TOP 5 site_id, ga4_property_id, gsc_connected, gbp_connected, service_area_json
+    FROM arion.site
+   WHERE tenant_id = @tenantId
+   ORDER BY created_at DESC`;
+
+export function setupSignalsFromRow(row) {
+  return {
+    siteId: row.site_id,
+    integrations: {
+      googleAnalytics: !!row?.ga4_property_id,
+      googleSearchConsole: row?.gsc_connected ? true : false,
+      googleBusinessProfile: row?.gbp_connected ? true : false,
+    },
+    serviceArea: serviceAreaFromRow(row),
+  };
+}
+
+router.get('/setup-signals', async (req, res) => {
+  const tenantId = req.tenant.tenantId;
+  try {
+    const pool = await getServicesPool();
+    const r = await pool.request().input('tenantId', sql.UniqueIdentifier, tenantId).query(SETUP_SIGNALS_SQL);
+    res.json({ sites: (r.recordset || []).map(setupSignalsFromRow) });
+  } catch (err) {
+    console.error('[arion/setup-signals]', err);
+    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
+  }
+});
+
 // --- GET /arion/overview?siteId= ---
 router.get('/overview', async (req, res) => {
   const tenantId = req.tenant.tenantId;
@@ -1021,13 +1069,7 @@ router.get('/overview', async (req, res) => {
       // (intelligentanalyticsdm.com and rollinginitllc.com both have a
       // populated arion.site.service_area_json). The row is already loaded by
       // the SELECT * above; the value was only ever missing from the payload.
-      serviceArea: (() => {
-        try {
-          const raw = site?.service_area_json;
-          if (!raw) return null;
-          return typeof raw === "string" ? JSON.parse(raw) : raw;
-        } catch { return null; }
-      })(),
+      serviceArea: serviceAreaFromRow(site),
       overview: {
         users: null,
         sessions: null,
