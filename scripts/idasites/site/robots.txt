@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /$
+Allow: /index.html
+Allow: /ida-logo-hd-400.webp
+Allow: /favicon.svg
+Disallow: /
