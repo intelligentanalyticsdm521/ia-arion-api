@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LEGAL_BRANDS, UPDATED, HELP_IMPROVE_ANCHOR, HELP_IMPROVE_PATH, SUBPROCESSORS,
+  LEGAL_BRANDS, UPDATED, BRAND_CHECK_SENTENCE, HELP_IMPROVE_ANCHOR, HELP_IMPROVE_PATH, SUBPROCESSORS,
   termsSections, privacySections, legalWords, legalChunks, legalHtml,
 } from '../scripts/dev/getida-site/legal.mjs';
 import { buildSite } from '../scripts/dev/getida-site/design.mjs';
@@ -52,6 +52,10 @@ for (const b of Object.values(LEGAL_BRANDS)) {
     assert.match(s, /pasted in from somewhere else/);
     assert.match(s, /Never sold/);
     assert.ok(sec(P, HELP_IMPROVE_ANCHOR), 'the privacy policy says it too');
+    // Brandon's sentence, word for word (16 Nov 2026, AI hand-off mockup Q6).
+    assert.equal(BRAND_CHECK_SENTENCE, "Your brand check learns from the posts you mark on or off brand, for your business only. It is not IDA's shared AI and nothing crosses to another business.");
+    assert.ok(sec(T, HELP_IMPROVE_ANCHOR).items.includes(BRAND_CHECK_SENTENCE), 'under Help improve IDA in the Terms');
+    assert.ok(sec(P, HELP_IMPROVE_ANCHOR).ps.includes(BRAND_CHECK_SENTENCE), 'and in the Privacy Policy');
     assert.match(words(sec(T, 'how-ida-learns')), /does not use the posts, articles, emails or website pages you write/);
   });
 

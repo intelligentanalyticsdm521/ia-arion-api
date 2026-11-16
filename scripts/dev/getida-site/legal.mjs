@@ -53,6 +53,9 @@ export const HELP_IMPROVE_PATH = 'Account menu (top right), then Business settin
 /** The anchor of the "Help improve IDA" section on the Terms page (the Portal's setting links to it). */
 export const HELP_IMPROVE_ANCHOR = 'help-improve-ida';
 
+/** Brandon's words (16 Nov 2026, AI hand-off mockup Q6), under Help improve IDA: the brand check is the business's own. */
+export const BRAND_CHECK_SENTENCE = "Your brand check learns from the posts you mark on or off brand, for your business only. It is not IDA's shared AI and nothing crosses to another business.";
+
 /** The sentence the phone carriers require, word for word in substance (AWS 10DLC review). */
 export const SMS_NO_SHARING = 'We never share or sell mobile phone numbers or text message opt-in consent with anyone, including affiliates, for their marketing or promotions. Everything else this policy says about sharing leaves out text message opt-in data and consent: that is never shared with anyone.';
 
@@ -127,6 +130,8 @@ export function termsSections(b) {
       'Never sold.',
       'You can turn it off at any time in the same place. From then on, nothing new of yours is used, and your content is left out of every training run that starts after you turn it off. An AI model already trained cannot unlearn, so models trained while it was on keep what they learned.',
       'The switch shows who turned it on or off and when, and we keep that record.',
+      // Brandon, 16 Nov 2026 (AI hand-off mockup, question 6), word for word.
+      BRAND_CHECK_SENTENCE,
     ] },
     { id: 'ai-providers', h: `The AI behind ${b.product}`, ps: [
       `Some of ${b.product}'s AI work is done by AI models from outside providers (named in the Privacy Policy). They receive only what a task needs, and under our business agreements with them they do not train their models on your data.`,
@@ -205,6 +210,7 @@ export function privacySections(b) {
     ] },
     { id: HELP_IMPROVE_ANCHOR, h: `Help improve ${b.product}`, ps: [
       `Off unless an owner or admin turns it on (${HELP_IMPROVE_PATH}). When it is on, the posts, articles, emails and website text a person on your team wrote, or edited and approved, and how they did, may be used to train ${b.product}'s own AI, with names, email addresses, phone numbers and other identifying details taken out first. Outside AI text nobody changed and text pasted in as one block are never used. Turn it off any time: nothing new is used, and your content is left out of every training run that starts after that. The Terms of Service say this in full.`,
+      BRAND_CHECK_SENTENCE,
     ] },
     { id: 'subprocessors', h: 'Who we share it with', ps: [
       'We never sell your data or your customers\' data, and never share it with anyone for their own use. The only companies that handle it are the ones that run parts of the software for us, and only to do that job:',
@@ -292,4 +298,4 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('getida-site
   process.stdout.write(`${legalMarkdown(`Terms of Service (${b.name})`, termsSections(b))}\n${legalMarkdown(`Privacy Policy (${b.name})`, privacySections(b))}\n`);
 }
 
-export default { LEGAL_BRANDS, UPDATED, HELP_IMPROVE_PATH, HELP_IMPROVE_ANCHOR, SMS_NO_SHARING, SUBPROCESSORS, LEARNING_PRINCIPLE, termsSections, privacySections, legalHtml, legalMarkdown, legalWords, legalChunks };
+export default { LEGAL_BRANDS, UPDATED, BRAND_CHECK_SENTENCE, HELP_IMPROVE_PATH, HELP_IMPROVE_ANCHOR, SMS_NO_SHARING, SUBPROCESSORS, LEARNING_PRINCIPLE, termsSections, privacySections, legalHtml, legalMarkdown, legalWords, legalChunks };
