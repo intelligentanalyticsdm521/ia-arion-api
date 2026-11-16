@@ -1490,7 +1490,7 @@
       "feature": "arion_feature_ai",
       "kind": "action",
       "min_tier": "business",
-      "addon": null,
+      "addon": "agent_arion",
       "addon_included_tier": null,
       "availability": "live",
       "aliases": [],
