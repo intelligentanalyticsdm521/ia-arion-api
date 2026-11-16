@@ -218,7 +218,7 @@ test('a whole run: pages into Staging only, addresses kept or redirected, pictur
   assert.equal(design.pages[0].id, 'home');
   assert.ok(design.pages.some((p) => p.meta?.slug === 'about'));
   assert.deepEqual(state.redirects, [['/about.html', '/about/']], 'the .html address now redirects');
-  assert.deepEqual(report.summary, { pages: 3, imported: 0, importedHtml: 2, kept: 0, notImported: 1, morePages: 0 });
+  assert.deepEqual(report.summary, { pages: 3, imported: 0, importedHtml: 2, kept: 0, notImported: 1, empty: 0, morePages: 0 });
   assert.equal(report.pages.find((p) => p.key === '/gone.html').why, 'The page answered 404.');
   assert.ok(report.media.copied >= 2);
   assert.ok(JSON.stringify(design).includes('https://lib.example/crew.jpg'), 'pictures point at the Media Library copy');
