@@ -65,7 +65,13 @@ export const freeSiteDeps = {
 
 const err = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const who = (req) => req.user?.email || req.user?.preferred_username || req.user?.name || req.user?.oid || 'IDA staff';
+// Who did it, for the site's history ("kept with your name"). requireAuth puts the signed-in person on req.auth;
+// req.user is only set by dev sign-in, so reading only req.user wrote 'IDA staff' for every take down,
+// put back, dismiss, Looks fine and bad host (found clicking Founder > Free websites, 16 Nov 2026). Same order as
+// routes/arion/siteDesign.js who().
+export const who = (req) => req.auth?.email || req.auth?.preferred_username
+  || (Array.isArray(req.auth?.emails) ? req.auth.emails[0] : null)
+  || req.user?.email || req.user?.preferred_username || req.user?.name || req.auth?.name || req.auth?.oid || req.user?.oid || 'IDA staff';
 
 export const REPORT_REASONS = Object.freeze(['phishing', 'scam', 'malware', 'spam', 'impersonation', 'illegal', 'adult', 'hate', 'other']);
 
