@@ -21,6 +21,7 @@
 //   M3 markOwnerStory leaves verdict 'pass'                             -> "flagged, not a pass" red
 //   M4 approveOutput's slot refusal removed                             -> "Approve refuses" red
 //   M5 draftContentUnit no longer calls ownerVoiceStep                  -> "every draft" red
+//   M6 READER_ASKS without the helper verb ("why I" stripped)           -> "business voice, quotes" red
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -83,6 +84,12 @@ test('business voice, quotes, roman numerals and an existing slot are left alone
   assert.equal(isFirstPersonSingular('"I want to book online," customers say.'), false);
   assert.equal(isFirstPersonSingular('“Can I pay by card?” is the first question we hear.'), false);
   assert.equal(isFirstPersonSingular("I'm proud of this crew."), true);
+  // The reader's voice (IA's FAQ headings, 16 Nov scan): a question, or a reader's question inside a sentence.
+  assert.equal(isFirstPersonSingular('### How many procedures do I need before I hire my next employee?'), false);
+  assert.equal(isFirstPersonSingular("It answers the commercial question: what do you do, where do you do it, and how do I start."), false);
+  // ...but the owner's own "why I" / "where I think" stays caught (no helper verb).
+  assert.equal(isFirstPersonSingular("That's part of why I started Intelligent Analytics here instead of somewhere else."), true);
+  assert.equal(isFirstPersonSingular('Where I think conventional wisdom gets it wrong is the idea that more touches always win.'), true);
   assert.equal(isFirstPersonSingular('That stuck with me.'), true);
   assert.deepEqual(inventedFirstPerson('[Brandon: add your story here]\nWe plan.'), []);
   assert.equal(guardOwnerVoice({ body_markdown: 'We fix drains fast. Call us today.' }).replaced.length, 0);
