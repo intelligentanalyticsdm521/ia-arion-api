@@ -278,6 +278,7 @@ function lifeDeps({ candidates = [], sleeping = [], signIns = [], payload = deci
   const states = [];
   const published = [];
   const closed = [];
+  const emailed = [];
   const deps = {
     store: {
       sleepCandidates: async () => candidates,
@@ -291,16 +292,19 @@ function lifeDeps({ candidates = [], sleeping = [], signIns = [], payload = deci
     publishSite: async (a, d) => { if (publishFails) throw new Error('host said no'); published.push({ hold: a.hold, raw: a.raw, ctx: await d.freeContext({}) }); return { version: 4 }; },
     freeContext: async () => ({ policy: { state: 'x' } }),
     entitlements: async () => payload,
+    emailOwner: async (pool, site, kind) => { emailed.push({ siteId: site.site_id, kind }); return { sent: true, to: 'owner@summitlawn.com', templateKey: kind }; },
     getPlatformPool: async () => ({ request: () => ({ input() { return this; }, query: async () => ({ recordset: signIns }) }) }),
     now: () => Date.parse('2027-06-01T00:00:00Z'),
     log: () => {},
   };
-  return { deps, events, states, published, closed };
+  return { deps, events, states, published, closed, emailed };
 }
 const OLD = '2027-01-01T00:00:00Z';
+// The owner was told 10 days before "now" (2027-06-01), after the site's last sign of life (OLD).
+const TOLD = '2027-05-22T00:00:00Z';
 
-test('the daily check: a quiet free site rests (hold up, audited); a signed-in business, a custom domain and an unread plan keep theirs', async () => {
-  const quiet = { ...FREE, tenant_id: 'T1', last_visit_at: OLD, owner_seen_at: OLD };
+test('the daily check: a quiet free site rests 7 days after its owner was told (hold up, audited); a signed-in business, a custom domain and an unread plan keep theirs', async () => {
+  const quiet = { ...FREE, tenant_id: 'T1', last_visit_at: OLD, owner_seen_at: OLD, created_at: OLD, rest_warned_at: TOLD };
   const t = lifeDeps({ candidates: [quiet] });
   const out = await Life.tick({}, {}, t.deps);
   assert.deepEqual(out.slept, ['S1']);
@@ -521,7 +525,7 @@ test('the daily check door: needs the ingest key, answers the summary the arion-
   try {
     assert.equal((await ring('wrong')).status, 401);
     const r = await (await ring('ingest-test', { dryRun: true })).json();
-    assert.deepEqual(r.summary, { slept: 1, woke: 0, failed: 0, dryRun: true, more: false });
+    assert.deepEqual(r.summary, { slept: 1, woke: 0, warned: 0, failed: 0, dryRun: true, more: false });
     off = true;
     assert.equal((await (await ring('ingest-test')).json()).data.skipped, true);
   } finally {

@@ -1,20 +1,26 @@
 // routes/freeSites.js — ARION Free on idasites.com: the doors (PLAN_IDA_WORK 7.8
-// and 5.5). No screen is built here: the sign-up page, the report page and IDA's
-// review page are in the mockup for Brandon's approval
-// (knowledge-base\walks\MOCKUP_FREE_SITES_2026-11-10.html).
+// and 5.5). The screens are in the Portal, built to the mockup Brandon approved on
+// 16 Nov 2026 (knowledge-base\walks\MOCKUP_FREE_SITES_2026-11-10.html): the free
+// sign-up (pages/signup/FreeWebsiteSignup.tsx), Report this site
+// (pages/public/ReportSitePage.tsx) and Founder > Free websites
+// (pages/admin/FreeWebsitesPage.tsx). Both public forms carry the hidden field
+// (lib/freeSites/signup.js TRAP_FIELD) next to the robot check.
 //
 // PUBLIC (open CORS, mounted before the Portal's CORS rule; every call from a
 // visitor or a free website):
 //   POST /public/free-sites/visit/:siteId    a free website's visit ping -> 204
 //   GET  /public/free-sites/challenge         an ALTCHA challenge (report and sign-up forms)
-//   POST /public/free-sites/report            { site, reason, details?, email?, altcha } -> 202
-//                                             "Report this site": robot check, 5 an hour from one
-//                                             place, one a day per site from one place; IDA is told.
+//   POST /public/free-sites/report            { site, reason, details?, email?, altcha, company_website } -> 202
+//                                             "Report this site": robot check, the hidden field, 5 an
+//                                             hour from one place, one a day per site from one place;
+//                                             IDA is told; a PERSON decides (no automatic take down).
 // SIGN-UP (the Portal's CORS):
-//   POST /onboarding/free-site               { email, businessName?, label?, altcha, signup_brand? }
+//   POST /onboarding/free-site               { email, businessName?, label?, altcha, company_website, signup_brand? }
 //                                             -> { sessionId, next } (lib/freeSites/signup.js)
 //   GET  /onboarding/free-site/address?label= is this free address allowed and free
 // IDA STAFF (middleware/requireFounder.js):
+//   GET  /admin/free-sites/review            Founder > Free websites: one row per website to look at
+//   POST /admin/free-sites/sites/:siteId/looks-fine    { note? }   -> a flagged site leaves the list
 //   GET  /admin/free-sites/reports?status=open|actioned|dismissed
 //   GET  /admin/free-sites/sites/:siteIdOrLabel        the site, its state and its audit trail
 //   POST /admin/free-sites/sites/:siteId/take-down     { reason }  -> held, reports closed (actioned)
@@ -34,7 +40,7 @@ import { issueChallenge, checkSolution, dbOnceStore } from '../lib/formRobotChec
 import { checkRate, getClientIp } from '../lib/rateLimiter.js';
 import * as FS from '../lib/freeSites/store.js';
 import * as Life from '../lib/freeSites/lifecycle.js';
-import { freeSignup, sourceHash } from '../lib/freeSites/signup.js';
+import { freeSignup, sourceHash, trapFilled, TRAP_FIELD } from '../lib/freeSites/signup.js';
 import { labelIssue, freeSitesDomain } from '../lib/freeSites/rules.js';
 import { signupBrandFor } from '../lib/brand.js';
 import { queueNotification } from '../lib/notifyQueue.js';
@@ -126,6 +132,8 @@ export function createFreeSitesPublicRouter() {
     const ip = getClientIp(req);
     const rate = checkRate({ key: `free-report:${ip}`, windowSec: 3600, maxHits: 5 });
     if (!rate.ok) { res.set('Retry-After', String(rate.retryAfter)); return err(res, 429, 'RATE_LIMITED', 'Too many reports from here. Please try again later.'); }
+    // The hidden field: a robot filled it. Thanked like anybody (it learns nothing), never stored, nobody told.
+    if (trapFilled(body[TRAP_FIELD])) return res.status(202).json({ data: { received: true } });
     const domain = freeSitesDomain(env);
     const label = labelFromSite(body.site, domain);
     if (!label) return err(res, 400, 'VALIDATION_ERROR', `Enter the website's address (it ends in .${domain}).`);
@@ -203,7 +211,7 @@ export function createFreeSiteSignupRouter() {
     try {
       const pool = await freeSiteDeps.getPool();
       const out = await freeSiteDeps.signup(pool, {
-        email: req.body?.email, businessName: req.body?.businessName, label: req.body?.label, altcha: req.body?.altcha, signupBrand: brand.key, ip,
+        email: req.body?.email, businessName: req.body?.businessName, label: req.body?.label, altcha: req.body?.altcha, trap: req.body?.[TRAP_FIELD], signupBrand: brand.key, ip,
       }, { env });
       if (!out.ok) return err(res, out.status, out.code, out.message);
       res.status(201).json({ data: { sessionId: out.sessionId, label: out.label, next: `/pricing/onboarding?session_id=${encodeURIComponent(out.sessionId)}`, verifyEmail: true } });
@@ -225,6 +233,38 @@ function siteView(s) {
   };
 }
 
+/**
+ * One row of Founder > Free websites, or null when nothing is left to look at. Pure.
+ *   why     the words in the Why column (mockup screen 4)
+ *   action  what the row's buttons are: report (Take down, Dismiss), flagged (Take down,
+ *           Looks fine), held (See the page), resting (none), taken_down (Put back)
+ */
+export function reviewRow(r) {
+  const state = r.free_state || 'active';
+  const openReports = Number(r.open_reports || 0);
+  const base = {
+    siteId: r.site_id, tenantId: r.tenant_id, label: r.free_address || null, state, stateSince: r.free_state_at || null,
+    openReports, reportId: r.report_id || null,
+  };
+  const quote = (t) => (t ? ` "${String(t).slice(0, 200)}"` : '');
+  if (state === 'taken_down') {
+    return { ...base, kind: 'taken_down', action: 'taken_down', at: r.free_state_at || null, why: `Taken down${r.taken_down_by ? ` by ${r.taken_down_by}` : ''}: ${r.taken_down_reason || 'no reason kept'}` };
+  }
+  if (openReports > 0) {
+    return { ...base, kind: 'reported', action: 'report', at: r.reported_at || null, why: `Reported: ${r.report_reason || 'other'}.${quote(r.report_details)}`.trim() };
+  }
+  if (r.scan_kind === 'scan_blocked' && Number(r.published_since_scan || 0) === 0 && state !== 'sleeping') {
+    return { ...base, kind: 'held', action: 'held', at: r.scan_at || null, state: 'not_published', why: `Held by the scan: ${r.scan_reason || 'a page the scan stopped'}` };
+  }
+  if (r.scan_kind === 'scan_review' && state === 'active') {
+    return { ...base, kind: 'flagged', action: 'flagged', at: r.scan_at || null, why: `Flagged by the scan: ${r.scan_reason || 'a page to look at'}` };
+  }
+  if (state === 'sleeping') {
+    return { ...base, kind: 'resting', action: 'resting', at: r.free_state_at || null, why: 'Resting: no visits and no sign-in for 90 days' };
+  }
+  return null;
+}
+
 export function createFreeSitesAdminRouter() {
   const router = Router();
   router.use('/free-sites', requireFounder);
@@ -240,6 +280,28 @@ export function createFreeSitesAdminRouter() {
         siteState: r.free_state || null, openForSite: Number(r.open_for_site || 0),
       })) });
     } catch (e) { console.error('[admin/free-sites/reports]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
+  });
+
+  // Founder > Free websites (MOCKUP_FREE_SITES screen 4): one row per website a person should look at.
+  router.get('/free-sites/review', async (req, res) => {
+    try {
+      const pool = await freeSiteDeps.getPool();
+      const rows = await freeSiteDeps.store.reviewList(pool, { limit: Number(req.query.limit) || 200 });
+      res.json({ data: { domain: freeSitesDomain(freeSiteDeps.env()), rows: rows.map(reviewRow).filter(Boolean) } });
+    } catch (e) { console.error('[admin/free-sites/review]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
+  });
+
+  // Looks fine: IDA staff looked at a website the scan flagged; it leaves the list until the scan flags it again.
+  router.post('/free-sites/sites/:siteId/looks-fine', express.json(), async (req, res) => {
+    if (!GUID.test(req.params.siteId)) return err(res, 400, 'VALIDATION_ERROR', 'siteId is not an id');
+    const note = String(req.body?.note || '').trim().slice(0, 1000) || 'Looked at: nothing wrong.';
+    try {
+      const pool = await freeSiteDeps.getPool();
+      const site = await freeSiteDeps.store.getSite(pool, req.params.siteId);
+      if (!site || !site.free_site) return err(res, 404, 'NOT_FOUND', 'No free website with that id.');
+      await freeSiteDeps.store.recordEvent(pool, { siteId: site.site_id, tenantId: site.tenant_id, kind: 'review_cleared', reason: note, by: who(req) });
+      res.json({ data: { cleared: true } });
+    } catch (e) { console.error('[admin/free-sites/looks-fine]', e); err(res, 500, 'INTERNAL_ERROR', e.message); }
   });
 
   const loadSite = async (pool, key) => (GUID.test(key) ? freeSiteDeps.store.getSite(pool, key) : freeSiteDeps.store.findFreeSiteByLabel(pool, key));
@@ -328,7 +390,7 @@ export function createFreeSitesInternalRouter() {
       const pool = await freeSiteDeps.getPool();
       const out = await freeSiteDeps.life.tick(pool, { dryRun: req.body?.dryRun === true });
       // summary: what arion-func's ringTick reads (src/shared/ringTick.js).
-      res.json({ data: out, summary: { slept: out.slept.length, woke: out.woke.length, failed: out.failed.length, dryRun: out.dryRun, more: false } });
+      res.json({ data: out, summary: { slept: out.slept.length, woke: out.woke.length, warned: (out.warned || []).length, failed: out.failed.length, dryRun: out.dryRun, more: false } });
     } catch (e) {
       console.error('[internal/free-sites/tick]', e);
       err(res, 500, 'INTERNAL_ERROR', 'The free websites check did not run.');
@@ -367,4 +429,4 @@ export function freeSiteOwnerSeen() {
   };
 }
 
-export default { createFreeSitesPublicRouter, createFreeSiteSignupRouter, createFreeSitesAdminRouter, createFreeSitesInternalRouter, freeSiteOwnerSeen, labelFromSite };
+export default { createFreeSitesPublicRouter, createFreeSiteSignupRouter, createFreeSitesAdminRouter, createFreeSitesInternalRouter, freeSiteOwnerSeen, labelFromSite, reviewRow };
