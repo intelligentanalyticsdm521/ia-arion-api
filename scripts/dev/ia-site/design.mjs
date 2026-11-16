@@ -1283,7 +1283,7 @@ const legalBlocks = (sections, updated) => [
   para(`<em>Last updated ${updated}.</em>`, { fontSize: 15 }),
   ...sections.flatMap((sec) => [
     // 16 Nov 2026: an Anchor before a section with an id (/terms-and-conditions/#help-improve-ida).
-    ...(sec.id ? [w('anchor', { name: sec.id }, {})] : []),
+    ...(sec.id ? [w('anchor', { name: sec.id }, {}), ...(sec.aliases || []).map((a) => w('anchor', { name: a }, {}))] : []),
     heading(sec.h, { level: 'h2', size: 24, phone: 22, spacing: -0.2 }),
     ...(sec.ps || []).map((x) => para(x)),
     ...(sec.items?.length ? [text(`<ul>${sec.items.map((x) => `<li>${x}</li>`).join('')}</ul>`, { color: MUTED, fontSize: 16, lineHeight: 1.6 })] : []),

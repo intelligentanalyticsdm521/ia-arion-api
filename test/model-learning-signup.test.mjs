@@ -40,3 +40,24 @@ test("/onboarding/build/start stamps it for the self-serve buyer only, before th
   const start = src.indexOf("router.post('/start'");
   assert.ok(start > 0 && src.indexOf("buildDeps.stampModelLearning(c.tenantId", start) < src.indexOf("cleanInputs(req.body", start), "stamped after the build was refused or started");
 });
+
+// IDA Learning (Brandon, 16 Nov 2026, changed decision; platform-api migration 199): the box is "Opt out of
+// IDA Learning" and the switch is ONE (ida_training_opt_in, with the 174 column as its mirror).
+// MUTATION CHECKED: the CASE written as "WHEN @optOut = 1 THEN 1" went red; dropping the log INSERT went red.
+test("IDA Learning: the stamp sets the one switch and its mirror together, with a consent-log row", () => {
+  const sql = STAMP_SIGNUP_MODEL_LEARNING_SQL;
+  assert.match(sql, /ELSE IF COL_LENGTH\('core\.tenants', 'ida_training_opt_in'\) IS NULL/);
+  assert.match(sql, /ida_training_opt_in = CASE WHEN @optOut = 1 THEN 0 ELSE 1 END/);
+  assert.match(sql, /model_learning_opt_out = @optOut/);
+  assert.match(sql, /INSERT INTO core\.tenant_ida_training_consent_log/);
+  assert.match(sql, /N''signup'', @terms\)/);
+  assert.match(sql, /BEGIN TRANSACTION;[\s\S]*COMMIT TRANSACTION;/);
+});
+
+test("IDA Learning: the stamp sends the terms version and an unticked box is IDA Learning on", async () => {
+  const seen = [];
+  const pool = { request() { const r = { inputs: {}, input(n, v) { r.inputs[n] = v; return r; }, async query(t) { seen.push({ t, inputs: { ...r.inputs } }); return { recordset: [{ stamped: 1 }] }; } }; return r; } };
+  assert.deepEqual(await stampSignupModelLearning(pool, "11111111-2222-3333-4444-555555555555", optOutFrom(undefined)), { stamped: true });
+  assert.equal(seen[0].inputs.optOut, 0);
+  assert.equal(seen[0].inputs.terms, "2026-11-16.2");
+});

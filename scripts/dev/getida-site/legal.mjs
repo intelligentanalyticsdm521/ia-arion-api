@@ -20,6 +20,18 @@
 // labels every draft's origin; the AI output disclaimer; the subprocessor list; consultants and agencies.
 // Sections carry an `id` where the Portal or another page links to them (legalChunks splits a page there).
 //
+// 16 Nov 2026, CHANGED DECISION (Brandon): "IDA Learning" is ON by default with an opt-out, and it is ONE
+// switch (platform-api migration 199 merged the 13 Nov opt-out and Help improve IDA). His words are the
+// basis: "Opt Out of IDA Learning: IDA uses a specialized AI model which learns your business and industry
+// standards. Opting out of IDA Learning means IDA cannot use your business to learn and grow." and, under
+// See full details: IDA uses a combination of AI models and IDA herself is learning constantly; opting out
+// means IDA never uses your business to learn, and IDA's own model alone will never write any of your
+// content (only the established providers do). And: switching any IDA action from Ask me first to
+// automatic shows "IDA AI can make mistakes. We always recommend reviewing before anything is posted or
+// sent." The previous text (Help improve IDA, opt in) is archived in the knowledge base
+// (archive/legal/TERMS_PRIVACY_*_as_of_2026-11-16_opt_in.md). The old anchors (#help-improve-ida,
+// #how-ida-learns) stay on the IDA Learning section as aliases, so a saved link still lands there.
+//
 // Rules: no invented facts (no numbers of days, no addresses, no people), American spelling, no em
 // dashes, never "tenant" or "credits". Where a fact is not decided the text says what is true
 // without it. Pure: the text is data; legalHtml renders one page's body for Website Studio's Text
@@ -32,7 +44,7 @@ export const LEGAL_BRANDS = Object.freeze({
     who: 'IDA AI makes software that runs a small business in one place: website, marketing, customers, jobs, invoices, payments and books, with AI built in.',
     // IDA AI LLC, an Iowa limited liability company (Certificate of Organization, 13 Nov 2026; Brandon 16 Nov 2026).
     company: 'IDA AI LLC', state: 'Iowa',
-    // Who receives the optional "Help improve IDA" permission: the company that makes IDA's models.
+    // Who receives the IDA Learning permission: the company that makes IDA's models.
     maker: 'IDA AI LLC',
     contact: 'the <a href="/about/#contact">Contact page</a>', contactText: 'the Contact page on getida.ai',
   }),
@@ -47,13 +59,22 @@ export const LEGAL_BRANDS = Object.freeze({
 
 export const UPDATED = 'November 16, 2026';
 
-/** Where the "Help improve IDA" switch is, in the words the app shows (Portal src/components/AccountMenu.tsx). */
-export const HELP_IMPROVE_PATH = 'Account menu (top right), then Business settings, then Help improve IDA';
+/** Where the IDA Learning switch is, in the words the app shows (Portal src/components/AccountMenu.tsx). */
+export const IDA_LEARNING_PATH = 'Account menu (top right), then Business settings, then IDA Learning';
 
-/** The anchor of the "Help improve IDA" section on the Terms page (the Portal's setting links to it). */
-export const HELP_IMPROVE_ANCHOR = 'help-improve-ida';
+/** The anchor of the IDA Learning section (the Portal's IDA Learning page links to it). */
+export const IDA_LEARNING_ANCHOR = 'ida-learning';
 
-/** Brandon's words (16 Nov 2026, AI hand-off mockup Q6), under Help improve IDA: the brand check is the business's own. */
+/** Older anchors that land on the same section (the 13 Nov and first 16 Nov texts' links). */
+export const IDA_LEARNING_OLD_ANCHORS = Object.freeze(['help-improve-ida', 'how-ida-learns']);
+
+/** Brandon's words (16 Nov 2026), the box at sign-up and the switch's description. */
+export const IDA_LEARNING_WORDS = 'IDA uses a specialized AI model which learns your business and industry standards. Opting out of IDA Learning means IDA cannot use your business to learn and grow.';
+
+/** Brandon's words (16 Nov 2026), shown when a piece of work is switched from Ask me first to automatic. */
+export const AUTOMATIC_WARNING = 'IDA AI can make mistakes. We always recommend reviewing before anything is posted or sent.';
+
+/** Brandon's words (16 Nov 2026, AI hand-off mockup Q6), under IDA Learning: the brand check is the business's own. */
 export const BRAND_CHECK_SENTENCE = "Your brand check learns from the posts you mark on or off brand, for your business only. It is not IDA's shared AI and nothing crosses to another business.";
 
 /** The sentence the phone carriers require, word for word in substance (AWS 10DLC review). */
@@ -79,14 +100,14 @@ export const SUBPROCESSORS = Object.freeze([
   ['DataForSEO', 'search rankings and AI-search results for the keywords and website address you track (it never receives your customers\' details)'],
 ]);
 
-/** The learning principle (pooled learning from activity: the opt-out kind), stated the same way everywhere. */
+/** What IDA Learning learns from, stated the same way everywhere (Terms and Privacy, both brands). */
 export const LEARNING_PRINCIPLE = (b) => [
-  `${b.product} learns from how businesses use it, so it gets better at helping yours. It learns from activity, like which follow-up got a reply or which post brought a visit, linked to each person by a unique ID number. It never learns from your customers' names, email addresses or phone numbers.`,
-  'To sort incoming messages (for example, a new job request or a question), it also learns from short pieces of the wording of inquiries, with names, email addresses and phone numbers taken out first.',
+  `${b.product} learns from activity, like which follow-up got a reply or which post brought a visit, linked to each person by a unique ID number. It never learns from your customers' names, email addresses or phone numbers.`,
+  'To sort incoming messages (for example, a new job request or a question), it learns from short pieces of the wording of inquiries, with names, email addresses and phone numbers taken out first.',
+  `It learns from your business's writing: the posts, articles, emails and website text a person on your team wrote, or edited and approved, together with how they did (for example visits, replies and engagement), to train and improve ${b.product}'s own AI. Names, email addresses, phone numbers and other details that identify you, your team or your customers are taken out first.`,
   'Addresses are used only to understand places (for example, which towns respond to an offer), never to identify a person.',
   'For dental and medical businesses, patient details are left out of this learning entirely.',
-  'What it learns is pooled and stripped of anything that identifies you or your customers. Nothing of yours is ever shown to another business; any comparison you see is drawn from groups of at least 10 businesses, never one.',
-  `This learning does not use the posts, articles, emails or website pages you write. Training ${b.product}'s own AI on those takes your separate yes (Help improve ${b.product}).`,
+  'What it learns across businesses is pooled and stripped of anything that identifies you or your customers. Nothing of yours is ever shown to another business; any comparison you see is drawn from groups of at least 10 businesses, never one.',
 ];
 
 /** The Terms of Service, as sections. `id` = the section's anchor on the page. */
@@ -94,10 +115,10 @@ export function termsSections(b) {
   return [
     { h: 'The short version', items: [
       `Your business's data is yours. We never sell it and never share it.`,
-      `${b.product} learns from activity, never from your customers' names, emails or phone numbers. You can switch that off.`,
-      `${b.product} never trains its own AI on your writing unless you turn on Help improve ${b.product}. It is off until you do.`,
+      `${b.product} Learning is on unless you turn it off: ${b.product} learns your business and industry standards so it works better for you. Turn it off any time.`,
+      `${b.product} never learns from your customers' names, emails or phone numbers, and never trains its own AI on text an outside AI wrote or text pasted in.`,
       'You promise that what you put in is yours to use, including text you wrote with other AI tools.',
-      'AI can get things wrong. Read what it writes before it goes out; you are responsible for what you publish.',
+      `${b.product} AI can make mistakes. We always recommend reviewing before anything is posted or sent; you are responsible for what you publish.`,
       'You pay for your plan each month and for the extra usage you choose. Cancel any time.',
       `Nothing is sent, posted or charged in your name until you say yes, or until you choose to let ${b.product} do it on its own.`,
     ] },
@@ -114,38 +135,39 @@ export function termsSections(b) {
     ] },
     { id: 'your-data', h: 'Your data is yours', ps: [
       `Everything you and your team put into the software belongs to you: your customers, messages, quotes, invoices, books, website content, files and settings. The drafts ${b.product} writes for you belong to you too, as between you and us (AI can write similar words for someone else, so others may end up with similar text).`,
-      `You give us the permission we need to run the service for you: to store, copy, process, show and send your content only to run the software for you, publish what you tell it to publish, keep it safe, support you, and learn from activity as "How ${b.product} gets smarter" says. This permission is not ownership, and it ends when your content is deleted, except for records the law makes us keep. You can ask for a copy of your data at any time (Account menu, Data &amp; Privacy).`,
+      `You give us the permission we need to run the service for you: to store, copy, process, show and send your content only to run the software for you, publish what you tell it to publish, keep it safe, support you, and learn from it as "${b.product} Learning" says, unless you turn ${b.product} Learning off. This permission is not ownership, and it ends when your content is deleted, except for records the law makes us keep. You can ask for a copy of your data at any time (Account menu, Data &amp; Privacy).`,
       'We never sell your data. We never share your real business data with anyone, except the service providers that run parts of the software for us (named in the Privacy Policy), and only so they can do that job.',
     ] },
-    { id: 'how-ida-learns', h: `How ${b.product} gets smarter`, ps: LEARNING_PRINCIPLE(b), items: [
-      `Everyone who signs up is included by default. To opt out, tick "Opt out: don't use my data to make ${b.product} smarter" when you review your information at sign-up, or switch it off any time under Settings, then IDA. If you opt out, nothing of yours goes into the pooled learning; IDA still learns your own business, for you alone. Nothing else about your account changes.`,
-      'Businesses that were customers before these terms are told before their data is used this way.',
-    ] },
-    { id: HELP_IMPROVE_ANCHOR, h: `Help improve ${b.product} (optional, off unless you turn it on)`, ps: [
-      `${b.product} is building its own AI, so that more of its writing is done by ${b.product} itself. You can help by letting it learn from your business's writing. This is a separate permission from everything above, and it is off until an owner or admin of your business turns it on, under ${HELP_IMPROVE_PATH}. A consultant or agency working in your account cannot turn it on for you.`,
-      `When it is on, you give ${b.maker} a non-exclusive, royalty-free permission to use your business's posts, articles, emails and website text, together with how they did (for example visits, replies and engagement), to train and improve ${b.product}'s own AI models. Only text a person on your team wrote, or edited and approved, is used. Names, email addresses, phone numbers and other details that identify you, your team or your customers are taken out first.`,
+    { id: IDA_LEARNING_ANCHOR, aliases: IDA_LEARNING_OLD_ANCHORS, h: `${b.product} Learning (on unless you turn it off)`, ps: [
+      `${b.product} uses a specialized AI model which learns your business and industry standards. This is ${b.product} Learning. It is on for every business unless an owner or admin of the business turns it off, under ${IDA_LEARNING_PATH}, or ticks "Opt out of ${b.product} Learning" when reviewing the business's information at sign-up. Opting out of ${b.product} Learning means ${b.product} cannot use your business to learn and grow.`,
+      `${b.product} uses a combination of AI models, and ${b.product} herself is learning all the time. While ${b.product} Learning is on:`,
+      ...LEARNING_PRINCIPLE(b),
+      `While it is on, you give ${b.maker} a non-exclusive, royalty-free permission to use your business's writing and activity in these ways, to train and improve ${b.product}'s own AI models, and ${b.product}'s own AI may write for your business alongside the established AI providers ${b.product} works with. What it writes still waits for your yes unless you chose to let that work run on its own.`,
     ], items: [
       'Never used: text an outside AI wrote that nobody changed, and text that was pasted in from somewhere else as one block, because we cannot tell who wrote it.',
-      `Never shown to anyone as yours. ${b.product}'s AI learns ways of writing from many businesses; it is not given your business's facts, prices or customers, and it does not hand your words to another business.`,
+      `Never shown to anyone as yours. ${b.product}'s AI learns ways of working and writing from many businesses; it is not given your business's facts, prices or customers to use for anyone else, and it does not hand your words to another business.`,
       'Never sold.',
-      'You can turn it off at any time in the same place. From then on, nothing new of yours is used, and your content is left out of every training run that starts after you turn it off. An AI model already trained cannot unlearn, so models trained while it was on keep what they learned.',
-      'The switch shows who turned it on or off and when, and we keep that record.',
+      `If you opt out: ${b.product} never uses your business to learn and grow. From then on nothing new of yours goes into ${b.product}'s learning or training, your content is left out of every training run that starts after you opt out, and ${b.product}'s own AI never writes any of your content: only the established AI providers ${b.product} works with do. ${b.product} still uses your own data to run your own account for you (for example, your own lead scores), only for you.`,
+      'An AI model already trained cannot unlearn, so models trained while it was on keep what they learned.',
+      'Only an owner or admin of your business can turn it off or back on; a consultant or agency working in your account cannot. The switch shows who changed it and when, and we keep that record.',
+      `Businesses that were customers before ${b.product} Learning was on by default are told in the app before their data is used this way.`,
       // Brandon, 16 Nov 2026 (AI hand-off mockup, question 6), word for word.
       BRAND_CHECK_SENTENCE,
     ] },
     { id: 'ai-providers', h: `The AI behind ${b.product}`, ps: [
       `Some of ${b.product}'s AI work is done by AI models from outside providers (named in the Privacy Policy). They receive only what a task needs, and under our business agreements with them they do not train their models on your data.`,
-      `Their terms do not allow their models' output to be used to build competing AI, so ${b.product} never trains its own models on text those providers wrote. ${b.product} labels every AI draft with where it came from (an outside model, ${b.product}'s own engine, or a person), and only words a person wrote, or edited and approved, can ever be used under Help improve ${b.product}.`,
+      `Their terms do not allow their models' output to be used to build competing AI, so ${b.product} never trains its own models on text those providers wrote. ${b.product} may compare its own work with theirs by how it performs, and they may check ${b.product}'s drafts before you see them, but neither their words nor their checks are used to train ${b.product}'s own AI. ${b.product} labels every AI draft with where it came from (an outside model, ${b.product}'s own AI, or a person), and only words a person wrote, or edited and approved, are ever used under ${b.product} Learning.`,
       `Using ${b.product}'s AI features also means following the providers' usage rules, which come down to the Fair use list below: nothing illegal, harmful, deceptive or abusive.`,
     ] },
     { id: 'ai-work', h: 'AI work and your approval', ps: [
       `${b.product} drafts posts, emails, quotes, website pages and other work and asks before anything is sent, posted or charged, unless you choose to let a piece of work run on its own. You are responsible for what you approve and for what you choose to let run.`,
+      `${AUTOMATIC_WARNING} When you switch a piece of work from Ask me first to automatic, ${b.product} shows you this and asks you to confirm, and keeps a record of who turned it on and when.`,
       `${b.product} is built to write from what you have told it and not to invent facts about your business, such as prices, reviews, results, quotes from people, licenses or awards. Where something is missing, it leaves it out or asks you. Even so, AI can get things wrong and can sound sure when it is wrong, so do not rely on a fact in AI output without checking it. Read what it writes before it goes out, as you would anyone's work.`,
       'You are responsible for what you publish or send, including that it is true, that reviews and testimonials are real, and that it follows the law and the rules of the sites you post to. AI output is not legal, tax, medical or financial advice.',
     ] },
     { id: 'consultants', h: 'Consultants and agencies in your account', ps: [
       `You can let a consultant or agency, such as Intelligent Analytics, work in your ${b.product} account for you. They act for your business and on your instructions, and what they do in your account is treated as done by your business, the same as your own team. Changes they make are marked with their agency's name, so you can see who did what.`,
-      `Some things only your business can decide: a consultant or agency cannot turn on Help improve ${b.product} for you. You can end their access at any time. An agency that offers ${b.product} to its own clients has its own agreement with us, and each client's data still belongs to that client.`,
+      `Some things only your business can decide: a consultant or agency cannot turn ${b.product} Learning off or on for you. You can end their access at any time. An agency that offers ${b.product} to its own clients has its own agreement with us, and each client's data still belongs to that client.`,
     ] },
     { h: 'Plans, usage and billing', ps: [
       'Plans are billed monthly in advance, through Stripe, at the prices on the Pricing page when you sign up. Some things are billed by use: extra AI usage beyond what your plan includes (the data plans), extra contacts, emails or texts past your plan, postcards, and payment fees on payments you take. You only pay for usage you choose, and the price is shown before you buy. Taxes are added where the law requires.',
@@ -173,7 +195,7 @@ export function termsSections(b) {
       'We may change or improve features. If we remove something you pay for, we tell you first.',
     ] },
     { h: 'Changes to these terms', ps: [
-      `If we change these terms in a way that matters, we tell you by email and in the app before the change applies. Using the software after that means you accept the new terms. A change to these terms never turns Help improve ${b.product} on for you.`,
+      `If we change these terms in a way that matters, we tell you by email and in the app before the change applies. Using the software after that means you accept the new terms. A change to these terms never turns ${b.product} Learning back on after you turned it off.`,
     ] },
     { h: 'The law and questions', ps: [
       `These terms are governed by the laws of the State of ${b.state}. Questions about them: ask ${b.product} in the app, or reach us through ${b.contact}.`,
@@ -186,8 +208,8 @@ export function privacySections(b) {
   return [
     { h: 'The short version', items: [
       'We never sell your data, and never share it except with the services that run the software for us.',
-      `${b.product} learns from activity linked to unique ID numbers, never from names, emails or phone numbers. You can switch that off.`,
-      `${b.product} trains its own AI on your writing only if you turn on Help improve ${b.product}. It is off until you do.`,
+      `${b.product} Learning is on unless you turn it off: ${b.product} learns your business and industry from activity linked to unique ID numbers and from writing your team wrote or approved, never from names, emails or phone numbers.`,
+      `${b.product} never trains its own AI on text an outside AI wrote or text pasted in.`,
       'Patient details of dental and medical businesses are never part of that learning.',
       'Mobile numbers and texting consent are never shared or sold.',
     ] },
@@ -201,15 +223,13 @@ export function privacySections(b) {
     ] },
     { h: 'How we use it', items: [
       'To run the software for you, keep it safe, bill you, and help you when you ask.',
-      `To make ${b.product} smarter, as the next section says, unless you opt out.`,
-      `To train ${b.product}'s own AI on your writing, only when you have turned on Help improve ${b.product}.`,
+      `To make ${b.product} smarter and train ${b.product}'s own AI (${b.product} Learning, the next section), unless you turn it off.`,
       'To tell you about your account and, if you agree, about new features. You can unsubscribe from marketing email at any time.',
     ] },
-    { id: 'how-ida-learns', h: `How ${b.product} learns`, ps: LEARNING_PRINCIPLE(b), items: [
-      `Everyone is included by default. Opt out at sign-up ("Opt out: don't use my data to make ${b.product} smarter") or any time under Settings, then IDA. Opted out, nothing of yours goes into the pooled learning; IDA still learns your own business, for you alone.`,
-    ] },
-    { id: HELP_IMPROVE_ANCHOR, h: `Help improve ${b.product}`, ps: [
-      `Off unless an owner or admin turns it on (${HELP_IMPROVE_PATH}). When it is on, the posts, articles, emails and website text a person on your team wrote, or edited and approved, and how they did, may be used to train ${b.product}'s own AI, with names, email addresses, phone numbers and other identifying details taken out first. Outside AI text nobody changed and text pasted in as one block are never used. Turn it off any time: nothing new is used, and your content is left out of every training run that starts after that. The Terms of Service say this in full.`,
+    { id: IDA_LEARNING_ANCHOR, aliases: IDA_LEARNING_OLD_ANCHORS, h: `${b.product} Learning`, ps: [
+      `${IDA_LEARNING_WORDS.replace(/IDA/g, b.product)} It is on unless an owner or admin turns it off (${IDA_LEARNING_PATH}, or "Opt out of ${b.product} Learning" at sign-up). While it is on:`,
+      ...LEARNING_PRINCIPLE(b),
+      `Outside AI text nobody changed and text pasted in as one block are never used. Turn it off any time: ${b.product} never uses your business to learn and grow from then on, your content is left out of every training run that starts after that, and only the established AI providers write your content. ${b.product} still uses your own data to run your own account, only for you. The Terms of Service say this in full.`,
       BRAND_CHECK_SENTENCE,
     ] },
     { id: 'subprocessors', h: 'Who we share it with', ps: [
@@ -231,8 +251,7 @@ export function privacySections(b) {
     ] },
     { h: 'Your choices', items: [
       'See, correct or download your data, or ask us to delete it (Account menu, Data &amp; Privacy).',
-      `Opt out of helping ${b.product} learn (Settings, then IDA).`,
-      `Turn Help improve ${b.product} on or off (${HELP_IMPROVE_PATH}).`,
+      `Turn ${b.product} Learning off or back on (${IDA_LEARNING_PATH}).`,
       'Unsubscribe from our marketing email with the link in any of them.',
     ] },
     { h: 'Our website', ps: [
@@ -267,7 +286,7 @@ export function legalHtml(sections, { updated = UPDATED } = {}) {
 export function legalChunks(sections) {
   const out = [];
   for (const s of sections) {
-    if (s.id || !out.length) out.push({ id: s.id || null, sections: [s] });
+    if (s.id || !out.length) out.push({ id: s.id || null, aliases: s.aliases || [], sections: [s] });
     else out[out.length - 1].sections.push(s);
   }
   return out;
@@ -298,4 +317,4 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('getida-site
   process.stdout.write(`${legalMarkdown(`Terms of Service (${b.name})`, termsSections(b))}\n${legalMarkdown(`Privacy Policy (${b.name})`, privacySections(b))}\n`);
 }
 
-export default { LEGAL_BRANDS, UPDATED, BRAND_CHECK_SENTENCE, HELP_IMPROVE_PATH, HELP_IMPROVE_ANCHOR, SMS_NO_SHARING, SUBPROCESSORS, LEARNING_PRINCIPLE, termsSections, privacySections, legalHtml, legalMarkdown, legalWords, legalChunks };
+export default { LEGAL_BRANDS, UPDATED, BRAND_CHECK_SENTENCE, IDA_LEARNING_PATH, IDA_LEARNING_ANCHOR, IDA_LEARNING_OLD_ANCHORS, IDA_LEARNING_WORDS, AUTOMATIC_WARNING, SMS_NO_SHARING, SUBPROCESSORS, LEARNING_PRINCIPLE, termsSections, privacySections, legalHtml, legalMarkdown, legalWords, legalChunks };

@@ -157,7 +157,7 @@ test('Terms and Privacy: real pages in plain words, indexed, with every data ter
   const terms = pageOf('terms');
   const privacy = pageOf('privacy');
   const want = [
-    [terms, ["Your business's data is yours", 'We never sell your data', 'unique ID number', "never learns from your customers' names, email addresses or phone numbers", 'Addresses are used only to understand places', 'patient details are left out', 'Opt out: don', 'Cancel any time', 'billed by use', 'Your current price stays until then']],
+    [terms, ["Your business's data is yours", 'We never sell your data', 'unique ID number', "never learns from your customers' names, email addresses or phone numbers", 'Addresses are used only to understand places', 'patient details are left out', 'Opt out of IDA Learning', 'Cancel any time', 'billed by use', 'Your current price stays until then']],
     [privacy, ['We never sell your data', 'unique ID numbers', 'Patient details of dental and medical businesses', 'Mobile numbers and texting consent are never shared or sold', 'Stripe', 'Plaid']],
   ];
   for (const [where, words] of want) for (const w of words) assert.ok(where.includes(w), w);

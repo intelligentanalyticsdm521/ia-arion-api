@@ -1772,9 +1772,10 @@ function howTo() {
 // Terms and Privacy in plain words (LAUNCH_LIST_IDA_2026-11-13 item B; text in legal.mjs, shared with
 // the Intelligent Analytics site). Real text, so the pages are indexed and in the sitemap.
 // 16 Nov 2026: a section with an id gets an Anchor before it (getida.ai/terms/#help-improve-ida, linked from the
-// Portal's Help improve IDA setting); the first run carries the Last updated line, as before.
+// Portal's IDA Learning page, getida.ai/terms/#ida-learning since 16 Nov); the first run carries the Last updated line, as before.
 const legalBodies = (sections) => legalChunks(sections).flatMap((c, i) => [
-  ...(c.id ? [w('anchor', { name: c.id }, {})] : []),
+  // 16 Nov 2026 (IDA Learning): a section's older anchors (#help-improve-ida, #how-ida-learns) land on it too.
+  ...(c.id ? [w('anchor', { name: c.id }, {}), ...(c.aliases || []).map((a) => w('anchor', { name: a }, {}))] : []),
   text(i === 0 ? legalHtml(c.sections) : legalHtml(c.sections).replace(/^<p><em>Last updated [^<]*<\/em><\/p>/, ''), { color: BODY2, fontSize: 15, lineHeight: 1.6, maxWidth: 820 }),
 ]);
 const legal = (pid, title, slug, lead, sections) => page(pid, title, slug, [
