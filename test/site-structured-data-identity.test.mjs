@@ -51,7 +51,8 @@ test('every other site is unchanged: no identity gives the same bytes as before'
   assert.equal(brandWithIdentity(IA, null), IA);
   assert.equal(brandWithIdentity(IA, { name: '' }), IA);
   assert.match(before.get('index.html').toString(), /Intelligent Analytics/, 'the business, as before');
-  assert.deepEqual(ldOf(before), homeGraph('https://example.org', IA));
+  // Its email is not on any page of this site, so it is not in the search data (studio build B3, D-SD-EMAIL, 16 Nov 2026).
+  assert.deepEqual(ldOf(before), homeGraph('https://example.org', { ...IA, email_public: false }));
 });
 
 test('publish: the facts\' identity reaches the home page, and the facts are read for the env being published', async () => {
