@@ -44,6 +44,7 @@ import { notifyTenantAlerts } from '../../lib/contentAgent/alerts.js';
 import { itemForOutput } from '../../lib/contentPlan/store.js';
 import { whenWords } from '../../lib/businessTimeZone.js';
 import { timeZoneFor } from '../../lib/contentPlan/layers.js';
+import { actorOf } from '../../lib/actorOf.js';
 
 /**
  * When an approved PLANNED social post goes to the scheduler: its planned
@@ -504,7 +505,7 @@ router.post('/proposals/:id/:decision', async (req, res) => {
       .input('tenantId', sql.UniqueIdentifier, tenantId)
       .input('id', sql.UniqueIdentifier, id)
       .input('status', sql.NVarChar(20), decision === 'approve' ? 'approved' : 'rejected')
-      .input('by', sql.NVarChar(256), req.user?.email || req.user?.oid || null)
+      .input('by', sql.NVarChar(256), actorOf(req))
       .query(`
         UPDATE arion.content_agent_code_proposal
            SET review_status = @status, reviewed_by = @by, reviewed_at = SYSDATETIMEOFFSET()

@@ -48,6 +48,7 @@ import { signupBrandFor } from '../lib/brand.js';
 import { queueNotification } from '../lib/notifyQueue.js';
 import { houseAgencyTenantId } from '../lib/agency.js';
 import { isLocalDatabase } from '../lib/websiteBuilder/aiDevStub.js';
+import { actorEmail } from '../lib/actorOf.js';
 
 export const freeSiteDeps = {
   getPool: async () => (await import('../db/servicesPool.js')).getServicesPool(),
@@ -434,7 +435,7 @@ export function freeSiteOwnerSeen() {
       const sleeping = await freeSiteDeps.store.stampOwnerSeen(pool, tenantId);
       for (const siteId of sleeping) {
         const site = await freeSiteDeps.store.getSite(pool, siteId);
-        if (site && site.free_state === 'sleeping') await freeSiteDeps.life.wake(pool, site, { by: req.user?.email || 'owner', reason: 'the business used ARION' });
+        if (site && site.free_state === 'sleeping') await freeSiteDeps.life.wake(pool, site, { by: actorEmail(req) || 'owner', reason: 'the business used ARION' });
       }
     });
   };

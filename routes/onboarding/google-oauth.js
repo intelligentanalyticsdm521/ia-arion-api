@@ -54,6 +54,7 @@ import { firePlatformEvent } from '../../lib/platformEvents.js';
 import { signOAuthState } from '../../lib/oauthState.js';
 import { reportSkip, usableValue } from '../../lib/configHealth.js';
 import { googleConnectScopeLogged, googleRedirectUri } from '../../lib/googleOAuthConfig.js';
+import { actorEmail } from '../../lib/actorOf.js';
 
 const router = Router();
 
@@ -88,8 +89,7 @@ async function getSiteRow(pool, tenantId, siteId) {
 async function getCallerEmail(req, pool) {
   // Several places stash user info on req — be defensive.
   return (
-    req.user?.email
-    || req.user?.preferred_username
+    actorEmail(req)
     || req.tenant?.userEmail
     || null
   );
@@ -225,7 +225,7 @@ router.post('/byo-start', async (req, res) => {
   }
   const tid = String(req.tenant.tenantId).toUpperCase();
   // 2026-06-27 — HMAC-signed state + initiator email (see lib/oauthState.js).
-  const initiatorEmail = (req.user?.email || req.tenant?.userEmail || '').toLowerCase() || null;
+  const initiatorEmail = (actorEmail(req) || req.tenant?.userEmail || '').toLowerCase() || null;
   let state;
   try {
     state = signOAuthState({

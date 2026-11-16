@@ -25,6 +25,7 @@ import { describeRef } from '../../lib/sitePublish/secretRef.js';
 import { requireArionTenantAdmin } from '../../middleware/requireArionTenantAdmin.js';
 import { featureDecision, logDecision, answerRefusal } from '../../middleware/requireFeature.js';
 import { isFreeSite } from '../../lib/freeSites/policy.js';
+import { actorOf } from '../../lib/actorOf.js';
 
 /** Test seam: production never changes these. */
 export const publishDeps = {
@@ -45,7 +46,7 @@ function parseJson(s) {
 }
 
 function who(req) {
-  return req.user?.email || req.user?.preferred_username || req.user?.name || req.user?.oid || null;
+  return actorOf(req);
 }
 
 async function withSite(req, res) {
