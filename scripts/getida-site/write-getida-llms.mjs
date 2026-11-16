@@ -38,7 +38,8 @@ const plain = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '
 export function llmsText(site = buildSite(NO_IMAGES)) {
   const page = (id) => site.pages.find((p) => p.id === id);
   const line = (id, url, name = page(id).title) => `- [${name}](${url}): ${plain(page(id).meta.description)}`;
-  const products = PRODUCT_PAGES.map((p) => {
+  // Only the product pages the site has (none while they are switched off: design.mjs GETIDA_PRODUCT_PAGES).
+  const products = PRODUCT_PAGES.filter((p) => page(`product-${p.key}`)).map((p) => {
     const pg = page(`product-${p.key}`);
     return `- [${p.k}](${ORIGIN}${pathOf(p)}): ${p.kicker}. ${plain(pg.meta.description)}`;
   });
@@ -47,10 +48,7 @@ export function llmsText(site = buildSite(NO_IMAGES)) {
     '',
     '> IDA AI is one place to run a small business: website, customers, jobs, invoices, books and reports, with AI (IDA) built into every product. Each product has its own Intelligence Layer, IDA\'s own AI for that part of the business: it answers from the business\'s own data, says where each answer came from, and asks before anything is sent, posted or charged. ARION, SPARK, OLIVER, STELLA and ARGUS can be started free; FORGE is software built for you with our sister company Intelligent Analytics.',
     '',
-    '## Products',
-    '',
-    ...products,
-    '',
+    ...(products.length ? ['## Products', '', ...products, ''] : []),
     '## IDA AI',
     '',
     `- [What an Intelligence Layer is](${ORIGIN}/#intelligence-layer): every product has its own Intelligence Layer, an expert in one part of the business, working from the business's own records.`,

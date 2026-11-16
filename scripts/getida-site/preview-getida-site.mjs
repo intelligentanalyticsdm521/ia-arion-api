@@ -136,9 +136,10 @@ async function compile(o) {
   register(pathToFileURL(path.join(repo, 'scripts', 'test-ts-hooks.mjs')).href, pathToFileURL(path.join(repo, 'scripts') + path.sep));
   process.env.GETIDA_PORTAL_URL = o.portal;   // design.mjs reads it when it loads
   const { compileForPublish } = await import(pathToFileURL(path.join(repo, 'src', 'arion', 'sites', 'sitePublish.ts')).href);
-  const { buildSite } = await import('../dev/getida-site/design.mjs');
+  const { buildSite, productPagesFromEnv } = await import('../dev/getida-site/design.mjs');
   const { loadImages, headCode, DEFAULT_BRAND_DIR } = await import('../dev/getida-site/images.mjs');
-  const design = buildSite(loadImages(DEFAULT_BRAND_DIR));
+  // The product pages only with GETIDA_PRODUCT_PAGES=on (design.mjs), as on the live site.
+  const design = buildSite(loadImages(DEFAULT_BRAND_DIR), { productPages: productPagesFromEnv() });
   const raw = compileForPublish(design, { origin: `https://${o.host}` });
   // A Site icon's pictures come as { base64 } (Portal src/design/siteIcon.ts), as the publish route takes them.
   const files = new Map(Object.entries(raw).map(([p, b]) => [p, Buffer.isBuffer(b) ? b : b && typeof b === 'object' && typeof b.base64 === 'string' ? Buffer.from(b.base64, 'base64') : Buffer.from(String(b), 'utf8')]));

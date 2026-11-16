@@ -48,7 +48,7 @@ import { firePlatformEvent } from '../../lib/platformEvents.js';
 import { highestBaseTier } from '../../lib/tierCheck.js';
 import { arionLimit } from '../../lib/arionCatalog.js';
 import { askIdaEmbed } from '../../lib/askIda/askIdaWidget.js';
-import { buildSite, PORTAL } from '../dev/getida-site/design.mjs';
+import { buildSite, PORTAL, productPagesFromEnv } from '../dev/getida-site/design.mjs';
 import { loadImages, headCode, DEFAULT_BRAND_DIR } from '../dev/getida-site/images.mjs';
 
 export const DOMAIN = 'getida.ai';
@@ -118,7 +118,10 @@ async function main() {
     process.exit(2);
   }
 
-  const design = buildSite(loadImages(o.brand));
+  // The product pages (/products/<name>/) stay OFF on the live site until Brandon passes them: on only with
+  // GETIDA_PRODUCT_PAGES=on (design.mjs). The launch of 15 Nov 2026 goes up without them.
+  const productPages = productPagesFromEnv();
+  const design = buildSite(loadImages(o.brand), { productPages });
   const text = D.checkDesign(design);
   const hash = D.hashOf(text);
   const tracking = normalizeTracking({ ga4: o.ga4, metaPixel: null, headHtml: headCode(o.brand), bodyHtml: askIdaEmbed({ api: o.askIdaApi, site: 'getida.ai' }) });
@@ -126,6 +129,7 @@ async function main() {
   console.log(`site: ${existing ? `exists ${existing.site_id} (kept)` : 'will be created (Website Studio, static)'}`);
   console.log(`design: ${design.pages.length} pages, ${text.length} bytes, hash ${hash.slice(0, 12)}${current ? (current.content_hash === hash ? ' (same as the saved one)' : ` (saved one ${String(current.content_hash || '').slice(0, 12)} is replaced, kept as a version)`) : ''}`);
   console.log(`Log in and Start free -> ${PORTAL} (GETIDA_PORTAL_URL to change)`);
+  console.log(`product pages: ${productPages ? 'ON (GETIDA_PRODUCT_PAGES=on)' : 'OFF (set GETIDA_PRODUCT_PAGES=on after Brandon passes them)'}`);
   console.log(`head code ${tracking.headHtml.length} chars; Ask IDA -> ${o.askIdaApi} (${tracking.bodyHtml.length} chars); GA4 ${tracking.ga4 || 'none'}`);
   console.log(`host: ${o.dev ? 'dev folder target' : o.hostinger === 'api' ? 'make the Hostinger website by API, then the SFTP target' : `SFTP to IA's Hostinger account, ${domainRoot('<user>', DOMAIN)}, https://${DOMAIN}/ (website added in hPanel first)`}`);
   if (!o.apply) { console.log('dry run: nothing written. Add --apply --confirm-production getida.ai to write.'); await pool.close(); return; }

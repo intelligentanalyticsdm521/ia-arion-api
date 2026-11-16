@@ -14,7 +14,8 @@ import { VIDEO_SERIES } from '../scripts/dev/getida-site/videos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IMG = { mark: { src: 'data:image/webp;base64,MARK', alt: 'IDA AI' }, hero: { src: 'data:image/webp;base64,HERO' }, icon: { src: 'data:image/webp;base64,ICON' }, cta: { src: 'data:image/webp;base64,CTA', alt: 'IDA AI' } };
-const site = buildSite(IMG);
+// The product pages are switched on here (the dev seed's build); test/getida-product-pages-switch.test.mjs covers OFF.
+const site = buildSite(IMG, { productPages: true });
 const KEYS = ['arion', 'spark', 'oliver', 'stella', 'argus', 'forge'];
 const pageOf = (id) => site.pages.find((p) => p.id === id);
 const productPage = (key) => pageOf(`product-${key}`);

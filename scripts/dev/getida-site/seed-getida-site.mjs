@@ -93,7 +93,8 @@ if (!args.includes('--no-catalog')) {
   console.log(`prices: ${source}`);
   for (const line of cat.notes) console.log(`  ${line}`);
 } else console.log('prices: design.mjs PRICE_BOOK (--no-catalog)');
-const design = buildSite(loadImages(BRAND_DIR), { prices, source });
+// DEV: the product pages are on (Brandon reviews them on dev; the live build leaves them off, design.mjs GETIDA_PRODUCT_PAGES).
+const design = buildSite(loadImages(BRAND_DIR), { prices, source, productPages: true });
 // Head code: the Sora and Manrope web fonts and the browser bar color (images.mjs headCode).
 const HEAD_HTML = headCode();
 console.log(`design: ${design.pages.length} pages (${design.pages.map((p) => p.title).join(', ')}), ${JSON.stringify(design).length} bytes`);

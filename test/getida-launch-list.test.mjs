@@ -244,7 +244,8 @@ test('the only Raw HTML left on the site is the Pricing compare table (and one s
     assert.match(id, /^product-(arion|spark|oliver|stella|argus|forge)$/, id);
     assert.match(x.content.code, /^<script type="application\/ld\+json">[^<]*<\/script>$/, id);
   }
-  assert.equal(other.length, 6, 'one block on each of the six product pages');
+  // The product pages are on the site only when switched on (GETIDA_PRODUCT_PAGES=on); the live build has none.
+  assert.equal(other.length, site.pages.some((p) => p.id.startsWith('product-')) ? 6 : 0, 'one block on each product page, when they are on');
 });
 
 test('the video list: the approved episodes and the new ones, HESTIA held off the site', () => {

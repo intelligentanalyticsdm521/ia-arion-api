@@ -13,12 +13,15 @@ import { PRODUCT_PAGES } from '../scripts/dev/getida-site/product-pages.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IMG = { mark: { src: 'data:x', alt: 'IDA AI' }, hero: { src: 'data:x' }, icon: { src: 'data:x' }, cta: { src: 'data:x' } };
 
+const ON = buildSite(IMG, { productPages: true });
+const OFF = buildSite(IMG, { productPages: false });
+
 test('llms.txt: the llmstxt.org shape (H1, summary, H2 link lists) with every product page and its own words', () => {
-  const t = llmsText();
+  const t = llmsText(ON);
   assert.match(t, /^# IDA AI\n\n> IDA AI is one place to run a small business/);
   const h2 = t.split('\n').filter((l) => l.startsWith('## '));
   assert.deepEqual(h2, ['## Products', '## IDA AI', '## Pricing', '## Optional']);
-  const site = buildSite(IMG);
+  const site = ON;
   for (const p of PRODUCT_PAGES) {
     const pg = site.pages.find((x) => x.id === `product-${p.key}`);
     assert.ok(t.includes(`- [${p.k}](https://getida.ai/products/${p.key}/): ${p.kicker}. ${pg.meta.description}`), `${p.k}: its page and its description`);
@@ -28,12 +31,20 @@ test('llms.txt: the llmstxt.org shape (H1, summary, H2 link lists) with every pr
 });
 
 test('llms.txt: no price (prices live on Pricing only), brand words, and the same text from the same pages', () => {
-  const t = llmsText();
+  const t = llmsText(ON);
   assert.doesNotMatch(t, /\$|\ba month\b|\/mo\b/);
   assert.doesNotMatch(t, /—|\btenants?\b|\bcredits?\b|free call/i);
   assert.doesNotMatch(t, /IT Solutions/);
   assert.match(t, /IDA Ultra \(coming soon\)/);
-  assert.equal(llmsText(buildSite(IMG)), t, 'from the built design, the same file');
+  assert.equal(llmsText(buildSite(IMG, { productPages: true })), t, 'from the built design, the same file');
+});
+
+test('llms.txt with the product pages switched off: no product page lines, no /products/<name>/ link; the rest stays', () => {
+  const t = llmsText(OFF);
+  assert.doesNotMatch(t, /\/products\/[a-z]+\//);
+  assert.doesNotMatch(t, /^## Products$/m);
+  assert.deepEqual(t.split(String.fromCharCode(10)).filter((l) => l.startsWith('## ')), ['## IDA AI', '## Pricing', '## Optional']);
+  assert.match(t, /- \[All products\]\(https:\/\/getida\.ai\/products\/\)/);
 });
 
 test('writeToFolder: writes llms.txt at the site root only when it changed', () => {

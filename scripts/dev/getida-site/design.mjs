@@ -61,6 +61,15 @@ if (!/^https:\/\/(app\.getida\.ai|uat-app\.getida\.ai|portal\.getida\.ai|uat-por
 // IDA Ultra (proactive: IDA comes to you) is priced and packaged (13 Nov 2026) but not built yet, so the
 // site says "coming soon" for it. Set GETIDA_ULTRA_LIVE=1 for the launch build once it is.
 export const ULTRA_LIVE = process.env.GETIDA_ULTRA_LIVE === '1';
+/**
+ * The six product pages (/products/<name>/) go on the site only when switched on: the live getida.ai goes up on 15 Nov
+ * 2026 without them, and Brandon reviews them first. buildSite(images, { productPages }) sets it; left out, the
+ * environment decides (GETIDA_PRODUCT_PAGES=on), else OFF. OFF is the site exactly as it was before the product pages
+ * (header Products one link, Home cards unlinked, Products cards to /pricing/#x, footer Products to /products/); the
+ * How-to series anchors and the site's own name for search engines stay in both. The dev seed passes on.
+ */
+export const productPagesFromEnv = (env = process.env) => String(env.GETIDA_PRODUCT_PAGES || '').toLowerCase() === 'on';
+let PRODUCT_PAGES_ON = false;
 // The v4 mockup sends Start free to app.getida.ai/start (its page 6, the sign-up page, not built yet:
 // the Portal has no /start route, src/App.tsx, 15 Nov 2026). The Portal's real sign-up starts at
 // /pricing (/signup redirects there), so that is where it goes.
@@ -432,8 +441,9 @@ function header(img) {
         w('site-logo', { image: img.mark, link: link('/') }, { options: { height: 32 }, style: { base: { radius: 9, boxShadow: { x: 0, y: 0, blur: 16, spread: 0, color: 'rgba(139,61,255,.45)' } } } }),
         w('heading', { text: 'IDA AI', link: link('/') }, { options: { level: 'p' }, style: { base: { color: '#FFFFFF', fontSize: 18, fontWeight: 700, letterSpacing: 2.9, fontFamily: 'heading', margin: pad(0) } } }),
       ], { span: 2, flex: { direction: 'row', align: 'center', gap: 8, wrap: false } }),
-      // Products opens a list of the six product pages, then All products (Menu > Opens: A list of links, "Under it").
-      col([w('nav-menu', { items: NAV.map(([label, href]) => ({ label, link: link(href), ...(label === 'Products' ? { opens: 'list', children: [...PRODUCT_PAGES.map((p) => ({ label: p.k, link: link(pathOf(p)) })), { label: 'All products', link: link('/products/') }] } : {}) })), label: 'Main' }, {
+      // Products opens a list of the six product pages, then All products (Menu > Opens: A list of links, "Under it");
+      // with the product pages off, Products is one link (as before).
+      col([w('nav-menu', { items: NAV.map(([label, href]) => ({ label, link: link(href), ...(label === 'Products' && PRODUCT_PAGES_ON ? { opens: 'list', children: [...PRODUCT_PAGES.map((p) => ({ label: p.k, link: link(pathOf(p)) })), { label: 'All products', link: link('/products/') }] } : {}) })), label: 'Main' }, {
         options: { align: 'center', pointer: 'underline', breakpoint: 'tablet' },
         style: { base: {}, parts: { links: { color: NAVTXT, fontSize: 14 }, linksHover: { color: '#FFFFFF' }, linkCurrent: { color: '#FFFFFF' }, pointer: { background: AQUA }, toggle: { color: '#FFFFFF' } } },
       })], { span: 7 }),
@@ -473,7 +483,8 @@ function footer(img) {
       columns: [
         // Social links join this column once the accounts exist (PLAN_GETIDA_OPEN_PIECES_2026-11-15).
         footLinks('Connect', [['Log in', `${PORTAL}/`], ['Start free', START], ['Ask IDA', '/#ask-ida']]),
-        footLinks('Products', [['ARION', '/products/arion/', 'Digital presence'], ['SPARK', '/products/spark/', 'CRM and marketing'], ['OLIVER', '/products/oliver/', 'Jobs and payments'], ['STELLA', '/products/stella/', 'Books'], ['ARGUS', '/products/argus/', 'Automations'], ['FORGE', '/products/forge/', 'Custom software'], ['View all products &rarr;', '/products/', null, 1]]),
+        // Each product opens its own page when the product pages are on, else the Products page (as before).
+        footLinks('Products', [['ARION', 'Digital presence'], ['SPARK', 'CRM and marketing'], ['OLIVER', 'Jobs and payments'], ['STELLA', 'Books'], ['ARGUS', 'Automations'], ['FORGE', 'Custom software']].map(([k, small]) => [k, PRODUCT_PAGES_ON ? `/products/${k.toLowerCase()}/` : '/products/', small]).concat([['View all products &rarr;', '/products/', null, 1]])),
         footLinks('Features', [['Website Studio', '/pricing/#arion'], ['Social media', '/pricing/#arion'], ['SEO tools', '/pricing/#seo'], ['CRM', '/pricing/#spark'], ['Email and text campaigns', '/pricing/#spark'], ['Quotes and proposals', '/pricing/#oliver'], ['Invoices and payments', '/pricing/#oliver'], ['Booking pages', '/pricing/#oliver'], ['Customer portal', '/pricing/#oliver'], ['IDA Shop', '/pricing/#arion'], ['Bank sync and reports', '/pricing/#stella']]),
         footLinks('For agencies', [['Resell IDA', '/agencies/'], ['White label', '/agencies/'], ['Become a partner', '/agencies/#partner'], ['See the agency program &rarr;', '/agencies/', null, 1]]),
         footLinks('Company', [['Pricing', '/pricing/'], ['How-to library', '/how-to/'], ['Blog', '/how-to/#blog'], ['About', '/about/'], ['Contact', '/about/#contact'], ['Intelligent Analytics', IA_SITE, 'Our sister company'], ['Terms of Service', '/terms/'], ['Privacy Policy', '/privacy/']]),
@@ -598,7 +609,7 @@ function home(img) {
     ['STELLA', 'Know your numbers', ['Bank feeds and an expense inbox', 'Books that stay in order', 'Reports and month close']],
     ['ARGUS', 'Never drop the ball', ['Workflows that run the routine', 'Webhooks that connect your other systems', 'You decide what it may do']],
     ['FORGE', 'Built for you', ['HESTIA for Nonprofits', 'Custom Data Solutions', 'IDA Visual Analytics (coming soon)']],
-  ].map(([k, s, items]) => prodCard([pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items), seeLink(k)], P[k]));
+  ].map(([k, s, items]) => prodCard([pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items), ...(PRODUCT_PAGES_ON ? [seeLink(k)] : [])], P[k]));
 
   const levelChip = text('<p><strong>IDA Advanced</strong></p>', { fontSize: 12, color: '#5B21B6', background: 'rgba(139,61,255,.1)', border: { width: 1, color: 'rgba(139,61,255,.35)' }, radius: 999, padding: { top: 2, right: 9, bottom: 2, left: 9 }, widthMode: 'inline' });
   const usedLine = text('<p><strong>Used:</strong> Customers &rsaquo; Billy Joe &middot; Services &rsaquo; Snow removal, Sidewalk salting</p>', {
@@ -678,21 +689,23 @@ const seeLink = (k, label = `See ${k}`) => w('button', { label, link: link(`/pro
 
 function products() {
   const cards = [
-    ['ARION', 'Your website and your whole digital presence', ['Website Studio: your site built and hosted for you', 'Social media: plan, schedule and post', 'SEO tools, rankings and site health', 'Google Business Profile and reviews in one place', 'Creative Studio for designs, images and media'], 'See ARION', '/products/arion/'],
-    ['SPARK', 'CRM, outreach and marketing', ['Contacts, lists and a sales pipeline', 'Email and text campaigns', 'Journeys that follow up for you', 'Forms, QR codes and landing pages', 'B2B lead search and a growth plan'], 'See SPARK', '/products/spark/'],
-    ['OLIVER', 'Jobs, invoices, payments and booking', ['Quotes and proposals with e-signature', 'Jobs, scheduling and dispatch', 'Invoices, payments and reminders', 'Booking pages and a customer portal', 'A crew app for the field'], 'See OLIVER', '/products/oliver/'],
-    ['STELLA', 'Books and accounting', ['Bank statements in, or automatic bank sync', 'An expense inbox that learns', 'Books that stay in order', 'Reports, month close and a pack for your accountant'], 'See STELLA', '/products/stella/', 'Bill pay: planned for early 2027'],
+    ['ARION', 'Your website and your whole digital presence', ['Website Studio: your site built and hosted for you', 'Social media: plan, schedule and post', 'SEO tools, rankings and site health', 'Google Business Profile and reviews in one place', 'Creative Studio for designs, images and media'], 'See ARION', '/pricing/#arion'],
+    ['SPARK', 'CRM, outreach and marketing', ['Contacts, lists and a sales pipeline', 'Email and text campaigns', 'Journeys that follow up for you', 'Forms, QR codes and landing pages', 'B2B lead search and a growth plan'], 'See SPARK', '/pricing/#spark'],
+    ['OLIVER', 'Jobs, invoices, payments and booking', ['Quotes and proposals with e-signature', 'Jobs, scheduling and dispatch', 'Invoices, payments and reminders', 'Booking pages and a customer portal', 'A crew app for the field'], 'See OLIVER', '/pricing/#oliver'],
+    ['STELLA', 'Books and accounting', ['Bank statements in, or automatic bank sync', 'An expense inbox that learns', 'Books that stay in order', 'Reports, month close and a pack for your accountant'], 'See STELLA', '/pricing/#stella', 'Bill pay: planned for early 2027'],
     // ARGUS and FORGE as priced on Pricing (the pricing v5 mockup, knowledge-base walks/MOCKUP_GETIDA_PRICING_v5_2026-11-15).
-    ['ARGUS', 'Workflows, webhooks and your outside apps', ['Workflows that run the routine work, from templates or your own', 'Webhook connections in and out', 'Outside apps like QuickBooks and Google Sheets (coming soon)', 'A health watch over your whole business', 'Free with every account, Standard $19.99 a month; Pro and Business come with any product\'s Pro or Business plan'], 'See ARGUS', '/products/argus/'],
-    ['FORGE', 'Software built for you, on the same platform', ['HESTIA for Nonprofits, from $175 a month', 'Custom Data Solutions: data setup from $2,500, data care from $299 a month', 'IDA Visual Analytics, from $49.99 a month (coming soon)'], 'See FORGE', '/products/forge/', null, true],
+    ['ARGUS', 'Workflows, webhooks and your outside apps', ['Workflows that run the routine work, from templates or your own', 'Webhook connections in and out', 'Outside apps like QuickBooks and Google Sheets (coming soon)', 'A health watch over your whole business', 'Free with every account, Standard $19.99 a month; Pro and Business come with any product\'s Pro or Business plan'], 'See ARGUS pricing', '/pricing/#argus'],
+    ['FORGE', 'Software built for you, on the same platform', ['HESTIA for Nonprofits, from $175 a month', 'Custom Data Solutions: data setup from $2,500, data care from $299 a month', 'IDA Visual Analytics, from $49.99 a month (coming soon)'], 'See FORGE pricing', '/pricing/#forge', null, true],
   ].map(([k, s, items, more, href, soonWords, ia]) => prodCard([
     pname(k, P[k]), text(`<p>${s}</p>`, { color: SLATE, fontSize: 13 }), ul(items),
     ...(soonWords ? [soon(soonWords)] : []),
     // FORGE: the small Core Blue tag, the sister company in its own look (v4).
     ...(ia ? [iaChip('Built with our sister company Intelligent Analytics')] : []),
-    w('button', { label: more, link: link(href) }, { options: { variant: 'ghost', size: 's' }, style: { base: { color: UV, padding: pad(0), margin: { top: 'auto' } } } }),
-    // Plans stay one click away from the Products page (the product pages carry no price).
-    text(`<p><a href="/pricing/#${k.toLowerCase()}">See plans and pricing</a></p>`, { color: SLATE, fontSize: 13 }),
+    // With the product pages on, "See ARION" opens the product's page and plans stay one click away under it (the
+    // product pages carry no price); off, the card goes to its Pricing tab as before.
+    ...(PRODUCT_PAGES_ON
+      ? [seeLink(k), text(`<p><a href="/pricing/#${k.toLowerCase()}">See plans and pricing</a></p>`, { color: SLATE, fontSize: 13 })]
+      : [w('button', { label: more, link: link(href) }, { options: { variant: 'ghost', size: 's' }, style: { base: { color: UV, padding: pad(0), margin: { top: 'auto' } } } })]),
   ], P[k]));
   return page('products', 'Products', 'products', [
     // Brandon, 15 Nov 2026: "No one gives a fuck that each one is it's own color and IDA is in the middle. They care
@@ -1769,8 +1782,9 @@ const legal = (pid, title, slug, lead, sections) => page(pid, title, slug, [
  * bands' logo. `prices` = the price book to use (catalog-prices.mjs readCatalogPrices), else PRICE_BOOK; `source` = the
  * words saying where it came from (the SPARK calculator keeps them, not shown on the page).
  */
-export function buildSite(images, { prices, source } = {}) {
+export function buildSite(images, { prices, source, productPages = productPagesFromEnv() } = {}) {
   n = 0;
+  PRODUCT_PAGES_ON = productPages === true || productPages === 'on';
   IMAGES = images;
   PRICES_NOW = prices ?? PRICE_BOOK;
   BOOK_SOURCE = source ?? 'Approved prices, the IDA sign-up catalog of 15 Nov 2026';
@@ -1778,7 +1792,7 @@ export function buildSite(images, { prices, source } = {}) {
     schema: 'ia-design-site', version: 1, id: 'getida-ai', name: 'getida.ai', lang: 'en', origin: 'https://getida.ai',
     theme: THEME,
     header: header(images), footer: footer(images),
-    pages: [home(images), products(), ...PRODUCT_PAGES.map(productPage), pricing(), agencies(), about(images), howTo(), legal('terms', 'Terms of Service', 'terms', 'The agreement for using IDA, in plain words.', termsSections(LEGAL_BRANDS.ida)), legal('privacy', 'Privacy Policy', 'privacy', 'Your data is yours. Here is how we look after it.', privacySections(LEGAL_BRANDS.ida))],
+    pages: [home(images), products(), ...(PRODUCT_PAGES_ON ? PRODUCT_PAGES.map(productPage) : []), pricing(), agencies(), about(images), howTo(), legal('terms', 'Terms of Service', 'terms', 'The agreement for using IDA, in plain words.', termsSections(LEGAL_BRANDS.ida)), legal('privacy', 'Privacy Policy', 'privacy', 'Your data is yours. Here is how we look after it.', privacySections(LEGAL_BRANDS.ida))],
     settings: {
       // This website's own Brand kit (gap G2): IDA's colors and the IDA mark on getida.ai only.
       // name: the name this site goes by for search engines (lib/sitePublish/structuredData.js siteIdentity): the home
