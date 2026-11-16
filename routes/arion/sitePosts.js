@@ -26,12 +26,22 @@ import { postMoves, landingMoves, termMoves } from '../../lib/sitePosts/moves.js
 import { addAuto, bare, forPublish as redirectsForPublish } from '../../lib/siteRedirects/store.js';
 import { getDesign } from '../../lib/siteDesign/store.js';
 import { storageRefusal } from '../../lib/arionStorage.js';
+import { purchasedArionTier } from '../../lib/purchasedArionTier.js';
 
 export const postsDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
   loadSite: async (pool, tenantId, siteId) => (await import('../../lib/hosting/store.js')).loadSite(pool, tenantId, siteId),
-  /** The business's ARION plan: the highest of its own plan and its sites' (as routes/arion/sites.js does). */
+  /** What the subscription says about ARION (lib/purchasedArionTier.js; never throws). */
+  purchased: (tenantId) => purchasedArionTier(tenantId),
+  /**
+   * The business's ARION plan: the tier it PAYS for (the entitlement answer) first. Only when that has no
+   * tier (platform-api unreachable, undecided) the highest of its own plan row and its sites' rows. Those
+   * rows are raise-only (lib/purchaseTierSync.js), so reading them first kept a downgraded business on its
+   * old plan's landing page limit (D-ARION-POSTS-TIER-LEGACY-ROWS, 16 Nov 2026).
+   */
   tierOf: async (pool, tenantId) => {
+    const paid = await postsDeps.purchased(tenantId);
+    if (paid?.tier) return paid.tier;
     const r = await pool.request().input('tenantId', sql.UniqueIdentifier, tenantId)
       .query('SELECT [plan] AS t FROM arion.tenant WHERE tenant_id = @tenantId UNION ALL SELECT arion_tier FROM arion.site WHERE tenant_id = @tenantId AND arion_tier IS NOT NULL');
     return highestBaseTier(r.recordset.map((x) => x.t));

@@ -478,3 +478,18 @@ test('the import route: the redirects go to SEO > Redirects, never for a page or
   assert.equal(r.body.data.redirects, 2);
   assert.deepEqual(made, [['category', 'How-To & Resources', 'how-to-resources']], "a tag the website already has is not made again");
 });
+
+// D-ARION-POSTS-TIER-LEGACY-ROWS (16 Nov 2026): the plan comes from the subscription first; the raise-only
+// arion.tenant / arion.site rows are only the fallback, so a business moved down gets the lower plan's limit.
+test('the landing page limit follows the plan the business pays for, not the raise-only rows', async () => {
+  const rowsSay = (tiers) => ({ request: () => ({ input() { return this; }, query: async () => ({ recordset: tiers.map((t) => ({ t })) }) }) });
+  const realTierOf = keep.tierOf;
+  Object.assign(postsDeps, { purchased: async () => ({ state: 'owned', tier: 'standard' }) });
+  assert.equal(await realTierOf(rowsSay(['business', 'pro']), SITE), 'standard', 'moved down from Business to Standard: Standard');
+  Object.assign(postsDeps, { purchased: async () => ({ state: 'undecided', tier: null }) });
+  assert.equal(await realTierOf(rowsSay(['lite', 'pro']), SITE), 'pro', 'subscription unreadable: the highest row, as before');
+  Object.assign(postsDeps, { purchased: async () => ({ state: 'owned', tier: null }) });
+  assert.equal(await realTierOf(rowsSay(['business']), SITE), 'business', 'owned with no tier word: the rows');
+  Object.assign(postsDeps, { purchased: async () => ({ state: 'owned', tier: 'pro' }) });
+  assert.equal(landingLimit(await realTierOf(rowsSay(['business']), SITE)), 3, 'Pro after Business: 3 landing pages, not 5');
+});
