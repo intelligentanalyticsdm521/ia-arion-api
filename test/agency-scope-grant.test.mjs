@@ -31,8 +31,18 @@ test("agency B never reaches agency A's client (same decision as oliver-api)", (
 });
 
 test("lib/agencyScope.js is byte-identical to oliver-api's (when oliver-api is beside this repo)", (t) => {
-  const sibling = [path.join(ROOT, "..", "ic-oliver", "lib", "agencyScope.js"), path.join(ROOT, "..", "rA-oliver", "lib", "agencyScope.js"), path.join(ROOT, "..", "oliver-api", "lib", "agencyScope.js")]
+  // The oliver-api worktree made beside this one first (agy-arion -> agy-oliver), so a branch
+  // that changes both copies is compared with its own pair, not another line's.
+  const pair = path.basename(path.resolve(ROOT)).replace(/arion(-api)?$/, "oliver");
+  const sibling = [path.join(ROOT, "..", pair, "lib", "agencyScope.js"), path.join(ROOT, "..", "ic-oliver", "lib", "agencyScope.js"), path.join(ROOT, "..", "rA-oliver", "lib", "agencyScope.js"), path.join(ROOT, "..", "oliver-api", "lib", "agencyScope.js")]
     .find((p) => fs.existsSync(p));
   if (!sibling) return t.skip("oliver-api not beside this repo");
   assert.equal(read("lib/agencyScope.js"), fs.readFileSync(sibling, "utf8"));
+});
+
+test("question 4 (16 Nov 2026, Recommended): only the house agency claims an older self-serve business", () => {
+  const HOUSE = "8C9527B9-8999-4B31-A306-F3D4CCC39FBD";
+  const D = { tenant_id: "DDDDDDDD-0000-4000-8000-000000000004", tenant_kind: "direct", provider_tenant_id: null };
+  assert.equal(clientScopeDecision({ callerTenantId: "AAAAAAAA-0000-4000-8000-000000000001", target: D, purpose: "claim", platformOwnerId: HOUSE }).ok, false);
+  assert.equal(clientScopeDecision({ callerTenantId: HOUSE, target: D, purpose: "claim", platformOwnerId: HOUSE }).ok, true);
 });
