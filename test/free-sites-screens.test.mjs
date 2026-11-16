@@ -141,6 +141,18 @@ function reportApp({ robot = 'ok' } = {}) {
   return { seen, post, close: () => { server.close(); Object.assign(freeSiteDeps, saved); } };
 }
 
+test('the public doors answer the dev Portal preflight (its sign-in stand-in adds x-dev-tenant to localhost calls)', async () => {
+  const app = express();
+  app.use('/public/free-sites', createFreeSitesPublicRouter());
+  const server = app.listen(0);
+  try {
+    const r = await fetch(`http://127.0.0.1:${server.address().port}/public/free-sites/challenge?scope=signup`, { method: 'OPTIONS', headers: { origin: 'http://localhost:5183', 'access-control-request-method': 'GET', 'access-control-request-headers': 'x-dev-tenant' } });
+    assert.equal(r.status, 204);
+    assert.match(r.headers.get('access-control-allow-headers'), /x-dev-tenant/i);
+    assert.match(r.headers.get('access-control-allow-headers'), /content-type/i);
+  } finally { server.close(); }
+});
+
 test('report: a filled hidden field is thanked, never stored, nobody told', async () => {
   const r = reportApp();
   try {

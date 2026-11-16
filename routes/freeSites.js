@@ -89,7 +89,10 @@ export function createFreeSitesPublicRouter() {
   router.use((req, res, next) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    // x-dev-tenant / x-dev-founder: the dev Portal's sign-in stand-in (Portal src/lib/devAuth.ts) adds them
+    // to every localhost call, so without them the browser's preflight failed and the free sign-up and
+    // Report this site could not be clicked on the dev stack. These routes never read them.
+    res.set('Access-Control-Allow-Headers', 'Content-Type, x-dev-tenant, x-dev-founder');
     if (req.method === 'OPTIONS') return res.status(204).end();
     return next();
   });
