@@ -9,7 +9,7 @@
 
 import { Router } from 'express';
 import sql from 'mssql';
-import { imageSignatureOk } from '../lib/contentPlan/imageLink.js';
+import { imageSignatureOk, videoSignatureOk } from '../lib/contentPlan/imageLink.js';
 import { readAsset } from '../lib/contentAgent/assetStore.js';
 
 export const contentImageDeps = {
@@ -19,8 +19,36 @@ export const contentImageDeps = {
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FILE = /^([0-9a-f]{32})\.jpg$/;
+const VIDEO = /^([0-9a-f]{32})\.mp4$/;
 
 const router = Router();
+
+// A reel made by Canvas Studio (IDA runs your social media, 16 Nov 2026): the Social Hub card plays it,
+// LUMEN fetches it to attach to the post, and TikTok's "Post it yourself" downloads it. Its own signature.
+router.get('/:outputId/:file', async (req, res, next) => {
+  const { outputId, file } = req.params;
+  const v = VIDEO.exec(String(file || ''));
+  if (!v) return next();
+  if (!GUID.test(outputId) || !videoSignatureOk(outputId, v[1])) return res.status(404).end();
+  try {
+    const pool = await contentImageDeps.getPool();
+    const r = await pool.request()
+      .input('o', sql.UniqueIdentifier, outputId)
+      .query("SELECT tenant_id, CASE WHEN COL_LENGTH('arion.content_agent_output','video_uri') IS NOT NULL THEN video_uri END AS video_uri FROM arion.content_agent_output WHERE output_id = @o");
+    const row = r.recordset?.[0];
+    if (!row?.video_uri) return res.status(404).end();
+    const clip = await contentImageDeps.readAsset({ tenantId: String(row.tenant_id), path: row.video_uri });
+    res.set('Content-Type', 'video/mp4');
+    res.set('Cache-Control', 'private, max-age=300');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (req.query.download === '1') res.set('Content-Disposition', 'attachment; filename="reel.mp4"');
+    return res.send(clip.buffer);
+  } catch (e) {
+    console.error('[public/content-video]', e.message);
+    return res.status(404).end();
+  }
+});
 
 router.get('/:outputId/:file', async (req, res) => {
   const { outputId, file } = req.params;

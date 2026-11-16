@@ -185,7 +185,7 @@ router.post('/queue/:id/approve', async (req, res) => {
       .input('id', sql.UniqueIdentifier, id)
       .query('SELECT content_type FROM arion.content_agent_output WHERE tenant_id = @tenantId AND output_id = @id');
     const contentType = kind.recordset[0]?.content_type || null;
-    const isSocial = contentType === 'social_post' || contentType === 'social_carousel';
+    const isSocial = contentType === 'social_post' || contentType === 'social_carousel' || contentType === 'social_reel';
     // A draft from the month plan goes out at its planned moment, on its own
     // channels (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2); no time is picked.
     const planItem = contentType ? await itemForOutput(pool, tenantId, id) : null;

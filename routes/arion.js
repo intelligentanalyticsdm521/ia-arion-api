@@ -62,6 +62,7 @@ import intelligenceRouter from './arion/intelligence.js';
 import contentAgentRouter from './arion/contentAgent.js';
 import contentAgentEditRouter from './arion/contentAgentEdit.js';
 import contentPlanRouter from './arion/contentPlan.js';
+import socialWeekRouter from './arion/socialWeek.js';
 import arionAgentsRouter from './arion/agents.js';
 import reviewRepliesRouter from './arion/reviewReplies.js';
 import siteAuditsRouter from './arion/siteAudits.js';
@@ -283,6 +284,11 @@ router.use('/content-agent', contentAgentEditRouter);
 router.use('/agent-setup', requireArionTenantAdmin);
 router.use('/content-plan', requireArionTenantAdmin);
 router.use(contentPlanRouter);
+// Social Hub > Drafts (IDA runs your social media, 16 Nov 2026): reading the week is for anyone who
+// sees Social Hub; Approve and Skip are an owner's or admin's, like Needs you.
+router.use('/social-week/approve', requireArionTenantAdmin);
+router.use('/social-week/:outputId/skip', requireArionTenantAdmin);
+router.use(socialWeekRouter);
 
 // ARGUS pack 1 — Settings -> ARION -> Agents. The activity/runs/settings read
 // models and, crucially, the PUT that can switch the agent on for a business:

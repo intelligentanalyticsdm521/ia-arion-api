@@ -209,8 +209,9 @@ test('the waiting posts are read the way Needs you reads them: pending or escala
   const read = pool.queries.find((q) => /FROM arion\.content_agent_output o/.test(q.text));
   assert.match(read.text, /review_status IN \('pending','escalated'\)/);
   assert.match(read.text, /approved_at IS NULL AND o\.published_at IS NULL/);
-  assert.match(read.text, /content_type IN \(@ty0, @ty1, @ty2\)/);
-  assert.deepEqual([read.params.ty0, read.params.ty1, read.params.ty2], ['blog_post', 'social_post', 'social_carousel']);
+  // A reel (IDA runs your social media, 16 Nov 2026) waits like any other social post.
+  assert.match(read.text, /content_type IN \(@ty0, @ty1, @ty2, @ty3\)/);
+  assert.deepEqual([read.params.ty0, read.params.ty1, read.params.ty2, read.params.ty3], ['blog_post', 'social_post', 'social_carousel', 'social_reel']);
 });
 
 test('MUTATION guard: a database without the month plan still counts its waiting posts; any other failure is not hidden', async () => {
