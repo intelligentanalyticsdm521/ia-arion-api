@@ -245,7 +245,10 @@ test('the single-instance lock: held elsewhere -> skipped; granted -> the pass r
 test('the timer: off with COLD_SENDER_CARRY_ON_DISABLED; otherwise a tick takes the lock, lists and carries on', async () => {
   const log = { log: quiet, warn: quiet, error: quiet };
   assert.equal(startColdSenderCarryOn({ env: { COLD_SENDER_CARRY_ON_DISABLED: '1' }, log }), null);
-  const store = memStore([iaRow()]);
+  // The timer reads the real clock (Date.now), so its row is dated from the real clock too: a row dated from the fixed
+  // NOW fell out of the 14-day window on 16 Nov 2026 15:45Z and the test went red with no code change (D-TEST-COLD-SENDER-CLOCK).
+  const fresh = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const store = memStore([iaRow({ created_at: fresh, updated_at: fresh })]);
   const h = mockHostinger({ domainStatus: 'active' });
   const events = [];
   const sqlLib = fakeSql(0, events);
