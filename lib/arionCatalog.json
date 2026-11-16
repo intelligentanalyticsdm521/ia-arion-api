@@ -624,7 +624,7 @@
     },
     {
       "key": "my_brand_write_assist",
-      "name": "Ask ARGUS: write words",
+      "name": "Ask IDA: write words",
       "product": "my_brand",
       "feature": "arion_feature_creative_studio",
       "kind": "action",
