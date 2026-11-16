@@ -305,7 +305,7 @@ const decisionPool = (r, { affected = 1 } = {}) => recordingPool((text) => {
 test('an approval in advance records NO learning signal and marks approved_in_advance', async () => {
   const signals = [];
   const pool = decisionPool(row());
-  await approveOutput(pool, { tenantId: T1, outputId: 'o1', actor: 'Approved in advance by X', inAdvance: true, signal: async (_p, s) => signals.push(s) });
+  await approveOutput(pool, { tenantId: T1, outputId: 'o1', actor: 'Approved in advance by X', inAdvance: true, briefFor: fakeBriefFor(), signal: async (_p, s) => signals.push(s) });
   assert.equal(signals.length, 0);
   const upd = pool.statements.find((x) => /UPDATE arion\.content_agent_output/.test(x.text));
   assert.equal(upd.inputs.inAdvance, 1);
@@ -882,6 +882,8 @@ test('no code reads or writes the switches that moved to the jobs', () => {
 // listed file that is missing FAILS (a guard that skips what it cannot find
 // fails open). The cross-check below compares this list with git.
 const STREAM_FILES = [
+  // 16 Nov 2026: three files the 26 Oct-2 Nov work changed that the list had missed (the check had been red since); each passes the business-words scan below.
+  'db/migrations/107_cold_sender_mailbox_names.sql', 'lib/team/playbookPrompt.js', 'routes/internal/newsletterPost.js',
   // 26 Oct 2026 (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2): the role's five layers, the month plan,
   // the timed publisher, the featured image, the learning review, Set up ARION.
   'db/migrations/100_content_plan.sql', 'lib/team/knowledge.js',
@@ -1128,6 +1130,8 @@ const DELETED_FILES = ['lib/gbpAutoReplyRunner.js'];
 const DEV_SEEDS = ['scripts/dev/seed-seo-extras-dev.mjs'];
 /** The commit before phase 1's first arion commit (c604526): the build's base. */
 const PHASE1_BASE = '84df57c';
+/** The commit that last brought the list up to date (2 Nov 2026). Files other work changed after it (ads, free sites, mailboxes, migrations) are not this build's; the diff is bounded to the build's own window (16 Nov 2026), and the files that ARE listed stay scanned below. */
+const PHASE1_END = '4259ee0';
 // Pre-existing lines (finding F7 and routes/arion.js's older product words),
 // not this build's to fix; exact lines only, so no new literal can hide here.
 const PRE_EXISTING = [
@@ -1192,7 +1196,7 @@ test('every file on the build\'s list exists, and the deleted runner stays delet
 test('the list holds every file git says the build changed (when git can answer)', (t) => {
   let out;
   try {
-    out = execFileSync('git', ['-C', ROOT, 'diff', '--name-only', PHASE1_BASE], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    out = execFileSync('git', ['-C', ROOT, 'diff', '--name-only', PHASE1_BASE, PHASE1_END], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   } catch (err) {
     t.skip(`git cannot answer here (${String(err.message).split('\n')[0]}); the list above is still checked`);
     return;

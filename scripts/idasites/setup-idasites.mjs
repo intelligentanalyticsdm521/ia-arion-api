@@ -27,6 +27,10 @@
 //   node scripts/idasites/setup-idasites.mjs upload               the landing page (scripts/idasites/site/) to public_html over SFTP
 //   node scripts/idasites/setup-idasites.mjs ssl [--host <fqdn>]  certificate, wait for active, HTTPS redirect on
 //   node scripts/idasites/setup-idasites.mjs prove-subdomain      ida-check.idasites.com: make, page, certificate, load, remove
+//   node scripts/idasites/setup-idasites.mjs remove-label --label <x> [--apply]
+//                                                                 one free site's <x>.idasites.com: subdomain, its folder and the DNS
+//                                                                 records named <x> (the ARION Free release check's cleanup); without
+//                                                                 --apply it only says what it would remove
 //
 // Only idasites.com and its subdomains are ever touched: every write checks the domain first.
 // Secrets (Key Vault kv-iadm-prod: arion-hosting-api-token, ARION-HOSTINGER-SSH-*) are read with the
@@ -251,27 +255,45 @@ async function cmdProveSubdomain() {
     http = null;
   }
   if (process.argv.includes('--keep')) return;
-  // Remove: the subdomain, then its folder.
-  found = await list();
+  await removeLabel(user, CHECK_PREFIX);
+}
+
+/** Why a label may not be removed with remove-label, or null. Never the root, www, ftp, mail or a wildcard. Pure. */
+export function removeLabelProblem(label) {
+  const l = String(label || '').toLowerCase();
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) return 'not a single label (letters, digits and dashes)';
+  if (['www', 'ftp', 'mail', 'webmail', 'cpanel', 'autodiscover'].includes(l)) return `${l} belongs to idasites.com itself`;
+  if (!ours(`${l}.${DOMAIN}`)) return 'not under idasites.com';
+  return null;
+}
+
+/** Remove <label>.idasites.com: the subdomain, then its folder (only the expected path), then the DNS records named <label>. */
+async function removeLabel(user, label) {
+  const problem = removeLabelProblem(label);
+  if (problem) throw new Error(`will not remove ${label}: ${problem}`);
+  const host = `${label}.${DOMAIN}`;
+  const base = `/api/hosting/v1/accounts/${user}/websites/${DOMAIN}/subdomains`;
+  const list = async () => { const r = await hostinger('GET', base); return { r, row: (Array.isArray(r.json) ? r.json : r.json?.data || []).find((s) => String(s.domain).toLowerCase() === host) }; };
+  let found = await list();
   if (found.row) {
     const root = String(found.row.root_directory).replace(/\/+$/, '');
-    const d = await hostinger('DELETE', `${base}/${CHECK_PREFIX}`);
-    log(`DELETE subdomain ${CHECK_PREFIX}`, d);
+    const d = await hostinger('DELETE', `${base}/${label}`);
+    log(`DELETE subdomain ${label}`, d);
     for (let i = 0; i < 10; i++) { await sleep(5000); found = await list(); if (!found.row) break; }
     log('GET subdomains (after delete)', found.r);
-    if (/\/domains\/idasites\.com\/public_html\/ida-check$/.test(root)) {
+    if (root.endsWith(`/domains/idasites.com/public_html/${label}`)) {
       const conn = await sftpSession();
       try {
         for (const e of await conn.sftp.readdir(root).catch(() => [])) await conn.sftp.unlink(`${root}/${e.filename}`).catch((err) => console.log(`  could not remove ${e.filename}: ${err.message}`));
         await conn.sftp.rmdir(root).then(() => console.log(`  removed folder ${root}`)).catch((err) => console.log(`  folder ${root}: ${err.message}`));
       } finally { conn.end(); }
     } else console.log(`  folder ${root} left alone (not the expected path)`);
-  }
-  // Hostinger adds <prefix> ALIAS -> CDN when the subdomain is made and, on delete, swaps it for
-  // <prefix> A and AAAA records that stay behind (seen 16 Nov 2026). The wildcard * covers any
-  // label, so the leftovers only clutter the zone: remove the records named exactly CHECK_PREFIX.
+  } else console.log(`  no subdomain ${host} on the hosting`);
+  // Hostinger adds <label> ALIAS -> CDN when the subdomain is made and, on delete, swaps it for
+  // <label> A and AAAA records that stay behind (seen 16 Nov 2026). The wildcard * covers any
+  // label, so the leftovers only clutter the zone: remove the records named exactly <label>.
   const z = await hostinger('GET', `/api/dns/v1/zones/${DOMAIN}`);
-  const left = (Array.isArray(z.json) ? z.json : []).filter((rr) => rr.name === CHECK_PREFIX);
+  const left = (Array.isArray(z.json) ? z.json : []).filter((rr) => rr.name === label);
   if (left.length) {
     const filters = left.map((rr) => ({ name: rr.name, type: rr.type }));
     const d = await hostinger('DELETE', `/api/dns/v1/zones/${DOMAIN}`, { filters });
@@ -282,7 +304,24 @@ async function cmdProveSubdomain() {
   }
 }
 
-const COMMANDS = { read: cmdRead, 'add-website': cmdAddWebsite, setups: cmdSetups, dns: cmdDns, upload: cmdUpload, ssl: cmdSsl, 'prove-subdomain': cmdProveSubdomain };
+/** remove-label --label <x> [--apply]: the ARION Free release check's cleanup. Without --apply it only reads. */
+async function cmdRemoveLabel() {
+  const label = String(arg('label', '')).toLowerCase();
+  const problem = removeLabelProblem(label);
+  if (problem) throw new Error(`--label ${label || '(missing)'}: ${problem}`);
+  const { row } = await website();
+  if (!row) throw new Error('idasites.com is not a website yet');
+  const host = `${label}.${DOMAIN}`;
+  const subs = await hostinger('GET', `/api/hosting/v1/accounts/${row.username}/websites/${DOMAIN}/subdomains`);
+  const sub = (Array.isArray(subs.json) ? subs.json : subs.json?.data || []).find((s) => String(s.domain).toLowerCase() === host);
+  const z = await hostinger('GET', `/api/dns/v1/zones/${DOMAIN}`);
+  const recs = (Array.isArray(z.json) ? z.json : []).filter((rr) => rr.name === label).map((rr) => `${rr.name} ${rr.type}`);
+  console.log(`${host}: subdomain ${sub ? `yes (${sub.root_directory})` : 'no'}; DNS records named ${label}: ${recs.join(', ') || 'none'}`);
+  if (!process.argv.includes('--apply')) { console.log('read only: add --apply to remove them'); return; }
+  await removeLabel(row.username, label);
+}
+
+const COMMANDS = { read: cmdRead, 'add-website': cmdAddWebsite, setups: cmdSetups, dns: cmdDns, upload: cmdUpload, ssl: cmdSsl, 'prove-subdomain': cmdProveSubdomain, 'remove-label': cmdRemoveLabel };
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const fn = COMMANDS[process.argv[2]];

@@ -53,6 +53,7 @@ import {
 import { firePlatformEvent } from '../../lib/platformEvents.js';
 import { signOAuthState } from '../../lib/oauthState.js';
 import { reportSkip, usableValue } from '../../lib/configHealth.js';
+import { googleConnectScopeLogged, googleRedirectUri } from '../../lib/googleOAuthConfig.js';
 
 const router = Router();
 
@@ -215,8 +216,9 @@ router.post('/byo-start', async (req, res) => {
   if (!assertTenantScope(req, res, tenant_id)) return;
   if (!site_id) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'site_id required', status: 400 } });
   const clientId = usableValue(process.env.GOOGLE_OAUTH_CLIENT_ID);
-  const redirectUri = usableValue(process.env.GOOGLE_OAUTH_REDIRECT_URI);
-  const scope = process.env.GOOGLE_OAUTH_SCOPE || 'openid profile email';
+  // Redirect and scopes: lib/googleOAuthConfig.js (16 Nov 2026).
+  const redirectUri = googleRedirectUri();
+  const scope = googleConnectScopeLogged();
   if (!clientId || !redirectUri) {
     reportSkip(!clientId ? 'GOOGLE_OAUTH_CLIENT_ID' : 'GOOGLE_OAUTH_REDIRECT_URI', 'a Google connect was refused (503 NOT_CONFIGURED)');
     return res.status(503).json({ error: { code: 'NOT_CONFIGURED', message: 'Google OAuth not configured', status: 503 } });

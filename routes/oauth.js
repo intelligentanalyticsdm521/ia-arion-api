@@ -10,6 +10,7 @@ import { completeWalkthroughTaskByKindFor } from '../lib/walkthroughClient.js';
 import { verifyOAuthState, decodeGoogleIdTokenEmail } from '../lib/oauthState.js';
 import { storeGoogleRefreshToken } from '../lib/gbpTokenAtRest.js';
 import { reportSkip, usableValue } from '../lib/configHealth.js';
+import { googleRedirectUri } from '../lib/googleOAuthConfig.js';
 import { BRAND } from "../lib/brand.js";
 
 const router = Router();
@@ -122,7 +123,9 @@ router.get('/google/callback', async (req, res) => {
   // Exchange authorization code for tokens
   const clientId = usableValue(process.env.GOOGLE_OAUTH_CLIENT_ID);
   const clientSecret = usableValue(process.env.GOOGLE_OAUTH_CLIENT_SECRET);
-  const redirectUri = process.env.GOOGLE_OAUTH_REDIRECT_URI || '';
+  // The identical value the consent link sent (lib/googleOAuthConfig.js), or
+  // Google refuses the exchange.
+  const redirectUri = googleRedirectUri();
 
   if (!clientId || !clientSecret) {
     reportSkip(!clientId ? 'GOOGLE_OAUTH_CLIENT_ID' : 'GOOGLE_OAUTH_CLIENT_SECRET', 'a Google sign-in callback was refused');

@@ -398,3 +398,14 @@ test('setUpFreeAddress on production makes the subdomain and publishes to the fo
   await assert.rejects(() => setUpFreeAddress(pool, { site_id: 'S3' }, { wanted: 'summitlawn', env }, { ...deps, upsertTarget: async () => { throw new Error('db down'); }, removeSubdomain: async (l) => { removed.push(l); } }));
   assert.deepEqual(removed, ['summitlawn']);
 });
+
+/* ── Founder > Free websites: the staff person's name goes on the history ── */
+
+test('take down, put back, dismiss and Looks fine record the signed-in person from req.auth, not IDA staff', async () => {
+  const { who } = await import('../routes/freeSites.js');
+  assert.equal(who({ auth: { email: 'staff@getida.ai', oid: 'o1' } }), 'staff@getida.ai', 'production sign-in: req.auth carries the email');
+  assert.equal(who({ auth: { emails: ['ciam@getida.ai'] } }), 'ciam@getida.ai', 'CIAM puts the address in emails[]');
+  assert.equal(who({ auth: { preferred_username: 'pu@getida.ai' } }), 'pu@getida.ai');
+  assert.equal(who({ user: { email: 'dev@local.test' } }), 'dev@local.test', 'dev sign-in still works');
+  assert.equal(who({}), 'IDA staff', 'nobody known: the plain fallback');
+});

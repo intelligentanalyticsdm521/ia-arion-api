@@ -33,6 +33,7 @@ const TABLE = {
   "lib/configWatch.js": { buckets: ["house_agency"], why: "system alert email sent as IA until IDA has a sender (open question)" },
   "lib/contentAgent/finishedEmail.js": { buckets: ["house_agency"], why: "system email sent as IA until IDA has a sender (open question)" },
   "lib/devAuth.js": { buckets: ["house_agency"], why: "a real business (IA) is never a dev business" },
+  "lib/formOwnerNotice.js": { buckets: ["house_agency"], why: "New message from your website (gap G6): system email sent as IA until IDA has a sender (open question), like finishedEmail" },
   "lib/founderClient.js": { buckets: ["founder_role"], why: "the founder answer from platform-api plus its SQL form founderRoleExistsSql" },
   "lib/houseAgency.js": { buckets: ["house_agency"], why: "RB2 self-serve ARION buyers get the house agency as provider" },
   "middleware/enforceViewAsReadOnly.js": { buckets: ["founder_role"], why: "view-as needs the founder role, not IA membership" },

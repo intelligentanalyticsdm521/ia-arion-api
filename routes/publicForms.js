@@ -161,7 +161,10 @@ router.post('/site/:siteId', express.urlencoded({ extended: false, limit: '200kb
     return res.redirect(303, `${back}${back.includes('?') ? '&' : '?'}sent=1&staging=1`);
   }
 
-  // Hand the post to POST /forms/submit with the site's own token, as the plugin does.
+  // Hand the post to POST /forms/submit with the site's own token, as the plugin does. The mark (a property set
+  // here, never a header a browser could send) says it came from a static site's own form, which has no form
+  // plugin to email the owner (lib/formOwnerNotice.js, gap G6).
+  req.staticSiteForm = { page: back };
   req.body = toSubmission(String(site.site_id), req.body);
   req.headers['x-arion-site-token'] = site.site_token_raw;
   req.headers['x-site-id'] = String(site.site_id);
