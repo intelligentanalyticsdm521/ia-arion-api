@@ -8,6 +8,8 @@
 //   1. the plan gate's Pro check removed (Standard passes)          -> "Standard is refused before any model"
 //   2. readSite's SQL without tenant_id = @t (any business's site by id) -> "pin (static): every arion read ..."
 //      (also caught by test/ai-reads-one-business.test.mjs, which now scans this door)
+//   3. addSection without the asked-kind refusal (16 Nov 2026)          -> "GUARD D-ASK-IDA-ADDS-TESTIMONIALS ..."
+//   4. addSection keeping a testimonials section the model proposed     -> "GUARD D-ASK-IDA-ADDS-TESTIMONIALS ..."
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -160,11 +162,30 @@ test('door: the right token answers in the contract shape; a bad body is 400; an
 });
 
 test('the door offers only the website actions, and none of them publishes', () => {
-  assert.deepEqual(Object.keys(WEBSITE_ACTIONS).sort(), ['website.add_page', 'website.add_section', 'website.change_text', 'website.discard_page', 'website.discard_proposal', 'website.pages']);
+  // 7.6 (16 Nov 2026): Approve, its Undo, No and the proposal read are Website Studio only (studioOnly),
+  // so a WordPress website is still never written from the door (test/ida-website-changes.test.mjs).
+  assert.deepEqual(Object.keys(WEBSITE_ACTIONS).sort(), ['website.add_page', 'website.add_section', 'website.approve', 'website.change_text', 'website.discard_change', 'website.discard_page', 'website.discard_proposal', 'website.pages', 'website.proposal', 'website.undo_change']);
+  for (const k of ['website.approve', 'website.undo_change', 'website.discard_change', 'website.proposal']) assert.equal(WEBSITE_ACTIONS[k].studioOnly, true, k);
+  for (const k of ['website.approve', 'website.undo_change', 'website.discard_change', 'website.proposal']) assert.equal(WEBSITE_ACTIONS[k].run, undefined, `${k} has no WordPress half`);
   const src = fs.readFileSync(new URL('../lib/websiteBuilder/argusWebsite.js', import.meta.url), 'utf8');
   for (const writer of ['writePageSections', 'undoPage', 'pluginPost', 'markProposalsApplied', 'writePageSettings']) {
     assert.ok(!src.includes(writer), `${writer} is never reached from ARGUS's door (Approve is the builder's own save)`);
   }
+});
+
+test('GUARD D-ASK-IDA-ADDS-TESTIMONIALS: IDA never writes a testimonials section, asked or not', async () => {
+  const s = stubDeps();
+  try {
+    const asked = await runWebsiteAction('website.add_section', b({ pageId: 7, kind: 'testimonials', instruction: 'Add a reviews section' }));
+    assert.equal(asked.ok, false);
+    assert.equal(asked.error, 'no_ai_reviews');
+    assert.equal(s.log.models, 0, 'refused before any model');
+    // the stub model proposes a testimonials section to a request that did not name a kind: dropped, nothing stored
+    const slipped = await runWebsiteAction('website.add_section', b({ pageId: 7, instruction: 'Make the page more convincing' }, 'k-9'));
+    assert.equal(slipped.ok, false);
+    assert.equal(slipped.error, 'no_ai_reviews');
+    assert.equal(s.log.saved.length, 0);
+  } finally { s.restore(); }
 });
 
 /* ── the plan ─────────────────────────────────────────────────────────────── */
@@ -279,15 +300,17 @@ test('change_text with a section: the builder\'s section edit, on that section o
 });
 
 test('add_section: a new section is proposed (built server side), placed on the page, never written', async () => {
-  const s = stubDeps();
+  // D-ASK-IDA-ADDS-TESTIMONIALS (16 Nov 2026): the example is an FAQ now; IDA never writes testimonials (test below).
+  const s = stubDeps({ over: { proposePageEdit: async (a) => { s.log.models += 1; s.log.proposals.push({ scope: 'page', ...a }); return { ok: true, proposal: { proposal_id: 'x', scope: 'page', skipped: [], summary: '', cost_units: 4, model: 'm', diff_plain: 'x', edits: [], additions: [{ kind: 'faq', label: 'FAQ', afterIndex: 5, fields: { headline: 'Questions we hear' }, diff: [] }] } }; } } });
   try {
-    const out = await runWebsiteAction('website.add_section', b({ pageId: 7, kind: 'testimonials', instruction: 'Add a reviews section' }));
+    const out = await runWebsiteAction('website.add_section', b({ pageId: 7, kind: 'faq', instruction: 'Add a questions section' }));
     assert.equal(out.ok, true, out.summary);
-    assert.match(s.log.proposals[0].instruction, /Add one new section of the kind testimonials/);
+    assert.match(s.log.proposals[0].instruction, /Add one new section of the kind faq/);
+    assert.match(s.log.proposals[0].instruction, /Never a testimonials or reviews section/);
     const add = s.log.saved[0].after.additions;
     assert.equal(add.length, 1);
-    assert.equal(add[0].kind, 'testimonials');
-    assert.equal(add[0].fields.headline, 'What our customers say');
+    assert.equal(add[0].kind, 'faq');
+    assert.equal(add[0].fields.headline, 'Questions we hear');
     assert.equal(out.data.published, false);
     const unknown = await runWebsiteAction('website.add_section', b({ pageId: 7, kind: 'spaceship', instruction: 'x' }, 'k-3'));
     assert.equal(unknown.status, 400);

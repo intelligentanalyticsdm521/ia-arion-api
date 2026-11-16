@@ -83,7 +83,10 @@ const AI_PATHS = [
   // HH5: ARGUS's door for website changes and its actions.
   "routes/internal/argusActions.js",
   "lib/websiteBuilder/argusWebsite.js",
-  "lib/websiteBuilder/aiPageProposal.js"
+  "lib/websiteBuilder/aiPageProposal.js",
+  // 7.6 (16 Nov 2026): the Website Studio half of asking IDA to change the website.
+  "lib/websiteBuilder/idaStudioChanges.js",
+  "lib/websiteBuilder/studioWords.js"
 ];
 
 /** Reads in the AI paths that do not name the business, and why each is not another business's rows. */
