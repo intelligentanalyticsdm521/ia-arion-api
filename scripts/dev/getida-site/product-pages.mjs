@@ -45,7 +45,7 @@ export const PRODUCT_PAGES = [
         ['Your website', ['Website Studio: pages, posts, menus, brand and layout', 'Forms that send leads to SPARK', 'Your own domain and business mailboxes', 'Hosting, SSL and backups; firewall, scans and speed', 'A staging copy to try changes first', 'Change your site by asking IDA']],
         ['Show up in search', ['Site health', 'Google Analytics, Search Console and Bing, with Bing Copilot and IndexNow', 'Audience, content and conversion analytics', 'SEO tools: rank tracking, site audits and competitors', 'AI search tracking: Google AI Overviews and AI Mode, then ChatGPT and Gemini']],
         ['Google profile, listings and reviews', ['Your Google Business Profile: locations, posts, services and performance', 'All your reviews in one place', 'Bing Places and Apple listings', 'More than one location']],
-        ['Social media', ['Facebook and Instagram, then X, LinkedIn, TikTok and YouTube', 'Posts planned and scheduled ahead', { t: 'Comments and messages in one place', soon: true }, 'Approvals before a post goes out']],
+        ['Social media', ['Facebook and Instagram, then LinkedIn, TikTok and YouTube', 'Posts planned and scheduled ahead', { t: 'Comments and messages in one place', soon: true }, 'Approvals before a post goes out']],
         ['Creative Studio', ['Design Studio for posts, flyers and graphics', 'Media Library and your brand voice', 'Image Studio and a background remover', { t: 'AI reels', soon: true }]],
         ['Sell online and see results', [{ t: 'IDA Shop: sell products and take donations on your site, paid through OLIVER Payments', soon: true }, 'Insights: Health, Trends, Reports and Intelligence', 'Analytics reports']],
       ],
