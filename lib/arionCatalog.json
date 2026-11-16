@@ -711,6 +711,18 @@
       "limit_by_tier": null
     },
     {
+      "key": "arion_ia_insights_presence_plan",
+      "name": "Digital presence plan",
+      "feature": "arion_feature_insights",
+      "kind": "page",
+      "min_tier": "business",
+      "addon": null,
+      "addon_included_tier": null,
+      "availability": "live",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
       "key": "arion_ia_insights_reports",
       "name": "IA Insights — Reports",
       "feature": "arion_feature_insights",
@@ -1469,6 +1481,18 @@
       "addon": "agent_arion",
       "addon_included_tier": "business",
       "availability": "coming_soon",
+      "aliases": [],
+      "limit_by_tier": null
+    },
+    {
+      "key": "arion_manager",
+      "name": "ARION: Digital presence manager",
+      "feature": "arion_feature_ai",
+      "kind": "action",
+      "min_tier": "business",
+      "addon": "agent_arion",
+      "addon_included_tier": null,
+      "availability": "live",
       "aliases": [],
       "limit_by_tier": null
     },

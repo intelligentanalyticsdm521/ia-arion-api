@@ -900,8 +900,15 @@ const SHOP = '+Add to Free or Standard any time for $9.99/mo.';
 const MBX = '+Add to any plan for $5/mo each. Limits apply.';
 const BOOK = '+Add to Free or Standard any time for $14.99/mo.';
 const USERS = '+Add to Standard, Pro or Business any time for $15/mo each.';
-const AI = (agent, agentTip) => ['AI', [
+/**
+ * IDA as your manager (approved by Brandon 16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16 section 6 and
+ * question 14): one compare row per product, Business only. HELD FOR THE RELEASE BRANDON OKs (it ships with the
+ * managers: platform-api 191/192, LUMEN 340).
+ */
+export const MANAGER_ROW = 'IDA as your manager: a plan you build with IDA, run every week';
+const AI = (agent, agentTip, manager = 'Y') => ['AI', [
   ...AI_ROWS(),
+  [MANAGER_ROW, 'One week card with Approve the week; once a month IDA proposes changes to the plan.', '-', '-', '-', manager],
   [agent, null, '-', '-', `+${agentTip}`, 'Y']]];
 
 export const PRODUCTS = [
@@ -910,7 +917,7 @@ export const PRODUCTS = [
     f: [['Website Studio builder, up to 5 pages', 'Forms that feed your customer list', 'Google profile: connect and view', 'Social: 1 network, 10 posts a month', 'Design Studio', AI_LINES[0]],
       ['Your own domain and a business mailbox', 'Full Google Business Profile and reviews', 'Facebook and Instagram, 30 days ahead', 'Google Analytics and Search Console', 'Media Library and brand voice', AI_LINES[1]],
       ['Change your site by asking IDA', 'X, LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', AI_LINES[2]],
-      ['Multiple locations', 'Several accounts per network, approvals', 'Analytics reports', 'ARION agent included', AI_LINES[3]]],
+      ['Multiple locations', 'Several accounts per network, approvals', 'Analytics reports', 'ARION agent included: IDA runs your digital presence plan', AI_LINES[3]]],
     t: [['Website', [
       ['Website Studio builder: pages, posts, menus, brand and layout', null, 'Up to 5 pages', 'Y', 'Y', 'Y'],
       ['Websites', null, '1', '1', '1', '3'],
@@ -998,7 +1005,9 @@ export const PRODUCTS = [
       ['Reviews hub', null, '-', 'Y', 'Y', 'Y'],
       ['Growth scorecard', null, '-', 'Y', 'Y', 'Y'],
       ['Referral program and referral partners', null, '-', '-', 'Y', 'Y'],
-      ['Growth Strategist: first plan each month, plus a monthly review', null, '-', '-', 'Y', 'Y'],
+      // Question 5 by Brandon's rule (16 Nov 2026: "getting a proactive plan where the IDA Consultant reads, analyzes and
+      // adjusts is Business+"): the Growth Strategist is Business (platform-api 193). HELD FOR HIS RELEASE OK.
+      ['Growth Strategist: first plan each month, plus a monthly review', null, '-', '-', '-', 'Y'],
       ['Audiences for your ads', null, '-', '-', 'Y', 'Y'],
       ['NPS surveys', null, '-', '-', '-', 'Y'],
       ['Multiple locations', null, '-', '-', '-', 'Y']]],
@@ -1014,7 +1023,7 @@ export const PRODUCTS = [
     f: [['Invoices with card and bank payments', 'Proposals with e-signature', 'Automatic payment reminders', 'Customer list, shared with SPARK', AI_LINES[0]],
       ['Unlimited jobs and a job board', 'Calendar and scheduling', 'Customer portal on your own domain', 'Recurring invoices', AI_LINES[1]],
       ['Service plans: recurring jobs and billing', 'Crew App and time tracking', 'Booking pages included', 'Automations and auto-invoice', AI_LINES[2]],
-      ['Dispatch board, territories and routing', 'Job costing and profit', 'Contractor payouts', 'No IDA payment fee', 'OLIVER agent included', AI_LINES[3]]],
+      ['Dispatch board, territories and routing', 'Job costing and profit', 'Contractor payouts', 'No IDA payment fee', 'OLIVER agent included: IDA runs your office week', AI_LINES[3]]],
     t: [['Invoices and payments', [
       ['Invoices with card and bank links', null, 'Y', 'Y', 'Y', 'Y'],
       ['Deposits and partial payments', null, 'Y', 'Y', 'Y', 'Y'],
@@ -1063,6 +1072,7 @@ export const PRODUCTS = [
       ['Build your own rules', null, '-', '-', '-', 'Y']]],
     ['AI', [
       ...AI_ROWS(),
+      [MANAGER_ROW, 'One week card with Approve the week; once a month IDA proposes changes to the plan.', '-', '-', '-', 'Y'],
       ['OLIVER agent: Virtual Assistant, Customer Outreach, Scheduling', null, '-', '-', '+Add to Pro any time: $10/mo for the first agent, $5/mo for each one after.', 'Y'],
       ['AI phone answering and routing', null, '-', '-', 'soon', 'soon']]],
     ['Reports and insights', [
@@ -1089,7 +1099,7 @@ export const PRODUCTS = [
     f: [['Bank statements in by CSV or PDF', 'Sales-tax and estimated-tax reminders', AI_LINES[0]],
       ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', AI_LINES[1]],
       ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', AI_LINES[2]],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'AI bookkeeper agent included', AI_LINES[3]]],
+      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'AI bookkeeper included: IDA closes your books each month (coming soon)', AI_LINES[3]]],
     noplus: true,
     // STELLA's feature-by-plan list is not written yet (open from v3): the cards and the table show only what is
     // decided, and the list is on the open-pieces plan (the placeholder box is gone, Brandon 15 Nov 2026).
@@ -1098,7 +1108,7 @@ export const PRODUCTS = [
       ['Automatic bank sync', null, '+Add to Free any time for $9.99/mo.', 'Y', 'Y', 'Y']]],
     ['Taxes', [
       ['Sales-tax and estimated-tax reminders', null, 'Y', 'Y', 'Y', 'Y']]],
-    AI('AI bookkeeper agent', 'Add to Pro any time for $10/mo.')],
+    AI('AI bookkeeper agent', 'Add to Pro any time for $10/mo.', 'soon')],
     n: ['1099 e-filing: charged per form. Ask us for the price.',
       'Bill pay is planned for early 2027: 5 free bank transfers a month, then $0.50 each (unlimited free on Business); card-funded payments 2.9%; instant or same day 1%, capped; paper check $1.50.'] },
 ];
@@ -1299,8 +1309,8 @@ const LEADS_CARDS = [
 /** The plan cards on top of the volume (the approved catalog lines, short form), features only. */
 export const SPARK_TIER_CARDS = [
   { key: 'standard', name: 'Standard', a3: false, lines: ['Everything in Free', 'Your own sending domain', 'Companies, custom fields, lifecycle and merge', 'Lead sources and visitor tracking', 'Scheduled sends and deliverability', 'Newsletter Studio', 'Conversations inbox for website chat', 'Starter journeys: win-back and nurture', 'Reviews hub and growth scorecard'], no: ['Texts: switch them on after sign-up'] },
-  { key: 'pro', name: 'Pro', a3: true, lines: ['Everything in Standard', 'Texting, with texts in your inbox', 'Segments, auto-tags and routing', 'Landing pages, Email Studio, A/B tests', 'Full journey builder, workflows, tasks, webhooks', 'Sales pipeline, deals, forecast, proposals', 'Booking page and call list', 'Referral program and partners', 'A Growth Strategist plan each month', 'Audiences for your ads'], no: [] },
-  { key: 'business', name: 'Business', a3: true, lines: ['Everything in Pro', '360 view, health score, scoring rules', 'Journey approvals and alerts', 'Unlimited pipelines, win/loss, manager approvals', 'AI deal assistant, auto-assign, attribution', 'NPS surveys', 'More than one location', 'SPARK agent included'], no: [] },
+  { key: 'pro', name: 'Pro', a3: true, lines: ['Everything in Standard', 'Texting, with texts in your inbox', 'Segments, auto-tags and routing', 'Landing pages, Email Studio, A/B tests', 'Full journey builder, workflows, tasks, webhooks', 'Sales pipeline, deals, forecast, proposals', 'Booking page and call list', 'Referral program and partners', 'Audiences for your ads'], no: [] },
+  { key: 'business', name: 'Business', a3: true, lines: ['Everything in Pro', '360 view, health score, scoring rules', 'Journey approvals and alerts', 'Unlimited pipelines, win/loss, manager approvals', 'AI deal assistant, auto-assign, attribution', 'NPS surveys', 'More than one location', 'SPARK agent included: IDA runs your Growth plan every week'], no: [] },
 ];
 export const SPARK_FREE_CARD = {
   lines: ['500 contacts and 1,000 emails a month', 'Contacts, lists and import', 'Forms and QR codes', 'Email campaigns and templates', 'Opens and clicks tracked', 'Replies go straight to your own email'],
