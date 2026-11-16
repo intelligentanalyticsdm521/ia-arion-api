@@ -7,12 +7,12 @@ import { getPlatformPool } from '../db/platformPool.js';
 // sync. Cross-product HTTP call to LUMEN-API; failure NEVER breaks the
 // callback redirect (fire-and-forget).
 import { completeWalkthroughTaskByKindFor } from '../lib/walkthroughClient.js';
-import { verifyOAuthState, decodeGoogleIdTokenEmail } from '../lib/oauthState.js';
+import { verifyOAuthState, signOAuthState, decodeGoogleIdTokenEmail } from '../lib/oauthState.js';
 import { storeGoogleRefreshToken } from '../lib/gbpTokenAtRest.js';
 import { reportSkip, usableValue } from '../lib/configHealth.js';
-import { googleRedirectUri } from '../lib/googleOAuthConfig.js';
+import { googleRedirectUri, googleConnectScopeLogged } from '../lib/googleOAuthConfig.js';
 import { BRAND } from "../lib/brand.js";
-import { callbackPage, googleErrorReason } from '../lib/googleCallbackPage.js';
+import { callbackPage, confirmPage, googleErrorReason } from '../lib/googleCallbackPage.js';
 
 const router = Router();
 
@@ -154,11 +154,47 @@ router.get('/google/callback', async (req, res) => {
   // browsers). We require initiatorEmail to be present and to match the
   // verified id_token email exactly.
   const googleEmail = decodeGoogleIdTokenEmail(tokens.id_token);
+  // 16 Nov 2026 (Brandon: "yes to GBP"): a Google account whose email differs
+  // from the sign-in email is allowed, but only after the person confirms it
+  // on a page that names both addresses. Confirm returns to Google with a
+  // state we sign that names the confirmed account; nothing is stored until
+  // the callback sees that state with the same account.
+  let confirmedDifferentGoogle = false;
   if (initiatorEmail) {
-    if (!googleEmail || googleEmail !== String(initiatorEmail).toLowerCase()) {
-      console.warn('[oauth/google/callback] Google email does not match initiator',
-        { tenantId, siteId, initiatorEmail, googleEmail });
-      return res.status(403).type('html').send(callbackPage('different_account', { returnUrl, googleEmail, portalEmail: initiatorEmail }));
+    const same = !!googleEmail && googleEmail === String(initiatorEmail).toLowerCase();
+    if (!same) {
+      if (!googleEmail) {
+        console.warn('[oauth/google/callback] Google gave no email', { tenantId, siteId });
+        return res.status(403).type('html').send(callbackPage('no_google_email', { returnUrl }));
+      }
+      const confirmed = String(stateData.confirmedGoogleEmail || '').toLowerCase();
+      if (confirmed && confirmed === googleEmail) {
+        confirmedDifferentGoogle = true;
+      } else {
+        console.warn('[oauth/google/callback] Google email differs from the sign-in email; asking the person to confirm',
+          { tenantId, siteId, initiatorEmail, googleEmail });
+        let businessName = null;
+        try {
+          const pp = await getPlatformPool();
+          const t = await pp.request().input('t', sql.UniqueIdentifier, tenantId)
+            .query('SELECT TOP 1 business_name FROM core.tenants WHERE tenant_id = @t');
+          businessName = t.recordset[0]?.business_name || null;
+        } catch { /* the page says "your business" */ }
+        let confirmUrl = null; let otherUrl = null;
+        try {
+          const base = { tenantId, siteId, setupMode: stateData.setupMode, returnUrl, initiatorEmail };
+          const mk = (st, extra) => 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+            client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope: googleConnectScopeLogged(),
+            state: st, access_type: 'offline', ...extra,
+          }).toString();
+          confirmUrl = mk(signOAuthState({ ...base, confirmedGoogleEmail: googleEmail }), { prompt: 'consent', login_hint: googleEmail });
+          otherUrl = mk(signOAuthState(base), { prompt: 'select_account consent' });
+        } catch (e) {
+          console.error('[oauth/google/callback] confirm links not built:', e.message);
+          return res.status(503).type('html').send(callbackPage('not_available', { returnUrl }));
+        }
+        return res.status(200).type('html').send(confirmPage({ confirmUrl, otherUrl, returnUrl, googleEmail, portalEmail: initiatorEmail, businessName }));
+      }
     }
   }
 
@@ -169,6 +205,23 @@ router.get('/google/callback', async (req, res) => {
     await storeGoogleRefreshToken(pool, { tenantId, siteId, refreshToken });
 
     console.log(`[oauth/google/callback] Successfully stored refresh token for tenant=${tenantId} site=${siteId}`);
+
+    if (confirmedDifferentGoogle) {
+      // Who confirmed which Google account for which business (platform.audit_log).
+      try {
+        const ap = await getPlatformPool();
+        await ap.request()
+          .input('tenantId', sql.UniqueIdentifier, tenantId)
+          .input('userEmail', sql.NVarChar(320), String(initiatorEmail).slice(0, 320))
+          .input('entityId', sql.NVarChar(80), String(siteId).slice(0, 80))
+          .input('summary', sql.NVarChar(500), [initiatorEmail, 'confirmed connecting Google account', googleEmail, '(a different email than their sign-in) to Google Business Profile'].join(' ').slice(0, 500))
+          .input('meta', sql.NVarChar(sql.MAX), JSON.stringify({ sign_in_email: initiatorEmail, google_email: googleEmail, site_id: siteId }))
+          .query(`INSERT INTO platform.audit_log (tenant_id, user_email, product, action, entity_type, entity_id, summary, metadata_json)
+                  VALUES (@tenantId, @userEmail, 'arion', 'google.account_confirmed_different_email', 'site', @entityId, @summary, @meta)`);
+      } catch (auditErr) {
+        console.warn('[oauth/google/callback] audit row for the confirmed Google account not written:', auditErr.message);
+      }
+    }
 
     // v2.0.13: Immediately auto-select GBP location, GA4 property, and GSC site
     // when there's no ambiguity. The 90% case is "one Google account, one
