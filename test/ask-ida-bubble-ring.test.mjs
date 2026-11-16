@@ -23,10 +23,11 @@ test('the mockup ring: 2px Aqua at .9, from the bubble out to 1.32 by 1.75, fadi
   assert.equal(/\.bub::before|\.bub::after|@keyframes rg/.test(code.slice(0, at) + code.slice(at + block.length)), false, 'nothing of the ring outside the guard');
 });
 
-test('getida.ai gets it by default, the IA site turns it off, and the code still fits the 20,000-character box', () => {
-  for (const [site, ring] of [['getida.ai', undefined], ['intelligentanalyticsdm.com', false]]) {
+test('getida.ai gets it by default, ring: false turns it off, and the code still fits the 20,000-character box', () => {
+  // The IA site used ring: false until 16 Nov 2026 (it runs the business website chat since); the switch stays.
+  for (const [site, ring] of [['getida.ai', undefined], ['getida.ai', false]]) {
     const c = askIdaEmbed({ api: 'https://demo-api.getida.ai/api/v1/ida-demo', site, top: 72, cta: { label: 'Book a call', href: '/contact/' }, greeting: 'Hi, I am IDA. Ask me anything about this site.', ring });
-    assert.equal(c.includes('animation:rg 2.8s'), ring !== false, site);
+    assert.equal(c.includes('animation:rg 2.8s'), ring !== false, `${site} ring ${ring}`);
     assert.ok(!c.includes('"ring"'), 'nothing to switch in the page: the line is left out of the code');
     assert.ok(c.length <= MAX_BODY_CODE, `${site}: ${c.length}`);
   }
