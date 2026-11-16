@@ -101,7 +101,12 @@ export const ROUTE_FEATURES = Object.freeze([
   { re: /\/business\/posts\b/i, key: 'arion_business_posts', intent: SEND_ON_WRITE },
   { re: /\/business\/services\b/i, key: 'arion_business_services', intent: SEND_ON_WRITE },
   { re: /\/(business|gbp)\/insights\b/i, key: 'arion_business_insights' },
-  { re: /\/(business-locations|gbp\/locations)\b/i, key: 'arion_business_locations' },
+  // Choosing WHICH Google listing a website shows is part of connecting it (16 Nov 2026,
+  // Google Business Profile self-connect): the picker's list and its choice are on every plan
+  // that has Business Profile (ARION Free "connects and views"); the Locations page
+  // (/business-locations, every listing of a multi-location business) stays Standard.
+  { re: /\/gbp\/(locations|select-location)\b/i, key: 'arion_business_overview' },
+  { re: /\/business-locations\b/i, key: 'arion_business_locations' },
   // 10 Nov 2026 (SCOPE_ARION_CATALOG_2026-11-10): ARION Free connects and VIEWS its Google profile;
   // changing it (edits, photos, questions, a new listing) is the full profile, Standard and up
   // (arion_business_manage). Connecting and disconnecting stay on every plan.
