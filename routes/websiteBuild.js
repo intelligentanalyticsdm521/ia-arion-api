@@ -72,7 +72,7 @@ import { freePolicy, isFreeSite } from '../lib/freeSites/policy.js';
 import { capPagePlan } from '../lib/freeSites/gates.js';
 import { optOutFrom, stampSignupModelLearning } from '../lib/modelLearning.js';
 import { getAddChoice } from '../lib/addWebsite/store.js';
-import { settingFrom as templateSettingFrom, pictureCapFrom as templatePictureCapFrom } from '../lib/templateLibrary/index.js';
+import { settingFrom as templateSettingFrom, pictureCapFrom as templatePictureCapFrom, templatePathOn, interviewModelFor, nextSeed } from '../lib/templateLibrary/index.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -220,6 +220,18 @@ export function plainError(e) {
   return m;
 }
 
+const PHOTO_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
+const PHOTO_MAX_BASE64 = 15 * 1024 * 1024 * 4 / 3 + 64;
+
+/** The first problem with a photo uploaded in step B, or null. Pure. */
+export function photoProblem(data) {
+  const s = String(data || '');
+  if (!s) return 'Pick your photo first.';
+  if (!PHOTO_DATA_URL.test(s)) return 'Use a PNG, JPG, WEBP or GIF file.';
+  if (s.length > PHOTO_MAX_BASE64) return 'That file is too big (15 MB at most).';
+  return null;
+}
+
 /** The plan rule, in the words step E shows (never a vendor price). */
 export function domainRuleWords(tier, settings = settingsFrom()) {
   const t = String(tier || '').toLowerCase();
@@ -255,6 +267,8 @@ export function cleanInputs(body, site) {
     inputs: {
       business: {
         ...business, name,
+        // Year you started: a real year (1800 to this year) or nothing, never the typed text.
+        foundedYear: Prefill.foundedYearOf(business.foundedYear) ?? undefined,
         services: (Array.isArray(business.services) ? business.services : []).map((s) => String(s).trim()).filter(Boolean).slice(0, 12),
         hoursLine: Prefill.hoursLine(business.hours),
         address: typeof business.address === 'string' ? business.address : Prefill.addressLine(business.address),
@@ -386,6 +400,9 @@ export function createWebsiteBuildRouter({ mode }) {
         latestBuild: Store.viewOf(latest),
         path: c.path,
         logo: buildDeps.logo.logoAnswers(plan),
+        // The template path's screens (MOCKUP_TEMPLATE_LIBRARY_SCREENS 16 Nov 2026: Year you started, Upload your photos,
+        // Try another style, what was left out) show only when ARION_TEMPLATE_CONTENT is on for this website (default off).
+        templatePath: { on: templatePathOn({ setting: buildDeps.templateSetting(), site: c.site, tier: c.site.arion_tier || 'lite' }), pictureCap: buildDeps.templatePictureCap() },
       },
     });
   }));
@@ -457,14 +474,42 @@ export function createWebsiteBuildRouter({ mode }) {
       costUsd = (await buildDeps.interviewCost(c.pool, { tenantId: c.tenantId, siteId: c.site.site_id, since: interviewSince(latest) })).costUsd;
     } catch (e) { console.warn('[websiteBuild/interview] the cost so far was not read:', e.message); }
     const callModel = buildDeps.interviewModel();
+    // A business the template library writes for (the setting on for this website): the small model (question 3, Recommended).
+    const model = interviewModelFor({ setting: buildDeps.templateSetting(), site: c.site, tier, business: body.business });
     const out = await runInterview({ business: body.business, pages: body.pages.filter((p) => p !== 'shop' || shopAllowed(tier)), messages: body.messages, skip: body.skip, tier, costUsd }, {
       ...(callModel ? { callModel } : {}),
+      ...(model ? { model } : {}),
       logUsage: (u) => buildDeps.logUsage(c.pool, {
         tenantId: c.tenantId, surface: SURFACE, subKind: INTERVIEW_SUB_KIND, model: u.model, inputTokens: u.inputTokens, outputTokens: u.outputTokens,
         latencyMs: u.latencyMs, costUsd: u.costUsd, ok: u.ok, errorCode: u.errorCode, meta: { site_id: c.site.site_id, stage: 'interview', path: c.path },
       }),
     });
     res.json({ data: { turn: out.turn, asked: out.asked, max: out.max } });
+  }));
+
+  /**
+   * POST /photo { data, filename } (MOCKUP_TEMPLATE_LIBRARY_SCREENS 16 Nov 2026, step B "Use my own job photos" on a
+   * template build): the photo goes into the business's Media Library through LUMEN's website-build door (the same
+   * one the logo uses) and its lasting address comes back; step B puts it in the place the owner picked. Only when
+   * the template path is on for this website.
+   */
+  router.post('/photo', withCtx(async (req, res, c) => {
+    if (!templatePathOn({ setting: buildDeps.templateSetting(), site: c.site, tier: c.site.arion_tier || 'lite' })) {
+      return err(res, 409, 'TEMPLATE_PATH_OFF', 'Uploading photos here is not switched on yet. Paste the photo address instead.');
+    }
+    const data = String(req.body?.data || '');
+    const problem = photoProblem(data);
+    if (problem) return err(res, 400, 'VALIDATION_ERROR', problem);
+    const filename = String(req.body?.filename || 'photo').replace(/[^\w. -]/g, '').slice(0, 120) || 'photo';
+    let kept;
+    try {
+      kept = await buildDeps.logo.keepLogo(c.tenantId, { data, filename });
+    } catch (e) {
+      if (e?.code === 'logo_failed') return err(res, 502, 'PHOTO_NOT_KEPT', 'The photo could not be kept. Try again.');
+      throw e;
+    }
+    if (!kept?.url) return err(res, 502, 'PHOTO_NOT_KEPT', 'The photo could not be kept. Try again.');
+    res.json({ data: { url: kept.url, assetId: kept.assetId || null, previewUrl: kept.previewUrl || kept.url } });
   }));
 
   router.post('/looks', withCtx(async (req, res) => {
@@ -510,9 +555,43 @@ export function createWebsiteBuildRouter({ mode }) {
     if (await refuseUnverifiedFree(res, c, mode)) return;
     const free = isFreeSite(c.site) ? freePolicy(c.site, await buildDeps.entitlements(c.tenantId).catch(() => null)) : null;
     const inputs = freeBuildInputs(clean.inputs, free);
+    await launch(req, res, c, inputs, { latest, free, update: req.body?.mode === 'update' });
+  }));
+
+  /**
+   * POST /restyle (MOCKUP_TEMPLATE_LIBRARY_SCREENS 16 Nov 2026, G. Ready "Try another style"): the latest build
+   * again with another style number: the same answers, photos, pages and address, other words and another layout
+   * from the template library. $0 (no AI). Only for a website built from the library while the setting is on for
+   * it; the version there now is kept in Versions (keepCurrentDesign, as every build does).
+   */
+  router.post('/restyle', withCtx(async (req, res, c) => {
+    const found = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    const latest = found ? await (buildDeps.store.settleAbandoned || Store.settleAbandoned)(c.pool, found) : found;
+    if (latest && ['queued', 'running'].includes(latest.status)) return res.json({ data: { build: Store.viewOf(latest), reused: true } });
+    const view = Store.viewOf(latest);
+    if (!view || view.status !== 'ready' || view.result?.content?.source !== 'template') {
+      return err(res, 409, 'NOT_A_TEMPLATE_BUILD', 'Try another style works on a website built from your answers. Build your website first.');
+    }
+    if (!templatePathOn({ setting: buildDeps.templateSetting(), site: c.site, tier: c.site.arion_tier || 'lite' })) {
+      return err(res, 409, 'TEMPLATE_PATH_OFF', 'Try another style is not switched on for this website.');
+    }
+    let inputs;
+    try { inputs = JSON.parse(latest.inputs_json || '{}'); } catch { inputs = null; }
+    if (!inputs?.business?.name) return err(res, 409, 'NO_ANSWERS', 'The answers of your last build could not be read. Use Update my whole site with AI instead.');
+    if (await refuseUnverifiedFree(res, c, mode)) return;
+    inputs.templateSeed = nextSeed(view.result.content.seed);
+    const free = isFreeSite(c.site) ? freePolicy(c.site, await buildDeps.entitlements(c.tenantId).catch(() => null)) : null;
+    await launch(req, res, c, inputs, { latest, free, update: false, restyle: true });
+  }));
+
+  /**
+   * Start a build from clean inputs (POST /start and POST /restyle). Answers itself. A restyle saves nothing back
+   * (the answers did not change), reads no new interview cost and sends no second "ready" email.
+   */
+  async function launch(req, res, c, inputs, { latest, free, update, restyle = false }) {
     // A website already at its own domain keeps it, and its type: no purchase, no new host, no new WordPress.
     const connected = await readConnected(c.pool, c.site);
-    const kept = !connected && req.body?.mode === 'update'
+    const kept = !connected && update
       ? updateAddress({ site: c.site, target: await buildDeps.getTarget(c.pool, c.site.site_id, 'production'), businessName: inputs.business.name })
       : null;
     if (connected) {
@@ -526,7 +605,7 @@ export function createWebsiteBuildRouter({ mode }) {
       if (!order) return err(res, 409, 'DOMAIN_NOT_BOUGHT', 'Buy the domain first (step E), or pick the free address.');
     }
     // What the interview cost (read here, never from the browser) counts toward the build's $5 cap.
-    if (inputs.interview) {
+    if (inputs.interview && !restyle) {
       try { inputs.interview.costUsd = (await buildDeps.interviewCost(c.pool, { tenantId: c.tenantId, siteId: c.site.site_id, since: interviewSince(latest) })).costUsd; } catch (e) { inputs.interview.costUsd = 0; console.warn('[websiteBuild/start] the interview cost was not read:', e.message); }
     }
     const fullPlan = pagePlan({ picked: inputs.pages, services: inputs.business.services, reviewsUrl: inputs.business.reviewsUrl || '', tier: inputs.tier });
@@ -545,8 +624,8 @@ export function createWebsiteBuildRouter({ mode }) {
       store: buildDeps.store,
       callEmitter: buildDeps.callEmitter,
       devModel: buildDeps.devModel,
-      saveBusiness: keepProfile ? null : (t, b) => buildDeps.prefill.saveBusiness(t, { ...b, address: b.addressParts || null }),
-      saveBrand: keepProfile ? null : (t, b) => buildDeps.prefill.saveBrand(t, b),
+      saveBusiness: keepProfile || restyle ? null : (t, b) => buildDeps.prefill.saveBusiness(t, { ...b, address: b.addressParts || null }),
+      saveBrand: keepProfile || restyle ? null : (t, b) => buildDeps.prefill.saveBrand(t, b),
       setUpAddress: async (pool, site, inp) => {
         const buying = inp.address.kind === 'buy' && !!inp.address.domain;
         let free;
@@ -576,7 +655,7 @@ export function createWebsiteBuildRouter({ mode }) {
       templateSetting: buildDeps.templateSetting(),
       templatePictureCap: buildDeps.templatePictureCap(),
       // A business that bought ARION gets its way into the portal and the ready email; IA's client is sent theirs from Ready.
-      afterReady: c.path === 'self_serve' && mode === 'session'
+      afterReady: c.path === 'self_serve' && mode === 'session' && !restyle
         ? async ({ site, previewUrl, businessName }) => {
           const h = await buildDeps.finishSelfServe(c.pool, { site, email: c.email, businessName, previewUrl });
           return { emailSent: !!h.email && h.email.ok !== false, problems: h.problems };
@@ -589,7 +668,7 @@ export function createWebsiteBuildRouter({ mode }) {
       .query('UPDATE arion.site SET publish_mode = @m, updated_at = SYSDATETIMEOFFSET() WHERE site_id = @sid');
     buildDeps.background(() => buildDeps.runBuild({ pool: c.pool, build, site, inputs }, deps));
     res.status(202).json({ data: { build: Store.viewOf(build) } });
-  }));
+  }
 
   router.get('/status', withCtx(async (req, res, c) => {
     const id = String(req.query.buildId || '');
