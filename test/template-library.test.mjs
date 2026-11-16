@@ -42,6 +42,11 @@ const LAWN = {
 };
 const CLEAN = { name: 'Bright Nest Cleaning', industry: 'House cleaning', services: ['Regular cleaning', 'Deep cleaning', 'Move-out cleaning'], phone: '(319) 555-0100', serviceArea: { cities: ['Cedar Rapids', 'Marion', 'Hiawatha'] }, brandVoice: 'warm' };
 const ROOF = { name: 'Ridgeline Roofing', industry: 'Roofing', services: ['Roof repair', 'Roof replacement', 'Gutters', 'Inspections'], email: 'office@ridgeline.example', serviceArea: { kind: 'radius', miles: 40, center_postal_code: '68102' }, addressParts: { city: 'Omaha', state: 'NE' }, brandVoice: 'professional' };
+// The kinds of business the code's onboarding names next ("Service business (plumber, electrician, HVAC, cleaner,
+// contractor)", components/onboardingWizard.tsx; 16 Nov 2026).
+const HVAC = { name: 'Northwind Heating & Air', industry: 'Heating and cooling', services: ['Furnace repair', 'AC installation', 'Seasonal tune-ups', 'Duct cleaning'], phone: '(402) 555-0177', serviceArea: { cities: ['Omaha', 'Bellevue', 'Papillion'] }, foundedYear: 2009, brandVoice: 'professional' };
+const PLUMB = { name: 'Clearflow Plumbing', industry: 'Plumbing', services: ['Drain cleaning', 'Water heater repair', 'Leak repair', 'Toilet and faucet repair'], email: 'help@clearflow.example', addressParts: { city: 'Des Moines', state: 'IA' }, differentiators: 'We put down floor covers before we start', brandVoice: 'friendly' };
+const ELEC = { name: 'Bright Spark Electric', industry: 'Electrician', services: ['Panel upgrades', 'Lighting installation', 'Outlet repair', 'EV chargers'], phone: '5155550188', serviceArea: { kind: 'radius', miles: 30, center_postal_code: '50309' }, licenses: 'Iowa master electrician license', brandVoice: 'bold' };
 /** The least a build can have: a name and one service. */
 const BARE = (industry, service) => ({ name: 'Acme Co', industry, services: [service] });
 
@@ -78,8 +83,8 @@ function eachVariant(fn) {
 
 /* ── The library itself ────────────────────────────────────────────────── */
 
-test('the starter library: 3 industries, each with the 9 sections in at least 8 variants', () => {
-  assert.deepEqual(LIB.industries.map((i) => i.id), ['lawn-care', 'cleaning', 'roofing']);
+test('the library: 6 industries (the starter 3, then HVAC, plumbing, electrical: 16 Nov 2026), each with the 9 sections in at least 8 variants', () => {
+  assert.deepEqual(LIB.industries.map((i) => i.id), ['lawn-care', 'cleaning', 'roofing', 'hvac', 'plumbing', 'electrical']);
   assert.match(LIB.version, /^\d{4}\.\d{2}\.\d{2}-\d+$/);
   for (const ind of LIB.industries) {
     for (const kind of SECTION_KINDS) {
@@ -204,6 +209,11 @@ test('the industry comes from the answers; a business the library does not cover
   assert.equal(pickIndustry(LIB, LAWN).industry.id, 'lawn-care');
   assert.equal(pickIndustry(LIB, CLEAN).industry.id, 'cleaning');
   assert.equal(pickIndustry(LIB, ROOF).industry.id, 'roofing');
+  assert.equal(pickIndustry(LIB, HVAC).industry.id, 'hvac');
+  assert.equal(pickIndustry(LIB, PLUMB).industry.id, 'plumbing');
+  assert.equal(pickIndustry(LIB, ELEC).industry.id, 'electrical');
+  assert.equal(pickIndustry(LIB, { name: 'Pat', industry: 'Roofing', services: ['Roof leak repair', 'Gutters'] }).industry.id, 'roofing', 'a roof leak is roofing, not plumbing');
+  assert.equal(pickIndustry(LIB, { name: 'Pat', industry: 'Landscaping', services: ['Landscape lighting', 'Mowing'] }).industry.id, 'lawn-care', 'landscape lighting is lawn care');
   assert.equal(pickIndustry(LIB, { name: 'Pat', industry: 'Landscaping', services: ['Gutter cleaning', 'Mulch'] }).industry.id, 'lawn-care');
   assert.equal(pickIndustry(LIB, { name: 'IA Game Lab', industry: 'Board games', services: ['board game retail'] }), null);
   assert.equal(build({ name: 'IA Game Lab', industry: 'Board games', services: ['board game retail'] }).t, null);
@@ -246,11 +256,12 @@ test('deterministic: the same website and answers make the same site; another se
   assert.equal(hashOf('abc'), hashOf('abc'));
 });
 
-const BUSINESSES = [LAWN, CLEAN, ROOF, BARE('Lawn care', 'Mowing'), BARE('Cleaning', 'Office cleaning'), BARE('Roofing', 'Roof repair'),
+const BUSINESSES = [LAWN, CLEAN, ROOF, HVAC, PLUMB, ELEC, BARE('Lawn care', 'Mowing'), BARE('Cleaning', 'Office cleaning'), BARE('Roofing', 'Roof repair'),
+  BARE('HVAC', 'Furnace repair'), BARE('Plumbing', 'Drain cleaning'), BARE('Electrical', 'Outlet repair'),
   { ...LAWN, phone: '', email: '', serviceArea: null, addressParts: null, foundedYear: null, licenses: '', differentiators: '', hoursLine: '', brandVoice: 'bold' }];
 const PAGES = ['home', 'services', 'about', 'contact', 'service-area', 'blog'];
 
-test('never a {variable} left, never a review, never an em dash, never a sentence twice: 3 industries x 4 looks x 3 seeds x 7 answer sets', () => {
+test('never a {variable} left, never a review, never an em dash, never a sentence twice: 6 industries x 4 looks x 3 seeds x 13 answer sets', () => {
   let sites = 0;
   for (const business of BUSINESSES) {
     for (const look of LOOK_IDS) {
@@ -423,4 +434,22 @@ test('a library that cannot be read never fails a build: it writes with AI', asy
   const r = await runBuild({ pool: {}, build: { build_id: 'a4', steps: [] }, site: SITE, inputs: INPUTS }, deps);
   assert.ok(r.ok, r.error);
   assert.ok(deps.calls.emitter > 0);
+});
+
+test('two services of the same kind never share a sentence side by side; a long service name on Home and Services is not a repeat (16 Nov 2026)', () => {
+  const business = { name: 'Acme Lawn', industry: 'Lawn care', services: ['Spring cleanup', 'Fall leaf cleanup', 'Weekly lawn mowing service'] };
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const { site, t } = build(business, { seed, pages: ['home', 'services', 'about', 'contact'] });
+    for (const list of Object.values(t.blocksByPage)) {
+      for (const { kind, block } of list) {
+        if (kind !== 'services') continue;
+        const seen = new Set();
+        for (const card of block.services) for (const s of card.description.split(/(?<=[.!?])\s+/).filter(Boolean)) {
+          assert.ok(!seen.has(s), `seed ${seed}: "${s}" on two cards`);
+          seen.add(s);
+        }
+      }
+    }
+    assert.deepEqual(repeatedSentences(site), [], `seed ${seed}`);
+  }
 });

@@ -197,7 +197,7 @@
             "Not sure if we come to you? Ask us.",
             {
               "any": [
-                "We work within {area_radius_miles} miles of {area_center}."
+                "Our service area reaches {area_radius_miles} miles around {area_center}."
               ]
             }
           ],

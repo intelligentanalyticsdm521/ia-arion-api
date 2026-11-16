@@ -1,8 +1,8 @@
 {
   "schema": "ia-template-library",
-  "version": "2026.11.11-1",
+  "version": "2026.11.16-1",
   "note": "ARION template and content library (SCOPE_ARION_TEMPLATE_CONTENT_LIBRARY_2026-11-11). Raise the version on every change to a variant: a website's seed is tied to it.",
   "common": "common.json",
   "themes": "themes.json",
-  "industries": ["lawn-care", "cleaning", "roofing"]
+  "industries": ["lawn-care", "cleaning", "roofing", "hvac", "plumbing", "electrical"]
 }

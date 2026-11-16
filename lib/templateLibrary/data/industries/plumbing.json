@@ -1,0 +1,285 @@
+{
+  "id": "plumbing",
+  "name": "Plumbing",
+  "version": 1,
+  "match": ["plumb", "drain", "\\bpipes?\\b", "water heater", "sewer", "toilet", "faucet", "sump pump", "garbage disposal", "repip", "water line", "backflow"],
+  "words": { "job": "plumbing", "place": "home", "places": "homes", "crew": "team" },
+  "cta_label": "Request service",
+  "form_fields": ["Name", "Email", "Phone", "Address", "What is going on with your plumbing?"],
+  "layouts": {
+    "home": [
+      { "id": "plumb.home.services-first", "sections": ["hero", "services", "why_us", "process", "cta"] },
+      { "id": "plumb.home.local", "when": ["service_area_list"], "sections": ["hero", "services", "service_areas", "why_us", "cta"] },
+      { "id": "plumb.home.steps-first", "sections": ["hero", "process", "services", "why_us", "cta"] }
+    ],
+    "services": [{ "id": "plumb.services.standard", "sections": ["hero", "services", "process", "faq", "cta"] }],
+    "service": [{ "id": "plumb.service.standard", "sections": ["hero", "about", "faq", "cta"] }],
+    "about": [{ "id": "plumb.about.story", "sections": ["hero", "about", "why_us", "cta"] }],
+    "contact": [{ "id": "plumb.contact.standard", "sections": ["hero", "contact"] }],
+    "service-area": [{ "id": "plumb.area.standard", "sections": ["hero", "cta"] }],
+    "reviews": [{ "id": "plumb.reviews.standard", "sections": ["hero", "cta"] }],
+    "blog": [{ "id": "plumb.blog.standard", "sections": ["hero"] }],
+    "shop": [{ "id": "plumb.shop.standard", "sections": ["hero"] }]
+  },
+  "service_catalog": [
+    { "match": "drain|clog|sewer|snak|jett|rooter", "icon": "gear", "lines": [
+      "Slow or stopped drains cleared so water flows again.",
+      "We find the clog and clear it out.",
+      "From kitchen sinks to main lines, we get things moving."
+    ] },
+    { "match": "water heater|tankless|hot water", "icon": "bolt", "lines": [
+      "Hot water when you need it, from a heater that works.",
+      "We repair and put in tank and tankless water heaters.",
+      "Cold showers are no fun. We help you get the hot water back."
+    ] },
+    { "match": "leak|pipe|repip|burst|water line", "icon": "search", "lines": [
+      "We track down leaks and fix the pipe behind them.",
+      "Pipe repair and replacement done with care.",
+      "A small drip today can be a big repair later. We help you catch it."
+    ] },
+    { "match": "toilet|faucet|sink|fixture|shower|tub", "icon": "check", "lines": [
+      "Toilets, faucets and sinks that work the way they should.",
+      "We repair and put in the fixtures you use every day.",
+      "New fixtures can freshen up a kitchen or bath."
+    ] },
+    { "match": "sump|basement|flood|backflow", "icon": "shield", "lines": [
+      "Sump pumps that help keep your basement dry.",
+      "We check, repair and put in pumps and backflow devices.",
+      "Keep water where it belongs and out of your basement."
+    ] },
+    { "match": "disposal|dishwasher|appliance|ice maker|washer", "icon": "gear", "lines": [
+      "Hookups for the appliances that use water.",
+      "We put in and repair garbage disposals and more.",
+      "We connect your appliances so they run without leaks."
+    ] },
+    { "match": "remodel|kitchen|bath|new construction|rough", "icon": "globe", "lines": [
+      "Plumbing for kitchen and bath projects, from start to finish.",
+      "We plan where the pipes go so your project comes together.",
+      "We work with you or your builder on new plumbing."
+    ] },
+    { "match": "inspect|camera|check|maint", "icon": "search", "lines": [
+      "A close look at your plumbing so you know where it stands.",
+      "Camera checks show what is going on inside your pipes.",
+      "Know what your plumbing needs before you decide."
+    ] }
+  ],
+  "service_fallback": { "icon": "check", "lines": [
+    "{service_name} from {business_name}. Ask us what is included.",
+    "Ask us about {service_name_lower} for your home.",
+    "Tell us about your plumbing and we will talk through {service_name_lower} with you."
+  ] },
+  "sections": {
+    "hero": {
+      "home": [
+        { "id": "plumb.hero.home.1", "voice": ["friendly"], "headline": { "any": ["Plumbing in {city}, done right", "Plumbing, done right"] }, "subheadline": [{ "any": ["{business_name} helps homes across {service_area_list} keep the water flowing.", "{business_name} helps keep the water flowing in your home."] }, "Tell us what is going on and we will help."], "cta": "Request service", "image_alt": "A plumber working under a kitchen sink" },
+        { "id": "plumb.hero.home.2", "voice": ["bold"], "headline": "Plumbing you can count on", "subheadline": [{ "any": ["{business_name} handles {services_list} in {city}.", "{business_name} handles {services_list}."] }], "cta": "Get started", "image_alt": "Clean copper pipes and fittings" },
+        { "id": "plumb.hero.home.3", "voice": ["warm"], "headline": "Taking care of the home you love", "subheadline": ["Good plumbing is easy to forget until it stops working.", { "any": ["{business_name} has worked on plumbing since {founded_year}.", "{business_name} is here when your plumbing needs help."] }], "cta": "Talk to us", "image_alt": "A bright, clean kitchen sink" },
+        { "id": "plumb.hero.home.4", "voice": ["professional"], "headline": { "any": ["Plumbing services in {city}", "Plumbing services"] }, "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers plumbing for your home."] }, "Clear answers and careful work."], "cta": "Request service", "image_alt": "A plumber checking a water heater" },
+        { "id": "plumb.hero.home.5", "voice": ["friendly", "bold"], "headline": "A drip, a clog or no hot water?", "subheadline": ["You do not have to figure it out alone.", "{business_name} will take a look and tell you what we find."], "cta": "Get help", "image_alt": "A dripping faucet" },
+        { "id": "plumb.hero.home.6", "voice": ["professional", "warm"], "headline": { "any": ["{business_name}: {tagline}", "{business_name}"] }, "subheadline": [{ "any": ["Plumbing for homes across {service_area_list}.", "Plumbing for your home."] }, { "any": ["Call {phone} to get started.", "Send us a message to get started."] }], "cta": "Request service", "image_alt": "A neat row of pipes under a sink" },
+        { "id": "plumb.hero.home.7", "voice": ["bold"], "headline": { "any": ["Keeping {city} flowing", "Keeping your water flowing"] }, "subheadline": ["Plumbing work done with care and checked before we leave.", { "any": ["That is what {business_name} brings to {service_area_list}.", "That is what {business_name} brings to your home."] }], "cta": "Get started", "image_alt": "A plumber with tools in a bathroom" },
+        { "id": "plumb.hero.home.8", "voice": ["friendly", "professional"], "headline": "Plumbing help, start to finish", "subheadline": [{ "any": ["{business_name} offers {services_list}.", "{business_name} offers plumbing services."] }, "Tell us what is going on and we handle the rest."], "cta": "Request service", "image_alt": "A plumber talking with a homeowner" }
+      ]
+    },
+    "services": [
+      { "id": "plumb.services.1", "voice": ["friendly"], "headline": "What we do", "subheadline": "From a dripping faucet to new pipes." },
+      { "id": "plumb.services.2", "voice": ["professional"], "headline": "Our plumbing services", "subheadline": { "any": ["{business_name} offers {service_count_word} services in {city}.", "{business_name} offers these services."] } },
+      { "id": "plumb.services.3", "voice": ["bold"], "headline": "Everything your plumbing needs", "subheadline": "Pipes, drains, fixtures and hot water." },
+      { "id": "plumb.services.4", "voice": ["warm"], "headline": "How we can help", "subheadline": "Tell us what is bothering you about your plumbing." },
+      { "id": "plumb.services.5", "voice": ["professional", "friendly"], "headline": "Services", "subheadline": "Ask about any service below for your home." },
+      { "id": "plumb.services.6", "voice": ["bold", "friendly"], "headline": "Plumbing, handled", "subheadline": "Choose a service to learn more." },
+      { "id": "plumb.services.7", "voice": ["warm", "professional"], "headline": "Care for all your plumbing", "subheadline": "Pick the services your home needs." },
+      { "id": "plumb.services.8", "voice": ["friendly", "bold"], "headline": "Our services", "subheadline": { "any": ["Here is what {business_name} does in {city}.", "Here is what {business_name} does."] } }
+    ],
+    "about": [
+      { "id": "plumb.about.1", "voice": ["friendly", "warm"], "headline": "About {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} started in {founded_year}.", "{business_name} is a plumbing team."] }, { "any": ["We work in homes across {service_area_list}.", "We help people keep their plumbing in good shape."] }], ["{differentiators}.", "We take pride in plumbing done well."]],
+        "image_alt": "The {business_name} team at work" },
+      { "id": "plumb.about.2", "voice": ["professional"], "headline": "Our story", "subheadline": { "any": ["{tagline}."] },
+        "paragraphs": [["{business_name} offers {services_list}.", { "any": ["Our team works in {service_area_list}.", "Our team works in homes near you."] }], ["{licenses}.", "We keep things simple: clear answers and careful work."]],
+        "image_alt": "A {business_name} plumber at work" },
+      { "id": "plumb.about.3", "voice": ["bold"], "headline": "Who we are", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} runs {business_name}.", "{business_name} is built on hard work."] }, "We show up ready to work on your plumbing."], ["{differentiators}.", { "any": ["Find us in homes across {service_area_list}.", "Get in touch and see the difference."] }]],
+        "image_alt": "Plumbing tools ready for the day" },
+      { "id": "plumb.about.4", "voice": ["warm"], "headline": "A team that cares about your home", "subheadline": "",
+        "paragraphs": [[{ "any": ["{business_name} has worked on plumbing for {years_in_business} years.", "{business_name} works on plumbing like yours."] }, "We treat your home with respect."], [{ "any": ["We are proud to work in {city}.", "We are proud of the work we do."] }, "{differentiators}."]],
+        "image_alt": "A clean, bright bathroom" },
+      { "id": "plumb.about.5", "voice": ["professional", "friendly"], "headline": "What we are about", "subheadline": "",
+        "paragraphs": [["At {business_name}, plumbing is what we do.", "{differentiators}."], [{ "any": ["We work with {target_audience}.", "We work with people who want plumbing they can trust."] }, { "any": ["Our service area covers {service_area_list}.", "Ask us if we work in your area."] }]],
+        "image_alt": "Neat plumbing work by {business_name}" },
+      { "id": "plumb.about.6", "voice": ["friendly"], "headline": "Hi, we are {business_name}", "subheadline": "",
+        "paragraphs": [[{ "any": ["{owner_name} and the team work in homes in {city}.", "Our team works in homes near you."] }, "We like a dry floor and a happy customer."], ["{licenses}.", "Got a question about your plumbing? We are happy to talk."]],
+        "image_alt": "A friendly plumbing team" },
+      { "id": "plumb.about.7", "voice": ["professional", "bold"], "headline": "Built on careful work", "subheadline": "",
+        "paragraphs": [[{ "any": ["Since {founded_year}, {business_name} has kept the water flowing.", "{business_name} keeps the water flowing."] }, "{differentiators}."], ["We offer {services_list}.", "One call and your plumbing is taken care of."]],
+        "image_alt": "A plumber checking a pipe" },
+      { "id": "plumb.about.8", "voice": ["warm", "friendly"], "headline": "Plumbing you do not have to think about", "subheadline": "",
+        "paragraphs": [["{business_name} helps people get back to their day.", { "any": ["Today we work in {service_area_list}.", "Today we work in homes like yours."] }], [{ "any": ["We work with {target_audience}.", "We work with people who want peace of mind."] }, "{tagline}."]],
+        "image_alt": "A family kitchen with a clean sink" }
+    ],
+    "why_us": [
+      { "id": "plumb.why.1", "voice": ["friendly"], "headline": "Why people choose us", "subheadline": "",
+        "points": [
+          { "title": "Close to home", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "What sets us apart", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Easy to reach", "description": { "any": ["Call {phone} or send a message.", "Send a message any time."] } },
+          { "title": "Clear answers", "description": "You know what the work includes before we start." },
+          { "title": "One call", "description": "Ask about all your plumbing at once." }
+        ] },
+      { "id": "plumb.why.2", "voice": ["professional"], "headline": "Why {business_name}", "subheadline": "",
+        "points": [
+          { "title": "Credentials", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "Local", "description": "Based in {home_city}.", "when": ["home_city"] },
+          { "title": "Our difference", "description": "{differentiators}.", "when": ["differentiators"] },
+          { "title": "Straightforward", "description": "Plain answers and a clear price." },
+          { "title": "Focused", "description": "Plumbing is what we do." }
+        ] },
+      { "id": "plumb.why.3", "voice": ["bold"], "headline": "The {business_name} difference", "subheadline": "",
+        "points": [
+          { "title": "Ready to work", "description": "We arrive with what the job needs." },
+          { "title": "Real results", "description": "Plumbing that works the way it should." },
+          { "title": "Real talk", "description": "We tell you what your plumbing needs, nothing more." },
+          { "title": "Our edge", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] },
+      { "id": "plumb.why.4", "voice": ["warm"], "headline": "Why people trust us", "subheadline": "",
+        "points": [
+          { "title": "We care", "description": "We work in your home like it is our own." },
+          { "title": "Neighbors", "description": "We work in {city}.", "when": ["city"] },
+          { "title": "Honest advice", "description": "Repair or replace, we help you choose what makes sense." },
+          { "title": "Here for you", "description": { "any": ["Questions? Call {phone}.", "Questions? Send us a message."] } }
+        ] },
+      { "id": "plumb.why.5", "voice": ["professional", "friendly"], "headline": "What you can expect", "subheadline": "",
+        "points": [
+          { "title": "Clear plans", "description": "We agree on the work before we start." },
+          { "title": "A tidy home", "description": "We clean up when the job is done." },
+          { "title": "Simple contact", "description": { "any": ["Reach us at {email} or {phone}.", "Reach us at {phone}.", "Reach us through our contact page."] } },
+          { "title": "Experience", "description": "{business_name} has worked on plumbing for {years_in_business} years.", "when": ["years_in_business"] }
+        ] },
+      { "id": "plumb.why.6", "voice": ["bold", "professional"], "headline": "Why hire us", "subheadline": "",
+        "points": [
+          { "title": "Many services, one call", "description": "We offer {services_list}.", "when": ["services_list"] },
+          { "title": "Close by", "description": "We work in {service_area_list}.", "when": ["service_area_list"] },
+          { "title": "Credentials", "description": "{licenses}.", "when": ["licenses"] },
+          { "title": "No guesswork", "description": "You get a clear price for the work." },
+          { "title": "Careful work", "description": "We protect your floors and your things while we work." }
+        ] },
+      { "id": "plumb.why.7", "voice": ["friendly", "warm"], "headline": "Good reasons to call us", "subheadline": "",
+        "points": [
+          { "title": "Peace of mind", "description": "Know what is going on with your pipes." },
+          { "title": "A home that works", "description": "Water that runs, drains that drain and hot showers." },
+          { "title": "Friendly people", "description": "We are easy to talk to and glad to help." },
+          { "title": "Made for you", "description": "We work with {target_audience}.", "when": ["target_audience"] }
+        ] },
+      { "id": "plumb.why.8", "voice": ["professional"], "headline": "Why work with a pro", "subheadline": "",
+        "points": [
+          { "title": "Know-how", "description": "We know how plumbing fails and how to fix it." },
+          { "title": "The right tools", "description": "Some fixes need tools most homes do not have." },
+          { "title": "Your time", "description": "We handle the work so you can get on with your day." },
+          { "title": "Our promise to you", "description": "{differentiators}.", "when": ["differentiators"] }
+        ] }
+    ],
+    "process": [
+      { "id": "plumb.process.1", "voice": ["friendly"], "headline": "Getting your plumbing fixed", "subheadline": "Three easy steps.",
+        "steps": [
+          { "title": "Tell us what is going on", "description": "Share what you see, like a drip, a slow drain or a strange sound." },
+          { "title": "We take a look", "description": "We find the cause and explain it in plain words." },
+          { "title": "Relax", "description": "Our team takes care of the rest." }
+        ] },
+      { "id": "plumb.process.2", "voice": ["professional"], "headline": "How we work", "subheadline": "",
+        "steps": [
+          { "title": "First contact", "description": { "any": ["Call {phone} or send a message with your address.", "Send a message with your address."] } },
+          { "title": "A look at the problem", "description": "We look at the plumbing and talk about what we find." },
+          { "title": "Your plan", "description": "We set out the work, the timing and the price." },
+          { "title": "The work", "description": "Our team does the job and checks it before we go." }
+        ] },
+      { "id": "plumb.process.3", "voice": ["bold"], "headline": "Simple as that", "subheadline": "",
+        "steps": [
+          { "title": "Call or click", "description": "Reach out and tell us what is going on." },
+          { "title": "We find it", "description": "We track down the problem." },
+          { "title": "We fix it", "description": "You get plumbing that does its job." }
+        ] },
+      { "id": "plumb.process.4", "voice": ["warm"], "headline": "From hello to a home that works", "subheadline": "",
+        "steps": [
+          { "title": "Say hello", "description": "Tell us a bit about you and your home." },
+          { "title": "We listen", "description": "We ask what is going wrong and when it started." },
+          { "title": "We plan together", "description": "You choose the work that fits." },
+          { "title": "We take care of it", "description": "Your plumbing gets steady, careful work." }
+        ] }
+    ],
+    "faq": [
+      { "id": "plumb.faq.1", "voice": ["friendly"], "headline": "Common questions", "subheadline": "",
+        "items": [
+          { "q": "What areas do you serve?", "a": { "any": ["We work in {service_area_list}.", "We work within {area_radius_miles} miles of {area_center}."] } },
+          { "q": "What services do you offer?", "a": "We offer {services_list}." },
+          { "q": "How do I ask for service?", "a": { "any": ["Call us at {phone} or send a message on our contact page.", "Send a message on our contact page."] } },
+          { "q": "How much does a repair cost?", "a": "No two jobs are alike, so we price each one on its own. Send us a few details to get your price." },
+          { "q": "What are your hours?", "a": "Our hours are {hours_line}." },
+          { "q": "Are you licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "plumb.faq.2", "voice": ["professional"], "headline": "Frequently asked questions", "subheadline": "",
+        "items": [
+          { "q": "Which services does {business_name} provide?", "a": "We provide {services_list}." },
+          { "q": "Where do you work?", "a": "Our service area is {service_area_list}." },
+          { "q": "How is pricing set?", "a": "We price each job by the work and the parts it needs." },
+          { "q": "How long have you been in business?", "a": "{business_name} started in {founded_year}." },
+          { "q": "How do I contact you?", "a": { "any": ["Call {phone} or email {email}.", "Call {phone}.", "Email {email}.", "Use the form on our contact page."] } },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] },
+      { "id": "plumb.faq.3", "voice": ["bold"], "headline": "Got questions?", "subheadline": "Here are quick answers.",
+        "items": [
+          { "q": "Do you come to my area?", "a": "We work in {service_area_list}. Not on the list? Ask us." },
+          { "q": "What makes you different?", "a": "{differentiators}." },
+          { "q": "Repair or replace?", "a": "It depends on what we find. We take a look and tell you what we think." },
+          { "q": "How do I start?", "a": { "any": ["Call {phone} or use our contact form.", "Use our contact form."] } },
+          { "q": "What do you do?", "a": "We offer {services_list}." }
+        ] },
+      { "id": "plumb.faq.4", "voice": ["warm"], "headline": "Questions we hear a lot", "subheadline": "",
+        "items": [
+          { "q": "Do I need to be home when you come?", "a": "Tell us what works for you when you get in touch and we will plan around it." },
+          { "q": "Can you help with more than one problem?", "a": "We offer {services_list}, so we can often do it all." },
+          { "q": "Where are you based?", "a": "We are based in {home_city}." },
+          { "q": "How do I get a price?", "a": "Send a message with your address and what you need, and we will reply." },
+          { "q": "Who will I talk to?", "a": "You will talk with {owner_name} or our team." },
+          { "q": "What are your hours?", "a": "We are open {hours_line}." }
+        ] },
+      { "id": "plumb.faq.5", "voice": ["friendly", "professional"], "headline": "Plumbing questions", "subheadline": "",
+        "items": [
+          { "q": "Do you work in {city}?", "a": "Yes. We work in {service_area_list}." },
+          { "q": "Can you look at the problem first?", "a": "Get in touch and we will set a time to take a look." },
+          { "q": "What does a quote include?", "a": "It lists the work, the parts and the price." },
+          { "q": "What if I have a question after the job?", "a": { "any": ["Call us at {phone}.", "Send us a message and we will help."] } },
+          { "q": "Are you insured or licensed?", "a": "{licenses}." }
+        ] },
+      { "id": "plumb.faq.6", "voice": ["professional", "bold"], "headline": "Before you book", "subheadline": "",
+        "items": [
+          { "q": "What should I have ready?", "a": "Your address and a short note about what you see." },
+          { "q": "Do you do small repairs?", "a": "Ask us about {first_service} and any repair you need." },
+          { "q": "What is your service area?", "a": "We serve {service_area_list}." },
+          { "q": "Why choose {business_name}?", "a": "{differentiators}." },
+          { "q": "How do I reach you?", "a": { "any": ["Email {email} or call {phone}.", "Call {phone}.", "Email {email}.", "Use our contact page."] } }
+        ] },
+      { "id": "plumb.faq.7", "voice": ["friendly", "warm"], "headline": "Need to know", "subheadline": "",
+        "items": [
+          { "q": "How do I know if I need a plumber?", "a": "Drips, slow drains, low water pressure and damp spots are signs. Ask us to take a look." },
+          { "q": "What do you charge?", "a": "It depends on the job and the parts it needs. Ask us for a quote." },
+          { "q": "How many services do you offer?", "a": "We offer {service_count_word}: {services_list}." },
+          { "q": "Where do you work?", "a": "We work in and around {city}." },
+          { "q": "How long have you done this?", "a": "We have worked on plumbing for {years_in_business} years." }
+        ] },
+      { "id": "plumb.faq.8", "voice": ["professional"], "headline": "Questions and answers", "subheadline": "",
+        "items": [
+          { "q": "What does {business_name} do?", "a": "{business_name} offers {services_list}." },
+          { "q": "Where is {business_name} located?", "a": { "any": ["We are at {address_line}.", "We are based in {home_city}."] } },
+          { "q": "When are you open?", "a": "We are open {hours_line}." },
+          { "q": "How do I request service?", "a": "Use the form on our contact page and we will follow up." },
+          { "q": "Who do you work with?", "a": "We work with {target_audience}." }
+        ] }
+    ],
+    "cta": [
+      { "id": "plumb.cta.1", "voice": ["friendly"], "headline": "Ready to fix that leak?", "subheadline": "Tell us what is going on and we will help.", "primary": "Request service" },
+      { "id": "plumb.cta.2", "voice": ["bold"], "headline": "Let's get your water flowing", "subheadline": "One message is all it takes.", "primary": "Get started" },
+      { "id": "plumb.cta.3", "voice": ["warm"], "headline": "Let us worry about the pipes", "subheadline": "You enjoy your home. We do the work.", "primary": "Talk to us" },
+      { "id": "plumb.cta.4", "voice": ["professional"], "headline": { "any": ["Plumbing in {city}, made simple", "Plumbing, made simple"] }, "subheadline": "Request service from {business_name} today.", "primary": "Request service" }
+    ]
+  }
+}
