@@ -909,7 +909,7 @@ export const PRODUCTS = [
     lim: ['1 website on a free IDA address', '1 website on your own domain', '1 website with staging', '3 websites'],
     f: [['Website Studio builder, up to 5 pages', 'Forms that feed your customer list', 'Google profile: connect and view', 'Social: 1 network, 10 posts a month', 'Design Studio', AI_LINES[0]],
       ['Your own domain and a business mailbox', 'Full Google Business Profile and reviews', 'Facebook and Instagram, 30 days ahead', 'Google Analytics and Search Console', 'Media Library and brand voice', AI_LINES[1]],
-      ['Change your site by asking IDA', 'X, LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', AI_LINES[2]],
+      ['Change your site by asking IDA', 'LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', AI_LINES[2]],
       ['Multiple locations', 'Several accounts per network, approvals', 'Analytics reports', 'ARION agent included', AI_LINES[3]]],
     t: [['Website', [
       ['Website Studio builder: pages, posts, menus, brand and layout', null, 'Up to 5 pages', 'Y', 'Y', 'Y'],
@@ -937,7 +937,7 @@ export const PRODUCTS = [
       ['Bing Places and Apple listings', null, '-', '-', 'Y', 'Y'],
       ['Multiple locations', null, '-', '-', '-', 'Y']]],
     ['Social media', [
-      ['Networks', null, '1 network', 'Facebook and Instagram', 'Adds X, LinkedIn, TikTok, YouTube', 'Several accounts per network'],
+      ['Networks', null, '1 network', 'Facebook and Instagram', 'Adds LinkedIn, TikTok, YouTube', 'Several accounts per network'],
       ['Scheduling', null, '10 posts a month', '30 days ahead', '90 days ahead', 'Unlimited'],
       ['Comments and messages', null, '-', '-', 'Y', 'Y'],
       ['Approvals and CSV export', null, '-', '-', '-', 'Y'],
