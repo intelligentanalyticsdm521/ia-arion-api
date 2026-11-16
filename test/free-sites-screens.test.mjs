@@ -103,7 +103,7 @@ test('the sign-up door passes the hidden field through: a robot gets 400, a pers
     const person = await post({ email: 'owner@summitlawn.com', label: 'summitlawn', altcha: 'x', company_website: '' });
     assert.equal(person.status, 201);
     const j = await person.json();
-    assert.equal(j.data.next, '/pricing/onboarding?session_id=free_abc');
+    assert.equal(j.data.next, '/pricing/onboarding?session_id=free_abc&product=arion', 'the Portal opens the ARION website steps, never the OLIVER form');
     assert.equal(j.data.verifyEmail, true);
   } finally {
     server.close();

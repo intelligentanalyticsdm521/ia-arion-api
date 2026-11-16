@@ -16,7 +16,9 @@
 //                                             IDA is told; a PERSON decides (no automatic take down).
 // SIGN-UP (the Portal's CORS):
 //   POST /onboarding/free-site               { email, businessName?, label?, altcha, company_website, signup_brand? }
-//                                             -> { sessionId, next } (lib/freeSites/signup.js)
+//                                             -> { sessionId, next } (lib/freeSites/signup.js); next names
+//                                             product=arion, because oliver-api never hears of this session
+//                                             (its free_ ids are its own) and the Portal asked it first
 //   GET  /onboarding/free-site/address?label= is this free address allowed and free
 // IDA STAFF (middleware/requireFounder.js):
 //   GET  /admin/free-sites/review            Founder > Free websites: one row per website to look at
@@ -217,7 +219,7 @@ export function createFreeSiteSignupRouter() {
         email: req.body?.email, businessName: req.body?.businessName, label: req.body?.label, altcha: req.body?.altcha, trap: req.body?.[TRAP_FIELD], signupBrand: brand.key, ip,
       }, { env });
       if (!out.ok) return err(res, out.status, out.code, out.message);
-      res.status(201).json({ data: { sessionId: out.sessionId, label: out.label, next: `/pricing/onboarding?session_id=${encodeURIComponent(out.sessionId)}`, verifyEmail: true } });
+      res.status(201).json({ data: { sessionId: out.sessionId, label: out.label, next: `/pricing/onboarding?session_id=${encodeURIComponent(out.sessionId)}&product=arion`, verifyEmail: true } });
     } catch (e) {
       console.error('[onboarding/free-site]', e);
       err(res, 500, 'INTERNAL_ERROR', 'Something went wrong on our side. Try again in a minute.');
