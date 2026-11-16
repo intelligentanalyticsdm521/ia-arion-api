@@ -76,6 +76,7 @@ test('the command line: --domain required, --apply needs --confirm of the SAME d
   const p = parseArgs(['after', '--domain', 'MidwestAgServices.com', '--keep', 'wp-content/uploads', '--apply', '--confirm', 'midwestagservices.com']);
   assert.deepEqual(p, { phase: 'after', domain: 'midwestagservices.com', apply: true, folder: null, keep: [...DEFAULT_KEEP, 'wp-content/uploads'] });
   assert.equal(parseArgs(['before', '--domain', 'rollinginitllc.com']).apply, false, 'a dry run by default');
+  assert.equal(parseArgs(['--domain', 'rollinginitllc.com', 'after', '--apply', '--confirm', 'rollinginitllc.com']).phase, 'after', 'the runbook order works too');
   assert.deepEqual(parseArgs(['restore', '--domain', 'intelligentanalyticsdm.com']).keep, ['.well-known', 'staging', 'portal', 'iadm-template-lab', '.private'], 'IA keeps what it kept on 15 Nov');
 });
 

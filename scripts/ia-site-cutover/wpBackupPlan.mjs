@@ -31,7 +31,8 @@ const valueOf = (args, flag) => { const i = args.indexOf(flag); return i >= 0 ? 
 /** The command line as a plan, or an Error starting "REFUSED:". */
 export function parseArgs(argv) {
   const args = [...argv];
-  const phase = args[0];
+  // The phase may come first or after the options (the runbooks write "--domain <d> before").
+  const phase = args.find((a) => ['before', 'after', 'restore'].includes(a));
   if (!['before', 'after', 'restore'].includes(phase)) throw new Error(`REFUSED: ${USAGE}`);
   const domain = String(valueOf(args, '--domain') || '').trim().toLowerCase();
   if (!domain) throw new Error(`REFUSED: --domain is required (no website is assumed). ${USAGE}`);
