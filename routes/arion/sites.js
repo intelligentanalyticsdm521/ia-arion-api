@@ -9,6 +9,7 @@ import { createJob, transitionState, getLatestJobForSite, PHASE_PROGRESS } from 
 import { dispatchJob } from '../../lib/workerClient.js';
 import { createProvisionCode } from '../../lib/provisionCodes.js';
 import { highestBaseTier } from '../../lib/tierCheck.js';
+import { purchasedArionTier } from '../../lib/purchasedArionTier.js';
 import { syncSiteTiersFromPurchase } from '../../lib/purchaseTierSync.js';
 import { requireArionTenantAdmin } from '../../middleware/requireArionTenantAdmin.js';
 // Onboarding V3 Phase 3 (Batch 14+) — close the "Set up a custom domain"
@@ -35,6 +36,20 @@ export const TIER_SITE_LIMITS = Object.freeze({
   ...Object.fromEntries(['lite', 'standard', 'pro', 'business'].map((t) => [t, arionLimit('arion_websites', t)])),
   enterprise: null,
 });
+/** Test seam: what the subscription says about ARION (lib/purchasedArionTier.js; never throws). */
+export const provisionDeps = { purchased: (tenantId) => purchasedArionTier(tenantId) };
+
+/**
+ * The base ARION tier the site limit is keyed to: the tier the business PAYS for first; only when
+ * the subscription has none, the highest of arion.tenant.plan and the sites' arion_tier. Those rows
+ * are raise-only (lib/purchaseTierSync.js), so reading them first kept a business moved down on its
+ * old plan's site limit (same cause as D-ARION-POSTS-TIER-LEGACY-ROWS, 16 Nov 2026).
+ */
+export async function provisionBaseTier(tenantId, rowTiers) {
+  const paid = await provisionDeps.purchased(tenantId);
+  return paid?.tier || highestBaseTier(rowTiers);
+}
+
 /** The extra website's monthly price in dollars, from the catalog (arion_extra_website). */
 export const EXTRA_WEBSITE_USD = (arionCapability('arion_extra_website')?.limit_by_tier?.price_cents ?? 2999) / 100;
 
@@ -86,7 +101,7 @@ router.post('/provision', requireArionTenantAdmin, async (req, res) => {
     const siteTierRows = await pool.request()
       .input('tenantId', sql.UniqueIdentifier, tenantId)
       .query(`SELECT arion_tier FROM arion.site WHERE tenant_id = @tenantId AND arion_tier IS NOT NULL`);
-    const tenantTier = highestBaseTier([
+    const tenantTier = await provisionBaseTier(tenantId, [
       tenantRow.recordset[0]?.plan,
       ...siteTierRows.recordset.map((r) => r.arion_tier),
     ]);
