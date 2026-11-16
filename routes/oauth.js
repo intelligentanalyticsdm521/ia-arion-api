@@ -12,6 +12,7 @@ import { storeGoogleRefreshToken } from '../lib/gbpTokenAtRest.js';
 import { reportSkip, usableValue } from '../lib/configHealth.js';
 import { googleRedirectUri } from '../lib/googleOAuthConfig.js';
 import { BRAND } from "../lib/brand.js";
+import { callbackPage, googleErrorReason } from '../lib/googleCallbackPage.js';
 
 const router = Router();
 
@@ -39,24 +40,14 @@ router.get('/google/callback', async (req, res) => {
 
   // Handle OAuth errors from Google
   if (oauthError) {
-    console.error('[oauth/google/callback] OAuth error from Google:', oauthError);
-    return res.status(400).send(`
-      <html><body>
-        <h2>Google Connection Failed</h2>
-        <p>Error: ${oauthError}</p>
-        <p>Please close this window and try again.</p>
-      </body></html>
-    `);
+    console.error('[oauth/google/callback] OAuth error from Google:', String(oauthError).slice(0, 100));
+    // The back button returns to the page they came from, read only from a state we signed.
+    const signed = state ? verifyOAuthState(state) : null;
+    return res.status(400).type('html').send(callbackPage(googleErrorReason(oauthError), { returnUrl: signed?.returnUrl || null }));
   }
 
   if (!code || !state) {
-    return res.status(400).send(`
-      <html><body>
-        <h2>Google Connection Failed</h2>
-        <p>Missing authorization code or state parameter.</p>
-        <p>Please close this window and try again.</p>
-      </body></html>
-    `);
+    return res.status(400).type('html').send(callbackPage('link_incomplete'));
   }
 
   // 2026-06-27 — Cross-tenant refresh-token swap defense:
@@ -68,23 +59,12 @@ router.get('/google/callback', async (req, res) => {
   const stateData = verifyOAuthState(state);
   if (!stateData) {
     console.warn('[oauth/google/callback] Rejected unsigned or tampered state');
-    return res.status(400).send(`
-      <html><body>
-        <h2>Google Connection Failed</h2>
-        <p>Your sign-in link expired or was rejected for security reasons.</p>
-        <p>Please return to the portal and click <strong>Connect</strong> again.</p>
-      </body></html>
-    `);
+    return res.status(400).type('html').send(callbackPage('link_expired'));
   }
 
   const { tenantId, siteId, returnUrl, initiatorEmail } = stateData;
   if (!tenantId || !siteId) {
-    return res.status(400).send(`
-      <html><body>
-        <h2>Google Connection Failed</h2>
-        <p>Missing tenantId or siteId in state.</p>
-      </body></html>
-    `);
+    return res.status(400).type('html').send(callbackPage('link_incomplete'));
   }
 
   // 2026-06-27 (Q-01) — OAuth code-replay defense. Mirrors the
@@ -130,12 +110,7 @@ router.get('/google/callback', async (req, res) => {
   if (!clientId || !clientSecret) {
     reportSkip(!clientId ? 'GOOGLE_OAUTH_CLIENT_ID' : 'GOOGLE_OAUTH_CLIENT_SECRET', 'a Google sign-in callback was refused');
     console.error('[oauth/google/callback] Missing GOOGLE_OAUTH_CLIENT_ID or GOOGLE_OAUTH_CLIENT_SECRET');
-    return res.status(503).send(`
-      <html><body>
-        <h2>Google Connection Failed</h2>
-        <p>OAuth not configured on server.</p>
-      </body></html>
-    `);
+    return res.status(503).type('html').send(callbackPage('not_available', { returnUrl }));
   }
 
   let tokens;
@@ -155,35 +130,19 @@ router.get('/google/callback', async (req, res) => {
     if (!tokenRes.ok) {
       const errText = await tokenRes.text().catch(() => '');
       console.error('[oauth/google/callback] Token exchange failed:', tokenRes.status, errText.slice(0, 500));
-      return res.status(502).send(`
-        <html><body>
-          <h2>Google Connection Failed</h2>
-          <p>Failed to exchange authorization code for tokens.</p>
-          <p>Please try again.</p>
-        </body></html>
-      `);
+      return res.status(502).type('html').send(callbackPage('exchange_failed', { returnUrl }));
     }
 
     tokens = await tokenRes.json();
   } catch (err) {
     console.error('[oauth/google/callback] Token exchange error:', err.message);
-    return res.status(502).send(`
-      <html><body>
-        <h2>Google Connection Failed</h2>
-        <p>Error communicating with Google: ${err.message}</p>
-      </body></html>
-    `);
+    return res.status(502).type('html').send(callbackPage('exchange_failed', { returnUrl }));
   }
 
   const refreshToken = tokens.refresh_token;
   if (!refreshToken) {
     console.error('[oauth/google/callback] No refresh_token in response. Tokens:', Object.keys(tokens).join(', '));
-    return res.status(502).send(`
-      <html><body>
-        <h2>Google Connection Failed</h2>
-        <p>Google did not return a refresh token. Please revoke access and try again.</p>
-      </body></html>
-    `);
+    return res.status(502).type('html').send(callbackPage('no_lasting_access', { returnUrl }));
   }
 
   // 2026-06-27 — Email-match check.
@@ -199,16 +158,7 @@ router.get('/google/callback', async (req, res) => {
     if (!googleEmail || googleEmail !== String(initiatorEmail).toLowerCase()) {
       console.warn('[oauth/google/callback] Google email does not match initiator',
         { tenantId, siteId, initiatorEmail, googleEmail });
-      return res.status(403).send(`
-        <html><body>
-          <h2>Google Connection Failed</h2>
-          <p>The Google account you signed into <strong>(${googleEmail || 'unknown'})</strong>
-             does not match the portal account that started this connection
-             <strong>(${initiatorEmail})</strong>.</p>
-          <p>Please return to the portal and click <strong>Connect</strong> again,
-             then sign into the matching Google account.</p>
-        </body></html>
-      `);
+      return res.status(403).type('html').send(callbackPage('different_account', { returnUrl, googleEmail, portalEmail: initiatorEmail }));
     }
   }
 
@@ -372,12 +322,7 @@ router.get('/google/callback', async (req, res) => {
     } catch (e) { console.warn('[oauth/google/callback] auto-select outer failed:', e.message); }
   } catch (err) {
     console.error('[oauth/google/callback] DB update error:', err.message);
-    return res.status(500).send(`
-      <html><body>
-        <h2>Google Connection Failed</h2>
-        <p>Failed to save connection. Please try again.</p>
-      </body></html>
-    `);
+    return res.status(500).type('html').send(callbackPage('save_failed', { returnUrl }));
   }
 
   // Redirect back to portal settings with selectProperties flag

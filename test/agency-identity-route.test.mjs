@@ -6,12 +6,15 @@
 // Mutations (each made once, the named test red, restored):
 //   shapeAgencyIdentity: `identity.name_source !== 'neutral'` dropped -> "a neutral identity answers nulls" RED
 //   the route: `d.agencyOf(caller)` -> `caller` (the business's own identity, not its agency's) -> "the agency that serves ..." RED
+//   agencyClientOf: `=== 'agency_client'` -> `!== 'direct'` -> "agencyClient: an agency's client ..." RED (an agency would read as its own client)
+//   the route: `d.kindOf(caller)` -> `d.kindOf(agencyId)` -> "agencyClient comes from the business ..." RED
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import http from 'node:http';
 
-import { createAgencyIdentityRouter, shapeAgencyIdentity, IDENTITY_WORDS } from '../routes/arion/agencyIdentity.js';
+import { createAgencyIdentityRouter, shapeAgencyIdentity, IDENTITY_WORDS, agencyClientOf } from '../routes/arion/agencyIdentity.js';
+import { resolveTenantKind } from '../lib/agency.js';
 
 const CLIENT = 'a0000001-0000-4000-8000-000000000001';
 const AGENCY = '0A6E0C00-0000-4000-8000-00000000A6E0';
@@ -72,4 +75,42 @@ test('no business on the request is 400; a chain that throws is 503 with plain w
   assert.equal(out.status, 503);
   assert.equal(out.body.error, 'identity_unavailable');
   assert.equal(out.body.message, IDENTITY_WORDS.unavailable);
+});
+
+// Google Business Profile (Brandon, 16 Nov 2026): an agency's client is connected
+// by its agency; a self-serve business connects its own.
+test("agencyClient: an agency's client is true; self-serve, an agency and the platform owner are false; unknown is null", () => {
+  assert.equal(agencyClientOf('agency_client'), true);
+  assert.equal(agencyClientOf('AGENCY_CLIENT '), true);
+  assert.equal(agencyClientOf('direct'), false);
+  assert.equal(agencyClientOf('agency'), false);
+  assert.equal(agencyClientOf('platform_owner'), false);
+  assert.equal(agencyClientOf(null), null);
+  assert.equal(agencyClientOf(''), null);
+});
+
+test('agencyClient comes from the business itself, and a failed read answers null (never a guess)', async () => {
+  const asked = [];
+  const router = createAgencyIdentityRouter({
+    agencyOf: async () => AGENCY,
+    identityOf: async () => named,
+    kindOf: async (t) => { asked.push(t); return t === CLIENT.toUpperCase() ? 'agency_client' : 'agency'; },
+  });
+  const { body } = await serve(router);
+  assert.deepEqual(asked, [CLIENT.toUpperCase()]);
+  assert.equal(body.agencyClient, true);
+  assert.equal(body.name, 'Northwind Marketing');
+  const selfServe = await serve(createAgencyIdentityRouter({ agencyOf: async () => AGENCY, identityOf: async () => named, kindOf: async () => 'direct' }));
+  assert.equal(selfServe.body.agencyClient, false);
+  const broken = await serve(createAgencyIdentityRouter({ agencyOf: async () => AGENCY, identityOf: async () => named, kindOf: async () => { throw new Error('down'); } }));
+  assert.equal(broken.status, 200);
+  assert.equal(broken.body.agencyClient, null);
+});
+
+test('resolveTenantKind reads core.tenants.tenant_kind in lower case and never throws', async () => {
+  const pool = (row, fail) => ({ request: () => ({ input() { return this; }, query: async () => { if (fail) throw new Error('down'); return { recordset: [row] }; } }) });
+  assert.equal(await resolveTenantKind(CLIENT, { pool: pool({ tenant_kind: 'Agency_Client' }) }), 'agency_client');
+  assert.equal(await resolveTenantKind(CLIENT, { pool: pool({ tenant_kind: null }) }), null);
+  assert.equal(await resolveTenantKind(CLIENT, { pool: pool(null, true) }), null);
+  assert.equal(await resolveTenantKind('', { pool: pool({ tenant_kind: 'direct' }) }), null);
 });

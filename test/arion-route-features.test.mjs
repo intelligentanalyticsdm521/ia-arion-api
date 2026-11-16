@@ -54,7 +54,10 @@ const MAP = [
   [`${S}/plugin/security/wordfence-config`, 'arion_website_security_firewall'],
   ['/arion/staging', 'arion_website_staging'],
   [`${S}/gbp`, 'arion_business_overview'],
-  [`${S}/gbp/locations`, 'arion_business_locations'],
+  // The listing picker is part of connecting (16 Nov 2026): every plan with Business Profile.
+  [`${S}/gbp/locations`, 'arion_business_overview'],
+  [`${S}/gbp/locations?showAll=1`, 'arion_business_overview'],
+  [`${S}/gbp/select-location`, 'arion_business_overview'],
   [`${S}/gbp/reviews/r1/reply`, 'arion_business_reviews'],
   ['/arion/business', 'arion_business_overview'],
   ['/arion/business/overview', 'arion_business_overview'],
@@ -201,4 +204,17 @@ test('ARION Free views its Google profile and connects it; changing it needs the
     assert.equal(r.body.feature, 'arion_business_manage', `${m} ${p}`);
     assert.equal(r.body.needs, 'ARION Standard');
   }
+});
+
+// Google Business Profile self-connect (16 Nov 2026): choosing the listing after the Google
+// sign-in is part of connecting, so ARION Free (Business Profile "connect and view") can do it;
+// changing the listing itself stays the full profile (Standard).
+// Mutation (red): drop the /gbp/(locations|select-location) row, so the picker falls to
+// arion_business_locations and the choice to arion_business_manage.
+test('the listing picker and its choice decide on arion_business_overview, on every method', () => {
+  const S = '/arion/sites/11111111-1111-4111-8111-111111111111';
+  assert.equal(keyForRequest(featureForPath(`${S}/gbp/locations?showAll=1`), 'GET'), 'arion_business_overview');
+  assert.equal(keyForRequest(featureForPath(`${S}/gbp/select-location`), 'POST'), 'arion_business_overview');
+  assert.equal(keyForRequest(featureForPath('/arion/business-locations'), 'GET'), 'arion_business_locations');
+  assert.equal(keyForRequest(featureForPath(`${S}/gbp/create-listing`), 'POST'), 'arion_business_manage');
 });

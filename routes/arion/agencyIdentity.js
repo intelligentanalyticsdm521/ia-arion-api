@@ -3,6 +3,10 @@
 //
 //   GET /arion/agency/identity
 //
+// agencyClient (16 Nov 2026): whether an agency serves this business, so the
+// Portal says "<agency> connects your Google Business Profile for you" to an
+// agency's client and gives a self-serve business the steps.
+//
 // The Portal's shared "talk to us" card used to say "Talk to IA", the
 // agency's initials hardcoded on 47 pages (found on the 16 Oct 2026 dev click
 // of SEO > Reports). Nothing is hardcoded for any agency: the agency is the
@@ -27,7 +31,18 @@ async function defaults() {
     import('../../lib/agency.js'),
     import('../../lib/businessIdentityClient.js'),
   ]);
-  return { agencyOf: agency.resolveAgencyTenantId, identityOf: identity.getBusinessIdentity };
+  return { agencyOf: agency.resolveAgencyTenantId, identityOf: identity.getBusinessIdentity, kindOf: agency.resolveTenantKind };
+}
+
+/**
+ * agencyClient: true when an agency serves this business (tenant_kind
+ * agency_client), so the agency connects things like Google Business Profile
+ * for it (Brandon, 16 Nov 2026); false for a self-serve business or an agency
+ * itself; null when the kind could not be read. PURE.
+ */
+export function agencyClientOf(kind) {
+  if (kind === null || kind === undefined || kind === '') return null;
+  return String(kind).trim().toLowerCase() === 'agency_client';
 }
 
 /** The identity as the Portal reads it: a named agency, or nulls for a neutral one. PURE. */
@@ -57,8 +72,11 @@ export function createAgencyIdentityRouter(injected = null) {
     try {
       const d = await deps();
       const agencyId = await d.agencyOf(caller);
-      const identity = await d.identityOf(agencyId);
-      return res.json(shapeAgencyIdentity(agencyId, identity));
+      const [identity, kind] = await Promise.all([
+        d.identityOf(agencyId),
+        d.kindOf ? d.kindOf(caller).catch(() => null) : Promise.resolve(null),
+      ]);
+      return res.json({ ...shapeAgencyIdentity(agencyId, identity), agencyClient: agencyClientOf(kind) });
     } catch (err) {
       console.error('[arion/agency/identity]', err?.message || err);
       return res.status(503).json({ error: 'identity_unavailable', message: IDENTITY_WORDS.unavailable });
