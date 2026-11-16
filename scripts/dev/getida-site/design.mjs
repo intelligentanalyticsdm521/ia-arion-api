@@ -1005,7 +1005,9 @@ export const PRODUCTS = [
       ['Reviews hub', null, '-', 'Y', 'Y', 'Y'],
       ['Growth scorecard', null, '-', 'Y', 'Y', 'Y'],
       ['Referral program and referral partners', null, '-', '-', 'Y', 'Y'],
-      ['Growth Strategist: first plan each month, plus a monthly review', null, '-', '-', 'Y', 'Y'],
+      // Question 5 by Brandon's rule (16 Nov 2026: "getting a proactive plan where the IDA Consultant reads, analyzes and
+      // adjusts is Business+"): the Growth Strategist is Business (platform-api 193). HELD FOR HIS RELEASE OK.
+      ['Growth Strategist: first plan each month, plus a monthly review', null, '-', '-', '-', 'Y'],
       ['Audiences for your ads', null, '-', '-', 'Y', 'Y'],
       ['NPS surveys', null, '-', '-', '-', 'Y'],
       ['Multiple locations', null, '-', '-', '-', 'Y']]],
@@ -1307,7 +1309,7 @@ const LEADS_CARDS = [
 /** The plan cards on top of the volume (the approved catalog lines, short form), features only. */
 export const SPARK_TIER_CARDS = [
   { key: 'standard', name: 'Standard', a3: false, lines: ['Everything in Free', 'Your own sending domain', 'Companies, custom fields, lifecycle and merge', 'Lead sources and visitor tracking', 'Scheduled sends and deliverability', 'Newsletter Studio', 'Conversations inbox for website chat', 'Starter journeys: win-back and nurture', 'Reviews hub and growth scorecard'], no: ['Texts: switch them on after sign-up'] },
-  { key: 'pro', name: 'Pro', a3: true, lines: ['Everything in Standard', 'Texting, with texts in your inbox', 'Segments, auto-tags and routing', 'Landing pages, Email Studio, A/B tests', 'Full journey builder, workflows, tasks, webhooks', 'Sales pipeline, deals, forecast, proposals', 'Booking page and call list', 'Referral program and partners', 'A Growth Strategist plan each month', 'Audiences for your ads'], no: [] },
+  { key: 'pro', name: 'Pro', a3: true, lines: ['Everything in Standard', 'Texting, with texts in your inbox', 'Segments, auto-tags and routing', 'Landing pages, Email Studio, A/B tests', 'Full journey builder, workflows, tasks, webhooks', 'Sales pipeline, deals, forecast, proposals', 'Booking page and call list', 'Referral program and partners', 'Audiences for your ads'], no: [] },
   { key: 'business', name: 'Business', a3: true, lines: ['Everything in Pro', '360 view, health score, scoring rules', 'Journey approvals and alerts', 'Unlimited pipelines, win/loss, manager approvals', 'AI deal assistant, auto-assign, attribution', 'NPS surveys', 'More than one location', 'SPARK agent included: IDA runs your Growth plan every week'], no: [] },
 ];
 export const SPARK_FREE_CARD = {

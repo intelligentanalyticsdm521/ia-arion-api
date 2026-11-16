@@ -28,3 +28,10 @@ test('the compare row "IDA as your manager" is Business only on every product (S
     for (const r of rowsOf(byK[k])) for (const cell of r.filter((c) => typeof c === 'string')) assert.doesNotMatch(cell, /—|–/, cell);
   }
 });
+
+test('question 5 by his rule: the Growth Strategist is Business; the SPARK Pro card no longer sells it', () => {
+  const pro = SPARK_TIER_CARDS.find((c) => c.key === 'pro').lines;
+  assert.ok(!pro.some((l) => /Growth Strategist|Growth plan/i.test(l)), 'Pro: IDA does the jobs you switch on');
+  const row = rowsOf(byK.SPARK).find((r) => /^Growth Strategist/.test(r[0]));
+  assert.deepEqual(row.slice(2), ['-', '-', '-', 'Y']);
+});
