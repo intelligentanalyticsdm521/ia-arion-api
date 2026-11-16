@@ -25,12 +25,17 @@ import { saveSiteMedia } from '../../lib/sitePublish/store.js';
 import { postMoves, landingMoves, termMoves } from '../../lib/sitePosts/moves.js';
 import { addAuto, bare, forPublish as redirectsForPublish } from '../../lib/siteRedirects/store.js';
 import { getDesign } from '../../lib/siteDesign/store.js';
-import { storageRefusal } from '../../lib/arionStorage.js';
+import { storageCheck } from '../../lib/arionStorage.js';
+import { limitNoteOf } from '../../lib/planCap.js';
 import { purchasedArionTier } from '../../lib/purchasedArionTier.js';
 import { actorOf } from '../../lib/actorOf.js';
+// Who wrote a post's words and how they arrived (argus.ai_text_origin, LUMEN migrations 342 + 344).
+import { recordApprovedFinal, parseTextEntry } from '../../lib/argus/textOrigin.js';
 
 export const postsDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
+  // A person saved a post in Website Studio: its words are a person's own, or "pasted" when one paste brought most of them.
+  tagOrigin: (pool, p) => recordApprovedFinal(pool, p),
   loadSite: async (pool, tenantId, siteId) => (await import('../../lib/hosting/store.js')).loadSite(pool, tenantId, siteId),
   /** What the subscription says about ARION (lib/purchasedArionTier.js; never throws). */
   purchased: (tenantId) => purchasedArionTier(tenantId),
@@ -60,8 +65,8 @@ export const postsDeps = {
     try { pages = JSON.parse(row?.design_json || 'null')?.pages || []; } catch { pages = []; }
     return new Set(pages.map((d, i) => (i === 0 ? '/' : `/${String(d.meta?.slug ?? d.id ?? '').replace(/^\/+|\/+$/g, '')}`)));
   },
-  /** 3.9: is there room for more? null = yes (lib/arionStorage.js storageRefusal). */
-  storageRefusal: (pool, tenantId) => storageRefusal(pool, tenantId),
+  /** 3.9: is there room for more? { refusal, note } (lib/arionStorage.js storageCheck; refuses only with CAP_ARION_STORAGE_ENFORCE on). */
+  storageCheck: (pool, tenantId) => storageCheck(pool, tenantId),
   /** How an import keeps the WordPress site's pictures on the platform (arion.site_media). */
   pictureDeps: (pool, siteId) => ({
     fetchImage: (url) => fetchImage(url, { allowSvg: false }),
@@ -146,6 +151,11 @@ async function save(req, res, postId) {
     const before = postId ? await postsDeps.store.readAll(pool, site.site_id) : null;
     const id = await postsDeps.store.savePost(pool, site.site_id, fields, { postId, by: who(req) });
     const saved = await postsDeps.store.getPost(pool, site.site_id, id);
+    await postsDeps.tagOrigin(pool, {
+      tenantId: req.tenant.tenantId, kind: 'website_post', approvedBy: who(req), refTable: 'arion.site_post', refId: id,
+      text: `${fields.title || ''} ${String(fields.bodyHtml || '').replace(/<[^>]+>/g, ' ')}`, matchByText: false,
+      entry: parseTextEntry(req.body?.textEntry),
+    });
     if (before) {
       const was = before.posts.find((x) => String(x.postId).toLowerCase() === String(postId).toLowerCase());
       const landing = (lid) => before.landings.find((l) => String(l.landingId).toLowerCase() === String(lid).toLowerCase());
@@ -251,8 +261,9 @@ router.post('/import-wordpress', async (req, res) => {
   try {
     // 3.9: a WordPress import brings its pictures in; refused once the plan's storage is full
     // (lib/arionStorage.js). Nothing already stored is touched.
-    const full = await postsDeps.storageRefusal(pool, req.tenant?.tenantId || site.tenant_id);
-    if (full) return res.status(402).json({ error: { code: 'STORAGE_LIMIT_REACHED', message: full.message, status: 402, details: { limitGb: full.limitGb, usedBytes: full.usedBytes } } });
+    const room = await postsDeps.storageCheck(pool, req.tenant?.tenantId || site.tenant_id);
+    const full = room.refusal;
+    if (full) return res.status(402).json({ error: { code: 'STORAGE_LIMIT_REACHED', message: full.message, status: 402, details: { limitGb: full.limitGb, usedBytes: full.usedBytes, ...room.cap } } });
     const base = W.importBase(site, req.body?.address || null, postsDeps.env);
     const all = await postsDeps.store.readAll(pool, site.site_id);
     if (!all.landings.some((l) => String(l.landingId).toLowerCase() === String(landingId).toLowerCase())) {
@@ -288,7 +299,7 @@ router.post('/import-wordpress', async (req, res) => {
         await postsDeps.store.savePost(pool, site.site_id, checked, { by: who(req), source: 'wordpress', sourceRef });
       },
     });
-    return res.json({ data: { ...r, from: base } });
+    return res.json({ data: { ...r, from: base }, ...(room.note ? { limit_note: limitNoteOf('storage', room.cap) } : {}) });
   } catch (e) { return answer(res, e, 'import'); }
 });
 
