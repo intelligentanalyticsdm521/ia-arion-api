@@ -194,7 +194,7 @@ test('How-to: a Menu anchor per video series, and each product page links its ow
     const pg = productPage(p.key);
     const vids = widgetsOf(pg.sections).filter((x) => x.type === 'video');
     if (!p.series) { assert.equal(vids.length, 0); continue; }
-    if (p.video) continue; // FORGE: its one video (its own test)
+    if (p.videos) continue; // FORGE: its HESTIA videos (their own test)
     const s = VIDEO_SERIES.find((x) => x.key === p.series);
     assert.deepEqual(vids.map((v) => v.content.file), s.episodes.map((e) => `/videos/${s.key}/${e.file}.mp4`), p.key);
     assert.ok(words(pg).includes(`href=\\"/how-to/#${s.key}\\"`), `${p.key}: Every video -> /how-to/#${s.key}`);
@@ -202,19 +202,27 @@ test('How-to: a Menu anchor per video series, and each product page links its ow
   }
 });
 
-// Brandon 17 Nov 2026: the HESTIA demo videos "can go on FORGE's product page with the demos".
-test('FORGE Watch it work: the approved HESTIA demo, its title and one plain line, See every IDA video; no Start free, no made-up line', () => {
+// Brandon 17 Nov 2026: the HESTIA demo videos "can go on FORGE's product page with the demos"; later 17 Nov,
+// "Forge hestia video is approved": Starting Out 1 beside it.
+test('FORGE Watch it work: the approved HESTIA demo and Starting Out 1, two across, each with its title and one plain line, See every IDA video; no Start free, no made-up line', () => {
   const f = productPage('forge');
   const watch = f.sections.find((s) => s.label === 'Videos');
   const ws = widgetsOf([watch]);
   const vids = ws.filter((x) => x.type === 'video');
-  assert.equal(vids.length, 1);
+  assert.equal(vids.length, 2);
   assert.deepEqual(vids[0].content, { source: 'self', file: '/videos/custom-software/04_HESTIA_demo.mp4', poster: { src: '/videos/custom-software/04_HESTIA_demo.jpg', alt: 'HESTIA: a day at Lantern Hill: video' }, title: 'HESTIA: a day at Lantern Hill', preload: 'metadata' });
+  assert.deepEqual(vids[1].content, { source: 'self', file: '/videos/nonprofit-starting-out/01_Getting_to_know_HESTIA.mp4', poster: { src: '/videos/nonprofit-starting-out/01_Getting_to_know_HESTIA.jpg', alt: 'Starting Out 1: Getting to know HESTIA: video' }, title: 'Starting Out 1: Getting to know HESTIA', preload: 'metadata' });
+  const grid = ws.find((x) => x.type === 'group' && x.options?.direction === 'grid');
+  assert.equal(grid.options.columns, 2, 'two across (one column on a phone, the grid rule)');
+  assert.equal(grid.children.length, 2);
+  for (const c of grid.children) assert.deepEqual(c.children.map((x) => x.type), ['video', 'text', 'text'], 'video, its name, its line');
   const t = words(watch);
   assert.ok(t.includes('<p>HESTIA: a day at Lantern Hill</p>'), 'the card names it');
+  assert.ok(t.includes('<p>Starting Out 1: Getting to know HESTIA</p>'), 'the card names it');
   assert.ok(t.includes('A day in HESTIA, FORGE'), 'one plain line of what it shows');
+  assert.ok(t.includes('A first look at HESTIA'), 'one plain line of what it shows');
   assert.ok(t.includes('href=\\"/how-to/#videos\\"') && t.includes('See every IDA video'), 'See every IDA video');
-  assert.doesNotMatch(t, /coming soon|Start free|made[- ]up|not a real|\$\d/i);
+  assert.doesNotMatch(t, /coming soon|Start free|made[- ]up|not a real|fictional|\$\d|—/i);
   // What a visitor reads on FORGE (the closing band's section is only named "Start free" inside Website Studio).
   const seen = widgetsOf(f.sections).map((x) => [x.content?.body, x.content?.text, x.content?.label, x.content?.title].filter(Boolean).join(' ')).join(' ');
   assert.doesNotMatch(seen, /Start free|made[- ]up|not a real/i, 'nothing on FORGE says Start free or made up');

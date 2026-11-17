@@ -233,6 +233,8 @@ test('the video layout: cards in a grid (one column on a phone), series headings
   assert.match(pageOf('home'), /Watch IDA work/);
   assert.match(pageOf('home'), /href=\\"\/how-to\/#videos\\"/);
   assert.doesNotMatch(JSON.stringify([home, every]), /\u2014/);
+  // 17 Nov 2026 (Brandon): How-to never says the demo business is made up.
+  assert.doesNotMatch(JSON.stringify(sectionOf('how-to', 'Video series')), /made[- ]up|fictional|not a real/i);
 });
 
 test('the only Raw HTML left on the site is the Pricing compare table (and one structured-data block on each product page)', () => {
@@ -248,7 +250,7 @@ test('the only Raw HTML left on the site is the Pricing compare table (and one s
   assert.equal(other.length, site.pages.some((p) => p.id.startsWith('product-')) ? 6 : 0, 'one block on each product page, when they are on');
 });
 
-test('the video list: the approved episodes and the new ones; HESTIA only as the approved Custom software 4 (17 Nov 2026), episode 1 held', () => {
+test('the video list: the approved episodes and the new ones; HESTIA as the approved Custom software 4 and Starting Out 1 (17 Nov 2026), Custom software 1 held', () => {
   const listed = videoFiles().map((v) => `${v.series}/${v.file}`);
   assert.deepEqual(listed, [
     'meet-ida/01_Ask_IDA', 'meet-ida/02_Talking_to_IDA', 'meet-ida/03_What_IDA_does_for_you',
@@ -257,10 +259,11 @@ test('the video list: the approved episodes and the new ones; HESTIA only as the
     'get-paid/01_Quotes_to_invoices', 'get-paid/02_Who_owes_me_money',
     'your-numbers/01_Your_books', 'your-numbers/02_Insights', 'your-numbers/03_Q4_plan_vs_actual',
     'automations/01_What_IDA_may_do', 'automations/02_The_invoice_makes_itself',
-    'custom-software/04_HESTIA_demo',
+    'custom-software/04_HESTIA_demo', 'nonprofit-starting-out/01_Getting_to_know_HESTIA',
   ]);
   // Brandon 17 Nov 2026: the approved HESTIA demo goes on FORGE's page and the How-to list; never on Home's six.
-  assert.deepEqual(listed.filter((x) => /hestia|custom-software/i.test(x)), ['custom-software/04_HESTIA_demo']);
+  // Later 17 Nov ("Forge hestia video is approved"): Starting Out 1 beside it, from its own folder.
+  assert.deepEqual(listed.filter((x) => /hestia|custom-software/i.test(x)), ['custom-software/04_HESTIA_demo', 'nonprofit-starting-out/01_Getting_to_know_HESTIA']);
   assert.ok(!VIDEO_SERIES.some((s) => s.key === 'custom-software'), 'Home and the IA site keep the six series');
   assert.deepEqual([...HELD], ['custom-software/01_HESTIA_for_nonprofits']);
 });

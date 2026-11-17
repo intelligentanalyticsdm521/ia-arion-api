@@ -60,8 +60,13 @@ export const VIDEO_SERIES = Object.freeze([
  * of VIDEO_SERIES so Home's "first of each series" row and the Intelligent Analytics site's series cards stay as they are.
  * `name` is the card's words on the FORGE page. Pure data.
  */
+// 17 Nov 2026 (Brandon: "Forge hestia video is approved"): Starting Out 1, Getting to know HESTIA (Nonprofits: Starting
+// Out), beside it on FORGE's Watch it work and in How-to's Custom software row. Its files stay in their own series
+// folder (`dir`: videos/nonprofit-starting-out/...), and its card says its own series (`seriesTitle`), so the
+// Custom software 4 card keeps its words.
 export const CUSTOM_SOFTWARE = Object.freeze({ key: 'custom-software', title: 'Custom software', blurb: 'FORGE builds software for the way you work, like HESTIA for nonprofits.', episodes: [
   { file: '04_HESTIA_demo', title: 'HESTIA, a day at Lantern Hill', name: 'HESTIA: a day at Lantern Hill' },
+  { file: '01_Getting_to_know_HESTIA', title: 'Getting to know HESTIA', name: 'Starting Out 1: Getting to know HESTIA', seriesTitle: 'Starting Out', dir: 'nonprofit-starting-out' },
 ] });
 
 /** Every series the site lists: How-to's video list, the upload. Pure data. */
@@ -73,13 +78,17 @@ export const HELD = Object.freeze(['custom-software/01_HESTIA_for_nonprofits']);
 /** "2:16" from seconds. Pure. */
 export const runtime = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
-/** Every file the site needs, as { series, file, mp4, vtt, poster } site paths. Pure. */
+/** Every file the site needs, as { series, file, mp4, vtt, poster } site paths (`series` = its folder: the episode's
+ * own `dir` when it lives in another series' folder, else the series key). Pure. */
 export function videoFiles(series = ALL_SERIES) {
-  return series.flatMap((s) => s.episodes.map((e) => ({
-    series: s.key, file: e.file,
-    mp4: `${VIDEO_BASE}/${s.key}/${e.file}.mp4`, vtt: `${VIDEO_BASE}/${s.key}/${e.file}.vtt`,
-    poster: `${VIDEO_BASE}/${s.key}/${e.file}.jpg`,
-  })));
+  return series.flatMap((s) => s.episodes.map((e) => {
+    const dir = e.dir || s.key;
+    return {
+      series: dir, file: e.file,
+      mp4: `${VIDEO_BASE}/${dir}/${e.file}.mp4`, vtt: `${VIDEO_BASE}/${dir}/${e.file}.vtt`,
+      poster: `${VIDEO_BASE}/${dir}/${e.file}.jpg`,
+    };
+  }));
 }
 
 export default { VIDEO_BASE, VIDEO_SERIES, CUSTOM_SOFTWARE, ALL_SERIES, HELD, videoFiles, runtime };
