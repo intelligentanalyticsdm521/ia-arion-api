@@ -15,6 +15,7 @@ import { getServicesPool } from '../../db/servicesPool.js';
 
 import { resolveSiteHost, isLoopbackHost } from '../../lib/pluginClient.js';
 import { composePostFromHtml } from '../../lib/websiteBuilder/postComposer.js';
+import { isStudioSite, pickNewsletterSite, postToStudioSite } from '../../lib/sitePosts/newsletterPost.js';
 
 const router = Router();
 
@@ -335,7 +336,7 @@ export function plannedUrl(site, status, result, slug) {
   return host ? `https://${String(host).replace(/^https?:\/\//, '').replace(/\/+$/, '')}/${clean}/` : (result.postUrl || null);
 }
 
-export async function postToSite(tenantId, b = {}, { getPool = getServicesPool, compose = composePostFromHtml } = {}) {
+export async function postToSite(tenantId, b = {}, { getPool = getServicesPool, compose = composePostFromHtml, studio = postToStudioSite } = {}) {
   const title = String(b.title || '').trim();
   const contentHtml = String(b.content_html || '');
   const excerpt = b.excerpt == null ? null : String(b.excerpt);
@@ -346,8 +347,13 @@ export async function postToSite(tenantId, b = {}, { getPool = getServicesPool, 
   const slug = b.slug ? String(b.slug) : null;
   if (!title) return { status: 400, body: { error: 'title_required', message: 'Give the article a title first.' } };
   const pool = await getPool();
-  const site = await pickPrimarySite(pool, tenantId, b.site_id || null);
-  if (!site) return { status: 404, body: { error: 'no_arion_site', message: 'No ARION-managed WordPress site found for this business.' } };
+  // The business's Website Studio site with a Newsletter page first, else the primary site (D-NEWSLETTER-TO-STUDIO-SITE).
+  const site = await pickNewsletterSite(pool, tenantId, b.site_id || null, pickPrimarySite);
+  if (!site) return { status: 404, body: { error: 'no_arion_site', message: 'This business has no website in ARION yet. Add one in ARION > Website, then post the issue again.' } };
+  // A Website Studio site keeps its posts on the platform: the issue goes on its Newsletter page (lib/sitePosts/newsletterPost.js).
+  if (isStudioSite(site)) {
+    return studio(pool, site, { title, contentHtml, excerpt, categories, tags, status, slug, sitePostId: b.site_post_id || null, wpPostId: existingPostId });
+  }
   const result = await compose({ site, title, contentHtml, excerpt, categories, tags, existingPostId, status, slug });
   if (!result.ok) {
     // 400 when WE refused it (an empty article, no title) — the caller can
