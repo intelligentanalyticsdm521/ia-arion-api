@@ -19,6 +19,7 @@ import { hmacKey as altchaKey } from '../lib/formRobotCheck.js';
 import { withoutGuardFields, MIN_SECONDS, TRAP_FIELDS, STAMP_FIELD, ALTCHA_FIELD, ALTCHA_SHOWN_FIELD } from '../lib/formSpamRules.mjs';
 import { deliverFormSubmission } from '../lib/formDelivery.js';
 import { loadSignupOutcome } from '../lib/addWebsite/signupOutcome.js';
+import { signupListOf } from '../lib/signupList.js';
 import { notifyFormOwner } from '../lib/formOwnerNotice.js';
 
 const router = Router();
@@ -251,6 +252,8 @@ router.post('/forms/submit', siteToken, siteArion, async (req, res) => {
           formOutcomeCfg, capture,
           // Add a website's IDA Basic follow-up: this website's own sign-up tag and list (never throws).
           siteOutcome: await submitDeps.loadSignupOutcome(pool, { tenantId, siteId }),
+          // A newsletter form's own list (the Posts block's Subscribe bar: its hidden Tag field).
+          signupList: signupListOf(raw_fields),
         });
       } else {
         console.log(`[forms/submit] ${submissionId} kept as spam (score ${judged.score}: ${judged.reasons.map((r) => r.code).join(', ')})`);

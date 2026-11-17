@@ -100,12 +100,80 @@ export function backTo(page) {
   return /^\/[A-Za-z0-9._~\-/]*$/.test(p) && !p.startsWith('//') ? p : '/';
 }
 
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/;
+/** A bare host name from a stored domain ("x.org", "https://www.x.org/"), or null. PURE. */
+function hostOfDomain(d) {
+  const h = String(d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
+  return HOST_RE.test(h) ? h : null;
+}
+function urlOf(u) {
+  try { const x = new URL(String(u || '')); return /^https?:$/.test(x.protocol) ? x : null; } catch { return null; }
+}
+
+/**
+ * The website's own address a plain (no-script) post is sent back to (D-SUBSCRIBE-REDIRECT-API-HOST,
+ * 17 Nov 2026). The form posts to THIS API, so a bare path ("/articles/?sent=1") was read on the API's
+ * host and the visitor landed on {"error":"not_found"}. The answer is always one of the website's own
+ * addresses, never anywhere else (no open redirect): the page's own origin (the browser's Origin, else
+ * its Referer) when it is the site's domain, its www twin or one of its publish targets (staging);
+ * otherwise https:// and the site's domain. null when the site has no usable domain. PURE.
+ * @param {{ domain?: string }} site
+ * @param {{ origin?: string, referer?: string, targets?: string[] }} from
+ * @returns {string|null} like "https://x.org" (a target's own folder kept: "https://h/__site/f")
+ */
+export function siteOrigin(site, { origin, referer, targets = [] } = {}) {
+  const home = hostOfDomain(site?.domain);
+  const allowed = new Map();
+  if (home) {
+    const bare = home.replace(/^www\./, '');
+    allowed.set(bare, `https://${bare}`);
+    allowed.set(`www.${bare}`, `https://www.${bare}`);
+  }
+  for (const t of targets) {
+    const u = urlOf(t);
+    if (u) allowed.set(u.host.toLowerCase(), `${u.protocol}//${u.host.toLowerCase()}${u.pathname.replace(/\/+$/, '')}`);
+  }
+  for (const cand of [origin, referer]) {
+    const u = urlOf(cand);
+    const hit = u && allowed.get(u.host.toLowerCase());
+    if (hit) return hit;
+  }
+  return home ? `https://${home}` : null;
+}
+
+/** The full address a plain post goes back to: the website's origin, the page, "sent=1" and any more. */
+export function backUrl(originUrl, page, extra = '') {
+  const back = backTo(page);
+  const q = `${back.includes('?') ? '&' : '?'}sent=1${extra}`;
+  return originUrl ? `${originUrl}${back}${q}` : null;
+}
+const pageUrl = (originUrl, page) => (originUrl ? `${originUrl}${backTo(page)}` : null);
+
 async function siteRow(siteId) {
   const pool = await publicFormDeps.getPool();
   const r = await pool.request()
     .input('siteId', sql.UniqueIdentifier, siteId)
     .query('SELECT site_id, tenant_id, domain, site_token_raw FROM arion.site WHERE site_id = @siteId');
   return r.recordset[0] || null;
+}
+
+/** The site's publish targets' public addresses (live, staging). Never throws: [] when unreadable. */
+async function siteTargets(siteId) {
+  try {
+    const pool = await publicFormDeps.getPool();
+    const r = await pool.request()
+      .input('siteId', sql.UniqueIdentifier, siteId)
+      .query('SELECT public_url FROM arion.site_publish_target WHERE site_id = @siteId AND public_url IS NOT NULL');
+    return (r.recordset || []).map((x) => x.public_url).filter(Boolean);
+  } catch { return []; }
+}
+
+/** Send a plain post back to its page on the website, or say so here when the website's address is unknown. */
+async function goBack(req, res, site, extra) {
+  const from = { origin: req.headers.origin, referer: req.headers.referer, targets: await siteTargets(String(site.site_id)) };
+  const to = backUrl(siteOrigin(site, from), req.staticSiteForm?.page ?? req.body?._page, extra);
+  if (to) return res.redirect(303, to);
+  return sitePage(res, 200, 'Thank you', 'Your message was sent.', null);
 }
 
 function sitePage(res, status, title, line, back) {
@@ -158,7 +226,7 @@ router.post('/site/:siteId', express.urlencoded({ extended: false, limit: '200kb
   // The mark can only stop a message being kept, never send one anywhere.
   if (String(req.body?.ia_env || '') === 'staging') {
     if (wantsJson) return res.json({ ok: true, staging: true });
-    return res.redirect(303, `${back}${back.includes('?') ? '&' : '?'}sent=1&staging=1`);
+    return goBack(req, res, site, '&staging=1');
   }
 
   // Hand the post to POST /forms/submit with the site's own token, as the plugin does. The mark (a property set
@@ -177,8 +245,8 @@ router.post('/site/:siteId', express.urlencoded({ extended: false, limit: '200kb
       const ok = res.statusCode < 400;
       return json(ok ? { ok: true } : { ok: false, error: res.statusCode === 429 ? 'too_many' : 'not_sent' });
     }
-    if (res.statusCode < 400) { res.redirect(303, `${back}${back.includes('?') ? '&' : '?'}sent=1`); return res; }
-    sitePage(res, res.statusCode, 'That did not send', 'Please try again in a moment, or call us.', back);
+    if (res.statusCode < 400) { goBack(req, res, site, '').catch(() => sitePage(res, 200, 'Thank you', 'Your message was sent.', null)); return res; }
+    sitePage(res, res.statusCode, 'That did not send', 'Please try again in a moment, or call us.', pageUrl(siteOrigin(site, { origin: req.headers.origin, referer: req.headers.referer }), back));
     return res;
   };
   return publicFormDeps.submit(req, res, next);
