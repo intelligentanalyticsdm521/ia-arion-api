@@ -423,7 +423,9 @@ export const PRODUCT_PAGES = [
       ],
       levels: null,
     },
-    series: null,
+    // 17 Nov 2026: the approved HESTIA demo (Custom software 4) on Watch it work, with one plain line of what it shows.
+    series: 'custom-software',
+    video: { file: '04_HESTIA_demo', line: 'A day in HESTIA, FORGE\'s software for nonprofits: a new client and her program, an award for board review, a gift, the grants and reports due, and Ask IDA.' },
     guides: [],
     who: { title: 'Organizations whose work doesn\'t fit off-the-shelf software.', words: 'FORGE starts with nonprofits that run programs, serve clients and report to funders, and with businesses that need their numbers in one place.' },
     faq: [

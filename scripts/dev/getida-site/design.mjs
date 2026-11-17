@@ -30,7 +30,7 @@
 //   E9 lineglow on dark cards and the IDA AI grid, the colored top line glows (box-shadow 0 0 18px)  glassCard(), the grid
 
 import { termsSections, privacySections, legalHtml, legalChunks, LEGAL_BRANDS } from './legal.mjs';
-import { VIDEO_SERIES, videoFiles } from './videos.mjs';
+import { VIDEO_SERIES, ALL_SERIES, videoFiles } from './videos.mjs';
 import { PRODUCT_PAGES, LEVEL_NAMES, itemHtml, pathOf, askHref, productJsonLdHtml } from './product-pages.mjs';
 
 const MID = '#0F1630';
@@ -394,9 +394,8 @@ const ctaBand = (title, words, label = 'Start free', href = START, glow = 'subtl
 // videoFiles). Before it plays only its poster and the start of the file load. Each video is a card: the video over its name.
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const episodeName = (s, e, i) => `${s.title} ${Number(e.file.slice(0, 2)) || i + 1}: ${e.title}`;
-const videoCard = (s, e, i) => {
+const videoCard = (s, e, i, name = episodeName(s, e, i)) => {
   const f = videoFiles([s]).find((x) => x.file === e.file);
-  const name = episodeName(s, e, i);
   return w('group', {}, {
     label: name,
     options: { direction: 'column', gap: 8 },
@@ -418,7 +417,8 @@ const videoGrid = (cards, label) => w('group', {}, { label, options: { direction
 const firstVideos = () => videoGrid(VIDEO_SERIES.map((s) => videoCard(s, s.episodes[0], 0)), 'Demo videos (the first of each series)');
 /** How-to: each series with its heading and blurb, then every one of its videos. */
 // Each series has its own Menu anchor (/how-to/#website-seo ...), so a product page's "Every video" lands on its series.
-const everyVideo = () => VIDEO_SERIES.map((s) => group([
+// 17 Nov 2026: plus Custom software (FORGE, HESTIA) after the six (videos.mjs ALL_SERIES); Home keeps the six.
+const everyVideo = () => ALL_SERIES.map((s) => group([
   w('anchor', { name: s.key }, {}),
   heading(s.title, { level: 'h3', size: 17, weight: 700 }),
   text(`<p>${esc(s.blurb)}</p>`, { color: SLATE, fontSize: 14 }),
@@ -770,11 +770,18 @@ function productPage(p) {
     );
   }
 
-  const s = VIDEO_SERIES.find((x) => x.key === p.series);
+  const s = ALL_SERIES.find((x) => x.key === p.series);
   const guides = p.guides.length ? [text(`<p><strong>Step-by-step guides in IDA's Help:</strong> ${p.guides.map((g) => `<a href="${HELP}">${g}</a>`).join(' &middot; ')}</p>`, { color: INK, fontSize: 14 })] : [];
+  // FORGE (17 Nov 2026, Brandon: the HESTIA demo "can go on FORGE's product page with the demos"): the one video
+  // (product-pages.mjs `video`), its card at a readable width, one plain line of what it shows, then See every IDA video.
+  const one = p.video && s ? s.episodes.find((e) => e.file === p.video.file) : null;
   const watch = [
-    titleBand('Watch it work', { kicker: 'Watch it work', title: `Watch ${p.k} work`, lead: s ? 'A couple of minutes each. Every business in them is made up for the demo.' : null, tone: 'mist', anchor: 'videos' }),
-    trailing('Videos', s
+    titleBand('Watch it work', { kicker: 'Watch it work', title: `Watch ${p.k} work`, lead: s && !one ? 'A couple of minutes each. Every business in them is made up for the demo.' : null, tone: 'mist', anchor: 'videos' }),
+    trailing('Videos', one
+      ? [(() => { const card = videoCard(s, one, 0, one.name); card.style.base.maxWidth = 760; card.style.base.maxWidthUnit = 'px'; return card; })(),
+        text(`<p>${esc(p.video.line)}</p>`, { color: BODY2, fontSize: 15, maxWidth: 760, maxWidthUnit: 'px' }),
+        text('<p><a href="/how-to/#videos">See every IDA video &rarr;</a></p>', { color: UV, fontSize: 14 })]
+      : s
       ? [videoGrid(s.episodes.map((e, i) => videoCard(s, e, i)), `${s.title}: videos`), ...guides, text(`<p><a href="/how-to/#${s.key}">Every ${esc(s.title)} video &rarr;</a></p>`, { color: UV, fontSize: 14 })]
       : [text('<p>FORGE videos are coming soon. <a href="/how-to/#videos">See every IDA video &rarr;</a></p>', { color: BODY2, fontSize: 14 })], 'mist'),
   ];

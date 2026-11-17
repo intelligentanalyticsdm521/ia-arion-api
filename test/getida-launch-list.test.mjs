@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSite, PORTAL, START, ULTRA_LIVE } from '../scripts/dev/getida-site/design.mjs';
 import { LEGAL_BRANDS, termsSections, privacySections, legalWords, legalMarkdown, SMS_NO_SHARING } from '../scripts/dev/getida-site/legal.mjs';
-import { VIDEO_SERIES, HELD, videoFiles, runtime } from '../scripts/dev/getida-site/videos.mjs';
+import { VIDEO_SERIES, ALL_SERIES, HELD, videoFiles, runtime } from '../scripts/dev/getida-site/videos.mjs';
 import { uploadPlan, targetFor, PUBLIC_ROOT } from '../scripts/getida-site/upload-getida-videos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -191,7 +191,7 @@ test('the demo videos: Video widgets, self hosted under /videos, with poster and
   const every = sectionOf('how-to', 'Every video');
   for (const s of [home, every]) assert.ok(!widgetsIn(s).some((x) => x.type === 'html'), `${s.label}: no Raw HTML`);
   // Home: the first of each series, in order.
-  const firsts = videoFiles().filter((f) => VIDEO_SERIES.find((s) => s.key === f.series).episodes[0].file === f.file);
+  const firsts = videoFiles(VIDEO_SERIES).filter((f) => VIDEO_SERIES.find((s) => s.key === f.series).episodes[0].file === f.file);
   const hv = videosIn(home);
   assert.equal(hv.length, VIDEO_SERIES.length, 'Home: the first of each series');
   hv.forEach((v, i) => assert.ok(isEpisode(v, firsts[i]), `${v.content.file} is ${firsts[i].mp4} with its poster and captions`));
@@ -203,7 +203,7 @@ test('the demo videos: Video widgets, self hosted under /videos, with poster and
   assert.ok(videoFiles().every((v) => v.poster === v.mp4.replace(/\.mp4$/, '.jpg')));
   for (const v of ev) assert.match(v.content.file, /^\/videos\/[a-z-]+\/\d\d_[A-Za-z0-9_]+\.mp4$/);
   // Every episode keeps its title (for screen readers, and in its card's caption).
-  for (const s of VIDEO_SERIES) for (const e of s.episodes) assert.ok(ev.some((v) => v.content.title.endsWith(`: ${e.title}`)), e.title);
+  for (const s of ALL_SERIES) for (const e of s.episodes) assert.ok(ev.some((v) => v.content.title.endsWith(`: ${e.title}`)), e.title);
   assert.equal(runtime(133), '2:13');
 });
 
@@ -212,7 +212,7 @@ test('the video layout: cards in a grid (one column on a phone), series headings
   const every = sectionOf('how-to', 'Every video');
   const grids = (s) => widgetsIn(s).filter((x) => x.type === 'group' && x.options?.direction === 'grid');
   assert.equal(grids(home).length, 1);
-  assert.equal(grids(every).length, VIDEO_SERIES.length, 'one grid per series');
+  assert.equal(grids(every).length, ALL_SERIES.length, 'one grid per series (Custom software after the six, 17 Nov 2026)');
   // The Container's grid is one column on a phone on its own (no phone override that would undo it).
   for (const g of [...grids(home), ...grids(every)]) { assert.equal(g.options.columns, 3); assert.equal(g.options['columns@phone'], undefined); }
   // Each video is a card: the video over its name.
@@ -224,7 +224,7 @@ test('the video layout: cards in a grid (one column on a phone), series headings
   }
   // How-to: each series has its heading and its blurb before its videos.
   const ws = widgetsIn(every);
-  for (const s of VIDEO_SERIES) {
+  for (const s of ALL_SERIES) {
     assert.ok(ws.some((x) => x.type === 'heading' && x.content.text === s.title), s.title);
     assert.ok(ws.some((x) => x.type === 'text' && x.content.body.includes(s.blurb.replace(/&/g, '&amp;'))), s.blurb);
   }
@@ -248,7 +248,7 @@ test('the only Raw HTML left on the site is the Pricing compare table (and one s
   assert.equal(other.length, site.pages.some((p) => p.id.startsWith('product-')) ? 6 : 0, 'one block on each product page, when they are on');
 });
 
-test('the video list: the approved episodes and the new ones, HESTIA held off the site', () => {
+test('the video list: the approved episodes and the new ones; HESTIA only as the approved Custom software 4 (17 Nov 2026), episode 1 held', () => {
   const listed = videoFiles().map((v) => `${v.series}/${v.file}`);
   assert.deepEqual(listed, [
     'meet-ida/01_Ask_IDA', 'meet-ida/02_Talking_to_IDA', 'meet-ida/03_What_IDA_does_for_you',
@@ -257,8 +257,11 @@ test('the video list: the approved episodes and the new ones, HESTIA held off th
     'get-paid/01_Quotes_to_invoices', 'get-paid/02_Who_owes_me_money',
     'your-numbers/01_Your_books', 'your-numbers/02_Insights', 'your-numbers/03_Q4_plan_vs_actual',
     'automations/01_What_IDA_may_do', 'automations/02_The_invoice_makes_itself',
+    'custom-software/04_HESTIA_demo',
   ]);
-  assert.ok(!listed.some((x) => /hestia|custom-software/i.test(x)), 'Custom software (HESTIA) is never listed until Brandon says');
+  // Brandon 17 Nov 2026: the approved HESTIA demo goes on FORGE's page and the How-to list; never on Home's six.
+  assert.deepEqual(listed.filter((x) => /hestia|custom-software/i.test(x)), ['custom-software/04_HESTIA_demo']);
+  assert.ok(!VIDEO_SERIES.some((s) => s.key === 'custom-software'), 'Home and the IA site keep the six series');
   assert.deepEqual([...HELD], ['custom-software/01_HESTIA_for_nonprofits']);
 });
 
