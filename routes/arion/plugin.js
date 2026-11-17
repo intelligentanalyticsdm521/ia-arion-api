@@ -352,8 +352,10 @@ export async function postToSite(tenantId, b = {}, { getPool = getServicesPool, 
   if (!site) return { status: 404, body: { error: 'no_arion_site', message: 'This business has no website in ARION yet. Add one in Digital Presence > Website, then post the issue again.' } };
   // A Website Studio site keeps its posts on the platform: the issue goes on its Newsletter page (lib/sitePosts/newsletterPost.js).
   if (isStudioSite(site)) {
-    return studio(pool, site, { title, contentHtml, excerpt, categories, tags, status, slug, sitePostId: b.site_post_id || null, wpPostId: existingPostId });
+    return studio(pool, site, { title, contentHtml, excerpt, categories, tags, status, slug, sitePostId: b.site_post_id || null, wpPostId: existingPostId, keepPost: b.keep_post === true });
   }
+  // keep_post is a Website Studio post's (Newsletter from a post): a WordPress site has none to keep.
+  if (b.keep_post === true) return { status: 400, body: { error: 'keep_post_studio_only', message: 'This issue was written as a post on a website built in Website Studio, and that website is not the one picked.' } };
   const result = await compose({ site, title, contentHtml, excerpt, categories, tags, existingPostId, status, slug });
   if (!result.ok) {
     // 400 when WE refused it (an empty article, no title) — the caller can
