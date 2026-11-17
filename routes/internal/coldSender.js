@@ -11,6 +11,11 @@
 //        the add-on) is bought.
 //   POST /internal/cold-sender/search { tenantId, query }
 //        "Pick your own sending domain": the names under the cap, nothing bought
+//   POST /internal/cold-sender/reply-watch { tenantId, destination, confirm? }
+//        (28 Oct 2026) a second forwarder (keep copy) on each existing mailbox to
+//        the business's reply watch address (coldreply+<token>@...), so a lead's
+//        reply stops their Lead Journey. A dry run unless confirm === true.
+//        provision also takes replyWatchTo for the mailboxes it makes.
 //   GET  /internal/cold-sender/:tenantId   the business's sending domain and
 //        mailboxes (never a password), each with today's cap, sends and what is
 //        left (the ramp), and send_capacity = the sends left today across them
@@ -20,7 +25,7 @@
 // (the same guard as /internal/flow-actions).
 import express from 'express';
 import { flowActionGuard } from './flowActions.js';
-import { provisionColdSender, searchColdDomain, defaultColdSenderDeps, mailboxToday, sendCapacity, FREE_MAILBOXES, CAP_CENTS } from '../../lib/coldSender.js';
+import { provisionColdSender, searchColdDomain, addReplyWatch, defaultColdSenderDeps, mailboxToday, sendCapacity, FREE_MAILBOXES, CAP_CENTS } from '../../lib/coldSender.js';
 
 const TENANT_RE = /^[0-9a-f-]{36}$/i;
 
@@ -36,7 +41,7 @@ export function createColdSenderRouter({ env = process.env, getDeps = defaultCol
       const out = await provisionColdSender({
         tenantId: b.tenantId, plan: b.plan, businessDomain: b.businessDomain, ownerName: b.ownerName,
         replyTo: b.replyTo, forwardTo: b.forwardTo, expectDomain: b.expectDomain, chosenDomain: b.chosenDomain, mailboxNames: Array.isArray(b.mailboxNames) ? b.mailboxNames : undefined,
-        dmarcReportTo: b.dmarcReportTo, postalAddress: b.postalAddress, whoisProfileId: b.whoisProfileId ? Number(b.whoisProfileId) : undefined,
+        dmarcReportTo: b.dmarcReportTo, postalAddress: b.postalAddress, replyWatchTo: b.replyWatchTo, whoisProfileId: b.whoisProfileId ? Number(b.whoisProfileId) : undefined,
         confirm: b.confirm === true,
       }, deps);
       const status = out.ok ? 200 : (['bad_plan', 'bad_tenant', 'no_candidates', 'ending_not_allowed'].includes(out.error) ? 400 : 409);
@@ -67,6 +72,19 @@ export function createColdSenderRouter({ env = process.env, getDeps = defaultCol
     }
   });
 
+  router.post('/reply-watch', async (req, res) => {
+    try {
+      const b = req.body || {};
+      const deps = await getDeps();
+      const out = await addReplyWatch({ tenantId: b.tenantId, destination: b.destination, confirm: b.confirm === true }, deps);
+      const status = out.ok ? 200 : (['bad_tenant', 'bad_destination'].includes(out.error) ? 400 : 409);
+      return res.status(status).json(out);
+    } catch (err) {
+      console.error('[cold-sender] reply-watch failed:', err);
+      return res.status(500).json({ ok: false, error: 'internal', message: err.message });
+    }
+  });
+
   router.get('/:tenantId', async (req, res) => {
     try {
       if (!TENANT_RE.test(req.params.tenantId)) return res.status(400).json({ ok: false, error: 'bad_tenant' });
@@ -75,6 +93,9 @@ export function createColdSenderRouter({ env = process.env, getDeps = defaultCol
       if (!domain) return res.json({ ok: true, domain: null, mailboxes: [], send_capacity: null, cap_cents: CAP_CENTS });
       const mailboxes = await store.listMailboxes(domain.cold_sender_domain_id);
       const sending = domain.status === 'active';
+      // 28 Oct 2026: the reply watch per mailbox (migration 176); null when it cannot be read yet.
+      let watch = null;
+      try { watch = typeof store.listReplyWatch === 'function' ? new Map((await store.listReplyWatch(domain.cold_sender_domain_id)).map((w) => [w.address, !!w.reply_watch_forwarder_id])) : null; } catch { watch = null; }
       return res.json({
         ok: true,
         domain: {
@@ -85,7 +106,7 @@ export function createColdSenderRouter({ env = process.env, getDeps = defaultCol
         },
         mailboxes: mailboxes.map((m) => ({
           address: m.address, display_name: m.display_name, daily_cap: m.daily_cap, ramp_started_on: m.ramp_started_on,
-          status: m.status, forwarding: !!m.forwarder_id, ...mailboxToday(m),
+          status: m.status, forwarding: !!m.forwarder_id, reply_watch: watch ? (watch.get(m.address) ?? false) : null, ...mailboxToday(m),
         })),
         // null until the domain is active: no cold mailboxes yet, so no limit from them.
         send_capacity: sending ? sendCapacity(mailboxes) : null,
