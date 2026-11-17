@@ -19,6 +19,14 @@
 // Words: plain American English; no em dashes; never "tenant", "credits" or "free call".
 //
 // A list item is a string, or { t, soon: true } for a coming-soon line. Pure data and pure helpers.
+import { MANAGER_NAMES } from '../../../lib/team/roles.js';
+
+/** SPARK's manager on getida.ai (17 Nov 2026: IDA Ultra, a Business plan includes it); its name from lib/team/roles.js MANAGER_NAMES. */
+export const GROWTH_MANAGER_LINE = Object.freeze({
+  page: `${MANAGER_NAMES.spark.name} (IDA Ultra): a plan each month, plus a monthly review`,
+  compare: `${MANAGER_NAMES.spark.name} (IDA Ultra): first plan each month, plus a monthly review`,
+});
+
 
 export const ORIGIN = 'https://getida.ai';
 /** Intelligent Analytics' booking page (FORGE's next step: "Book a discovery call", never "free"). */
@@ -125,7 +133,7 @@ export const PRODUCT_PAGES = [
         ['Texts and conversations', ['Text campaigns', 'A Conversations inbox for website chat and texts', 'Replies to a campaign land in your own email']],
         ['Journeys and automations', ['Starter journeys: win-back and nurture', 'A full journey builder, with workflows, tasks and webhooks', 'Approvals, anomaly alerts and re-score steps']],
         ['Sales', ['Pipelines, deals and a forecast', 'Proposals from the deal, a sales booking page and a call list', 'Rep forecast, win and loss reasons, manager approvals, auto-assign and attribution']],
-        ['Referrals and growth', ['Reviews hub and growth scorecard', 'Referral program and referral partners', 'Growth Strategist: a plan each month, plus a monthly review', 'Audiences for your ads', 'NPS surveys and more than one location']],
+        ['Referrals and growth', ['Reviews hub and growth scorecard', 'Referral program and referral partners', GROWTH_MANAGER_LINE.page, 'Audiences for your ads', 'NPS surveys and more than one location']],
       ],
     },
     il: {

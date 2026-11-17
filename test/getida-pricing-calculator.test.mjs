@@ -143,7 +143,10 @@ test('Gate D: every pre-v5 SPARK compare row is still there, but the two the 12 
   const APPROVED_DROPS = ['Contacts included', 'Emails a month included'];
   const html = inPanel('spark').find((x) => x.type === 'html').content.code;
   const rows = [...html.matchAll(/<tr><td>([^<]+)/g)].map((m) => m[1]);
-  const missing = PRE_V5.filter((r) => !rows.includes(r) && !APPROVED_DROPS.includes(r));
+  // Brandon, 16-17 Nov 2026: the Growth Strategist is SPARK's manager, the Growth Manager (IDA Ultra): renamed, not dropped.
+  const APPROVED_RENAMES = { 'Growth Strategist: first plan each month, plus a monthly review': 'Growth Manager (IDA Ultra): first plan each month, plus a monthly review' };
+  for (const [was, now] of Object.entries(APPROVED_RENAMES)) { assert.ok(!rows.includes(was), was); assert.ok(rows.includes(now), now); }
+  const missing = PRE_V5.filter((r) => !rows.includes(r) && !APPROVED_DROPS.includes(r) && !APPROVED_RENAMES[r]);
   assert.deepEqual(missing, []);
   for (const r of APPROVED_DROPS) assert.ok(!rows.includes(r), r);
   // The approved inbox: none on Free (replies go to the business's own email), never email.

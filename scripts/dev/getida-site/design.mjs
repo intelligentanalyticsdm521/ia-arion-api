@@ -31,7 +31,7 @@
 
 import { termsSections, privacySections, legalHtml, legalChunks, LEGAL_BRANDS } from './legal.mjs';
 import { VIDEO_SERIES, videoFiles } from './videos.mjs';
-import { PRODUCT_PAGES, LEVEL_NAMES, itemHtml, pathOf, askHref, productJsonLdHtml } from './product-pages.mjs';
+import { PRODUCT_PAGES, LEVEL_NAMES, itemHtml, pathOf, askHref, productJsonLdHtml, GROWTH_MANAGER_LINE } from './product-pages.mjs';
 
 const MID = '#0F1630';
 const DEEP = '#0B1020';
@@ -1005,9 +1005,9 @@ export const PRODUCTS = [
       ['Reviews hub', null, '-', 'Y', 'Y', 'Y'],
       ['Growth scorecard', null, '-', 'Y', 'Y', 'Y'],
       ['Referral program and referral partners', null, '-', '-', 'Y', 'Y'],
-      // Question 5 by Brandon's rule (16 Nov 2026: "getting a proactive plan where the IDA Consultant reads, analyzes and
-      // adjusts is Business+"): the Growth Strategist is Business (platform-api 193). HELD FOR HIS RELEASE OK.
-      ['Growth Strategist: first plan each month, plus a monthly review', null, '-', '-', '-', 'Y'],
+      // 17 Nov 2026 (Brandon): the managers are IDA Ultra only (a Business plan includes it); SPARK's is the Growth Manager
+      // (lib/team/roles.js MANAGER_NAMES; was "Growth Strategist", platform-api 193 dropped).
+      [`${GROWTH_MANAGER_LINE.compare}`, null, '-', '-', '-', 'Y'],
       ['Audiences for your ads', null, '-', '-', 'Y', 'Y'],
       ['NPS surveys', null, '-', '-', '-', 'Y'],
       ['Multiple locations', null, '-', '-', '-', 'Y']]],
