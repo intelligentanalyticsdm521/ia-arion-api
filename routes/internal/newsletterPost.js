@@ -4,11 +4,14 @@
 // (Newsletter settings; "Newsletter" when none is configured).
 //
 //   POST /internal/newsletter-post
-//        { tenantId, title, content_html, excerpt?, post_id?, site_id?, categories?, tags? }
+//        { tenantId, title, content_html, excerpt?, post_id?, site_post_id?, site_id?, categories?, tags?, status?, slug? }
 //   header x-internal-token = PLATFORM_INTERNAL_TOKEN (flowActionGuard)
 //
 // The same writer as the Portal's Publish to site (routes/arion/plugin.js
-// postToSite), so the two can never post differently.
+// postToSite), so the two can never post differently. A Website Studio site
+// gets the issue on its Newsletter page as a platform post (site_post_id in,
+// site_post_id out; lib/sitePosts/newsletterPost.js); a WordPress site, a
+// WordPress post (post_id), as before (D-NEWSLETTER-TO-STUDIO-SITE, 17 Nov 2026).
 import express from 'express';
 import { flowActionGuard } from './flowActions.js';
 import { postToSite } from '../arion/plugin.js';
