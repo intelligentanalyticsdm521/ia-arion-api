@@ -54,6 +54,19 @@ export const VIDEO_SERIES = Object.freeze([
   ] },
 ]);
 
+/**
+ * 17 Nov 2026 (Brandon: the HESTIA demo videos "can go on FORGE's product page with the demos"): Custom software 4,
+ * HESTIA (a day at Lantern Hill, approved 15 Nov), on the FORGE page's Watch it work and in the How-to list. Kept out
+ * of VIDEO_SERIES so Home's "first of each series" row and the Intelligent Analytics site's series cards stay as they are.
+ * `name` is the card's words on the FORGE page. Pure data.
+ */
+export const CUSTOM_SOFTWARE = Object.freeze({ key: 'custom-software', title: 'Custom software', blurb: 'FORGE builds software for the way you work, like HESTIA for nonprofits.', episodes: [
+  { file: '04_HESTIA_demo', title: 'HESTIA, a day at Lantern Hill', name: 'HESTIA: a day at Lantern Hill' },
+] });
+
+/** Every series the site lists: How-to's video list, the upload. Pure data. */
+export const ALL_SERIES = Object.freeze([...VIDEO_SERIES, CUSTOM_SOFTWARE]);
+
 /** Recorded but held off the site (series/file). Pure data. */
 export const HELD = Object.freeze(['custom-software/01_HESTIA_for_nonprofits']);
 
@@ -61,7 +74,7 @@ export const HELD = Object.freeze(['custom-software/01_HESTIA_for_nonprofits']);
 export const runtime = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 /** Every file the site needs, as { series, file, mp4, vtt, poster } site paths. Pure. */
-export function videoFiles(series = VIDEO_SERIES) {
+export function videoFiles(series = ALL_SERIES) {
   return series.flatMap((s) => s.episodes.map((e) => ({
     series: s.key, file: e.file,
     mp4: `${VIDEO_BASE}/${s.key}/${e.file}.mp4`, vtt: `${VIDEO_BASE}/${s.key}/${e.file}.vtt`,
@@ -69,4 +82,4 @@ export function videoFiles(series = VIDEO_SERIES) {
   })));
 }
 
-export default { VIDEO_BASE, VIDEO_SERIES, HELD, videoFiles, runtime };
+export default { VIDEO_BASE, VIDEO_SERIES, CUSTOM_SOFTWARE, ALL_SERIES, HELD, videoFiles, runtime };

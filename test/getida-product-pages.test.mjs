@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSite } from '../scripts/dev/getida-site/design.mjs';
 import { PRODUCT_PAGES, IA_BOOKING, itemText, productJsonLd, askHref } from '../scripts/dev/getida-site/product-pages.mjs';
-import { VIDEO_SERIES } from '../scripts/dev/getida-site/videos.mjs';
+import { VIDEO_SERIES, ALL_SERIES } from '../scripts/dev/getida-site/videos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IMG = { mark: { src: 'data:image/webp;base64,MARK', alt: 'IDA AI' }, hero: { src: 'data:image/webp;base64,HERO' }, icon: { src: 'data:image/webp;base64,ICON' }, cta: { src: 'data:image/webp;base64,CTA', alt: 'IDA AI' } };
@@ -189,16 +189,37 @@ test('links: header Products opens a list of the six and All products; Home, Pro
 
 test('How-to: a Menu anchor per video series, and each product page links its own series', () => {
   const how = widgetsOf(pageOf('how-to').sections).filter((x) => x.type === 'anchor').map((x) => x.content.name);
-  for (const s of VIDEO_SERIES) assert.ok(how.includes(s.key), s.key);
+  for (const s of ALL_SERIES) assert.ok(how.includes(s.key), s.key);
   for (const p of PRODUCT_PAGES) {
     const pg = productPage(p.key);
     const vids = widgetsOf(pg.sections).filter((x) => x.type === 'video');
     if (!p.series) { assert.equal(vids.length, 0); continue; }
+    if (p.video) continue; // FORGE: its one video (its own test)
     const s = VIDEO_SERIES.find((x) => x.key === p.series);
     assert.deepEqual(vids.map((v) => v.content.file), s.episodes.map((e) => `/videos/${s.key}/${e.file}.mp4`), p.key);
     assert.ok(words(pg).includes(`href=\\"/how-to/#${s.key}\\"`), `${p.key}: Every video -> /how-to/#${s.key}`);
     for (const g of p.guides) assert.ok(words(pg).includes(g), `${p.key}: guide ${g}`);
   }
+});
+
+// Brandon 17 Nov 2026: the HESTIA demo videos "can go on FORGE's product page with the demos".
+test('FORGE Watch it work: the approved HESTIA demo, its title and one plain line, See every IDA video; no Start free, no made-up line', () => {
+  const f = productPage('forge');
+  const watch = f.sections.find((s) => s.label === 'Videos');
+  const ws = widgetsOf([watch]);
+  const vids = ws.filter((x) => x.type === 'video');
+  assert.equal(vids.length, 1);
+  assert.deepEqual(vids[0].content, { source: 'self', file: '/videos/custom-software/04_HESTIA_demo.mp4', poster: { src: '/videos/custom-software/04_HESTIA_demo.jpg', alt: 'HESTIA: a day at Lantern Hill: video' }, title: 'HESTIA: a day at Lantern Hill', preload: 'metadata' });
+  const t = words(watch);
+  assert.ok(t.includes('<p>HESTIA: a day at Lantern Hill</p>'), 'the card names it');
+  assert.ok(t.includes('A day in HESTIA, FORGE'), 'one plain line of what it shows');
+  assert.ok(t.includes('href=\\"/how-to/#videos\\"') && t.includes('See every IDA video'), 'See every IDA video');
+  assert.doesNotMatch(t, /coming soon|Start free|made[- ]up|not a real|\$\d/i);
+  // What a visitor reads on FORGE (the closing band's section is only named "Start free" inside Website Studio).
+  const seen = widgetsOf(f.sections).map((x) => [x.content?.body, x.content?.text, x.content?.label, x.content?.title].filter(Boolean).join(' ')).join(' ');
+  assert.doesNotMatch(seen, /Start free|made[- ]up|not a real/i, 'nothing on FORGE says Start free or made up');
+  // Untouched until Brandon passes Thursday's HESTIA release.
+  assert.ok(words(f).includes('Fundraising and reports are coming soon.'));
 });
 
 test('Ask IDA about <product>: the hero and the closing band ask the page\'s question in the bubble (#ask=...)', () => {

@@ -6,7 +6,7 @@
 //   node scripts/getida-site/upload-getida-videos.mjs --host preview.getida.ai --upload       the private preview (subdomain folder)
 //   node scripts/getida-site/upload-getida-videos.mjs --host getida.ai --upload --confirm getida.ai   the public site: Brandon's go only
 //
-// What: every video the site lists (scripts/dev/getida-site/videos.mjs VIDEO_SERIES), .mp4, its
+// What: every video the site lists (scripts/dev/getida-site/videos.mjs ALL_SERIES), .mp4, its
 // .vtt captions and its .jpg poster (14 Nov 2026), from knowledge-base/sales-and-marketing/demo-videos/series/<series>/, to
 // <site folder>/videos/<series>/<file>. Only files that are not there at the same size are sent.
 // Nothing else on the host is touched: it never writes the site's release manifest
@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { VIDEO_SERIES, HELD, videoFiles } from '../dev/getida-site/videos.mjs';
+import { ALL_SERIES, HELD, videoFiles } from '../dev/getida-site/videos.mjs';
 
 export const DEFAULTS = Object.freeze({
   seriesDir: 'C:/Users/brand/OneDrive/Desktop/Claude Code Session Sync/knowledge-base/sales-and-marketing/demo-videos/series',
@@ -99,7 +99,7 @@ async function main() {
   const host = flag('host', 'preview.getida.ai');
   const plan = uploadPlan({ seriesDir });
   console.log(`Series folder: ${seriesDir}`);
-  console.log(`Listed on the site: ${VIDEO_SERIES.length} series, ${plan.files.length} files, ${(plan.bytes / 1048576).toFixed(1)} MB`);
+  console.log(`Listed on the site: ${ALL_SERIES.length} series, ${plan.files.length} files, ${(plan.bytes / 1048576).toFixed(1)} MB`);
   for (const f of plan.files) console.log(`  ${f.remote}  (${(f.bytes / 1048576).toFixed(1)} MB)`);
   if (plan.unlisted.length) console.log(`Recorded but not listed on the site yet (add to scripts/dev/getida-site/videos.mjs): ${plan.unlisted.join(', ')}`);
   if (plan.missing.length) { console.error(`REFUSED: listed but missing: ${plan.missing.join(', ')}`); process.exit(2); }
