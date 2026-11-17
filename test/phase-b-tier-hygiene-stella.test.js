@@ -63,16 +63,16 @@ const quiet = async (fn) => {
 };
 
 // ─── B3a: STELLA_PLANS ─────────────────────────────────────────────────────
-test('STELLA catalog: standard 49.99 / pro 99.99 / business 199.99, annual ×12×0.9, no Lite', () => {
+test('STELLA catalog: standard 49.99 / pro 99.99 / business 279.99 (pricing v12.75, 18 Nov 2026), annual ×12×0.9, no Lite', () => {
   assert.ok(PRODUCTS.includes('stella'));
   const c = byKey('stella');
   assert.deepEqual(Object.keys(c), ['standard', 'pro', 'business']);
   assert.equal(c.standard.pricing.monthly_usd, 49.99);
   assert.equal(c.pro.pricing.monthly_usd, 99.99);
-  assert.equal(c.business.pricing.monthly_usd, 199.99);
+  assert.equal(c.business.pricing.monthly_usd, 279.99);
   assert.equal(c.standard.pricing.annual_usd, 539.89);
   assert.equal(c.pro.pricing.annual_usd, 1079.89);
-  assert.equal(c.business.pricing.annual_usd, 2159.89);
+  assert.equal(c.business.pricing.annual_usd, 3023.89);
   assert.equal(annualPrice(49.99), 539.89);
   assert.equal(getPlan('stella', 'lite'), null);
   assert.equal(getPlan('stella', 'pro').name, 'Pro');

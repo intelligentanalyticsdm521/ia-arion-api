@@ -834,8 +834,11 @@ const PLAN_KEYS = ['free', 'standard', 'pro', 'business'];
  */
 export const PRICE_BOOK = {
   ARION: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] },
-  OLIVER: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] },
-  STELLA: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] },
+  // Business $279.99 a month, $3,023.89 a year for OLIVER and STELLA (Brandon, pricing v12.75 FINAL, 18 Nov 2026; was
+  // $199.99). Until the new Stripe Prices exist the catalog still answers $199.99: build with --no-catalog (or after
+  // the Prices are made) so the seed does not put the old price back.
+  OLIVER: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [279.99, 3023.89] },
+  STELLA: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [279.99, 3023.89] },
   ARGUS: { free: [0, 0], standard: [19.99, 215.89], pro: [49.99, 539.89], business: [99.99, 1079.89] },
   HESTIA: { standard: [175, 1890], pro: [275, 2970], premium: [395, 4266] },
   SEO: { essentials: [49.99, 539.89], growth: [99.99, 1079.89], authority: [149.99, 1619.89] },
@@ -1027,16 +1030,18 @@ export const PRODUCTS = [
       'Direct mail postcards: $1.29 each.'] },
   { k: 'OLIVER', c: P.OLIVER, tag: 'Jobs, invoices, payments and booking',
     lim: ['1 user', '1 user', '5 users', '10 users'],
-    f: [['Invoices with card and bank payments', 'Proposals with e-signature', 'Automatic payment reminders', 'Customer list, shared with SPARK', AI_LINES[0]],
+    f: [['Invoices with card payments', 'Proposals with e-signature', 'Automatic payment reminders', 'Customer list, shared with SPARK', AI_LINES[0]],
       ['Unlimited jobs and a job board', 'Calendar and scheduling', 'Customer portal on your own domain', 'Recurring invoices', AI_LINES[1]],
       ['Service plans: recurring jobs and billing', 'Crew App and time tracking', 'Booking pages included', 'Automations and auto-invoice', AI_LINES[2]],
-      ['Dispatch board, territories and routing', 'Job costing and profit', 'Contractor payouts', 'No IDA payment fee', 'OLIVER agent included: IDA runs your office week', AI_LINES[3]]],
+      ['Dispatch board, territories and routing', 'Job costing and profit', 'Contractor payouts', 'Card payments at Stripe\'s own rate, no IDA fee', 'OLIVER agent included: IDA runs your office week', AI_LINES[3]]],
     t: [['Invoices and payments', [
-      ['Invoices with card and bank links', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Invoices with card payment links', null, 'Y', 'Y', 'Y', 'Y'],
       ['Deposits and partial payments', null, 'Y', 'Y', 'Y', 'Y'],
       ['Automatic payment reminders', null, 'Y', 'Y', 'Y', 'Y'],
       ['Coupons, disputes, Stripe payouts', null, 'Y', 'Y', 'Y', 'Y'],
-      ['IDA payment fee', 'Charged per payment, on top of Stripe\'s own processing fee.', '0.75% + 15c, max $4', '0.5% + 10c, max $3', '15c', 'None'],
+      // Pricing v12.75 (Brandon, 18 Nov 2026): the ALL-IN rate per card payment, Stripe's 2.9% + 30c inside, no caps
+      // (oliver-api lib/iaFee.js allInFee). test/getida-pricing-v12-75.test.mjs pins these to it.
+      ['Card payment rate, in all', 'Per card payment, Stripe\'s processing included. No cap.', '3.25% + 45¢', '2.99% + 40¢', '2.9% + 40¢', '2.9% + 30¢, Stripe\'s own rate, no IDA fee'],
       ['Document designs', null, '1', '3', '10', 'Unlimited'],
       ['Recurring invoices', null, '-', 'Y', 'Y', 'Y'],
       ['Service plans: recurring jobs and billing', null, '-', '-', 'Y', 'Y'],
@@ -1099,11 +1104,11 @@ export const PRODUCTS = [
       ['Website forms become inquiries; feed to STELLA', null, '-', 'Y', 'Y', 'Y'],
       ['Website bookings become jobs', null, '-', '-', 'Y', 'Y'],
       ['Connect your AI', null, '-', '-', 'soon', 'soon']]]],
-    n: ['The IDA payment fee is on top of Stripe\'s own processing fee. Business pays no IDA fee.',
+    n: ['Card payment rates are all-in: Stripe\'s own 2.9% + 30¢ is inside, and there is no cap. Business pays Stripe\'s own rate, with no IDA fee. Card payments only for now.',
       'More Property Maps measurements: $4.99 per 25.'] },
   { k: 'STELLA', c: P.STELLA, tag: 'Books and accounting',
     lim: ['Import your bank statements', 'Automatic bank sync', 'Automatic bank sync', 'Automatic bank sync'],
-    f: [['Bank statements in by CSV or PDF', 'Sales-tax and estimated-tax reminders', AI_LINES[0]],
+    f: [['Bank statements in by CSV, OFX/QFX or PDF', 'Sales-tax and estimated-tax reminders', AI_LINES[0]],
       ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', AI_LINES[1]],
       ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', AI_LINES[2]],
       ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'AI bookkeeper included: IDA closes your books each month (coming soon)', AI_LINES[3]]],
@@ -1111,7 +1116,7 @@ export const PRODUCTS = [
     // STELLA's feature-by-plan list is not written yet (open from v3): the cards and the table show only what is
     // decided, and the list is on the open-pieces plan (the placeholder box is gone, Brandon 15 Nov 2026).
     t: [['Bank data', [
-      ['Import bank statements (CSV or PDF)', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Import bank statements (CSV, OFX/QFX or PDF)', null, 'Y', 'Y', 'Y', 'Y'],
       ['Automatic bank sync', null, '+Add to Free any time for $9.99/mo.', 'Y', 'Y', 'Y']]],
     ['Taxes', [
       ['Sales-tax and estimated-tax reminders', null, 'Y', 'Y', 'Y', 'Y']]],
