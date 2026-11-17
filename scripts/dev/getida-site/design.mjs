@@ -835,8 +835,8 @@ const PLAN_KEYS = ['free', 'standard', 'pro', 'business'];
 export const PRICE_BOOK = {
   ARION: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] },
   // Business $279.99 a month, $3,023.89 a year for OLIVER and STELLA (Brandon, pricing v12.75 FINAL, 18 Nov 2026; was
-  // $199.99). Until the new Stripe Prices exist the catalog still answers $199.99: build with --no-catalog (or after
-  // the Prices are made) so the seed does not put the old price back.
+  // $199.99). The Stripe Prices were made and switched on 17 Nov 2026 (oliver-api scripts/_stage_plan_prices_v12_75.mjs),
+  // so the sign-up catalog answers these amounts.
   OLIVER: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [279.99, 3023.89] },
   STELLA: { free: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [279.99, 3023.89] },
   ARGUS: { free: [0, 0], standard: [19.99, 215.89], pro: [49.99, 539.89], business: [99.99, 1079.89] },
@@ -1096,22 +1096,57 @@ export const PRODUCTS = [
       ['Connect your AI', null, '-', '-', 'soon', 'soon']]]],
     n: ['Card payment rates are all-in: Stripe\'s own 2.9% + 30¢ is inside, and there is no cap. Business pays Stripe\'s own rate, with no IDA fee. Card payments only for now.',
       'More Property Maps measurements: $4.99 per 25.'] },
+  // STELLA's features by plan (Brandon 17 Nov 2026: "Make sure STELLA features we discussed today are added as well so
+  // they see what's included"; SCOPE_STELLA_TIERS_VS_QUICKBOOKS_2026-11-18 Q1 hybrid and Q2 approved: Free is real books
+  // with statement import and bank sync as the $9.99 add-on, Standard keeps itself up to date, Pro and Business are the
+  // premium AI plans). Every row is what the code gates today (platform-api db/seed/feature_catalog.json, production):
+  // a Standard row is min_tier standard, a Pro row min_tier pro, a soon cell is coming soon in the code. Questions 3 to 11
+  // are open, so nothing here moves a feature between plans, names a user count or names QuickBooks.
   { k: 'STELLA', c: P.STELLA, tag: 'Books and accounting',
     lim: ['Import your bank statements', 'Automatic bank sync', 'Automatic bank sync', 'Automatic bank sync'],
-    f: [['Bank statements in by CSV, OFX/QFX or PDF', 'Sales-tax and estimated-tax reminders', AI_LINES[0]],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', AI_LINES[1]],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', AI_LINES[2]],
-      ['Automatic bank sync', 'Sales-tax and estimated-tax reminders', 'AI bookkeeper agent included', AI_LINES[3]]],
-    noplus: true,
-    // STELLA's feature-by-plan list is not written yet (open from v3): the cards and the table show only what is
-    // decided, and the list is on the open-pieces plan (the placeholder box is gone, Brandon 15 Nov 2026).
+    f: [['Bank statements in by CSV, OFX/QFX or PDF', 'Switch on automatic bank sync for $9.99/mo', 'Inbox that learns your categories', 'Every report, reconcile, bills and 1099', 'Sales-tax and estimated-tax reminders', AI_LINES[0]],
+      ['Automatic bank and card sync', 'Paid invoices and Stripe payouts land by themselves', 'Recurring and journal entries, period close', 'Assets, budgets and budget vs actual', 'Margin per job and per customer, Insights Trends', AI_LINES[1]],
+      ['Insights Intelligence', 'Document Library', 'AI bookkeeper agent: $10/mo (coming soon)', AI_LINES[2]],
+      ['AI bookkeeper agent included (coming soon)', 'Unlimited free bill pay transfers (early 2027)', 'More than one business in one login (coming soon)', AI_LINES[3]]],
     t: [['Bank data', [
       ['Import bank statements (CSV, OFX/QFX or PDF)', null, 'Y', 'Y', 'Y', 'Y'],
-      ['Automatic bank sync', null, '+Add to Free any time for $9.99/mo.', 'Y', 'Y', 'Y']]],
+      ['Automatic bank sync', 'Your bank and card lines come in by themselves.', '+Add to Free any time for $9.99/mo.', 'Y', 'Y', 'Y'],
+      ['Choose which accounts are in your books', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Stripe payouts land as gross, fees and net', null, '-', 'Y', 'Y', 'Y']]],
+    ['Your books', [
+      ['Inbox that learns your categories, including what is personal', 'You approve each suggestion; nothing posts without you.', 'Y', 'Y', 'Y', 'Y'],
+      ['Transactions, tags and chart of accounts', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Bank reconciliation with auto-match', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Receipts, mileage and materials, personal card tracking', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Recurring entries', null, '-', 'Y', 'Y', 'Y'],
+      ['Journal entries', null, '-', 'Y', 'Y', 'Y'],
+      ['Period close and audit log', null, '-', 'Y', 'Y', 'Y'],
+      ['Assets and depreciation', null, '-', 'Y', 'Y', 'Y']]],
+    ['Bills and vendors', [
+      ['Vendors and customers, W-9 and 1099 flag', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Bills: what you owe, record a payment', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Pay bills from STELLA: bank transfer, card or check', 'Planned for early 2027. Fees are in the notes below.', 'soon', 'soon', 'soon', 'soon']]],
+    ['Invoices (with OLIVER, one customer list)', [
+      ['Paid OLIVER invoices land in your books by themselves', null, '-', 'Y', 'Y', 'Y']]],
+    ['Reports and insights', [
+      ['P&L, Balance Sheet, Cash Flow, AR and AP aging, trial balance, general ledger', 'Cash or accrual basis, on every plan.', 'Y', 'Y', 'Y', 'Y'],
+      ['Accountant pack, Excel and CSV export', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Budgets and budget vs actual', null, '-', 'Y', 'Y', 'Y'],
+      ['Margin per job and per customer, allocations', 'Job margins use your OLIVER jobs.', '-', 'Y', 'Y', 'Y'],
+      ['Insights Trends', null, '-', 'Y', 'Y', 'Y'],
+      ['Insights Intelligence', null, '-', '-', 'Y', 'Y'],
+      ['Document Library', null, '-', '-', 'Y', 'Y']]],
     ['Taxes', [
-      ['Sales-tax and estimated-tax reminders', null, 'Y', 'Y', 'Y', 'Y']]],
-    AI('AI bookkeeper agent', 'Add to Pro any time for $10/mo.')],
-    n: ['1099 e-filing: charged per form. Ask us for the price.',
+      ['Sales-tax rates and a sales-tax report', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Sales-tax and estimated-tax reminders', null, 'Y', 'Y', 'Y', 'Y'],
+      ['1099 worksheet and a PDF for each vendor', null, 'Y', 'Y', 'Y', 'Y']]],
+    ['Your accountant', [
+      ['Invite your accountant or bookkeeper', null, 'Y', 'Y', 'Y', 'Y']]],
+    ['AI', [
+      ...AI_ROWS(),
+      ['AI bookkeeper agent', 'Coming soon.', '-', '-', 'soon', 'soon']]]],
+    n: ['Automatic bank sync on Free: $9.99 a month for each bank login, every account behind that login.',
+      '1099 e-filing: charged per form. Ask us for the price.',
       'Bill pay is planned for early 2027: 5 free bank transfers a month, then $0.50 each (unlimited free on Business); card-funded payments 2.9%; instant or same day 1%, capped; paper check $1.50.'] },
 ];
 

@@ -267,7 +267,7 @@ export const PRODUCT_PAGES = [
         ['An expense inbox that learns', ['New transactions land in the Inbox to sort', 'STELLA learns how you sort them, including what is personal', 'Receipts, mileage and materials']],
         ['Your books', ['Chart of accounts, transactions, vendors and customers', 'Bills: track what you owe and record payments', 'Assets and depreciation, budgets and reconciliation', 'Month close: lock a period when it is done']],
         ['Taxes', ['Sales-tax rates and a sales-tax report', 'Sales-tax and estimated-tax reminders', '1099 e-filing, charged per form']],
-        ['Reports and your accountant', ['Report library, report builder, dashboards, scheduled reports and exports', 'Margins and allocations', 'Invite your accountant, and hand off a year-end workbook: summary, general ledger, trial balance and transactions']],
+        ['Reports and your accountant', ['P&L, Balance Sheet, Cash Flow, AR and AP aging, trial balance and general ledger, cash or accrual', 'Excel and CSV export', 'Budgets, Insights Trends and Insights Intelligence', 'Margin per job and per customer, and allocations', 'Invite your accountant, and hand off a year-end workbook: summary, general ledger, trial balance and transactions']],
         ['Coming', [{ t: 'Bill pay, planned for early 2027', soon: true }, { t: 'The AI bookkeeper agent', soon: true }]],
       ],
     },
@@ -315,6 +315,8 @@ export const PRODUCT_PAGES = [
       ['Does STELLA pay my bills?', 'Not yet. Today STELLA tracks the bills you owe and records the payments you make. Paying bills from IDA is planned for early 2027.'],
       ['Does STELLA file my taxes?', 'STELLA reminds you of sales-tax and estimated-tax dates and keeps your sales-tax rates. 1099 e-filing is charged per form. Filing tax returns is not offered.'],
       ['Does STELLA run payroll?', 'No. Payroll is not offered today.'],
+      // STELLA's features by plan (Brandon 17 Nov 2026), no prices on a product page: the code's gates, as on Pricing.
+      ['What does each plan include?', 'Free: real books. Import bank statements, an Inbox that learns your categories, every report, reconcile, bills, 1099 and sales tax, and your accountant. You can switch on automatic bank sync. Standard adds automatic bank and card sync, paid OLIVER invoices and Stripe payouts that land by themselves, recurring and journal entries, period close, assets, budgets, margin per job and per customer, and Insights Trends. Pro adds IDA Advanced, Insights Intelligence and the Document Library. Business adds IDA Ultra and the AI bookkeeper agent, both coming soon. Pricing has the full list.'],
     ],
     cta: { title: 'Know your numbers. Start free.', words: 'Bring in a bank statement and see your books today.' },
     ld: { sub: 'Bookkeeping and accounting', offer: true },
