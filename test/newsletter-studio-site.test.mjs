@@ -132,7 +132,7 @@ test('no Newsletter page: the first page, and the answer says so; no page at all
   const none = await postToStudioSite({}, SITE, input(), b.deps);
   assert.equal(none.status, 404);
   assert.equal(none.body.error, NO_LANDING.error);
-  assert.match(none.body.message, /ARION > Website > Posts/);
+  assert.match(none.body.message, /Digital Presence > Website > Posts/);
   assert.equal(b.saved.length, 0);
 });
 

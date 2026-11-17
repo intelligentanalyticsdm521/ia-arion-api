@@ -349,7 +349,7 @@ export async function postToSite(tenantId, b = {}, { getPool = getServicesPool, 
   const pool = await getPool();
   // The business's Website Studio site with a Newsletter page first, else the primary site (D-NEWSLETTER-TO-STUDIO-SITE).
   const site = await pickNewsletterSite(pool, tenantId, b.site_id || null, pickPrimarySite);
-  if (!site) return { status: 404, body: { error: 'no_arion_site', message: 'This business has no website in ARION yet. Add one in ARION > Website, then post the issue again.' } };
+  if (!site) return { status: 404, body: { error: 'no_arion_site', message: 'This business has no website in ARION yet. Add one in Digital Presence > Website, then post the issue again.' } };
   // A Website Studio site keeps its posts on the platform: the issue goes on its Newsletter page (lib/sitePosts/newsletterPost.js).
   if (isStudioSite(site)) {
     return studio(pool, site, { title, contentHtml, excerpt, categories, tags, status, slug, sitePostId: b.site_post_id || null, wpPostId: existingPostId });
