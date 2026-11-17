@@ -670,7 +670,8 @@ function home(img) {
       stepCard('04', 'Watch the how-to', 'Every screen has a guide and a video.'),
     ], { tone: 'mist', perRow: 4, perRowPhone: 1 }),
     // The demo videos (built 15 Nov 2026 after v3; v4 does not draw them, and they stay).
-    titleBand('Watch IDA work', { kicker: 'Watch IDA work', title: 'A couple of minutes each. See IDA run a business.', lead: 'Short videos, one series per job. Every business in them is made up for the demo.', tone: 'mist', anchor: 'videos' }),
+    // 17 Nov 2026: no "made up for the demo" line (Brandon 17 Nov: "We don't need to include lines about this isn't a real company").
+    titleBand('Watch IDA work', { kicker: 'Watch IDA work', title: 'A couple of minutes each. See IDA run a business.', lead: 'Short videos, one series per job.', tone: 'mist', anchor: 'videos' }),
     trailing('Videos', [firstVideos(), text('<p><a href="/how-to/#videos">See every video &rarr;</a></p>', { color: UV, fontSize: 14 })], 'mist'),
     titleBand('Trust', { kicker: 'Why owners trust it', title: 'Bold about the work. Careful with your business.', tone: 'deep' }),
     ...cardsBand('Pillars', [
@@ -779,7 +780,7 @@ function productPage(p) {
   const one = picks.length === 1 ? picks[0].e : null;
   const several = picks.length > 1 ? picks : null;
   const watch = [
-    titleBand('Watch it work', { kicker: 'Watch it work', title: `Watch ${p.k} work`, lead: s && !one && !several ? 'A couple of minutes each. Every business in them is made up for the demo.' : null, tone: 'mist', anchor: 'videos' }),
+    titleBand('Watch it work', { kicker: 'Watch it work', title: `Watch ${p.k} work`, lead: s && !one && !several ? 'A couple of minutes each.' : null, tone: 'mist', anchor: 'videos' }),
     trailing('Videos', several
       ? [w('group', {}, { label: `${p.k}: videos`, options: { direction: 'grid', columns: 2, gap: 14 }, children: several.map(({ v, e }) => {
           const card = videoCard(s, e, 0, e.name);
