@@ -134,9 +134,11 @@ test("one ticket past the limit, with section 7's words; never a second for the 
   assert.match(tk.body, /Sending domain: intelligentanalyticsdm\.net/);
   assert.match(tk.body, /Leads plan: Authority \(3 sending mailboxes\)/);
   assert.match(tk.body, /Step 3 of 5: Email turned on for the domain/);
-  assert.match(tk.body, /Turn email on for intelligentanalyticsdm\.net in IA's Hostinger account \(claim the free email, or Starter with 3 mailboxes\), create no mailboxes, then press Done, check now on Platform Admin > Mailboxes waiting\./);
+  // The owner can open this ticket (See the ticket -> Consulting > Requests): its body says nothing of the mail host.
+  assert.match(tk.body, /Our team has this and is working on it\. You do not need to do anything\.$/);
+  assert.ok(!/Hostinger|hPanel|No mail order|Platform Admin/.test(tk.body), 'the body the owner can read names no vendor and no staff page');
+  assert.match(tk.staffNote, /What to do: Turn email on for intelligentanalyticsdm\.net in IA's Hostinger account \(claim the free email, or Starter with 3 mailboxes\), create no mailboxes, then press Done, check now on Platform Admin > Mailboxes waiting\./);
   assert.match(tk.staffNote, /No mail order on the domain yet/, "the vendor's words go in the staff note");
-  assert.ok(!tk.body.includes('No mail order'), 'never in the body the owner can read');
   const row = store.domains[0];
   assert.equal(row.stuck_ticket_ref, tk.id);
   assert.equal(row.stuck_ticket_step, 3);
