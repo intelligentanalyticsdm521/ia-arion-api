@@ -88,6 +88,7 @@ import siteMigrationRouter from './arion/siteMigration.js';
 import { createWebsiteBuildRouter } from './websiteBuild.js';
 import spamSummaryRouter from './arion/spamSummary.js';
 import sitePostsRouter from './arion/sitePosts.js';
+import { newsletterHome } from '../lib/sitePosts/newsletterPost.js';
 import seoRedirectsRouter from './arion/seoRedirects.js';
 import siteExportRouter from './arion/siteExport.js';
 import { isManagedRecord } from '../lib/hosting/checks.js';
@@ -241,6 +242,17 @@ router.use('/website-build', createWebsiteBuildRouter({ mode: 'tenant' }));
 router.use('/sites/:siteId/spam-summary', spamSummaryRouter);
 // A website's posts on the platform (piece 5; lib/sitePosts/*).
 router.use('/sites/:siteId/site-posts', sitePostsRouter);
+// Where the newsletter is written (Newsletter from a post, 17 Nov 2026): the Website Studio site with a
+// Newsletter page and that page, for Newsletter Studio's + New post (gated like Posts: /site-posts).
+router.get('/newsletter/site-posts', async (req, res) => {
+  try {
+    const pool = await getServicesPool();
+    return res.json({ data: await newsletterHome(pool, req.tenant.tenantId) });
+  } catch (e) {
+    console.error('[arion/newsletter/site-posts]', e);
+    return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Try again in a moment.', status: 500 } });
+  }
+});
 // ARION SEO > Redirects and the addresses people could not find (piece 6; lib/siteRedirects/store.js).
 router.use('/sites/:siteId/seo-redirects', seoRedirectsRouter);
 // Take your website with you: the files as a zip, the posts as WordPress's import file (piece 7).
