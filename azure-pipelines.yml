@@ -87,6 +87,20 @@ steps:
         exit 1
       fi
       echo "release contains every commit on main: OK"
+      # Stop the line: a scheduled run refuses when an earlier scheduled release
+      # run tonight (any of the seven release pipelines) did not succeed.
+      # Definition ids: platform-api 13, oliver-api 41, iadm-webhooks 25,
+      # LUMEN-API 31, arion-api 35, forge-api 50, Portal 29.
+      if [ "$(Build.Reason)" = "Schedule" ]; then
+        SINCE=$(node -e 'console.log(new Date(Date.now() - 6 * 3600e3).toISOString())')
+        BURL="$(System.CollectionUri)$(System.TeamProject)/_apis/build/builds?definitions=13,41,25,31,35,50,29&reasonFilter=schedule&branchName=refs/heads/release&statusFilter=completed&minTime=$SINCE&api-version=7.1"
+        FAILED=$(curl -fsS -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$BURL" | node -e 'let d="";process.stdin.on("data",(c)=>d+=c).on("end",()=>{const j=JSON.parse(d);if(!Array.isArray(j.value)){console.error(d);process.exit(1)}console.log(j.value.filter((b)=>b.result!=="succeeded").map((b)=>b.definition.name+" #"+b.id+" "+b.result).join(", "))})')
+        if [ -n "$FAILED" ]; then
+          echo "##vso[task.logissue type=error]An earlier release run tonight did not succeed ($FAILED). The line stops here: nothing was migrated or deployed by this run. Fix it, then Run pipeline on release for it and every pipeline after it, in order."
+          exit 1
+        fi
+        echo "earlier release runs tonight: none failed"
+      fi
     displayName: "Release guard: main or release only; release contains main"
     env:
       SYSTEM_ACCESSTOKEN: $(System.AccessToken)
