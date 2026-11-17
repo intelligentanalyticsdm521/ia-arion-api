@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRODUCTS, SPARK_TIER_CARDS, MANAGER_ROW } from '../scripts/dev/getida-site/design.mjs';
+import { MANAGER_NAMES } from '../lib/team/roles.js';
 
 const byK = Object.fromEntries(PRODUCTS.map((p) => [p.k, p]));
 const rowsOf = (p) => p.t.flatMap(([, rows]) => rows);
@@ -29,9 +30,12 @@ test('the compare row "IDA as your manager" is Business only on every product (S
   }
 });
 
-test('question 5 by his rule: the Growth Strategist is Business; the SPARK Pro card no longer sells it', () => {
+test('SPARK\'s manager is the Growth Manager (IDA Ultra, a Business plan includes it); the SPARK Pro card does not sell it', () => {
   const pro = SPARK_TIER_CARDS.find((c) => c.key === 'pro').lines;
-  assert.ok(!pro.some((l) => /Growth Strategist|Growth plan/i.test(l)), 'Pro: IDA does the jobs you switch on');
-  const row = rowsOf(byK.SPARK).find((r) => /^Growth Strategist/.test(r[0]));
+  assert.ok(!pro.some((l) => /Growth Strategist|Growth Manager|Growth plan|Growth Strategy/i.test(l)), 'Pro: IDA does the jobs you switch on');
+  const row = rowsOf(byK.SPARK).find((r) => r[0] === `${MANAGER_NAMES.spark.name} (IDA Ultra): first plan each month, plus a monthly review`);
+  assert.ok(row, 'the compare row names the manager from lib/team/roles.js MANAGER_NAMES');
   assert.deepEqual(row.slice(2), ['-', '-', '-', 'Y']);
+  assert.equal(MANAGER_NAMES.spark.name, 'Growth Manager', 'Brandon, 17 Nov 2026');
+  for (const p of PRODUCTS) for (const r of rowsOf(p)) assert.doesNotMatch(String(r[0]), /Growth Strategist|Growth Analyst/, r[0]);
 });
