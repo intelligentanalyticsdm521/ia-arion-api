@@ -161,8 +161,9 @@ test('catalog-prices: the book from the sign-up catalog, every difference said',
   const env = (m, y) => ({ monthly_usd: m, pricing: { monthly_usd: m, annual_usd: y } });
   const plans = (rows) => ({ data: { plans: Object.entries(rows).map(([key, [m, y]]) => ({ key, ...env(m, y) })) } });
   const answers = {
-    oliver: plans({ lite: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] }),
-    stella: plans({ standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] }),
+    // Business $279.99 / $3,023.89 (pricing v12.75, 18 Nov 2026): the catalog once Brandon has made the new Stripe Prices.
+    oliver: plans({ lite: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [279.99, 3023.89] }),
+    stella: plans({ standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [279.99, 3023.89] }),
     hestia: plans({ standard: [175, 1890], pro: [275, 2970], premium: [395, 4266] }),
     arion: { plans: [['standard', 49.99, 539.89], ['pro', 99.99, 1079.89], ['business', 199.99, 2159.89]].map(([key, m, y]) => ({ key, pricing: { monthly_usd: m, annual_usd: y } })), seoAddons: { authority: { pricing: { monthly_usd: 199.99, annual_usd: 2159.89 } } } },
     spark: { volumes: APPROVED.map(([volume, emails, contacts, texts, m, y]) => ({ volume, emails, contacts, texts, ...env(m, y) })), featureAddons: { pro: env(49.99, 539.89), business: env(99.99, 1079.89) }, leads: { essentials: env(49.99, 539.89), growth: env(99.99, 1079.89), authority: env(149.99, 1619.89) } },
@@ -178,7 +179,10 @@ test('catalog-prices: the book from the sign-up catalog, every difference said',
   assert.deepEqual(moved.book.SPARK.tiers.pro, [59.99, 647.89]);
   assert.deepEqual(moved.book.STELLA.business, PRICE_BOOK.STELLA.business);
   assert.ok(moved.notes.includes('SPARK pro: 49.99 / 539.89 -> catalog 59.99 / 647.89'));
-  assert.ok(moved.notes.includes('STELLA business: not in the catalog, kept 199.99 / 2159.89'));
+  assert.ok(moved.notes.includes('STELLA business: not in the catalog, kept 279.99 / 3023.89'));
+  // Before the new Prices exist the catalog still answers $199.99: the seed would take it and say so (build with --no-catalog).
+  const before = bookFromCatalogs({ ...answers, oliver: plans({ lite: [0, 0], standard: [49.99, 539.89], pro: [99.99, 1079.89], business: [199.99, 2159.89] }) });
+  assert.ok(before.notes.includes('OLIVER business: 279.99 / 3023.89 -> catalog 199.99 / 2159.89'));
   assert.ok(moved.notes.includes('HESTIA: catalog not read, kept the book'));
   // The site is built from the book it is given.
   const built = buildSite(IMG, { prices: moved.book, source: 'test' });

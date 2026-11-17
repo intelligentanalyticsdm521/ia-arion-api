@@ -8,8 +8,10 @@ import { getCatalog, getPlan } from '../lib/pricing.js';
 const plans = Object.fromEntries(getCatalog('oliver').map((p) => [p.key, p]));
 const copy = (p) => [p.name, p.description, ...(p.features || [])].join(' | ');
 
-test('OLIVER prices: Free / $49.99 / $99.99 / $199.99; the free plan keeps its key and name', () => {
-  assert.deepEqual(['lite', 'standard', 'pro', 'business'].map((k) => getPlan('oliver', k).monthly_usd), [0, 49.99, 99.99, 199.99]);
+test('OLIVER prices: Free / $49.99 / $99.99 / $279.99 (Business since pricing v12.75, 18 Nov 2026); the free plan keeps its key and name', () => {
+  assert.deepEqual(['lite', 'standard', 'pro', 'business'].map((k) => getPlan('oliver', k).monthly_usd), [0, 49.99, 99.99, 279.99]);
+  assert.equal(getPlan('oliver', 'business').annual_usd, 3023.89, 'annual = monthly x 12 x 0.90, half-up');
+  assert.doesNotMatch(JSON.stringify(getCatalog('oliver')), /bank payment/i, 'card payments only (D-GETIDA-BANK-PAYMENTS-CLAIM)');
   assert.equal(getPlan('oliver', 'lite').name, 'Payments');
   assert.equal(getPlan('oliver', 'pro').annual_usd, 1079.89, 'annual = monthly x 12 x 0.90');
 });

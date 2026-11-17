@@ -185,7 +185,7 @@ export const PRODUCT_PAGES = [
   {
     key: 'oliver', k: 'OLIVER', kicker: 'Jobs, invoices, payments and booking',
     seoTitle: 'OLIVER: quotes, jobs, invoices and booking | IDA AI',
-    description: 'OLIVER sends quotes with e-signature, schedules jobs, invoices and takes card and bank payments. Its Intelligence Layer drafts proposals for your OK.',
+    description: 'OLIVER sends quotes with e-signature, schedules jobs, invoices and takes card payments. Its Intelligence Layer drafts proposals for your OK.',
     h1: 'OLIVER does the work and gets you paid.',
     lead: 'Quotes and proposals, jobs and scheduling, invoices, payments and booking, with a customer portal and a crew app, and IDA AI built in. OLIVER\'s Intelligence Layer knows your jobs and your invoices.',
     ask: 'What does OLIVER do?',
@@ -193,7 +193,7 @@ export const PRODUCT_PAGES = [
       title: 'From the first quote to the paid invoice.',
       groups: [
         ['Quotes and proposals', ['Proposals with scope, terms, online acceptance and versions', 'E-signature on quotes and invoices', 'A price book of your services', 'Property Maps measurements', 'A public estimate link, and a quote that becomes a job', 'Good / Better / Best options']],
-        ['Invoices and payments', ['Invoices with card and bank payment links', 'Deposits and partial payments', 'Automatic payment reminders', 'Coupons, disputes and Stripe payouts', 'Recurring invoices and service plans', 'Contractor payouts']],
+        ['Invoices and payments', ['Invoices with card payment links', 'Deposits and partial payments', 'Automatic payment reminders', 'Coupons, disputes and Stripe payouts', 'Recurring invoices and service plans', 'Contractor payouts']],
         ['Jobs', ['A job board, kanban and archive', 'Templates and checklists, projects, support tickets and service requests', 'Proof of work: notes, photos, signature, rating and checklists', 'Time tracking, job costing and profit']],
         ['Schedule and dispatch', ['Calendar, assigning, job offers and a reschedule queue', 'Auto-assign', 'Dispatch board, territories and routing, response-time targets']],
         ['Customer portal and booking', ['A customer portal on your own domain and colors: jobs, quotes, pay, request work and messages', 'Booking pages: a public link, live times and deposits']],
@@ -248,7 +248,7 @@ export const PRODUCT_PAGES = [
       ['Can customers book online?', 'Yes. Booking pages give you a public link with live times and deposits, and customers can request work from their own portal.'],
       ['Does my crew get an app?', 'Yes. The Crew App has the schedule, job offers, status and photos, notes, clock in and out, and messages with the office.'],
       ['Can IDA write a proposal for me?', 'Yes. IDA drafts it from your price book and the customer you name, and shows it to you before anything goes out.'],
-      ['How do payments work?', 'Invoices carry card and bank payment links through Stripe, with deposits, partial payments and automatic reminders. Card sales arrive in STELLA with Stripe\'s fees split out.'],
+      ['How do payments work?', 'Invoices carry card payment links through Stripe, with deposits, partial payments and automatic reminders. Card sales arrive in STELLA with Stripe\'s fees split out.'],
     ],
     cta: { title: 'Do the work, get paid. Start free.', words: 'Your customer list is shared with SPARK from day one.' },
     ld: { sub: 'Field service: quotes, jobs, invoicing and booking', offer: true },
@@ -263,7 +263,7 @@ export const PRODUCT_PAGES = [
     does: {
       title: 'Books that stay in order, and numbers you can read.',
       groups: [
-        ['Money in', ['Import bank statements by CSV or PDF', 'Automatic bank sync', 'Match bank lines to your invoices and payments', 'Card sales from OLIVER arrive with Stripe\'s fees split out']],
+        ['Money in', ['Import bank statements by CSV, OFX/QFX or PDF', 'Automatic bank sync', 'Match bank lines to your invoices and payments', 'Card sales from OLIVER arrive with Stripe\'s fees split out']],
         ['An expense inbox that learns', ['New transactions land in the Inbox to sort', 'STELLA learns how you sort them, including what is personal', 'Receipts, mileage and materials']],
         ['Your books', ['Chart of accounts, transactions, vendors and customers', 'Bills: track what you owe and record payments', 'Assets and depreciation, budgets and reconciliation', 'Month close: lock a period when it is done']],
         ['Taxes', ['Sales-tax rates and a sales-tax report', 'Sales-tax and estimated-tax reminders', '1099 e-filing, charged per form']],
@@ -310,7 +310,7 @@ export const PRODUCT_PAGES = [
     who: { title: 'Owners who want clean books without a bookkeeping degree.', words: 'STELLA is for a business that wants its bank lines sorted, its reports ready and its month closed, and an accountant who gets a tidy year-end hand-off.' },
     faq: [
       ['What does STELLA\'s Intelligence Layer do?', 'It reads your books and answers questions like "How did Q4 compare to the plan?" with the source of each number. The expense Inbox learns how you sort transactions, including what is personal, and suggests the same for the next ones for you to approve. The AI bookkeeper agent is coming soon.'],
-      ['Do I have to connect my bank?', 'No. You can import bank statements by CSV or PDF, or switch on automatic bank sync.'],
+      ['Do I have to connect my bank?', 'No. You can import bank statements by CSV, OFX/QFX or PDF, or switch on automatic bank sync.'],
       ['Can my accountant get in?', 'Yes. Invite your accountant, and hand off a year-end workbook with a summary, general ledger, trial balance and transactions. Every row says whether its period is closed.'],
       ['Does STELLA pay my bills?', 'Not yet. Today STELLA tracks the bills you owe and records the payments you make. Paying bills from IDA is planned for early 2027.'],
       ['Does STELLA file my taxes?', 'STELLA reminds you of sales-tax and estimated-tax dates and keeps your sales-tax rates. 1099 e-filing is charged per form. Filing tax returns is not offered.'],
