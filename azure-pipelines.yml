@@ -1,8 +1,8 @@
 # ──────────────────────────────────────────────────────────────────────────────
 # arion-api CI/CD
 #
-# Post-deploy migration runner (added 2026-06-20):
-#   After the AzureWebApp@1 deploy step, an AzureCLI@2 task runs
+# Migration runner (added 2026-06-20; moved BEFORE the deploy 17 Nov 2026):
+#   Before the AzureWebApp@1 deploy step, an AzureCLI@2 task runs
 #   `scripts/run-pipeline-migrations.js` against iadm_services. The runner:
 #     1) Lists db/migrations/*.sql in numeric order
 #     2) Reads db.schema_migrations to find what's already applied (scoped by
@@ -20,8 +20,36 @@
 #   hand again.
 # ──────────────────────────────────────────────────────────────────────────────
 
-trigger:
-  - main
+# ── Overnight DevOps release (from 19 Nov 2026) ─────────────────────────────
+# Brandon, 17 Nov 2026: releases are approved by Thursday 10:00 AM CT, put on
+# the `release` branch, and DevOps deploys them overnight by itself.
+#   - NO CI trigger on any branch. A push to main (defect fixes deploy DIRECT
+#     with [skip ci]) or to release never starts this pipeline, so nothing
+#     reaches production early and a stray main push cannot roll a release back.
+#   - The schedule runs the `release` branch 07:40 UTC every Friday
+#     (Thursday night, Central time), and only when release changed since the
+#     last successful scheduled run (always: false). The repos are staggered
+#     10 minutes apart so the one free parallel job takes them in this order:
+#     platform 07:00, oliver 07:10, webhooks 07:20, LUMEN 07:30, arion 07:40,
+#     forge 07:50, Portal 08:00 (= 1:00 to 2:00 AM CST; 2:00 to 3:00 AM CDT).
+#   - Each run: release guard (only main or release may deploy; release must
+#     contain every commit on main, so a defect fix already live is never
+#     rolled back) -> build -> migrations BEFORE the deploy -> deploy ->
+#     health check that fails the run unless production serves THIS commit.
+#   - A planned off-release push (e.g. a Sunday): Run pipeline > branch release.
+#   Runbook: knowledge-base/projects/RELEASE_THURSDAY_2026-11-19.md,
+#   "Overnight DevOps release (from 19 Nov)".
+# ─────────────────────────────────────────────────────────────────────────────
+trigger: none
+pr: none
+
+schedules:
+  - cron: "40 7 * * 5"
+    displayName: "Overnight release, Fri 07:40 UTC (Thu night CT)"
+    branches:
+      include:
+        - release
+    always: false
 
 pool:
   vmImage: "ubuntu-latest"
@@ -37,6 +65,31 @@ steps:
     displayName: "Use Node $(node_version)"
     inputs:
       versionSpec: "$(node_version)"
+
+  # Release guard (overnight release, 17 Nov 2026). Runs before anything else.
+  - bash: |
+      set -euo pipefail
+      BR="$(Build.SourceBranch)"
+      echo "Branch $BR, commit $(Build.SourceVersion), reason $(Build.Reason)"
+      if [ "$BR" = "refs/heads/main" ]; then
+        echo "main: a manual redeploy of main; nothing to compare."
+        exit 0
+      fi
+      if [ "$BR" != "refs/heads/release" ]; then
+        echo "##vso[task.logissue type=error]Only main or release may deploy to production. This run is $BR."
+        exit 1
+      fi
+      # Commits on main that this release commit does not contain (behindCount).
+      URL="$(System.CollectionUri)$(System.TeamProject)/_apis/git/repositories/$(Build.Repository.ID)/diffs/commits?baseVersion=main&baseVersionType=branch&targetVersion=$(Build.SourceVersion)&targetVersionType=commit&\$top=1&api-version=7.1"
+      BEHIND=$(curl -fsS -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$URL" | node -e 'let d="";process.stdin.on("data",(c)=>d+=c).on("end",()=>{const j=JSON.parse(d);if(typeof j.behindCount!=="number"){console.error(d);process.exit(1)}console.log(j.behindCount)})')
+      if [ "$BEHIND" != "0" ]; then
+        echo "##vso[task.logissue type=error]main has $BEHIND commit(s) that release does not have (a defect fix that is already live). Merge origin/main into release, push, then Run pipeline on release. Nothing was migrated or deployed."
+        exit 1
+      fi
+      echo "release contains every commit on main: OK"
+    displayName: "Release guard: main or release only; release contains main"
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
 
   - checkout: self
     clean: true
@@ -84,15 +137,11 @@ steps:
       ls -lh "$(Build.ArtifactStagingDirectory)/drop.zip"
     displayName: "Create drop.zip (includes node_modules)"
 
-  - task: AzureWebApp@1
-    displayName: "Deploy drop.zip to $(webAppName)"
-    inputs:
-      azureSubscription: "$(azureSubscription)"
-      appName: "$(webAppName)"
-      package: "$(Build.ArtifactStagingDirectory)/drop.zip"
-
+  # Migrations run BEFORE the deploy (overnight release, 17 Nov 2026;
+  # [[feedback_migrations_before_code_push]]): a failed migration stops the
+  # run with the old build still live against the schema it was written for.
   - task: AzureCLI@2
-    displayName: "Post-deploy: run pending DB migrations (dry-run + apply)"
+    displayName: "Pre-deploy: run pending DB migrations (dry-run + apply)"
     inputs:
       azureSubscription: "$(azureSubscription)"
       scriptType: "bash"
@@ -107,3 +156,39 @@ steps:
         node scripts/run-pipeline-migrations.js --dry-run
         echo "─── apply ───"
         node scripts/run-pipeline-migrations.js --apply
+
+  - task: AzureWebApp@1
+    displayName: "Deploy drop.zip to $(webAppName)"
+    inputs:
+      azureSubscription: "$(azureSubscription)"
+      appName: "$(webAppName)"
+      package: "$(Build.ArtifactStagingDirectory)/drop.zip"
+
+  # Health check (overnight release, 17 Nov 2026): the run fails unless
+  # arion-api /health answers 200 with THIS build's commit within 10 minutes.
+  - bash: |
+      set -euo pipefail
+      node -e '
+        const url = process.env.HEALTH_URL, want = process.env.WANT_COMMIT;
+        const end = Date.now() + 10 * 60 * 1000;
+        let last = "no answer yet";
+        (async () => {
+          while (Date.now() < end) {
+            try {
+              const r = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+              const text = await r.text();
+              let j = {};
+              try { j = JSON.parse(text); } catch {}
+              last = "HTTP " + r.status + ", commit " + (j.commit || "none");
+              if (r.status === 200 && j.commit === want) { console.log("Healthy: " + url + " serves " + want); return; }
+            } catch (e) { last = String((e && e.message) || e); }
+            console.log("Waiting: " + last);
+            await new Promise((s) => setTimeout(s, 15000));
+          }
+          console.log("##vso[task.logissue type=error]" + url + " did not serve " + want + " within 10 minutes (last: " + last + ")");
+          process.exit(1);
+        })();'
+    displayName: "Health check: arion-api /health serves this commit"
+    env:
+      HEALTH_URL: "https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net/health"
+      WANT_COMMIT: $(Build.SourceVersion)
