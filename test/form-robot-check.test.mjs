@@ -140,7 +140,7 @@ test('a static form post goes to /forms/submit with the site token attached; the
   const form = new URLSearchParams({ name: 'Pat', email: 'pat@example.org', _page: '/contact/', _hp: '' }).toString();
   const r = await call('POST', `/public/forms/site/${SITE}`, { body: form, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
   assert.equal(r.status, 303);
-  assert.equal(r.headers.get('location'), '/contact/?sent=1');
+  assert.equal(r.headers.get('location'), 'https://x.org/contact/?sent=1', 'the website itself, never a path read on this API (D-SUBSCRIBE-REDIRECT-API-HOST)');
   assert.equal(seen[0].url, '/forms/submit');
   assert.equal(seen[0].token, 'raw-token');
   assert.equal(seen[0].body.fields.email, 'pat@example.org');
@@ -177,7 +177,7 @@ test('a form on the staging copy works but keeps and sends nothing; the mark can
   const form = new URLSearchParams({ name: 'Pat', email: 'pat@example.org', _page: '/contact/', ia_env: 'staging' }).toString();
   const r = await call('POST', `/public/forms/site/${SITE}`, { body: form, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
   assert.equal(r.status, 303);
-  assert.equal(r.headers.get('location'), '/contact/?sent=1&staging=1');
+  assert.equal(r.headers.get('location'), 'https://x.org/contact/?sent=1&staging=1');
   const j = await call('POST', `/public/forms/site/${SITE}`, { body: JSON.stringify({ email: 'a@b.org', ia_env: 'staging' }), headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
   assert.deepEqual(JSON.parse(j.text), { ok: true, staging: true });
   assert.equal(seen.length, 0, 'nothing reached /forms/submit');
