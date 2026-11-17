@@ -100,6 +100,21 @@ test('picks only the carry-on statuses, rows changed in the last 14 days, one pe
   assert.deepEqual([...CARRY_ON_STATUSES], ['payment_pending', 'purchased', 'dns_set', 'needs_mail_order']);
 });
 
+test('a row waiting on the email order is retried at any age; other statuses still age out (D-COLD-SENDER-RETRY-AGES-OUT)', async () => {
+  const rows = [
+    iaRow({ cold_sender_domain_id: 40, tenant_id: 'f0000000-0000-0000-0000-000000000001', status: 'needs_mail_order', updated_at: iso(NOW - 60 * 24 * H) }),
+    iaRow({ cold_sender_domain_id: 41, tenant_id: 'f0000000-0000-0000-0000-000000000002', status: 'dns_set', updated_at: iso(NOW - 60 * 24 * H) }),
+  ];
+  assert.deepEqual(pickRows(rows, NOW).map((r) => r.cold_sender_domain_id), [40]);
+  // The SQL says the same: the never-ages statuses are let through whatever their age.
+  const seen = { inputs: {}, text: '' };
+  const req = { input(n, _t, v) { seen.inputs[n] = v; return req; }, async query(q) { seen.text = q; return { recordset: [] }; } };
+  const { listCarryOnRows } = await import('../lib/coldSenderCarryOn.js');
+  await listCarryOnRows({ request: () => req }, { Int: 'int', NVarChar: () => 'nv' });
+  assert.match(seen.text, /OR status IN \(@n0\)/);
+  assert.equal(seen.inputs.n0, 'needs_mail_order');
+});
+
 test('rebuilds provisionColdSender args from the row as LUMEN builds them (forwardTo = https://business domain, no dmarcReportTo)', () => {
   assert.deepEqual(argsFromRow(iaRow()), {
     tenantId: IA, plan: 'authority', businessDomain: 'intelligentanalyticsdm.com', ownerName: 'Brandon Sheriff',
@@ -245,7 +260,9 @@ test('the single-instance lock: held elsewhere -> skipped; granted -> the pass r
 test('the timer: off with COLD_SENDER_CARRY_ON_DISABLED; otherwise a tick takes the lock, lists and carries on', async () => {
   const log = { log: quiet, warn: quiet, error: quiet };
   assert.equal(startColdSenderCarryOn({ env: { COLD_SENDER_CARRY_ON_DISABLED: '1' }, log }), null);
-  const store = memStore([iaRow()]);
+  // The timer reads the real clock: the row changed just now (with the fixed 2 Nov date this test
+  // went red on 16 Nov, once that date was more than WINDOW_DAYS behind the real clock).
+  const store = memStore([iaRow({ updated_at: new Date().toISOString(), created_at: new Date().toISOString() })]);
   const h = mockHostinger({ domainStatus: 'active' });
   const events = [];
   const sqlLib = fakeSql(0, events);
