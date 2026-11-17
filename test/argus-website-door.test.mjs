@@ -162,9 +162,11 @@ test('door: the right token answers in the contract shape; a bad body is 400; an
 });
 
 test('the door offers only the website actions, and none of them publishes', () => {
+  // 17 Nov 2026 (D-ASK-IDA-POST-CATEGORY-MISROUTE): website.posts (read) and website.post_terms (a post's categories
+  // and tags, after the owner's Allow once; test/argus-post-terms-door.test.mjs). Neither publishes either.
   // 7.6 (16 Nov 2026): Approve, its Undo, No and the proposal read are Website Studio only (studioOnly),
   // so a WordPress website is still never written from the door (test/ida-website-changes.test.mjs).
-  assert.deepEqual(Object.keys(WEBSITE_ACTIONS).sort(), ['website.add_page', 'website.add_section', 'website.approve', 'website.change_text', 'website.discard_change', 'website.discard_page', 'website.discard_proposal', 'website.pages', 'website.proposal', 'website.undo_change']);
+  assert.deepEqual(Object.keys(WEBSITE_ACTIONS).sort(), ['website.add_page', 'website.add_section', 'website.approve', 'website.change_text', 'website.discard_change', 'website.discard_page', 'website.discard_proposal', 'website.pages', 'website.post_terms', 'website.posts', 'website.proposal', 'website.undo_change']);
   for (const k of ['website.approve', 'website.undo_change', 'website.discard_change', 'website.proposal']) assert.equal(WEBSITE_ACTIONS[k].studioOnly, true, k);
   for (const k of ['website.approve', 'website.undo_change', 'website.discard_change', 'website.proposal']) assert.equal(WEBSITE_ACTIONS[k].run, undefined, `${k} has no WordPress half`);
   const src = fs.readFileSync(new URL('../lib/websiteBuilder/argusWebsite.js', import.meta.url), 'utf8');

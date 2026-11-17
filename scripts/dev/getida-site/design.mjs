@@ -29,7 +29,7 @@
 //   E8 orb      the Ask IDA bubble's orb pulses (4 s): lib/askIda/ask-ida.browser.js, not this design
 //   E9 lineglow on dark cards and the IDA AI grid, the colored top line glows (box-shadow 0 0 18px)  glassCard(), the grid
 
-import { termsSections, privacySections, legalHtml, LEGAL_BRANDS } from './legal.mjs';
+import { termsSections, privacySections, legalHtml, legalChunks, LEGAL_BRANDS } from './legal.mjs';
 import { VIDEO_SERIES, videoFiles } from './videos.mjs';
 import { PRODUCT_PAGES, LEVEL_NAMES, itemHtml, pathOf, askHref, productJsonLdHtml } from './product-pages.mjs';
 
@@ -1781,10 +1781,16 @@ function howTo() {
 
 // Terms and Privacy in plain words (LAUNCH_LIST_IDA_2026-11-13 item B; text in legal.mjs, shared with
 // the Intelligent Analytics site). Real text, so the pages are indexed and in the sitemap.
-const legalBody = (sections) => text(legalHtml(sections), { color: BODY2, fontSize: 15, lineHeight: 1.6, maxWidth: 820 });
+// 16 Nov 2026: a section with an id gets an Anchor before it (getida.ai/terms/#help-improve-ida, linked from the
+// Portal's IDA Learning page, getida.ai/terms/#ida-learning since 16 Nov); the first run carries the Last updated line, as before.
+const legalBodies = (sections) => legalChunks(sections).flatMap((c, i) => [
+  // 16 Nov 2026 (IDA Learning): a section's older anchors (#help-improve-ida, #how-ida-learns) land on it too.
+  ...(c.id ? [w('anchor', { name: c.id }, {}), ...(c.aliases || []).map((a) => w('anchor', { name: a }, {}))] : []),
+  text(i === 0 ? legalHtml(c.sections) : legalHtml(c.sections).replace(/^<p><em>Last updated [^<]*<\/em><\/p>/, ''), { color: BODY2, fontSize: 15, lineHeight: 1.6, maxWidth: 820 }),
+]);
 const legal = (pid, title, slug, lead, sections) => page(pid, title, slug, [
   pageHeaderBand('Legal', title, lead),
-  trailing(title, [legalBody(sections)]),
+  trailing(title, legalBodies(sections)),
 ], { seoTitle: pid === 'privacy' ? 'Privacy Policy: your data is yours | IDA AI' : 'Terms of Service in plain words | IDA AI', description: pid === 'privacy' ? 'How IDA AI handles your data: it is yours, we never sell or share it, and IDA learns from activity, never from names, emails or phone numbers.' : 'The terms for using IDA AI, in plain words: your data is yours, you pay for your plan and the usage you choose, and you can cancel any time.' });
 
 /**

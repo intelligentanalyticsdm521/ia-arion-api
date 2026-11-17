@@ -29,9 +29,13 @@ import { storageCheck } from '../../lib/arionStorage.js';
 import { limitNoteOf } from '../../lib/planCap.js';
 import { purchasedArionTier } from '../../lib/purchasedArionTier.js';
 import { actorOf } from '../../lib/actorOf.js';
+// Who wrote a post's words and how they arrived (argus.ai_text_origin, LUMEN migrations 342 + 344).
+import { recordApprovedFinal, parseTextEntry } from '../../lib/argus/textOrigin.js';
 
 export const postsDeps = {
   getPool: async () => (await import('../../db/servicesPool.js')).getServicesPool(),
+  // A person saved a post in Website Studio: its words are a person's own, or "pasted" when one paste brought most of them.
+  tagOrigin: (pool, p) => recordApprovedFinal(pool, p),
   loadSite: async (pool, tenantId, siteId) => (await import('../../lib/hosting/store.js')).loadSite(pool, tenantId, siteId),
   /** What the subscription says about ARION (lib/purchasedArionTier.js; never throws). */
   purchased: (tenantId) => purchasedArionTier(tenantId),
@@ -147,6 +151,11 @@ async function save(req, res, postId) {
     const before = postId ? await postsDeps.store.readAll(pool, site.site_id) : null;
     const id = await postsDeps.store.savePost(pool, site.site_id, fields, { postId, by: who(req) });
     const saved = await postsDeps.store.getPost(pool, site.site_id, id);
+    await postsDeps.tagOrigin(pool, {
+      tenantId: req.tenant.tenantId, kind: 'website_post', approvedBy: who(req), refTable: 'arion.site_post', refId: id,
+      text: `${fields.title || ''} ${String(fields.bodyHtml || '').replace(/<[^>]+>/g, ' ')}`, matchByText: false,
+      entry: parseTextEntry(req.body?.textEntry),
+    });
     if (before) {
       const was = before.posts.find((x) => String(x.postId).toLowerCase() === String(postId).toLowerCase());
       const landing = (lid) => before.landings.find((l) => String(l.landingId).toLowerCase() === String(lid).toLowerCase());

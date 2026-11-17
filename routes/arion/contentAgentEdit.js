@@ -22,6 +22,8 @@ import { Router } from 'express';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { saveOwnerEdit } from '../../lib/contentAgent/ownerEdit.js';
 import { fetchContent } from '../../lib/agents/activity.js';
+// How the owner's edited words arrived (typed or pasted; LUMEN migration 344), noted on the draft's origin row.
+import { recordTextEntry, parseTextEntry } from '../../lib/argus/textOrigin.js';
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
@@ -31,7 +33,7 @@ export const EDIT_ROUTE_WORDS = Object.freeze({
   server: 'Something went wrong on our side. Nothing was changed. Try again in a minute.',
 });
 
-export function makeContentAgentEditRouter({ getPool = getServicesPool, save = saveOwnerEdit, rowOf = fetchContent } = {}) {
+export function makeContentAgentEditRouter({ getPool = getServicesPool, save = saveOwnerEdit, rowOf = fetchContent, noteEntry = recordTextEntry } = {}) {
   const router = Router({ mergeParams: true });
   router.patch('/output/:id', async (req, res) => {
     const tenantId = req.tenant.tenantId;
@@ -41,6 +43,12 @@ export function makeContentAgentEditRouter({ getPool = getServicesPool, save = s
       const pool = await getPool();
       const out = await save(pool, { tenantId, outputId: id, body: req.body });
       if (!out.ok) return fail(res, out.status, out.code, out.message);
+      const entry = parseTextEntry(req.body?.text_entry);
+      if (entry) {
+        const b = req.body || {};
+        const words = [b.title, b.body_markdown, b.body_html].filter((x) => typeof x === 'string').join(' ');
+        await noteEntry(pool, { tenantId, refTable: 'arion.content_agent_output', refId: id, text: words, entry });
+      }
       const rows = await rowOf(pool, tenantId, { limit: 1, outputId: id });
       const row = rows?.[0] || null;
       return res.json({ data: { output_id: out.output_id, changed: out.changed, detail: row?.detail || null, row } });
