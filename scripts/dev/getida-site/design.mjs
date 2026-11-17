@@ -393,7 +393,7 @@ const ctaBand = (title, words, label = 'Start free', href = START, glow = 'subtl
 // the site's own .mp4 under /videos/<series>/<file>, its poster picture and its captions file (videos.mjs
 // videoFiles). Before it plays only its poster and the start of the file load. Each video is a card: the video over its name.
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const episodeName = (s, e, i) => `${s.title} ${Number(e.file.slice(0, 2)) || i + 1}: ${e.title}`;
+const episodeName = (s, e, i) => `${e.seriesTitle || s.title} ${Number(e.file.slice(0, 2)) || i + 1}: ${e.title}`;
 const videoCard = (s, e, i, name = episodeName(s, e, i)) => {
   const f = videoFiles([s]).find((x) => x.file === e.file);
   return w('group', {}, {
@@ -774,12 +774,22 @@ function productPage(p) {
   const guides = p.guides.length ? [text(`<p><strong>Step-by-step guides in IDA's Help:</strong> ${p.guides.map((g) => `<a href="${HELP}">${g}</a>`).join(' &middot; ')}</p>`, { color: INK, fontSize: 14 })] : [];
   // FORGE (17 Nov 2026, Brandon: the HESTIA demo "can go on FORGE's product page with the demos"): the one video
   // (product-pages.mjs `video`), its card at a readable width, one plain line of what it shows, then See every IDA video.
-  const one = p.video && s ? s.episodes.find((e) => e.file === p.video.file) : null;
+  // 17 Nov 2026: plus Starting Out 1 (approved): two or more videos are cards two across, each with its own plain line.
+  const picks = (p.videos || []).map((v) => ({ v, e: s ? s.episodes.find((x) => x.file === v.file) : null })).filter((x) => x.e);
+  const one = picks.length === 1 ? picks[0].e : null;
+  const several = picks.length > 1 ? picks : null;
   const watch = [
-    titleBand('Watch it work', { kicker: 'Watch it work', title: `Watch ${p.k} work`, lead: s && !one ? 'A couple of minutes each. Every business in them is made up for the demo.' : null, tone: 'mist', anchor: 'videos' }),
-    trailing('Videos', one
+    titleBand('Watch it work', { kicker: 'Watch it work', title: `Watch ${p.k} work`, lead: s && !one && !several ? 'A couple of minutes each. Every business in them is made up for the demo.' : null, tone: 'mist', anchor: 'videos' }),
+    trailing('Videos', several
+      ? [w('group', {}, { label: `${p.k}: videos`, options: { direction: 'grid', columns: 2, gap: 14 }, children: several.map(({ v, e }) => {
+          const card = videoCard(s, e, 0, e.name);
+          card.children.push(text(`<p>${esc(v.line)}</p>`, { color: BODY2, fontSize: 14, padding: { top: 0, right: 4, bottom: 4, left: 4 } }));
+          return card;
+        }) }),
+        text('<p><a href="/how-to/#videos">See every IDA video &rarr;</a></p>', { color: UV, fontSize: 14 })]
+      : one
       ? [(() => { const card = videoCard(s, one, 0, one.name); card.style.base.maxWidth = 760; card.style.base.maxWidthUnit = 'px'; return card; })(),
-        text(`<p>${esc(p.video.line)}</p>`, { color: BODY2, fontSize: 15, maxWidth: 760, maxWidthUnit: 'px' }),
+        text(`<p>${esc(picks[0].v.line)}</p>`, { color: BODY2, fontSize: 15, maxWidth: 760, maxWidthUnit: 'px' }),
         text('<p><a href="/how-to/#videos">See every IDA video &rarr;</a></p>', { color: UV, fontSize: 14 })]
       : s
       ? [videoGrid(s.episodes.map((e, i) => videoCard(s, e, i)), `${s.title}: videos`), ...guides, text(`<p><a href="/how-to/#${s.key}">Every ${esc(s.title)} video &rarr;</a></p>`, { color: UV, fontSize: 14 })]
@@ -1821,7 +1831,8 @@ function howTo() {
     // No Aurora here: this title band is white, and even dimmed evenly the light took its Ultraviolet kicker to 4.15:1 (under 4.5:1).
     titleBand('How-to library', { kicker: 'How-to library', title: 'The same guides you see inside IDA\'s Help', lead: 'Step by step, with a video for each.', level: 'h1' }),
     ...cardsBand('Guides', guideCards, { perRow: 3, perRowPhone: 1, extra: [trailing('Guide count', [text('<p>Showing 12 of the 35 guides. Every guide is in IDA\'s Help once you log in. New to IDA? <a href="/products/">See what each product does</a>.</p>', { color: SLATE, fontSize: 13 })])] }),
-    titleBand('Video series', { kicker: 'Videos', title: 'Watch IDA work, one series at a time', lead: 'Each video is a couple of minutes, with captions. Every business in them is made up for the demo.', anchor: 'videos' }),
+    // 17 Nov 2026: no "made up" line on How-to (Brandon 17 Nov: never say the demo business is made up).
+    titleBand('Video series', { kicker: 'Videos', title: 'Watch IDA work, one series at a time', lead: 'Each video is a couple of minutes, with captions.', anchor: 'videos' }),
     (() => { const s = trailing('Every video', everyVideo()); s.columns[0].style.base.gap = 28; return s; })(),
     post,
   ], { seoTitle: 'How-to library: step-by-step guides and videos | IDA AI', description: 'Step-by-step guides for IDA, with a video for each: websites, SEO, email campaigns, quotes, invoices, bank feeds and Ask IDA.' });

@@ -83,9 +83,9 @@ test('Home explains what an Intelligence Layer is, right under the AI models, an
 
 test('every demo video has its poster picture and loads only its length before it plays (preload metadata)', () => {
   const vids = site.pages.flatMap((p) => widgetsOf(p.sections)).filter((x) => x.type === 'video');
-  // Home: the first of each series; How-to: every video; each product page: its own series (FORGE: its one HESTIA video, 17 Nov 2026).
+  // Home: the first of each series; How-to: every video; each product page: its own series (FORGE: its two HESTIA videos, 17 Nov 2026).
   const on = site.pages.some((p) => p.id.startsWith('product-'));
-  const onProductPages = on ? ['website-seo', 'marketing', 'get-paid', 'your-numbers', 'automations'].reduce((n, k) => n + videoFiles().filter((v) => v.series === k).length, 0) + 1 : 0;
+  const onProductPages = on ? ['website-seo', 'marketing', 'get-paid', 'your-numbers', 'automations'].reduce((n, k) => n + videoFiles().filter((v) => v.series === k).length, 0) + 2 : 0;
   assert.equal(vids.length, 6 + videoFiles().length + onProductPages, 'Home, How-to and the product pages');
   for (const v of vids) {
     assert.match(v.content.poster?.src ?? '', /^\/videos\/[a-z-]+\/\d\d_\w+\.jpg$/, v.content.file);
