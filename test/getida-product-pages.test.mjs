@@ -227,7 +227,8 @@ test('FORGE Watch it work: the approved HESTIA demo and Starting Out 1, two acro
   const seen = widgetsOf(f.sections).map((x) => [x.content?.body, x.content?.text, x.content?.label, x.content?.title].filter(Boolean).join(' ')).join(' ');
   assert.doesNotMatch(seen, /Start free|made[- ]up|not a real/i, 'nothing on FORGE says Start free or made up');
   // Untouched until Brandon passes Thursday's HESTIA release.
-  assert.ok(words(f).includes('Fundraising and reports are coming soon.'));
+  assert.ok(words(f).includes('funders and grant applications, fundraising and reports.'));
+  assert.ok(!/Fundraising and reports are coming soon/.test(words(f)), 'fundraising is live (19 Nov 2026)');
 });
 
 test('Ask IDA about <product>: the hero and the closing band ask the page\'s question in the bubble (#ask=...)', () => {

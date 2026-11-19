@@ -443,7 +443,7 @@ export const PRODUCT_PAGES = [
     guides: [],
     who: { title: 'Organizations whose work doesn\'t fit off-the-shelf software.', words: 'FORGE starts with nonprofits that run programs, serve clients and report to funders, and with businesses that need their numbers in one place.' },
     faq: [
-      ['What is HESTIA?', 'HESTIA is FORGE\'s software for nonprofits: clients and case management, assistance, services, providers, volunteers, funders and grant applications. Fundraising and reports are coming soon.'],
+      ['What is HESTIA?', 'HESTIA is FORGE\'s software for nonprofits: clients and case management, assistance, services, providers, volunteers, funders and grant applications, fundraising and reports.'],
       ['What are Custom Data Solutions?', 'Your own database, your outside apps connected through ARGUS, and the reports you need, set up for you and then kept running. A FORGE Database you run yourself is coming soon.'],
       ['Does IDA work inside FORGE software?', 'Not yet. IDA\'s answers inside HESTIA and IDA Visual Analytics are coming soon.'],
       ['Can I bring my data from another system?', 'Yes. Lists can be imported or bulk added, and every list can be exported.'],
