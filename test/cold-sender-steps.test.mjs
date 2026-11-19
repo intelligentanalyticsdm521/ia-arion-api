@@ -195,3 +195,19 @@ test('ticketRef: the first eight characters, upper case; no row, no steps', () =
   assert.equal(ticketRef('91c0d2aa-1111-2222-3333-444444444444'), '91C0D2AA');
   assert.equal(stepsOf(null, [], null, NOW), null);
 });
+
+// 19 Nov 2026 (D-COLD-STEP4-THREW-SHOWS-WORKING, found clicking on the spare stack): the carry-on THREW making the
+// mailboxes (last_error "carry-on: threw: ..."), and step 4 still read "hello@ and team@ are being made now." Any
+// failed last try on step 4 is a problem being retried, named by the mailboxes not made yet; never the error words.
+test('step 4: a last try that threw (not a refused mailbox) is a problem being retried, not "being made now"', () => {
+  const r = row({ status: 'needs_mail_order', mail_order_id: 'OR1', mail_on_at: '2026-11-17T20:40:00Z', step_since: '2026-11-17T20:40:00Z', step_tries: 1, last_error: "carry-on: threw: Cannot insert duplicate key row in object 'arion.cold_sender_mailbox'" });
+  const s = stepsOf(r, [], null, T('2026-11-17T21:00:00Z'));
+  assert.equal(s.state, 'retrying');
+  assert.equal(s.steps[3].state, 'problem');
+  assert.equal(s.steps[3].retrying, true);
+  assert.equal(s.steps[3].refused, null);
+  assert.ok(!JSON.stringify(s).includes('duplicate key'));
+  // the step-3 wait words are not a step-4 failure
+  const waiting = row({ status: 'needs_mail_order', mail_order_id: 'OR1', mail_on_at: '2026-11-17T20:40:00Z', step_since: '2026-11-17T20:40:00Z', last_error: null });
+  assert.equal(stepsOf(waiting, [], null, T('2026-11-17T21:00:00Z')).steps[3].state, 'working');
+});
