@@ -204,7 +204,10 @@ export function createColdSenderRouter({
         setup: stepsOf(domain, mailboxes, null, now()),
         mailboxes: mailboxes.map((m) => ({
           address: m.address, display_name: m.display_name, daily_cap: m.daily_cap, ramp_started_on: m.ramp_started_on,
-          status: m.status, forwarding: !!m.forwarder_id, forwarding_confirmed: m.forwarder_id ? (m.forwarder_confirmed == null ? null : !!m.forwarder_confirmed) : null, reply_watch: watch ? (watch.get(m.address) ?? false) : null, ...mailboxToday(m),
+          // 19 Nov 2026: why a paused mailbox paused (migration 108's columns; null where they are not read),
+          // so the card says Paused and why instead of the ramp day a paused mailbox still has.
+          status: m.status, paused_reason: m.paused_reason ?? null, paused_detail: m.paused_detail ?? null, paused_at: m.paused_at ?? null,
+          forwarding: !!m.forwarder_id, forwarding_confirmed: m.forwarder_id ? (m.forwarder_confirmed == null ? null : !!m.forwarder_confirmed) : null, reply_watch: watch ? (watch.get(m.address) ?? false) : null, ...mailboxToday(m),
         })),
         // null until the domain is active: no cold mailboxes yet, so no limit from them.
         send_capacity: sending ? sendCapacity(mailboxes) : null,
