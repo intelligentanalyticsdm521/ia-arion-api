@@ -354,7 +354,8 @@ function memStore177() {
     },
     async setMailboxNames(did, names) { const r = domains.find((d) => d.cold_sender_domain_id === did); r.mailbox_names = JSON.stringify(names); r.names_confirmed_at = 'now'; },
     async setForwarderConfirmed(did, address, c) { const m = mailboxes.find((x) => x.cold_sender_domain_id === did && x.address === address); if (m) m.forwarder_confirmed = c; },
-    async insertMailbox(m) { mailboxes.push({ cold_sender_domain_id: m.coldSenderDomainId, address: m.address, forwarder_id: m.forwarderId, forwarder_confirmed: m.forwarderConfirmed ?? null, ...m }); },
+    async insertMailbox(m) { mailboxes.push({ cold_sender_domain_id: m.coldSenderDomainId, address: m.address, provider_mailbox_id: m.providerMailboxId ?? null, forwarder_id: m.forwarderId, forwarder_confirmed: m.forwarderConfirmed ?? null, ...m }); },
+    async setForwarderId(did, address, fwId) { const m = mailboxes.find((x) => x.cold_sender_domain_id === did && x.address === address); if (m) { m.forwarder_id = fwId; m.forwarder_confirmed = false; } },
   };
 }
 
@@ -607,4 +608,59 @@ test('MUTANT: without the names gate an automatic setup makes mailboxes the owne
   const h = mockHostinger(); const store = memStore177();
   await m.provisionColdSender({ ...OK17, auto: true }, deps(h, store));
   assert.equal(store.mailboxes.length, 3, 'the mutant makes them at once');
+});
+
+
+// 19 Nov 2026 (D-COLD-RESEND-SAYS-CLICKED-WHEN-MISSING, found clicking G on the spare stack): "Send them again" answered
+// "Every confirmation is already clicked." under "Confirmed so far: 0 of 2", because the mail host listed NO forwarder
+// to the owner's inbox (a forwarder that was never made: provisionColdSender swallows a refused createForwarder). Now a
+// mailbox with no forwarder to the owner's inbox gets one made (which sends its confirmation email), and "already
+// clicked" is said only when every mailbox has a confirmed one. RED before: the message was "already clicked".
+test('Send them again: a mailbox with no reply forwarder gets one made (its confirmation goes out); "already clicked" only when every mailbox is confirmed', async () => {
+  const h = mockHostinger(); const store = memStore177();
+  await provisionColdSender(OK17, deps(h, store));
+  const row = store.domains[0];
+  row.active_at = '2026-11-17T20:42:00.000Z'; row.confirmation_sent_at = row.active_at;
+  const made = [];
+  h.createForwarder = async (a) => { made.push(a); return { ok: true, data: { id: 'NEWFW-' + a.mailboxId } }; };
+  h.resendForwarderConfirmation = async () => ({ ok: true });
+  // the host lists two confirmed forwarders; the third mailbox has none at all
+  h.listForwarders = async () => [
+    { id: 'FW1', mailbox: { address: 'brandon@intelligentanalyticsdm.net' }, destination: 'brandon.sheriff@ia-dm.com', is_confirmed: true },
+    { id: 'FW2', mailbox: { address: 'brandon.sheriff@intelligentanalyticsdm.net' }, destination: 'brandon.sheriff@ia-dm.com', is_confirmed: true },
+  ];
+  const at = Date.parse('2026-11-17T21:00:00Z');
+  const r = await resendConfirmation({ tenantId: IA }, { hostinger: h, store, now: () => at });
+  assert.notEqual(r.message, 'Every confirmation is already clicked.');
+  assert.equal(r.ok, true, r.message);
+  assert.deepEqual(made.map((a) => [a.destination, a.keepCopy]), [['brandon.sheriff@ia-dm.com', true]]);
+  assert.equal(made[0].mailboxId, store.mailboxes.find((m) => m.address === 'bsheriff@intelligentanalyticsdm.net').provider_mailbox_id);
+  assert.equal(r.message, 'Sent 1 confirmation email to brandon.sheriff@ia-dm.com.');
+  const third = store.mailboxes.find((m) => m.address === 'bsheriff@intelligentanalyticsdm.net');
+  assert.equal(third.forwarder_id, 'NEWFW-' + third.provider_mailbox_id);
+  assert.equal(third.forwarder_confirmed, false);
+  assert.equal(buys(h), 1, 'nothing bought');
+});
+
+test('Send them again: the host lists no forwarder and cannot make one: an honest refusal, never "already clicked"', async () => {
+  const h = mockHostinger(); const store = memStore177();
+  await provisionColdSender(OK17, deps(h, store));
+  const row = store.domains[0];
+  row.active_at = '2026-11-17T20:42:00.000Z'; row.confirmation_sent_at = row.active_at;
+  h.listForwarders = async () => [];
+  h.createForwarder = async () => ({ ok: false, error: '500' });
+  const r = await resendConfirmation({ tenantId: IA }, { hostinger: h, store, now: () => Date.parse('2026-11-17T21:00:00Z') });
+  assert.equal(r.ok, false);
+  assert.equal(r.error, 'forwarder_missing');
+  assert.equal(r.message, 'The mail host did not set up reply forwarding for brandon@, brandon.sheriff@ and bsheriff@. Try again in a minute.');
+});
+
+test('Send them again: every mailbox has a confirmed forwarder: "already clicked" (unchanged)', async () => {
+  const h = mockHostinger(); const store = memStore177();
+  await provisionColdSender(OK17, deps(h, store));
+  const row = store.domains[0];
+  row.active_at = '2026-11-17T20:42:00.000Z'; row.confirmation_sent_at = row.active_at;
+  h.listForwarders = async () => store.mailboxes.map((m, i) => ({ id: 'FW' + i, mailbox: { address: m.address }, destination: 'brandon.sheriff@ia-dm.com', is_confirmed: true }));
+  const r = await resendConfirmation({ tenantId: IA }, { hostinger: h, store, now: () => Date.parse('2026-11-17T21:00:00Z') });
+  assert.deepEqual([r.ok, r.message], [true, 'Every confirmation is already clicked.']);
 });
