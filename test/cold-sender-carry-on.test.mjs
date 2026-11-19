@@ -278,3 +278,117 @@ test('the timer: off with COLD_SENDER_CARRY_ON_DISABLED; otherwise a tick takes 
   assert.ok(!h.calls.some((c) => c[0] === 'purchase'));
   assert.ok(lines.some((l) => /pass: 1 row\(s\)/.test(l)), lines.join('\n'));
 });
+
+/* ── 17 Nov 2026: "Check again now" / "Try again now" / "Done, check now" = runOne ──
+ * Scope SCOPE_COLD_SENDER_DO_IT_IN_THE_PORTAL_2026-11-17 section 6: the carry-on
+ * for ONE business behind the timer's two guards. RETRY NEVER BUYS.
+ * RED on review/1117 8e5d024: runOne does not exist, nothing stamps the check.
+ *
+ * MUTATION-CHECKED (the MUTANT test compiles a copy of the real source):
+ *   - neverBuy removed from the single-row run -> a retry that reaches the Buy block buys
+ */
+import fs17 from 'node:fs';
+import path17 from 'node:path';
+import { fileURLToPath as toPath17, pathToFileURL as toUrl17 } from 'node:url';
+import { runOne, carryOnRow, RETRY_EVERY_MS } from '../lib/coldSenderCarryOn.js';
+
+const here17 = path17.dirname(toPath17(import.meta.url));
+
+/** memStore plus what migration 177 adds; like the new SQL, only a retired row is hidden. */
+function memStore17(rows) {
+  const s = memStore(rows);
+  s.findDomain = async (t) => s.domains.find((d) => String(d.tenant_id).toLowerCase() === String(t).toLowerCase() && d.status !== 'retired') || null;
+  s.touched = [];
+  s.touchChecked = async (id, o) => { s.touched.push([id, o]); const r = s.domains.find((d) => d.cold_sender_domain_id === id); r.last_checked_at = 'now'; if (o?.tried) r.step_tries = (r.step_tries || 0) + 1; };
+  return s;
+}
+const one = (store, h, extra = {}) => runOne({ tenantId: IA, deps: { hostinger: h, store, env: ENV, log: quiet }, log: quiet, warn: quiet, now: () => NOW, limiter: new Map(), ...extra });
+
+test('runOne carries on ONE business: the next step is done, the check is stamped, nothing is bought', async () => {
+  const store = memStore17([iaRow(), iaRow({ cold_sender_domain_id: 2, tenant_id: B2, domain: 'other.net' })]);
+  const h = mockHostinger({ domainStatus: 'active' });
+  const r = await one(store, h);
+  assert.equal(r.ok, true);
+  assert.equal(r.before, 'payment_pending');
+  assert.equal(r.after, 'needs_mail_order');
+  assert.equal(r.advanced, true);
+  assert.equal(store.domains[0].last_checked_at, 'now');
+  assert.deepEqual(store.touched, [[1, { tried: false }]], 'a step that moved on is not a failed try');
+  assert.ok(!h.calls.some((c) => c[0] === 'purchase'));
+  assert.equal(store.domains[1].status, 'payment_pending', "the other business's row is not touched");
+  assert.ok(!h.calls.some((c) => c[1] === 'other.net'));
+  // waiting again: the same step counts a try
+  const again = await one(store, h);
+  assert.equal(again.advanced, false);
+  assert.equal(store.domains[0].step_tries, 1);
+});
+
+test('RETRY NEVER BUYS: a single-row run whose provision reached the Buy block cannot call Hostinger purchaseDomain', async () => {
+  const store = memStore17([iaRow()]);
+  const h = mockHostinger();
+  const rogue = async (args, deps) => { const b = await deps.hostinger.purchaseDomain({ domain: 'rogue.net' }); return { ok: false, error: 'purchase_failed', message: b.error }; };
+  const r = await one(store, h, { provision: rogue });
+  assert.equal(r.ok, true, 'the press is answered');
+  assert.equal(r.error, 'purchase_failed');
+  assert.equal(h.calls.filter((c) => c[0] === 'purchase').length, 0, 'the real purchaseDomain was never called');
+});
+
+test('MUTANT: with neverBuy removed, the same rogue retry BUYS (so the guard is what stops it)', async () => {
+  const src = fs17.readFileSync(path17.join(here17, '..', 'lib', 'coldSenderCarryOn.js'), 'utf8');
+  const from = 'hostinger: neverBuy(deps.hostinger, warn),';
+  assert.ok(src.includes(from), 'the guard is in the source');
+  const lib = toUrl17(path17.join(here17, '..', 'lib')).href;
+  const out = src.replace(from, 'hostinger: deps.hostinger,').replace(/from '\.\/(coldSender|coldSenderSteps|coldSenderTickets)\.js'/g, `from '${lib}/$1.js'`);
+  const file = path17.join(here17, `.mutant-retry-${process.pid}.mjs`);
+  fs17.writeFileSync(file, out);
+  let mod;
+  try { mod = await import(toUrl17(file).href); } finally { fs17.unlinkSync(file); }
+  const store = memStore17([iaRow()]);
+  const h = mockHostinger();
+  const rogue = async (args, deps) => { await deps.hostinger.purchaseDomain({ domain: 'rogue.net' }); return { ok: true, status: 'payment_pending' }; };
+  await mod.runOne({ tenantId: IA, deps: { hostinger: h, store, env: ENV, log: quiet }, log: quiet, warn: quiet, now: () => NOW, limiter: new Map(), provision: rogue });
+  assert.equal(h.calls.filter((c) => c[0] === 'purchase').length, 1, 'the mutant buys');
+});
+
+test('runOne refuses what is not this business\'s own waiting row: no row, a finished one, a stopped one, a bad id', async () => {
+  const h = mockHostinger();
+  const none = await one(memStore17([]), h);
+  assert.deepEqual([none.ok, none.error, none.message], [false, 'nothing_to_retry', 'Nothing to retry.']);
+  const stopped = await one(memStore17([iaRow({ status: 'failed' })]), h);
+  assert.equal(stopped.error, 'nothing_to_retry');
+  const active = await one(memStore17([iaRow({ status: 'active' })]), h);
+  assert.deepEqual([active.ok, active.nothing, active.message], [true, true, 'Nothing to retry.']);
+  assert.equal((await one(memStore17([iaRow()]), h, { tenantId: 'not-a-business' })).error, 'bad_tenant');
+  assert.equal(h.calls.length, 0, 'none of them reached Hostinger');
+  // another business's id runs only that business's row
+  const store = memStore17([iaRow(), iaRow({ cold_sender_domain_id: 2, tenant_id: B2, domain: 'other.net' })]);
+  const h2 = mockHostinger({ domainStatus: 'active' });
+  await one(store, h2, { tenantId: B2 });
+  assert.equal(store.domains[0].status, 'payment_pending');
+  assert.equal(store.domains[1].status, 'needs_mail_order');
+});
+
+test('one press a minute per business: the second is told to wait and runs nothing; staff are not limited', async () => {
+  const store = memStore17([iaRow()]);
+  const h = mockHostinger({ domainStatus: 'pending_setup' });
+  const limiter = new Map();
+  let at = NOW;
+  const press = (extra = {}) => runOne({ tenantId: IA, deps: { hostinger: h, store, env: ENV, log: quiet }, log: quiet, warn: quiet, now: () => at, limiter, ...extra });
+  assert.equal((await press()).ok, true);
+  const n = h.calls.length;
+  const soon = await press();
+  assert.deepEqual([soon.ok, soon.error, soon.message], [false, 'too_soon', 'We just checked. Try again in a minute.']);
+  assert.equal(h.calls.length, n, 'nothing ran');
+  assert.equal((await press({ staff: true })).ok, true, "staff's Done, check now is not limited");
+  at += RETRY_EVERY_MS;
+  assert.equal((await press()).ok, true);
+});
+
+test('carryOnRow never throws and a row replaced between the read and the run is left alone, unstamped', async () => {
+  const store = memStore17([iaRow()]);
+  const listed = { ...store.domains[0] };
+  store.domains[0].status = 'retired';
+  const r = await carryOnRow(listed, { deps: { hostinger: mockHostinger(), store, env: ENV, log: quiet }, log: quiet, warn: quiet, now: () => NOW });
+  assert.equal(r.error, 'row_changed');
+  assert.deepEqual(store.touched, []);
+});

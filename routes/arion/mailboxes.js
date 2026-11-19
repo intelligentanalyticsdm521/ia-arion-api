@@ -136,16 +136,86 @@ router.delete('/:id', async (req, res) => {
 
 export default router;
 
+/** Test seam: the cold sender side of staff's list (lib/coldSender.js, lib/coldSenderCarryOn.js). */
+export const coldDeps = {
+  async build(base = {}) {
+    const { defaultColdSenderDeps, stepsOf } = await import('../../lib/coldSender.js');
+    const cold = await defaultColdSenderDeps();
+    return {
+      coldStore: cold.store,
+      businessNames: base.businessNames,
+      coldSteps: (row, now) => stepsOf(row, [], null, now),
+    };
+  },
+  /** Staff's "Done, check now" for one cold domain row id. null = no such row. */
+  async check(id) {
+    const { carryOnDeps, runOne, withCarryOnLock } = await import('../../lib/coldSenderCarryOn.js');
+    const { makeColdSenderTickets } = await import('../../lib/coldSenderTickets.js');
+    const { stepsOf } = await import('../../lib/coldSender.js');
+    const { default: sql } = await import('mssql');
+    const { getServicesPool } = await import('../../db/servicesPool.js');
+    const deps = await carryOnDeps();
+    const row = ((await deps.store.listWaitingDomains()) || []).find((r) => r.cold_sender_domain_id === id);
+    if (!row) return null;
+    return coldCheck(row, {
+      deps, stepsOf,
+      lock: async (fn) => withCarryOnLock(await getServicesPool(), sql, fn),
+      runOne: (o) => runOne({ ...o, tickets: makeColdSenderTickets() }),
+    });
+  },
+};
+
+/**
+ * One staff check of a cold row and what it answered, in staff's words. PURE
+ * but for its seams ({ deps, lock, runOne, stepsOf }).
+ */
+export async function coldCheck(row, { deps, lock, runOne, stepsOf, now = Date.now }) {
+  const got = await lock(() => runOne({ tenantId: String(row.tenant_id), deps, staff: true, now }));
+  if (got.locked) return { http: 409, ok: false, message: 'A check is running now. Try again in a minute.' };
+  const out = got.value;
+  const after = await deps.store.findDomain(String(row.tenant_id));
+  const boxes = after ? ((await deps.store.listMailboxes(after.cold_sender_domain_id)) || []) : [];
+  const s = after ? stepsOf(after, boxes, null, now()) : null;
+  let message;
+  if (!out.ok) message = out.message || 'Nothing to check.';
+  else if (after?.status === 'active') message = `Done: ${boxes.length} mailbox${boxes.length === 1 ? '' : 'es'} made. The domain is ready to send.`;
+  else if (s?.current === 3) message = 'No email on the domain yet.';
+  else if (s?.current === 4 && s.names_pending) message = 'Email is on. The mailboxes are made as soon as the owner confirms their names.';
+  else if (s?.current === 4) message = `Email is on. ${s.steps[3].made} of ${s.steps[3].planned} mailboxes made${after?.last_error ? `: ${after.last_error}` : '.'}`;
+  else message = 'Checked.';
+  return { ok: !!out.ok, status: after?.status || null, step: s?.current || null, checked_at: new Date(now()).toISOString(), message };
+}
+
 /** IDA staff: Platform > Mailboxes waiting (screen 4). Founder role or the founder token. */
 export function createMailboxesAdminRouter() {
   const admin = Router();
   admin.use('/mailboxes', requireFounder);
   admin.get('/mailboxes/waiting', async (req, res) => {
     try {
-      return res.json({ data: { mailboxes: await P.listWaitingMailboxes(await mailboxDeps.build()) } });
+      const deps = await mailboxDeps.build();
+      const mailboxes = await P.listWaitingMailboxes(deps);
+      // 17 Nov 2026: cold sending domains waiting on a person, in the same list. A
+      // failure here never hides the business mailboxes.
+      let cold = [];
+      try { cold = await P.listWaitingColdSenders(await coldDeps.build(deps)); } catch (err) { console.error('[admin/mailboxes] cold senders failed:', err.message); }
+      return res.json({ data: { mailboxes: [...cold, ...mailboxes] } });
     } catch (err) {
       console.error('[admin/mailboxes] waiting failed:', err.message);
       return res.status(500).json({ error: 'mailboxes_unavailable', message: 'The list could not be read just now. Try again in a minute.' });
+    }
+  });
+  // "Done, check now" on a cold sender row: the carry-on for that ONE business
+  // (lib/coldSenderCarryOn.js runOne: never buys, only that row), staff are not rate limited.
+  admin.post('/mailboxes/cold/:id/check', async (req, res) => {
+    try {
+      const id = Number(String(req.params.id).replace(/^cold-/, ''));
+      if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'bad_id' });
+      const out = await coldDeps.check(id);
+      if (!out) return res.status(404).json({ error: 'not_found', message: 'That sending domain was not found.' });
+      return res.status(out.http || 200).json({ data: out });
+    } catch (err) {
+      console.error('[admin/mailboxes] cold check failed:', err.message);
+      return res.status(500).json({ error: 'mailbox_failed', message: 'That did not work just now. Try again in a minute.' });
     }
   });
   admin.post('/mailboxes/:id/retry', async (req, res) => {
