@@ -83,3 +83,56 @@ test('GET /internal/cold-sender/:tenantId: each mailbox with today, and send_cap
   assert.equal(j2.send_capacity, null);
   srv.close();
 });
+
+// 19 Nov 2026 (found clicking review/1117, Settings > SPARK > Senders, Summit): team@ was paused for
+// bounces in arion.cold_sender_mailbox, but the ready card listed it as "Day 1 of warming up: 0 of 20
+// sent today". The answer carried the status, never the reason, and the card read the ramp first.
+// Now each mailbox carries why it paused, and the store reads it with a guard (a database without the
+// mailbox health columns still lists the mailboxes).
+test('GET /internal/cold-sender/:tenantId: a paused mailbox carries why it paused; a sending one carries nulls', async () => {
+  const express = (await import('express')).default;
+  const { createColdSenderRouter } = await import('../routes/internal/coldSender.js');
+  const store = {
+    async findDomain() { return { cold_sender_domain_id: 1, domain: 'summitlawn-mail.example', status: 'active', plan_key: 'growth' }; },
+    async listMailboxes() {
+      return [
+        { address: 'avery@summitlawn-mail.example', daily_cap: 50, days_before: 0, sent_today: 0, status: 'active', paused_reason: null, paused_detail: null, paused_at: null },
+        { address: 'team@summitlawn-mail.example', daily_cap: 50, days_before: 0, sent_today: 0, status: 'paused', paused_reason: 'bounces', paused_detail: "3.1% of this week's emails bounced", paused_at: '2026-11-03T21:59:20.370Z' },
+      ];
+    },
+  };
+  const app = express();
+  app.use('/internal/cold-sender', createColdSenderRouter({ env: { PLATFORM_INTERNAL_TOKEN: 'tok' }, getDeps: async () => ({ store }) }));
+  const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
+  try {
+    const j = await (await fetch(`http://127.0.0.1:${srv.address().port}/internal/cold-sender/${IA}`, { headers: { 'x-internal-token': 'tok' } })).json();
+    const team = j.mailboxes.find((m) => m.address.startsWith('team@'));
+    assert.deepEqual([team.status, team.paused_reason, team.paused_detail, team.paused_at], ['paused', 'bounces', "3.1% of this week's emails bounced", '2026-11-03T21:59:20.370Z']);
+    assert.equal(team.left_today, 0, 'a paused mailbox has nothing left today');
+    const avery = j.mailboxes.find((m) => m.address.startsWith('avery@'));
+    assert.deepEqual([avery.paused_reason, avery.paused_detail, avery.paused_at], [null, null, null]);
+    assert.equal(j.send_capacity, 20, 'only the sending mailbox counts');
+  } finally { srv.close(); }
+});
+
+test('the store reads why a mailbox paused, and still lists the mailboxes where those columns do not exist', async () => {
+  const { makeColdSenderStore } = await import('../lib/coldSender.js');
+  const mk = (missing) => {
+    const req = {
+      input() { return req; },
+      async query(q) {
+        if (/paused_reason/.test(q)) {
+          if (missing) throw new Error("Invalid column name 'paused_reason'.");
+          return { recordset: [{ cold_sender_mailbox_id: 2, paused_reason: 'bounces', paused_detail: 'x% bounced', paused_at: new Date('2026-11-03T21:59:20Z') }] };
+        }
+        if (/forwarder_confirmed/.test(q) && !/SELECT m\./.test(q)) return { recordset: [] };
+        return { recordset: [{ cold_sender_mailbox_id: 1, address: 'a@x.example', status: 'active' }, { cold_sender_mailbox_id: 2, address: 'b@x.example', status: 'paused' }] };
+      },
+    };
+    return makeColdSenderStore(async () => ({ request: () => req }), { Int: 'int', UniqueIdentifier: 'uid', NVarChar: () => 'nv' });
+  };
+  const list = await mk(false).listMailboxes(1);
+  assert.deepEqual(list.map((m) => [m.address, m.paused_reason, m.paused_detail]), [['a@x.example', null, null], ['b@x.example', 'bounces', 'x% bounced']]);
+  const older = await mk(true).listMailboxes(1);
+  assert.deepEqual(older.map((m) => m.address), ['a@x.example', 'b@x.example'], 'a database without the columns still lists them');
+});
