@@ -142,7 +142,9 @@ test('FORGE on Pricing: HESTIA, Custom Data Solutions and IDA Visual Analytics a
   assert.deepEqual(cardsIn(line('hestia')).map((c) => [c.content.yearPrice, c.content.yearPeriod]), [['$157.50', 'a month, billed $1,890 a year'], ['$247.50', 'a month, billed $2,970 a year'], ['$355.50', 'a month, billed $4,266 a year']]);
   assert.deepEqual(cardsIn(line('hestia')).map((c) => c.content.subtitle), ['5 staff users, volunteers free', '10 staff users, volunteers free', '25 staff users, volunteers free']);
   assert.match(words(line('hestia')), /More staff users: \$15 a month each\./);
-  assert.match(words(line('hestia')), /Fundraising: people and donations \(coming soon\)/);
+  // 19 Nov 2026 (Brandon: "remove Coming soon from Pro fundraising on getida.ai"): HESTIA phase 3 ships fundraising.
+  assert.match(words(line('hestia')), /Fundraising: people and donations/);
+  assert.doesNotMatch(words(line('hestia')), /Fundraising: people and donations \(coming soon\)/);
   assert.deepEqual(prices('data'), [['Starter', '$19', 'a month'], ['Standard', '$79', 'a month'], ['Pro', '$299', 'a month'], ['Data setup', 'from $2,500', 'one time'], ['Data care', 'from $299', 'a month']]);
   assert.match(words(line('data')), /FORGE Database.*Coming soon/);
   assert.deepEqual(cardsIn(line('data')).slice(3).map((c) => [c.content.button, c.content.link.href]), [['Book a discovery call', 'https://intelligentanalyticsdm.com/contact/'], ['Book a discovery call', 'https://intelligentanalyticsdm.com/contact/']]);

@@ -1483,10 +1483,10 @@ export const FORGE = {
   intro: 'Each FORGE line is its own software with its own price. Built and supported with our sister company, Intelligent Analytics.',
   lines: [
     { id: 'hestia', kicker: 'For nonprofits', name: 'HESTIA for Nonprofits', cycle: 'HESTIA', book: 'HESTIA',
-      words: 'Case management, volunteers, funders and grants in one place, with fundraising on the way. One price for your whole organization.',
+      words: 'Case management, volunteers, funders, grants and fundraising in one place. One price for your whole organization.',
       groups: [{ pop: 0, button: 'Talk to us', href: talk, note: 'More staff users: $15 a month each.', cards: [
         { n: 'Standard', key: 'standard', lim: '5 staff users, volunteers free', f: ['Clients and case notes', 'Assistance awards and services', 'Providers and volunteers', 'Funders and grant applications'] },
-        { n: 'Pro', key: 'pro', lim: '10 staff users, volunteers free', plus: 'Everything in Standard, plus:', f: [`Fundraising: people and donations${SOON}`, `Campaigns, funds and pledges${SOON}`, `Recurring gifts and IRS-rule acknowledgements${SOON}`, 'Donations on your website with IDA Shop'] },
+        { n: 'Pro', key: 'pro', lim: '10 staff users, volunteers free', plus: 'Everything in Standard, plus:', f: ['Fundraising: people and donations', 'Campaigns, funds and pledges', 'Recurring gifts and IRS-rule acknowledgements', 'Donations on your website with IDA Shop'] },
         { n: 'Premium', key: 'premium', lim: '25 staff users, volunteers free', plus: 'Everything in Pro, plus:', f: [`A client intake portal${SOON}`, `Volunteer self-service${SOON}`, `Referrals between agencies${SOON}`, `More than one program, finer user roles${SOON}`] },
       ] }] },
     { id: 'data', kicker: 'Your numbers in one place', name: 'Custom Data Solutions',
