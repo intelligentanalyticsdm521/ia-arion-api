@@ -55,6 +55,8 @@ async function defaultDeps() {
     openToken: siteSearchToken,
     getAccessToken,
     resolveProperty: resolveGscProperty,
+    // The business's clock for the crawl's day (D-DATE-UTC-ARION-PAGE-CHECK).
+    timeZoneOf: async (tenantId) => (await import('../../lib/businessTimeZone.js')).businessTimeZone(await getServicesPool(), tenantId),
   };
 }
 
@@ -89,7 +91,8 @@ export function createSeoPageCheckRouter(injected = null) {
       if (!site) return err(res, 404, 'NOT_FOUND', 'Site not found');
       const target = normalizeTargetUrl(site, rawUrl);
       if (!target.ok) return err(res, target.code === 'NO_DOMAIN' ? 409 : 400, target.code, target.message);
-      const report = await buildPageCheck({ site, tenantId, siteId: String(siteId), url: target.url, keyword }, d);
+      const timeZone = d.timeZoneOf ? await d.timeZoneOf(tenantId).catch(() => null) : null;
+      const report = await buildPageCheck({ site, tenantId, siteId: String(siteId), url: target.url, keyword }, { ...d, timeZone });
       return res.json({ data: report });
     } catch (e) {
       console.error('[arion/seo/keywords/page-check]', e);

@@ -49,6 +49,8 @@ function fullDeps(over = {}) {
   const deps = {
     calls,
     loadSite: async () => ({ ...SITE }),
+    // The business's clock (D-DATE-UTC-ARION-PAGE-CHECK, 20 Nov 2026): the crawl's day is said on it (03:00Z on the 14th is the 13th in Chicago).
+    timeZoneOf: async () => 'America/Chicago',
     query: async (text, params) => {
       calls.queries.push({ text, params });
       if (/FROM arion\.seo_audit_run/.test(text)) return [{ audit_run_id: 7, finished_at: new Date('2026-10-14T03:00:00Z'), score: 81, summary_json: JSON.stringify({ pages: [PAGE] }) }];
@@ -124,7 +126,7 @@ test('every source present: one report joining the website, our crawl, the speed
     assert.equal(r.keyword, 'Drain cleaning des Moines', 'the keyword is trimmed to single spaces');
     assert.deepEqual(Object.fromEntries(Object.entries(r.sources).map(([k, v]) => [k, v.state])), { website: 'ok', crawl: 'ok', speed: 'ok', searchConsole: 'ok' });
     assert.equal(r.sources.website.line, SOURCE_WORDS.pluginOk);
-    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlOk('October 14, 2026'));
+    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlOk('October 13, 2026'));
 
     // the website's answers
     assert.equal(r.page.title, 'Drain Cleaning Des Moines, Same-Day', '%title% is the post title; the site name variable is left out');
@@ -307,14 +309,14 @@ test('our crawl: none yet, did not reach the page, or no list of pages (said as 
   await withApp(fullDeps({ query: run(JSON.stringify({ pages: [{ url: 'https://example.com/' }] })) }), async (get) => {
     const r = (await get(Q())).body.data;
     assert.equal(r.sources.crawl.state, 'not_reached');
-    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlNotReached('October 10, 2026'));
+    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlNotReached('October 9, 2026'));
     assert.equal(byKey(r.checks).crawl_problems.status, 'unknown');
   });
   await withApp(fullDeps({ query: run(null) }), async (get) => {
     const r = (await get(Q())).body.data;
-    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlUnsure('October 10, 2026'));
+    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlUnsure('October 9, 2026'));
     assert.equal(byKey(r.checks).crawl_problems.status, 'unknown', 'a crawl that may not have read the page never says "no problems"');
-    assert.equal(byKey(r.checks).crawl_problems.detail, SOURCE_WORDS.crawlUnsure('October 10, 2026'));
+    assert.equal(byKey(r.checks).crawl_problems.detail, SOURCE_WORDS.crawlUnsure('October 9, 2026'));
   });
   // the same unsure crawl with the website unreachable: nothing read the page, so "may list" is not a guessed pass
   {
@@ -333,7 +335,7 @@ test('our crawl: none yet, did not reach the page, or no list of pages (said as 
       const r = (await get(Q())).body.data;
       const c = byKey(r.checks);
       assert.equal(r.sources.crawl.state, 'blocked');
-      assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlBlocked('October 10, 2026'));
+      assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlBlocked('October 9, 2026'));
       assert.equal(r.crawl.blocked, true);
       assert.equal(c.indexable.status, 'fail', 'the website says index, but robots.txt keeps search engines from reading the page');
       assert.match(c.indexable.detail, /robots\.txt/);
@@ -344,7 +346,7 @@ test('our crawl: none yet, did not reach the page, or no list of pages (said as 
   await withApp(fullDeps({ query: run(null, [], [{ url: PAGE, fetch_state: 'failed', fetch_error: 'ETIMEDOUT', http_status: null, title: null, description: null, h1_count: null, word_count: null, canonical_url: null, noindex: false }]) }), async (get) => {
     const r = (await get(Q())).body.data;
     assert.equal(r.sources.crawl.state, 'not_reached');
-    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlCouldNotOpen('October 10, 2026', 'ETIMEDOUT'));
+    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlCouldNotOpen('October 9, 2026', 'ETIMEDOUT'));
     assert.equal(byKey(r.checks).crawl_problems.status, 'unknown');
   });
   await withApp(fullDeps({ query: run(null, [{ url: PAGE, issue_key: 'noindex_header', category: 'indexing', severity: 'error', http_status: 200, detail_plain: 'X-Robots-Tag says noindex.' }]) }), async (get) => {
@@ -364,7 +366,7 @@ test('our crawl: none yet, did not reach the page, or no list of pages (said as 
   await withApp(fullDeps({ query: run(null, [], [{ ...SERVED, http_status: 404, title: null, description: null, h1_count: 0 }]) }), async (get) => {
     const r = (await get(Q())).body.data;
     const c = byKey(r.checks);
-    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlOk('October 10, 2026'));
+    assert.equal(r.sources.crawl.line, SOURCE_WORDS.crawlOk('October 9, 2026'));
     assert.equal(c.answers.status, 'fail');
     assert.match(c.answers.detail, /error \(404\)/);
     assert.equal(c.keyword_in_title.status, 'pass', 'no served title: the website\'s title is used');
