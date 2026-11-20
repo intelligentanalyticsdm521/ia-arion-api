@@ -56,3 +56,26 @@ test('owner-facing report labels say Visits, not Sessions', () => {
   assert.ok(!/primaryLabel: 'Sessions'/.test(m));
   assert.ok(!/Sessions by (Device|City)/.test(m));
 });
+
+// "Visits by device added up to 73 against 65.7": GA4 omits a device with no engaged visits and MERGE never deletes.
+import { dropStaleGa4DimensionRows } from '../lib/insightsSnapshot.js';
+function fakePool(log) {
+  return { request() { const inputs = {}; const q = { input(n, _t, v) { inputs[n] = v; return q; }, async query(text) { log.push({ text, inputs }); return { rowsAffected: [2] }; } }; return q; } };
+}
+test('after a GA4 pull, the site\'s GA4 dimension rows that were not just written are dropped; totals and other keys are never touched', async () => {
+  const log = [];
+  const rows = [
+    { ym: '2026-10', source: 'ga4', key: 'ga_sessions', value: 91 },
+    { ym: '2026-09', source: 'ga4', key: 'ga_device_sessions', dim: 'device', dimv: 'desktop', value: 50 },
+    { ym: '2026-10', source: 'ga4', key: 'ga_device_sessions', dim: 'device', dimv: 'desktop', value: 86 },
+    { ym: '2026-10', source: 'gsc', key: 'gsc_clicks', dim: 'query', dimv: 'x', value: 3 },
+  ];
+  const n = await dropStaleGa4DimensionRows(fakePool(log), { tenant_id: 'T', site_id: 'S' }, rows);
+  assert.equal(log.length, 1, 'one DELETE, for the one GA4 dimension key pulled');
+  assert.equal(n, 2);
+  assert.equal(log[0].inputs.k, 'ga_device_sessions');
+  assert.match(log[0].text, /m\.dimension IS NOT NULL/);
+  assert.match(log[0].text, /m\.source = N'ga4'/);
+  assert.match(log[0].text, /m\.tenant_id = @tid AND m\.site_id = @sid/);
+  assert.deepEqual(JSON.parse(log[0].inputs.keep).map((k) => k.dv), ['desktop', 'desktop']);
+});
