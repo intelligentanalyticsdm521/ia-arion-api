@@ -30,6 +30,7 @@ test('ga_sessions and every *_sessions row hold ENGAGED sessions; the raw count 
   assert.equal(find(rows, 'ga_page_sessions').value, 200);
   assert.equal(find(rows, 'ga_country_sessions').value, 200);
   assert.equal(find(rows, 'ga_users').value, 180, 'users who had an engaged session');
+  assert.ok(find(rows, 'ga_new_users').value <= find(rows, 'ga_sessions').value, 'new people who stayed never outnumber the engaged visits');
 });
 
 test('the conversion rate is per engaged visit, and no request still asks for plain sessions as THE visits number', async () => {
