@@ -7843,7 +7843,7 @@ router.get('/analytics', async (req, res) => {
     // Visits are ENGAGED sessions (Brandon, 20 Nov 2026: "Yes, engaged only"): bots and drive-bys are not counted.
     // Every request for `sessions` in this handler asks GA4 for engagedSessions in the same place, so each total,
     // day, source, device and page below counts people who stayed or clicked.
-    const asEngaged = (body) => ({ ...body, metrics: (body.metrics || []).map((m) => (m.name === 'sessions' ? { ...m, name: 'engagedSessions' } : m)) });
+    const asEngaged = (body) => ({ ...body, metrics: (body.metrics || []).map((m) => (m.name === 'sessions' ? { ...m, name: 'engagedSessions' } : m)), ...(body.orderBys ? { orderBys: body.orderBys.map((o) => (o.metric?.metricName === 'sessions' ? { ...o, metric: { ...o.metric, metricName: 'engagedSessions' } } : o)) } : {}) });
     async function ga4Fetch(body) {
       const r = await fetch(ga4Url, {
         method: 'POST',
