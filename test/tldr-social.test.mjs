@@ -289,6 +289,7 @@ test('the writer picks the same template from the same row, only with the switch
   assert.equal(tldrFor(row, ON, T), 'ia-tldr-carousel');
   assert.equal(tldrFor(row, {}, T), null);
   assert.equal(tldrFor({ ...row, content_type: 'blog_post' }, ON, T), null);
+  assert.equal(tldrFor({ ...row, content_type: 'social_post' }, ON, T), null, 'a row planned as a post before this stays a post');
   assert.equal(tldrFor(row, { SOCIAL_CANVAS_VISUALS_BUSINESSES: T }, T), 'ia-tldr-carousel');
 });
 
