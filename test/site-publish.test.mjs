@@ -224,6 +224,18 @@ test('publisher: tracking goes on, the static host files are added, the release 
   assert.ok(seen[1].previous, 'the last release\'s manifest is handed on');
 });
 
+test('publisher: production carries the analytics check; a staging publish carries no analytics at all (D-INSIGHTS-INTERNAL-TRAFFIC)', async () => {
+  const sent = {};
+  for (const env of ['production', 'staging']) {
+    const store = fakeStore({ [env]: { kind: 'sftp', secret_ref: 'env:PW', public_url: 'https://example.org/' } });
+    const deps = { store, resolveSecret: async () => ({}), targets: { sftp: async (p) => { sent[env] = p.files.get('index.html').toString(); return { uploaded: 1, removed: 0, skipped: 0 }; } } };
+    await publishSite({ pool: {}, site: SITE, env, files: files({ 'index.html': PAGE }) }, deps);
+  }
+  assert.match(sent.production, /navigator\.webdriver.*googletagmanager\.com\/gtag\/js\?id=G-ABC1234/s);
+  assert.match(sent.production, /ia_exclude/);
+  assert.ok(!/G-ABC1234|googletagmanager/.test(sent.staging), 'staging is never counted');
+});
+
 test('publisher: a failed target leaves a failed release and says why; no host and the wrong kind are refused; one at a time', async () => {
   const store = fakeStore({ production: { kind: 'sftp', secret_ref: 'env:PW' } });
   const deps = { store, resolveSecret: async () => ({}), targets: { sftp: async () => { throw Object.assign(new Error('The host refused the connection (auth)'), { code: 'SFTP_CONNECT' }); } } };
