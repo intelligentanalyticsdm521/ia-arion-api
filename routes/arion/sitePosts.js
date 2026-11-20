@@ -124,7 +124,8 @@ router.get('/', async (req, res) => {
   try {
     // With the bodies: the Posts list shows each post's SEO score (the Portal's seoCheck.ts).
     const [all, tier] = await Promise.all([postsDeps.store.readAll(pool, site.site_id, { withBody: true }), postsDeps.tierOf(pool, req.tenant.tenantId)]);
-    res.json({ data: { ...all, landingLimit: S.landingLimit(tier) } });
+    // scheduledPublish: the site publishes itself at a post's date (arion.site.scheduled_publish, migration 180; absent: off).
+    res.json({ data: { ...all, landingLimit: S.landingLimit(tier), scheduledPublish: site.scheduled_publish === true || site.scheduled_publish === 1 } });
   } catch (e) { answer(res, e, 'GET'); }
 });
 

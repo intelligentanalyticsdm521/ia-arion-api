@@ -1,0 +1,2099 @@
+{
+ "portalCommit": "5da51683",
+ "sourceHash": "9b7bab6004b949e80d0bc49e0f94fce7861b51424fcec5507bab9f118cde600a",
+ "input": {
+  "site": {
+   "schema": "ia-design-site",
+   "version": 1,
+   "id": "ia-sample",
+   "name": "Intelligent Analytics",
+   "lang": "en-US",
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "classic",
+    "useBrandColors": true
+   },
+   "header": [
+    {
+     "id": "site-header",
+     "tag": "header",
+     "invert": true,
+     "width": "full",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 14,
+        "bottom": 14
+       },
+       "alignItems": "center"
+      }
+     },
+     "columns": [
+      {
+       "id": "c-2",
+       "widgets": [
+        {
+         "id": "sitelogo-1",
+         "type": "site-logo",
+         "content": {
+          "link": {
+           "href": "/"
+          },
+          "image": {
+           "src": "/design-sample/ia-lockup-stacked-white.svg",
+           "alt": "Intelligent Analytics",
+           "width": 400,
+           "height": 340
+          }
+         },
+         "options": {
+          "height": 52
+         }
+        }
+       ],
+       "span": 2
+      },
+      {
+       "id": "c-4",
+       "widgets": [
+        {
+         "id": "navmenu-3",
+         "type": "nav-menu",
+         "content": {
+          "items": [
+           {
+            "label": "Platforms",
+            "link": {
+             "href": "/platforms/"
+            },
+            "children": [
+             {
+              "label": "ARION: Web & Digital Presence",
+              "link": {
+               "href": "/platforms/arion/"
+              }
+             },
+             {
+              "label": "SPARK: Marketing & Growth",
+              "link": {
+               "href": "/platforms/spark/"
+              }
+             },
+             {
+              "label": "OLIVER: Operations & Execution",
+              "link": {
+               "href": "/platforms/oliver/"
+              }
+             },
+             {
+              "label": "STELLA: Data & Business Intelligence",
+              "link": {
+               "href": "/platforms/stella/"
+              }
+             },
+             {
+              "label": "FORGE: Custom Business Software",
+              "link": {
+               "href": "/platforms/forge/"
+              }
+             },
+             {
+              "label": "ARGUS: Orchestration & Automation",
+              "link": {
+               "href": "/platforms/argus/"
+              }
+             }
+            ]
+           },
+           {
+            "label": "About",
+            "link": {
+             "href": "/about/"
+            },
+            "children": [
+             {
+              "label": "About Us",
+              "link": {
+               "href": "/about/"
+              }
+             },
+             {
+              "label": "Our Commitment to Non-Profits",
+              "link": {
+               "href": "/non-profit-commitment/"
+              }
+             }
+            ]
+           },
+           {
+            "label": "Consulting",
+            "link": {
+             "href": "/ia-consulting/"
+            },
+            "children": [
+             {
+              "label": "Build Your Brand",
+              "link": {
+               "href": "/ia-consulting/build-your-brand/"
+              }
+             },
+             {
+              "label": "Build Your Foundation",
+              "link": {
+               "href": "/ia-consulting/build-your-foundation/"
+              }
+             },
+             {
+              "label": "Build Your Clarity",
+              "link": {
+               "href": "/ia-consulting/build-your-clarity/"
+              }
+             },
+             {
+              "label": "Build Your Engine",
+              "link": {
+               "href": "/ia-consulting/build-your-engine/"
+              }
+             }
+            ]
+           },
+           {
+            "label": "Insights",
+            "link": {
+             "href": "/articles/"
+            },
+            "children": [
+             {
+              "label": "Articles",
+              "link": {
+               "href": "/articles/"
+              }
+             },
+             {
+              "label": "The Intelligence Brief",
+              "link": {
+               "href": "/intelligence-brief/"
+              }
+             },
+             {
+              "label": "How-To & Resources",
+              "link": {
+               "href": "/how-to/"
+              }
+             }
+            ]
+           },
+           {
+            "label": "Contact",
+            "link": {
+             "href": "/contact/"
+            }
+           }
+          ],
+          "label": "Main"
+         }
+        }
+       ],
+       "span": 7
+      },
+      {
+       "id": "c-6",
+       "widgets": [
+        {
+         "id": "buttons-5",
+         "type": "buttons",
+         "content": {
+          "items": [
+           {
+            "label": "Login",
+            "link": {
+             "href": "https://portal.intelligentanalyticsdm.com/"
+            },
+            "variant": "ghost"
+           },
+           {
+            "label": "Book a Call",
+            "link": {
+             "href": "/contact/"
+            },
+            "variant": "outline"
+           },
+           {
+            "label": "Get Started",
+            "link": {
+             "href": "/get-started/"
+            },
+            "variant": "primary"
+           }
+          ]
+         },
+         "options": {
+          "size": "s"
+         }
+        }
+       ],
+       "span": 3,
+       "style": {
+        "base": {
+         "align": "right"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "footer": [
+    {
+     "id": "site-footer",
+     "tag": "footer",
+     "invert": true,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 56,
+        "bottom": 32
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "c-101",
+       "widgets": [
+        {
+         "id": "sitelogo-99",
+         "type": "site-logo",
+         "content": {
+          "link": {
+           "href": "/"
+          },
+          "image": {
+           "src": "/design-sample/ia-lockup-stacked-white.svg",
+           "alt": "Intelligent Analytics",
+           "width": 400,
+           "height": 340
+          }
+         },
+         "options": {
+          "height": 64
+         }
+        },
+        {
+         "id": "text-100",
+         "type": "text",
+         "content": {
+          "body": "<p>Services business software for small businesses and nonprofits.</p>"
+         },
+         "style": {
+          "base": {
+           "color": "@muted",
+           "fontSize": 14
+          }
+         }
+        }
+       ],
+       "span": 2
+      },
+      {
+       "id": "c-104",
+       "widgets": [
+        {
+         "id": "heading-102",
+         "type": "heading",
+         "content": {
+          "text": "Platforms"
+         },
+         "options": {
+          "level": "h4"
+         }
+        },
+        {
+         "id": "iconlist-103",
+         "type": "icon-list",
+         "content": {
+          "items": [
+           {
+            "text": "ARION",
+            "link": {
+             "href": "/platforms/arion/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "SPARK",
+            "link": {
+             "href": "/platforms/spark/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "OLIVER",
+            "link": {
+             "href": "/platforms/oliver/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "STELLA",
+            "link": {
+             "href": "/platforms/stella/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "FORGE",
+            "link": {
+             "href": "/platforms/forge/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "ARGUS",
+            "link": {
+             "href": "/platforms/argus/"
+            },
+            "icon": "dot"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "c-107",
+       "widgets": [
+        {
+         "id": "heading-105",
+         "type": "heading",
+         "content": {
+          "text": "Consulting"
+         },
+         "options": {
+          "level": "h4"
+         }
+        },
+        {
+         "id": "iconlist-106",
+         "type": "icon-list",
+         "content": {
+          "items": [
+           {
+            "text": "Build Your Brand",
+            "link": {
+             "href": "/ia-consulting/build-your-brand/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "Build Your Foundation",
+            "link": {
+             "href": "/ia-consulting/build-your-foundation/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "Build Your Clarity",
+            "link": {
+             "href": "/ia-consulting/build-your-clarity/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "Build Your Engine",
+            "link": {
+             "href": "/ia-consulting/build-your-engine/"
+            },
+            "icon": "dot"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "c-110",
+       "widgets": [
+        {
+         "id": "heading-108",
+         "type": "heading",
+         "content": {
+          "text": "Company"
+         },
+         "options": {
+          "level": "h4"
+         }
+        },
+        {
+         "id": "iconlist-109",
+         "type": "icon-list",
+         "content": {
+          "items": [
+           {
+            "text": "About",
+            "link": {
+             "href": "/about/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "Non-Profits",
+            "link": {
+             "href": "/non-profit-commitment/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "Articles",
+            "link": {
+             "href": "/articles/"
+            },
+            "icon": "dot"
+           },
+           {
+            "text": "Contact",
+            "link": {
+             "href": "/contact/"
+            },
+            "icon": "dot"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "pages": [
+    {
+     "schema": "ia-design",
+     "version": 1,
+     "mode": "website",
+     "id": "home",
+     "title": "Intelligent Analytics",
+     "meta": {
+      "description": "Services business software for small businesses and nonprofits: six connected Intelligence Layers for web presence, CRM, operations, analytics, custom software and automation.",
+      "lang": "en-US"
+     },
+     "theme": {
+      "skin": "signal",
+      "scheme": "light",
+      "preset": "classic",
+      "useBrandColors": true
+     },
+     "sections": [
+      {
+       "id": "hero",
+       "label": "Hero",
+       "invert": true,
+       "style": {
+        "base": {
+         "padding": {
+          "top": 96,
+          "bottom": 96
+         }
+        }
+       },
+       "columns": [
+        {
+         "id": "c-12",
+         "widgets": [
+          {
+           "id": "text-7",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>Services Business Software</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@brand-accent"
+            }
+           }
+          },
+          {
+           "id": "heading-8",
+           "type": "heading",
+           "content": {
+            "text": "Services Business Software That Builds, Implements, and Grows With You"
+           },
+           "options": {
+            "level": "h1"
+           }
+          },
+          {
+           "id": "text-9",
+           "type": "text",
+           "content": {
+            "body": "<p>Six connected Intelligence Layers, CRM, operations, marketing, analytics, custom software, and automation, built for small and mid-sized service businesses that need more than a collection of disconnected tools. No extra subscriptions. No manual data transfer.</p>"
+           },
+           "style": {
+            "base": {
+             "fontSize": 19
+            }
+           }
+          },
+          {
+           "id": "buttons-10",
+           "type": "buttons",
+           "content": {
+            "items": [
+             {
+              "label": "Book a Discovery Call",
+              "link": {
+               "href": "/contact/"
+              },
+              "variant": "primary"
+             },
+             {
+              "label": "Get Started →",
+              "link": {
+               "href": "/get-started/"
+              },
+              "variant": "outline"
+             }
+            ]
+           },
+           "options": {
+            "size": "l"
+           }
+          },
+          {
+           "id": "text-11",
+           "type": "text",
+           "content": {
+            "body": "<p>Headquartered in Urbandale, Iowa · Serving service businesses nationwide</p>"
+           },
+           "style": {
+            "base": {
+             "fontSize": 14,
+             "color": "@muted"
+            }
+           }
+          }
+         ],
+         "span": 3
+        },
+        {
+         "id": "c-16",
+         "widgets": [
+          {
+           "id": "counter-13",
+           "type": "counter",
+           "content": {
+            "value": "6",
+            "label": "Intelligence Layers"
+           }
+          },
+          {
+           "id": "counter-14",
+           "type": "counter",
+           "content": {
+            "value": "1",
+            "label": "Connected Platform"
+           }
+          },
+          {
+           "id": "counter-15",
+           "type": "counter",
+           "content": {
+            "value": "Iowa",
+            "label": "Based · Nationwide"
+           }
+          }
+         ],
+         "span": 1,
+         "style": {
+          "base": {
+           "alignItems": "center"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "layers",
+       "label": "Six platforms",
+       "anchor": "platforms",
+       "width": "narrow",
+       "style": {
+        "base": {
+         "align": "center",
+         "padding": {
+          "bottom": 24
+         }
+        }
+       },
+       "columns": [
+        {
+         "id": "c-20",
+         "widgets": [
+          {
+           "id": "text-17",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>The Intelligence Layers</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@brand-accent"
+            }
+           }
+          },
+          {
+           "id": "heading-18",
+           "type": "heading",
+           "content": {
+            "text": "Six Platforms. One System."
+           }
+          },
+          {
+           "id": "text-19",
+           "type": "text",
+           "content": {
+            "body": "<p>Every part of your service business, connected. Each Intelligence Layer handles a critical domain, and they share data automatically. A lead on your website becomes a CRM contact, becomes an operations job, becomes revenue data. No middleware. No manual transfer.</p>"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "layers-grid",
+       "label": "Platform cards",
+       "perRow": 3,
+       "style": {
+        "base": {
+         "padding": {
+          "top": 0
+         }
+        }
+       },
+       "columns": [
+        {
+         "id": "c-25",
+         "widgets": [
+          {
+           "id": "heading-21",
+           "type": "heading",
+           "content": {
+            "text": "ARION"
+           },
+           "options": {
+            "level": "h3"
+           },
+           "style": {
+            "base": {
+             "color": "@primary"
+            }
+           }
+          },
+          {
+           "id": "text-22",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Automated Responsive Infrastructure for Online Navigation</small></p><p><strong>Web & Digital Presence</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "iconlist-23",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "Website Builder & Hosting",
+              "icon": "check"
+             },
+             {
+              "text": "SEO Software & Reporting",
+              "icon": "check"
+             },
+             {
+              "text": "Lead Capture & Chat",
+              "icon": "check"
+             },
+             {
+              "text": "SEM / Paid Ads Reporting",
+              "icon": "check"
+             }
+            ]
+           }
+          },
+          {
+           "id": "button-24",
+           "type": "button",
+           "content": {
+            "label": "Explore ARION →",
+            "link": {
+             "href": "/platforms/arion/"
+            }
+           },
+           "options": {
+            "variant": "ghost"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+           },
+           "radius": 14,
+           "border": {
+            "width": 1,
+            "color": "@border"
+           }
+          }
+         }
+        },
+        {
+         "id": "c-30",
+         "widgets": [
+          {
+           "id": "heading-26",
+           "type": "heading",
+           "content": {
+            "text": "SPARK"
+           },
+           "options": {
+            "level": "h3"
+           },
+           "style": {
+            "base": {
+             "color": "@primary"
+            }
+           }
+          },
+          {
+           "id": "text-27",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Sales Pipeline, Automation & Relationship Kinetics</small></p><p><strong>Marketing & Growth</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "iconlist-28",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "CRM: Contacts & Accounts",
+              "icon": "check"
+             },
+             {
+              "text": "Email & SMS Marketing",
+              "icon": "check"
+             },
+             {
+              "text": "Campaign Automation",
+              "icon": "check"
+             },
+             {
+              "text": "B2B Lead Generator",
+              "icon": "check"
+             }
+            ]
+           }
+          },
+          {
+           "id": "button-29",
+           "type": "button",
+           "content": {
+            "label": "Explore SPARK →",
+            "link": {
+             "href": "/platforms/spark/"
+            }
+           },
+           "options": {
+            "variant": "ghost"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+           },
+           "radius": 14,
+           "border": {
+            "width": 1,
+            "color": "@border"
+           }
+          }
+         }
+        },
+        {
+         "id": "c-35",
+         "widgets": [
+          {
+           "id": "heading-31",
+           "type": "heading",
+           "content": {
+            "text": "OLIVER"
+           },
+           "options": {
+            "level": "h3"
+           },
+           "style": {
+            "base": {
+             "color": "@primary"
+            }
+           }
+          },
+          {
+           "id": "text-32",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Operations, Logistics & Integrated Vendor/Employee Resource</small></p><p><strong>Operations & Execution</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "iconlist-33",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "Customer & Employee Portals",
+              "icon": "check"
+             },
+             {
+              "text": "Scheduling & Auto-Bidding",
+              "icon": "check"
+             },
+             {
+              "text": "Payments Hub (Stripe)",
+              "icon": "check"
+             },
+             {
+              "text": "Microsoft IT Solutions",
+              "icon": "check"
+             }
+            ]
+           }
+          },
+          {
+           "id": "button-34",
+           "type": "button",
+           "content": {
+            "label": "Explore OLIVER →",
+            "link": {
+             "href": "/platforms/oliver/"
+            }
+           },
+           "options": {
+            "variant": "ghost"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+           },
+           "radius": 14,
+           "border": {
+            "width": 1,
+            "color": "@border"
+           }
+          }
+         }
+        },
+        {
+         "id": "c-40",
+         "widgets": [
+          {
+           "id": "heading-36",
+           "type": "heading",
+           "content": {
+            "text": "STELLA"
+           },
+           "options": {
+            "level": "h3"
+           },
+           "style": {
+            "base": {
+             "color": "@primary"
+            }
+           }
+          },
+          {
+           "id": "text-37",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Structured Trend & Event-Level Lifecycle Analytics</small></p><p><strong>Data & Business Intelligence</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "iconlist-38",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "KPI Dashboards",
+              "icon": "check"
+             },
+             {
+              "text": "Business Reporting Suite",
+              "icon": "check"
+             },
+             {
+              "text": "Watchtower: Anomaly Detection",
+              "icon": "check"
+             },
+             {
+              "text": "Power BI Integration Layer",
+              "icon": "check"
+             }
+            ]
+           }
+          },
+          {
+           "id": "button-39",
+           "type": "button",
+           "content": {
+            "label": "Explore STELLA →",
+            "link": {
+             "href": "/platforms/stella/"
+            }
+           },
+           "options": {
+            "variant": "ghost"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+           },
+           "radius": 14,
+           "border": {
+            "width": 1,
+            "color": "@border"
+           }
+          }
+         }
+        },
+        {
+         "id": "c-45",
+         "widgets": [
+          {
+           "id": "heading-41",
+           "type": "heading",
+           "content": {
+            "text": "FORGE"
+           },
+           "options": {
+            "level": "h3"
+           },
+           "style": {
+            "base": {
+             "color": "@primary"
+            }
+           }
+          },
+          {
+           "id": "text-42",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Flexible Operations & Requirements-Governed Engineering</small></p><p><strong>Custom Business Software</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "iconlist-43",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "Industry-Specific Applications",
+              "icon": "check"
+             },
+             {
+              "text": "Custom Workflow Extensions",
+              "icon": "check"
+             },
+             {
+              "text": "API & Third-Party Integrations",
+              "icon": "check"
+             },
+             {
+              "text": "Custom Forms & Data Capture",
+              "icon": "check"
+             }
+            ]
+           }
+          },
+          {
+           "id": "button-44",
+           "type": "button",
+           "content": {
+            "label": "Explore FORGE →",
+            "link": {
+             "href": "/platforms/forge/"
+            }
+           },
+           "options": {
+            "variant": "ghost"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+           },
+           "radius": 14,
+           "border": {
+            "width": 1,
+            "color": "@border"
+           }
+          }
+         }
+        },
+        {
+         "id": "c-50",
+         "widgets": [
+          {
+           "id": "heading-46",
+           "type": "heading",
+           "content": {
+            "text": "ARGUS"
+           },
+           "options": {
+            "level": "h3"
+           },
+           "style": {
+            "base": {
+             "color": "@primary"
+            }
+           }
+          },
+          {
+           "id": "text-47",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Automated Routing & Governance for Unified Systems</small></p><p><strong>Orchestration & Automation</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "iconlist-48",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "Automation Orchestration",
+              "icon": "check"
+             },
+             {
+              "text": "Cross-System Activity Tracking",
+              "icon": "check"
+             },
+             {
+              "text": "Rules Engine",
+              "icon": "check"
+             },
+             {
+              "text": "Event Logging Service",
+              "icon": "check"
+             }
+            ]
+           }
+          },
+          {
+           "id": "button-49",
+           "type": "button",
+           "content": {
+            "label": "Explore ARGUS →",
+            "link": {
+             "href": "/platforms/argus/"
+            }
+           },
+           "options": {
+            "variant": "ghost"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+           },
+           "radius": 14,
+           "border": {
+            "width": 1,
+            "color": "@border"
+           }
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "why",
+       "label": "Why IA",
+       "style": {
+        "base": {
+         "background": "@surface"
+        }
+       },
+       "columns": [
+        {
+         "id": "c-54",
+         "widgets": [
+          {
+           "id": "text-51",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>Why Intelligent Analytics</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@brand-accent"
+            }
+           }
+          },
+          {
+           "id": "heading-52",
+           "type": "heading",
+           "content": {
+            "text": "Not your software vendor. Not your consultant. The team that builds the system your business runs on."
+           }
+          },
+          {
+           "id": "text-53",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>Intelligent Analytics</strong> is services business software for small businesses and nonprofits: six Intelligence Layers connecting web presence, CRM, operations, analytics, custom software, and automation in one platform. A lead captured on your ARION website becomes a SPARK contact, becomes an OLIVER job, becomes STELLA revenue data: automatically. No middleware. No manual transfer. No disconnected service company tools held together with workarounds.</p>"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "pillars",
+       "label": "Software, implementation, partnership",
+       "columns": [
+        {
+         "id": "c-56",
+         "widgets": [
+          {
+           "id": "iconbox-55",
+           "type": "icon-box",
+           "content": {
+            "icon": "bolt",
+            "title": "01: Software: Six tools. One platform.",
+            "body": "<p>Every Intelligence Layer works independently or together: built specifically for service businesses that need their CRM, ops, and analytics to share the same data.</p>"
+           }
+          }
+         ]
+        },
+        {
+         "id": "c-58",
+         "widgets": [
+          {
+           "id": "iconbox-57",
+           "type": "icon-box",
+           "content": {
+            "icon": "bolt",
+            "title": "02: Implementation: We build it with you.",
+            "body": "<p>Intelligent Analytics Consulting sets up, configures, and launches your platform, so you get a working system from day one, not a login and a tutorial.</p>"
+           }
+          }
+         ]
+        },
+        {
+         "id": "c-60",
+         "widgets": [
+          {
+           "id": "iconbox-59",
+           "type": "icon-box",
+           "content": {
+            "icon": "bolt",
+            "title": "03: Partnership: We stay as you grow.",
+            "body": "<p>Managed service retainers keep your campaigns running, platform healthy, and data clean: every month, without another agency relationship to manage.</p>"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "consulting",
+       "label": "Consulting",
+       "anchor": "consulting",
+       "width": "narrow",
+       "invert": true,
+       "style": {
+        "base": {
+         "align": "center",
+         "padding": {
+          "bottom": 24
+         }
+        }
+       },
+       "columns": [
+        {
+         "id": "c-64",
+         "widgets": [
+          {
+           "id": "text-61",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>Intelligent Analytics Consulting</strong></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@brand-accent"
+            }
+           }
+          },
+          {
+           "id": "heading-62",
+           "type": "heading",
+           "content": {
+            "text": "The Build Your Series"
+           }
+          },
+          {
+           "id": "text-63",
+           "type": "text",
+           "content": {
+            "body": "<p>Structured implementation tracks that take service businesses from zero to a fully operational platform. The software infrastructure is already built. Strategy comes first. Implementation second. Delivery third.</p>"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "tracks",
+       "label": "Consulting tracks",
+       "perRow": 4,
+       "invert": true,
+       "style": {
+        "base": {
+         "padding": {
+          "top": 0
+         }
+        }
+       },
+       "columns": [
+        {
+         "id": "c-70",
+         "widgets": [
+          {
+           "id": "heading-65",
+           "type": "heading",
+           "content": {
+            "text": "Build Your Brand"
+           },
+           "options": {
+            "level": "h3"
+           }
+          },
+          {
+           "id": "text-66",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>Digital Presence, Visibility & Growth</strong></p><p>Get found, capture leads, and build your digital presence.</p>"
+           }
+          },
+          {
+           "id": "iconlist-67",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "Brand & Digital Strategy",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Website Design & Build",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "SEO & Content Strategy",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Lead Generation Systems",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Social & Digital Presence",
+              "icon": "arrow-right"
+             }
+            ]
+           }
+          },
+          {
+           "id": "text-68",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Powered by ARION · SPARK</small></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "button-69",
+           "type": "button",
+           "content": {
+            "label": "Explore Build Your Brand →",
+            "link": {
+             "href": "/ia-consulting/build-your-brand/"
+            }
+           },
+           "options": {
+            "variant": "outline",
+            "size": "s"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 22,
+            "right": 22,
+            "bottom": 22,
+            "left": 22
+           },
+           "radius": 14
+          }
+         }
+        },
+        {
+         "id": "c-76",
+         "widgets": [
+          {
+           "id": "heading-71",
+           "type": "heading",
+           "content": {
+            "text": "Build Your Foundation"
+           },
+           "options": {
+            "level": "h3"
+           }
+          },
+          {
+           "id": "text-72",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>Operations, Admin & Process</strong></p><p>Map your operations and build the infrastructure that runs them.</p>"
+           }
+          },
+          {
+           "id": "iconlist-73",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "Operations & Process Audit",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Workflow Design & Custom Automations",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Field Service System Setup",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Customer & Employee Portals",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Process Optimization",
+              "icon": "arrow-right"
+             }
+            ]
+           }
+          },
+          {
+           "id": "text-74",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Powered by OLIVER</small></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "button-75",
+           "type": "button",
+           "content": {
+            "label": "Explore Build Your Foundation →",
+            "link": {
+             "href": "/ia-consulting/build-your-foundation/"
+            }
+           },
+           "options": {
+            "variant": "outline",
+            "size": "s"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 22,
+            "right": 22,
+            "bottom": 22,
+            "left": 22
+           },
+           "radius": 14
+          }
+         }
+        },
+        {
+         "id": "c-82",
+         "widgets": [
+          {
+           "id": "heading-77",
+           "type": "heading",
+           "content": {
+            "text": "Build Your Clarity"
+           },
+           "options": {
+            "level": "h3"
+           }
+          },
+          {
+           "id": "text-78",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>Data & Reporting</strong></p><p>Define the metrics that matter, connect your data, and see performance live.</p>"
+           }
+          },
+          {
+           "id": "iconlist-79",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "KPI Framework & Design",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Dashboard Build & Setup",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Data Strategy & Governance",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Custom Reporting & Automation",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Anomaly Detection Setup",
+              "icon": "arrow-right"
+             }
+            ]
+           }
+          },
+          {
+           "id": "text-80",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Powered by STELLA</small></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "button-81",
+           "type": "button",
+           "content": {
+            "label": "Explore Build Your Clarity →",
+            "link": {
+             "href": "/ia-consulting/build-your-clarity/"
+            }
+           },
+           "options": {
+            "variant": "outline",
+            "size": "s"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 22,
+            "right": 22,
+            "bottom": 22,
+            "left": 22
+           },
+           "radius": 14
+          }
+         }
+        },
+        {
+         "id": "c-88",
+         "widgets": [
+          {
+           "id": "heading-83",
+           "type": "heading",
+           "content": {
+            "text": "Build Your Engine"
+           },
+           "options": {
+            "level": "h3"
+           }
+          },
+          {
+           "id": "text-84",
+           "type": "text",
+           "content": {
+            "body": "<p><strong>Automation, AI & Agents</strong></p><p>Connect your tools, automate your workflows, and build the technical backbone.</p>"
+           }
+          },
+          {
+           "id": "iconlist-85",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "Custom App Development",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Third-Party Integrations",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Automation Pipelines",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Custom Business Tools",
+              "icon": "arrow-right"
+             },
+             {
+              "text": "Microsoft Solutions",
+              "icon": "arrow-right"
+             }
+            ]
+           }
+          },
+          {
+           "id": "text-86",
+           "type": "text",
+           "content": {
+            "body": "<p><small>Powered by FORGE · ARGUS</small></p>"
+           },
+           "style": {
+            "base": {
+             "color": "@muted"
+            }
+           }
+          },
+          {
+           "id": "button-87",
+           "type": "button",
+           "content": {
+            "label": "Explore Build Your Engine →",
+            "link": {
+             "href": "/ia-consulting/build-your-engine/"
+            }
+           },
+           "options": {
+            "variant": "outline",
+            "size": "s"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "background": "@surface",
+           "padding": {
+            "top": 22,
+            "right": 22,
+            "bottom": 22,
+            "left": 22
+           },
+           "radius": 14
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "community",
+       "label": "Community commitment",
+       "width": "narrow",
+       "style": {
+        "base": {
+         "align": "center"
+        }
+       },
+       "columns": [
+        {
+         "id": "c-92",
+         "widgets": [
+          {
+           "id": "heading-89",
+           "type": "heading",
+           "content": {
+            "text": "Community Commitment"
+           }
+          },
+          {
+           "id": "text-90",
+           "type": "text",
+           "content": {
+            "body": "<p>Dedicated pricing and support for nonprofits and mission-driven organizations. The organizations doing the most important work deserve infrastructure built for them, not adapted from an enterprise product at full price.</p>"
+           }
+          },
+          {
+           "id": "button-91",
+           "type": "button",
+           "content": {
+            "label": "Our Commitment to Non-Profits",
+            "link": {
+             "href": "/non-profit-commitment/"
+            }
+           },
+           "options": {
+            "variant": "outline"
+           }
+          }
+         ],
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "contact",
+       "label": "Contact",
+       "anchor": "contact",
+       "style": {
+        "base": {
+         "background": "@surface"
+        }
+       },
+       "columns": [
+        {
+         "id": "c-96",
+         "widgets": [
+          {
+           "id": "heading-93",
+           "type": "heading",
+           "content": {
+            "text": "Not sure where to start? We'll help you figure it out."
+           }
+          },
+          {
+           "id": "text-94",
+           "type": "text",
+           "content": {
+            "body": "<p>Fixed-price engagements · Iowa-based team · Clients nationwide</p>"
+           }
+          },
+          {
+           "id": "iconlist-95",
+           "type": "icon-list",
+           "content": {
+            "items": [
+             {
+              "text": "Urbandale, Iowa",
+              "icon": "pin"
+             },
+             {
+              "text": "Book a discovery call",
+              "icon": "calendar",
+              "link": {
+               "href": "/contact/"
+              }
+             }
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "id": "c-98",
+         "widgets": [
+          {
+           "id": "form-97",
+           "type": "form",
+           "content": {
+            "submit": "Send",
+            "purpose": "contact"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "latest",
+       "columns": [
+        {
+         "id": "latest-c1",
+         "widgets": [
+          {
+           "id": "lp",
+           "type": "posts",
+           "content": {
+            "posts": [],
+            "source": "latest"
+           },
+           "options": {
+            "count": 3
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "kit": {
+   "colours": {
+    "primary": "#0C4A60",
+    "secondary": "#1C47B6",
+    "accent": "#EF6C33",
+    "text": "#0B1C24",
+    "background": "#FFFFFF"
+   },
+   "fonts": {
+    "heading": "Montserrat",
+    "body": "Inter",
+    "catalog": [
+     {
+      "value": "Montserrat",
+      "label": "Montserrat",
+      "stack": "Montserrat, 'Segoe UI', system-ui, sans-serif",
+      "export_safe": true
+     },
+     {
+      "value": "Inter",
+      "label": "Inter",
+      "stack": "Inter, 'Segoe UI', system-ui, sans-serif",
+      "export_safe": true
+     }
+    ]
+   },
+   "logo_url": "/design-sample/ia-lockup-stacked-white.svg",
+   "updated_at": null
+  },
+  "brandIcon": {
+   "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+   "alt": "Brand kit icon",
+   "png": {
+    "16": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "32": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "48": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "180": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "192": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "512": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+   }
+  },
+  "origin": "https://example.org",
+  "formAction": null,
+  "posts": {
+   "landings": [
+    {
+     "landingId": "L-BLOG",
+     "name": "Articles",
+     "slug": "articles",
+     "kind": "blog",
+     "intro": "Notes from the field.",
+     "look": null
+    },
+    {
+     "landingId": "L-NEWS",
+     "name": "Newsletters",
+     "slug": "intelligence-brief",
+     "kind": "newsletter",
+     "intro": null,
+     "look": null
+    }
+   ],
+   "posts": [
+    {
+     "postId": "P5",
+     "landingId": "L-NEWS",
+     "title": "Post 5: planning the month",
+     "slug": "post-5",
+     "excerpt": "Summary 5",
+     "bodyHtml": "<h2>Part 5</h2><p>Words with <a href=\"/contact/\">a link</a> and <strong>weight</strong>.</p><ul><li>One</li><li>Two</li></ul>",
+     "image": null,
+     "status": "published",
+     "publishedAt": "2026-11-05T15:00:00.000Z",
+     "authorName": null,
+     "seoTitle": null,
+     "seoDescription": null,
+     "focusKeyword": null,
+     "noindex": false,
+     "source": "platform",
+     "sourceRef": null,
+     "updatedAt": "2026-11-20T00:00:00.000Z",
+     "design": null,
+     "categories": [
+      {
+       "name": "The Intelligence Brief",
+       "slug": "the-intelligence-brief"
+      }
+     ],
+     "tags": []
+    },
+    {
+     "postId": "P4",
+     "landingId": "L-BLOG",
+     "title": "Post 4: planning the month",
+     "slug": "post-4",
+     "excerpt": null,
+     "bodyHtml": "<h2>Part 4</h2><p>Words with <a href=\"/contact/\">a link</a> and <strong>weight</strong>.</p><ul><li>One</li><li>Two</li></ul>",
+     "image": null,
+     "status": "published",
+     "publishedAt": "2026-11-04T15:00:00.000Z",
+     "authorName": null,
+     "seoTitle": null,
+     "seoDescription": null,
+     "focusKeyword": null,
+     "noindex": false,
+     "source": "platform",
+     "sourceRef": null,
+     "updatedAt": "2026-11-20T00:00:00.000Z",
+     "design": null,
+     "categories": [
+      {
+       "name": "Operations & Admin",
+       "slug": "operations-admin"
+      }
+     ],
+     "tags": []
+    },
+    {
+     "postId": "P3",
+     "landingId": "L-BLOG",
+     "title": "Post 3: planning the month",
+     "slug": "post-3",
+     "excerpt": "Summary 3",
+     "bodyHtml": "<h2>Part 3</h2><p>Words with <a href=\"/contact/\">a link</a> and <strong>weight</strong>.</p><ul><li>One</li><li>Two</li></ul>",
+     "image": null,
+     "status": "published",
+     "publishedAt": "2026-11-03T15:00:00.000Z",
+     "authorName": null,
+     "seoTitle": null,
+     "seoDescription": null,
+     "focusKeyword": null,
+     "noindex": false,
+     "source": "platform",
+     "sourceRef": null,
+     "updatedAt": "2026-11-20T00:00:00.000Z",
+     "design": null,
+     "categories": [
+      {
+       "name": "Operations & Admin",
+       "slug": "operations-admin"
+      }
+     ],
+     "tags": [
+      {
+       "name": "oliver",
+       "slug": "oliver"
+      }
+     ]
+    },
+    {
+     "postId": "P2",
+     "landingId": "L-BLOG",
+     "title": "Post 2: planning the month",
+     "slug": "post-2",
+     "excerpt": null,
+     "bodyHtml": "<h2>Part 2</h2><p>Words with <a href=\"/contact/\">a link</a> and <strong>weight</strong>.</p><ul><li>One</li><li>Two</li></ul>",
+     "image": null,
+     "status": "published",
+     "publishedAt": "2026-11-02T15:00:00.000Z",
+     "authorName": "Brandon",
+     "seoTitle": null,
+     "seoDescription": null,
+     "focusKeyword": null,
+     "noindex": false,
+     "source": "platform",
+     "sourceRef": null,
+     "updatedAt": "2026-11-20T00:00:00.000Z",
+     "design": null,
+     "categories": [
+      {
+       "name": "Operations & Admin",
+       "slug": "operations-admin"
+      }
+     ],
+     "tags": []
+    },
+    {
+     "postId": "P1",
+     "landingId": "L-BLOG",
+     "title": "Post 1: planning the month",
+     "slug": "post-1",
+     "excerpt": "Summary 1",
+     "bodyHtml": "<h2>Part 1</h2><p>Words with <a href=\"/contact/\">a link</a> and <strong>weight</strong>.</p><ul><li>One</li><li>Two</li></ul>",
+     "image": {
+      "src": "/media/0123456789abcdef.jpg",
+      "alt": "Feature 1",
+      "width": 1200,
+      "height": 630
+     },
+     "status": "published",
+     "publishedAt": "2026-11-01T15:00:00.000Z",
+     "authorName": null,
+     "seoTitle": null,
+     "seoDescription": null,
+     "focusKeyword": null,
+     "noindex": false,
+     "source": "platform",
+     "sourceRef": null,
+     "updatedAt": "2026-11-20T00:00:00.000Z",
+     "design": null,
+     "categories": [
+      {
+       "name": "Operations & Admin",
+       "slug": "operations-admin"
+      }
+     ],
+     "tags": []
+    }
+   ],
+   "terms": [
+    {
+     "kind": "category",
+     "name": "Operations & Admin",
+     "slug": "operations-admin",
+     "description": null
+    },
+    {
+     "kind": "category",
+     "name": "The Intelligence Brief",
+     "slug": "the-intelligence-brief",
+     "description": null
+    },
+    {
+     "kind": "tag",
+     "name": "oliver",
+     "slug": "oliver",
+     "description": null
+    }
+   ]
+  },
+  "now": "2026-11-26T14:01:00.000Z"
+ },
+ "expected": {
+  "404/index.html": "b980f91c251a72c3a66ba4311756ad6263880dee8c18dd3e0b8e35b6f9166708",
+  "android-chrome-192x192.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
+  "android-chrome-512x512.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
+  "apple-touch-icon.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
+  "articles/index.html": "03c2bd01550242bac5260ef324679c89011cee46ee8bd0b138bdd7a78615d7dd",
+  "articles/post-1/index.html": "3a4fe191004d72a2ba275db24f863c4e350799b206b5eb1865a57931ac7c8019",
+  "articles/post-2/index.html": "3ab80bdf795349aac5ea29f17f209c674239fcb64c8e69d7918e22cd6e4bad69",
+  "articles/post-3/index.html": "78a482c4dc3ac614ec600f047cdbfe0eb0095823033a26776e9b6ad2d8787f93",
+  "articles/post-4/index.html": "08ac71bfb687eed9be39b8a4bf15f7b721e049cf79eb7a5486b99a53fff31c50",
+  "assets/p-48dd9297.css": "a87f800dc01984ac0c794cf826249ac45e82e4a841746d3db28cd42a28bb41c6",
+  "assets/p-56065f79.js": "0a77ecd6b800d9dc5b047729ae8c0c98d21b2add1275502cbb2da0c24aa3cb2b",
+  "assets/p-664d5ca7.css": "175d455527d055513fa60e4e6cadb57cc5242452e4abd406fe3184bac6b1df01",
+  "assets/p-6d0deb72.js": "e7f0e279658a2de54db91f5ebcb02435f12da79ff2b2f582da4254ac3758ea1d",
+  "assets/p-c6fe68bf.css": "abe41f3b9edb31920483ff194a86062d2016f4b33935d20a070055cbd34d7125",
+  "assets/p-dd86ad1b.css": "62a353920b4147386321dc539b6a257d8cad0c5ce488952bda65e7b2666d8284",
+  "category/operations-admin/index.html": "47a5fae168182fe68fbfee29e8df247be3f66d9e387f11e699780ee085376b89",
+  "category/the-intelligence-brief/index.html": "03be61ffe3bc2faa94dee29165b2a7f2873f07dc5091d166b31d424effbc8c2b",
+  "favicon-16x16.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
+  "favicon-32x32.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
+  "favicon-48x48.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
+  "favicon.ico": "c9cbff7dc453ff93de97d740ff4ee18b0b9aa86f39283706b568640914d80224",
+  "index.html": "436d3c25447680a0f5aebd8b2c15a900de03f272b863dd277027ba7ea4bfe215",
+  "intelligence-brief/index.html": "a25ce1eec49fcd7d5002d368d1ddf7e6f0e2df2c4ad11f3b7d6c8223c8f31365",
+  "intelligence-brief/post-5/index.html": "3f42a6f59954606ba0cc38ce5569869ab8a2ddbce5ceb51ab9a45e69fa475cf6",
+  "llms.txt": "ad6fa6eb2ff290800be516bba51c896f109693eac0361526870568cd67b94164",
+  "robots.txt": "5b3d5e108d520c63c970e8e5ecaf82c3d6f89f425fcc5184d7a4e45a859a6e0b",
+  "site.webmanifest": "3a8e3a045b4e2f8f49002e2fde4b91d49833ef4c884e547cf30d72ca9a6affe6",
+  "sitemap.xml": "efda70f228a32f3ad36351428f14775f6fc5e0e41b2f0be1eae3be91c4c3453b",
+  "tag/oliver/index.html": "204d9139aff479d6a0f52acd44efa506d4e511c9c14f8354f8f26bf52dcd8986"
+ }
+}
