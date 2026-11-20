@@ -7840,11 +7840,15 @@ router.get('/analytics', async (req, res) => {
       if (compStart) dateRanges.push({ startDate: compStart, endDate: compEnd });
     }
 
+    // Visits are ENGAGED sessions (Brandon, 20 Nov 2026: "Yes, engaged only"): bots and drive-bys are not counted.
+    // Every request for `sessions` in this handler asks GA4 for engagedSessions in the same place, so each total,
+    // day, source, device and page below counts people who stayed or clicked.
+    const asEngaged = (body) => ({ ...body, metrics: (body.metrics || []).map((m) => (m.name === 'sessions' ? { ...m, name: 'engagedSessions' } : m)) });
     async function ga4Fetch(body) {
       const r = await fetch(ga4Url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(asEngaged(body)),
       });
       if (!r.ok) {
         const t = await r.text().catch(() => '');
@@ -8133,7 +8137,7 @@ router.get('/analytics', async (req, res) => {
           metrics: [
             { name: 'sessions' }, { name: 'activeUsers' }, { name: 'screenPageViews' },
             { name: 'bounceRate' }, { name: 'averageSessionDuration' },
-            { name: 'engagedSessions' }, { name: 'engagementRate' },
+            { name: 'engagementRate' },
             { name: 'eventsPerSession' }, { name: 'screenPageViewsPerSession' },
           ],
         });
@@ -8144,10 +8148,10 @@ router.get('/analytics', async (req, res) => {
           totalPageviews: parseInt(cmv[2]?.value || '0'),
           bounceRate: parseFloat(cmv[3]?.value || '0'),
           avgSessionDuration: parseFloat(cmv[4]?.value || '0'),
-          engagedSessions: parseInt(cmv[5]?.value || '0'),
-          engagementRate: parseFloat(cmv[6]?.value || '0'),
-          eventsPerSession: parseFloat(cmv[7]?.value || '0'),
-          pageviewsPerSession: parseFloat(cmv[8]?.value || '0'),
+          engagedSessions: parseInt(cmv[0]?.value || '0'),
+          engagementRate: parseFloat(cmv[5]?.value || '0'),
+          eventsPerSession: parseFloat(cmv[6]?.value || '0'),
+          pageviewsPerSession: parseFloat(cmv[7]?.value || '0'),
         };
 
         // Comparison daily sessions (for chart overlay)
