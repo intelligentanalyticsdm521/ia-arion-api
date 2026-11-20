@@ -200,6 +200,7 @@ test('picks fill the Take rows in date order; a third pick adds a Take row on a 
     updateItem: async (_p, a) => { updates.push(a); return true; },
     addPlanItems: async (_p, a) => { added.push(...a.items); return a.items; },
     savePicked: async (_p, a) => { saved = a.picked; },
+    syncTakeDays: async () => {},
   };
   await pickTakeTopics({ pool: {}, tenantId: T, month: '2027-01', picks: [3, 0, 1], tz: TZ, now: NOW, deps });
   assert.deepEqual(updates.map((u) => [u.itemId, u.fields.topic]), [['a', OPTIONS[3].title], ['b', OPTIONS[0].title]]);
@@ -279,4 +280,17 @@ test("his direction is the FIRST rule for topics, and each row says how its topi
   assert.match(asked[0].userTurn, /the FIRST rule for every topic/);
   assert.ok(saved[0].brief.startsWith(`${DIRECTION_FIT_LEAD} Built around the getida.ai how-to video on SEO basics.\n\nEmbed the video.`));
   assert.doesNotMatch(planSystemPrefix({ roleKey: 'arion.social', layers: {} }), /^$/);
+});
+
+test('after the pick the Social plan follows: the Take-day post names the picked Take; a removed Take day loses its post', async () => {
+  const { syncTakeDays } = await import('../lib/contentPlan/takeTopics.js');
+  const slots = [take('a', '06'), take('b', '20')];
+  const social = [
+    { id: 's1', role_key: 'arion.social', status: 'proposed', label: "Brandon's Take day", planned_at: '2027-01-06T18:00:00Z', topic: 'Topic TBD' },
+    { id: 's2', role_key: 'arion.social', status: 'proposed', label: "Brandon's Take day", planned_at: '2027-01-20T18:00:00Z', topic: 'Topic TBD' },
+    { id: 's3', role_key: 'arion.social', status: 'proposed', label: 'Tuesday Insight', planned_at: '2027-01-06T14:00:00Z', topic: 'Other' },
+  ];
+  const updates = [];
+  await syncTakeDays({ pool: {}, tenantId: T, month: '2027-01', tz: TZ, slots, chosen: [OPTIONS[1]], after: [], deps: { list: async () => social, updateItem: async (_p, a) => { updates.push(a); return true; } } });
+  assert.deepEqual(updates.map((u) => [u.itemId, u.fields.topic || u.fields.status]), [['s1', `Promote the Take: ${OPTIONS[1].title}`], ['s2', 'removed']]);
 });
