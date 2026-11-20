@@ -146,3 +146,22 @@ test("a plan that can't be made says why and spends nothing more (no Playbook ye
   const out = await planNextMonth({ pool: {}, tenantId: T, job: { on: ['arion.social'] }, vars: { schedule_repeat: 'monthly_day' } }, s.over);
   assert.deepEqual(out.fail, { error: 'no_playbook', message: 'Write the Playbook first.', retry: false });
 });
+
+test("D-EARLY-MONTH-RUN: the scheduled run leaves a month the owner already planned alone (proposed, written or approved rows)", async () => {
+  for (const status of ['proposed', 'drafted', 'approved']) {
+    const s = planSeams({ existing: [{ item_id: I1, role_key: 'arion.blog', status }, { item_id: I2, role_key: 'arion.blog', status: 'proposed' }] });
+    const { h, ticks } = handlers(s.over);
+    const out = await h['run-role'](body({ schedule_repeat: 'monthly_weekday', schedule_nth: 'last', run_day: 'mon', run_time: '08:00' }));
+    assert.equal(out.status, 200, JSON.stringify(out.body));
+    assert.equal(ticks.length, 0);
+    assert.equal(s.calls.proposed.length, 0, `${status}: not planned again`);
+    assert.equal(s.calls.written.length, 0, `${status}: not written`);
+    assert.equal(out.body.message, PLAN_RUN_WORDS.alreadyPlanned('November 2026'));
+  }
+  // Only removed rows (listPlan leaves them out) = an empty month: planned and written as before.
+  const empty = planSeams();
+  const { h } = handlers(empty.over);
+  await h['run-role'](body({ schedule_repeat: 'monthly_day' }));
+  assert.equal(empty.calls.proposed.length, 1);
+  assert.equal(empty.calls.written.length, 1);
+});
