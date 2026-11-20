@@ -2,7 +2,8 @@
 // (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2; the Portal's Agents & Automations > ARION).
 //
 //   POST  /arion/agent-setup/read        { text, filename?, answers? }  -> a PROPOSAL, nothing written
-//   POST  /arion/content-plan/propose    { roleKey, month? }            -> the month planned, rows saved 'proposed'
+//   POST  /arion/content-plan/propose    { roleKey, month?, direction? } -> the month planned, rows saved 'proposed'
+//                                         (direction: the owner's words for the month, kept on each row's brief)
 //   GET   /arion/content-plan?month=YYYY-MM&roleKey=                    -> the rows and the progress
 //   PATCH /arion/content-plan/:id        { topic?, keyword?, planned_at?, label?, brief?, remove? }
 //   POST  /arion/content-plan/write      { itemIds }                    -> 202; drafted in the background, one at a time
@@ -199,7 +200,8 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
     try {
       const pool = await getPool();
       if (!(await ready(res, pool))) return undefined;
-      const plan = await (deps.proposePlan || proposePlan)({ pool, tenantId: req.tenant.tenantId, userId: userIdOf(req), roleKey, month });
+      const direction = typeof req.body?.direction === 'string' ? req.body.direction : null;
+      const plan = await (deps.proposePlan || proposePlan)({ pool, tenantId: req.tenant.tenantId, userId: userIdOf(req), roleKey, month, direction });
       return res.json({
         data: {
           month: plan.month, roleKey: plan.roleKey, time_zone: plan.timeZone,
