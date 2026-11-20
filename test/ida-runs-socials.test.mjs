@@ -276,7 +276,7 @@ test('reels in the month plan only with the switch: a row\'s format reel becomes
 
 test('usage in plain words: a percent of this month\'s IDA Advanced usage, reels by Canvas Studio with no IDA usage, never units', () => {
   const w = usageWords({ share: 1.2 });
-  assert.equal(w, "Writing this week used about 1% of this month's IDA Advanced usage. Reels and pictures: made by Canvas Studio, no IDA usage.");
+  assert.equal(w, "Writing this week used about 1% of this month's IDA Advanced usage. Reels and pictures made by Canvas Studio count as part of the same IDA job.");
   assert.match(usageWords({ share: 0.4, estimate: true }), /^Writing next week: less than 1%/);
   assert.match(usageWords({ share: null }), /a little/);
   assert.match(usageWords({ share: 1, aiPictureShare: 2 }), /AI pictures: about 2% more\./);
