@@ -1,0 +1,32 @@
+import { loadProdEnv } from './_prod_env.mjs';
+await loadProdEnv(['GBP_TOKEN_KEY','GOOGLE_OAUTH_CLIENT_ID','GOOGLE_OAUTH_CLIENT_SECRET','GOOGLE_OAUTH_SCOPE']);
+import sql from 'mssql';
+import { AzureCliCredential } from '@azure/identity';
+const { open } = await import('../lib/gbpTokenAtRest.js');
+const { getAccessToken } = await import('../lib/googleBusiness.js');
+console.log('scope setting:', process.env.GOOGLE_OAUTH_SCOPE);
+const token = await new AzureCliCredential().getToken('https://database.windows.net/.default');
+const pool = await new sql.ConnectionPool({ server: 'sql-iadm-prod-cus.database.windows.net', database: 'iadm_services', options: { encrypt: true }, authentication: { type: 'azure-active-directory-access-token', options: { token: token.token } } }).connect();
+const s = (await pool.request().query(`SELECT TOP 1 gsc_oauth_token_ref, gbp_oauth_token_ref, ga4_property_id FROM arion.site WHERE domain='intelligentanalyticsdm.com'`)).recordset[0];
+await pool.close();
+let tok; for (const r of [open(s.gsc_oauth_token_ref), open(s.gbp_oauth_token_ref)].filter(Boolean)) { tok = await getAccessToken(r); if (tok?.access_token) break; }
+const ti = await (await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + tok.access_token)).json(); console.log('token scopes:', ti.scope);
+const P = s.ga4_property_id;
+const run = async (name, range, body) => {
+  const r = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${P}:runReport`, { method: 'POST', headers: { Authorization: `Bearer ${tok.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ dateRanges: [range], limit: 30, metrics: [{ name: 'sessions' }, { name: 'totalUsers' }, { name: 'engagedSessions' }], orderBys: [{ metric: { metricName: 'sessions' }, desc: true }], ...body }) });
+  const j = await r.json(); console.log(`\n## ${name}`); if (!r.ok) return console.log('ERR', r.status, (j?.error?.message||'').slice(0,200));
+  for (const row of j.rows || []) console.log(row.dimensionValues.map((d) => d.value).join(' | '), '=>', row.metricValues.map((m) => m.value).join(' | '));
+};
+const d90 = { startDate: '90daysAgo', endDate: 'today' };
+const f = (field, value) => ({ filter: { fieldName: field, stringFilter: { value } } });
+await run('Urbandale: by hostName+source+landing', d90, { dimensions: [{ name: 'hostName' }, { name: 'sessionSource' }, { name: 'landingPage' }], dimensionFilter: f('city', 'Urbandale') });
+await run('Urbandale: by month', d90, { dimensions: [{ name: 'yearMonth' }], dimensionFilter: f('city', 'Urbandale') });
+await run('Council Bluffs: by browser/os/screen/engaged', d90, { dimensions: [{ name: 'browser' }, { name: 'operatingSystem' }, { name: 'screenResolution' }, { name: 'landingPage' }], dimensionFilter: f('city', 'Council Bluffs') });
+await run('Singapore', d90, { dimensions: [{ name: 'browser' }, { name: 'operatingSystem' }, { name: 'screenResolution' }], dimensionFilter: f('city', 'Singapore') });
+await run('Staging host by source/landing', d90, { dimensions: [{ name: 'sessionSource' }, { name: 'landingPage' }, { name: 'city' }], dimensionFilter: f('hostName', 'staging.intelligentanalyticsdm.com') });
+await run('localhost host', d90, { dimensions: [{ name: 'hostName' }, { name: 'sessionSource' }, { name: 'landingPage' }, { name: 'city' }], dimensionFilter: f('hostName', 'intelligentanalyticsdm-com.localhost') });
+await run('microsoftonline referral', d90, { dimensions: [{ name: 'sessionSource' }, { name: 'landingPage' }, { name: 'city' }, { name: 'hostName' }], dimensionFilter: f('sessionSource', 'login.microsoftonline.com') });
+await run('last 30d by channel', { startDate: '30daysAgo', endDate: 'today' }, { dimensions: [{ name: 'sessionDefaultChannelGroup' }] });
+await run('last 30d by city', { startDate: '30daysAgo', endDate: 'today' }, { dimensions: [{ name: 'city' }], limit: 8 });
+const adm = await fetch(`https://analyticsadmin.googleapis.com/v1alpha/properties/${P}/dataFilters`, { headers: { Authorization: `Bearer ${tok.access_token}` } });
+console.log('\n## Admin dataFilters', adm.status, (await adm.text()).slice(0, 600));
