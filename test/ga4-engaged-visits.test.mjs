@@ -47,6 +47,7 @@ test('the live GA4 analytics route asks for engagedSessions wherever it asked fo
   const src = fs.readFileSync(new URL('../routes/arion.js', import.meta.url), 'utf8');
   assert.match(src, /const asEngaged = /);
   assert.match(src, /body: JSON\.stringify\(asEngaged\(body\)\)/);
+  assert.match(src, /orderBys: body\.orderBys\.map/, 'an order-by on sessions follows the metric, or GA4 refuses the request');
 });
 
 test('owner-facing report labels say Visits, not Sessions', () => {
