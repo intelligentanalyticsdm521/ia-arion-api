@@ -315,3 +315,29 @@ test('the extra files have their own signed address, never an image or video add
   assert.equal(extraSignatureOk(id, 'reel', sig, env), false, 'a pdf signature never opens the reel');
   assert.equal(extraPath(id, 'pdf', false, env), null);
 });
+
+test('template-preview: token guarded, draws with the business layers, hands files back and keeps nothing', async () => {
+  const { makeContentAgentReviseRouter } = await import('../routes/internal/contentAgentRevise.js');
+  const express = (await import('express')).default;
+  const app = express();
+  app.use(express.json());
+  let seen = null;
+  app.use('/internal/content-agent', makeContentAgentReviseRouter({
+    env: { PLATFORM_INTERNAL_TOKEN: 'tok' }, getPool: async () => ({}), loadLayers: async () => ({ profile: { businessName: 'Acme' } }),
+    tldrVisual: async (a) => { seen = a; await a.deps.storeAsset({ name: 'post.png', contentType: 'image/png', buffer: Buffer.from('png') }); return { ok: true, costUsd: 0.004, wallMs: 1 }; },
+  }));
+  const server = app.listen(0);
+  const url = `http://127.0.0.1:${server.address().port}/internal/content-agent/template-preview`;
+  const headers = { 'content-type': 'application/json', 'x-internal-token': 'tok' };
+  const body = JSON.stringify({ tenant_id: T, template: 'ia-tldr-stat', fields: { hook: 'h', value: '1', meaning: 'm', source: 's' } });
+  try {
+    assert.equal((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status, 401);
+    assert.equal((await fetch(url, { method: 'POST', headers, body: '{}' })).status, 400);
+    assert.equal((await fetch(url, { method: 'POST', headers, body: JSON.stringify({ tenant_id: T, template: 'ia-tldr-stat', fields: { hook: 'h' } }) })).status, 400, 'a number with no source');
+    const ok = await (await fetch(url, { method: 'POST', headers, body })).json();
+    assert.equal(ok.ok, true);
+    assert.equal(ok.files[0].name, 'post.png');
+    assert.equal(Buffer.from(ok.files[0].base64, 'base64').toString(), 'png');
+    assert.equal(seen.outputId, 'preview');
+  } finally { server.close(); }
+});

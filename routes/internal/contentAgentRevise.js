@@ -16,6 +16,12 @@
 //        (lib/contentAgent/openDraft.js: the chat sees the business's waiting
 //        drafts and brings one into a chat; D-CHAT-CANT-SEE-DRAFTS, 27 Oct 2026)
 //
+//   POST /internal/content-agent/template-preview
+//        { tenant_id, template, fields, content_type? }
+//        200 { ok: true, files: [{ name, mime, bytes, base64 }] }   400/409/500 { ok: false, error, message }
+//        (an infographic template drawn with THIS business's brand kit and plan rules on the render server, files handed
+//        back and NOTHING kept: no draft, no blob, no usage line, nothing posted; SCOPE_TLDR_SOCIAL_TEMPLATES proof, 20 Nov 2026)
+//
 //   POST /internal/content-agent/playbook-change
 //        { tenant_id, role_key: 'arion.blog'|'arion.social', instruction, turns?, project? }
 //        200 { ok: true, outcome: 'proposed', document_id, version, understood, changes: [{ was, now }],
@@ -94,6 +100,34 @@ export function makeContentAgentReviseRouter(deps = {}) {
     } catch (err) {
       console.error('[internal:content-agent/open]', err);
       return res.status(500).json({ ok: false, error: 'open_failed', message: "I couldn't open that draft just now. Nothing was changed; try again." });
+    }
+  });
+  router.post('/template-preview', async (req, res) => {
+    const b = req.body || {};
+    const tenantId = String(b.tenant_id || '').trim();
+    const template = String(b.template || '').trim();
+    const contentType = ['social_post', 'social_reel', 'social_carousel'].includes(b.content_type) ? b.content_type : 'social_post';
+    if (!GUID.test(tenantId) || !b.fields || typeof b.fields !== 'object') {
+      return res.status(400).json({ ok: false, error: 'bad_request', message: 'The business, the template and its fields must be named.' });
+    }
+    try {
+      const pool = await (deps.getPool || getServicesPool)();
+      const { loadLayers } = await import('../../lib/contentPlan/layers.js');
+      const { tldrVisual } = await import('../../lib/socialPlan/visual.js');
+      const { cleanFields } = await import('../../lib/socialPlan/tldr.js');
+      const layers = await (deps.loadLayers || loadLayers)({ pool, tenantId, roleKey: 'arion.social' });
+      const kept = cleanFields(template, b.fields, { ownerText: JSON.stringify(b.fields), demos: [], take: { owner: String(b.fields.owner || '') } });
+      if (!kept.fields) return res.status(400).json({ ok: false, error: 'unusable_fields', message: kept.problems.at(-1) || 'The fields are not usable.' });
+      const files = [];
+      const made = await (deps.tldrVisual || tldrVisual)({
+        pool, tenantId, outputId: 'preview', contentType, tldr: { template, fields: kept.fields }, layers, env,
+        deps: { storeAsset: async (a) => { files.push({ name: a.name, mime: a.contentType, bytes: a.buffer.length, base64: a.buffer.toString('base64') }); return `preview/${a.name}`; }, saveExtras: async () => true, ...(deps.previewDeps || {}) },
+      });
+      if (!made.ok) return res.status(409).json({ ok: false, error: 'render_failed', message: made.words || 'The render server made nothing this time.' });
+      return res.json({ ok: true, files, costUsd: made.costUsd ?? null, wallMs: made.wallMs ?? null });
+    } catch (err) {
+      console.error('[internal:content-agent/template-preview]', err);
+      return res.status(500).json({ ok: false, error: 'preview_failed', message: "I couldn't draw that template this time." });
     }
   });
   router.post('/playbook-change', async (req, res) => {
