@@ -347,7 +347,9 @@ router.post('/queue/:id/publish', async (req, res) => {
     res.json({
       data: {
         output_id: id,
-        published: true,
+        // A Website Studio site (pending): on its blog page, live with the site's next publish (by itself with Scheduled posts on).
+        published: !result.pending,
+        ...(result.pending ? { on_website_posts: true, site_post_id: result.sitePostId, goes_live_at: result.publishedAt, note: result.warning || null } : {}),
         wordpress_post_id: result.wordpressPostId,
         post_url: result.postUrl,
         site_id: result.siteId,

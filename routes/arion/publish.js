@@ -136,10 +136,36 @@ router.post('/publish', async (req, res) => {
     if (await refuseStaging(req, res, env)) return;
     const ctx = await withSite(req, res);
     if (!ctx) return;
-    const out = await publishDeps.publishSite({ pool: ctx.pool, site: ctx.site, env, files, note: req.body?.note || null, by: who(req) }, publishDeps.publishOptions(ctx.site, env));
+    // Publish now's snapshot (what the pages were compiled from): kept with a live release so a scheduled post later makes
+    // the same pages (lib/sitePublish/scheduledPosts.js). One that cannot be read is left out, never a failed publish.
+    let snapshotSha = null;
+    const snap = checkSnapshot(req.body?.snapshot, env);
+    if (snap && publishDeps.store.saveSnapshot && await publishDeps.store.snapshotReady?.(ctx.pool)) {
+      try { snapshotSha = await publishDeps.store.saveSnapshot(ctx.pool, snap); } catch (e) { console.warn(`[arion/publish] snapshot not kept: ${e.message}`); }
+    }
+    const out = await publishDeps.publishSite({ pool: ctx.pool, site: ctx.site, env, files, note: req.body?.note || null, by: who(req), snapshotSha }, publishDeps.publishOptions(ctx.site, env));
     res.json({ data: out });
   } catch (e) { sendPublishError(res, e, 'publish'); }
 });
+
+/** The most a snapshot may weigh (the design is up to 4 MB; the kit and the icon are small). */
+export const SNAPSHOT_MAX_BYTES = 8 * 1024 * 1024;
+
+/** A live publish's snapshot as JSON text, or null (staging, none, not a Website Studio design, too big). PURE. */
+export function checkSnapshot(raw, env) {
+  if (env !== 'production' || !raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (raw.v !== 1 || !raw.site || raw.site.schema !== 'ia-design-site' || !Array.isArray(raw.site.pages)) return null;
+  const clean = {
+    v: 1,
+    site: raw.site,
+    kit: raw.kit && typeof raw.kit === 'object' ? raw.kit : null,
+    brandIcon: raw.brandIcon && typeof raw.brandIcon === 'object' ? raw.brandIcon : null,
+    origin: typeof raw.origin === 'string' && /^https?:\/\//i.test(raw.origin) ? raw.origin.slice(0, 300) : null,
+    formAction: typeof raw.formAction === 'string' ? raw.formAction.slice(0, 500) : null,
+  };
+  const json = JSON.stringify(clean);
+  return Buffer.byteLength(json, 'utf8') > SNAPSHOT_MAX_BYTES ? null : json;
+}
 
 router.get('/publish/history', async (req, res) => {
   const env = req.query.env || 'production';

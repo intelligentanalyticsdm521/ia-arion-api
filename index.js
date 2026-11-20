@@ -79,6 +79,7 @@ import argusRouter from './routes/argus.js';
 import intelligenceRouter from './routes/intelligence.js';
 import auditRouter, { startAuditSweep } from './routes/audit.js';
 import { startColdSenderCarryOn } from './lib/coldSenderCarryOn.js';
+import { startScheduledPostsPublisher } from './lib/sitePublish/scheduledPosts.js';
 import { makeBrandPortalOriginTest } from './lib/brandCors.js';
 
 const app = express();
@@ -358,6 +359,9 @@ app.listen(port, () => {
   // A bought cold sending domain carries on to 'active' by itself (2 Nov 2026):
   // 1 min after start, then every 10 min; one instance at a time (sp_getapplock).
   startColdSenderCarryOn();
+  // A Website Studio site publishes itself when a scheduled post's date comes (20 Nov 2026,
+  // lib/sitePublish/scheduledPosts.js): every minute, only sites with Scheduled posts on; claims make a second instance harmless.
+  startScheduledPostsPublisher();
   // Once: every feature key this app gates on must be in the catalog.
   checkFeatureKeysAtStartup().catch((e) => console.warn('[featureKeys] startup check failed:', e.message));
 });

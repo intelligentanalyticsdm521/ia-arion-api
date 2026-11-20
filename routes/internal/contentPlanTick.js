@@ -4,6 +4,9 @@
 //   POST /internal/content-plan/tick           every 15 minutes (contentPlanPublisher):
 //        planned blog posts whose moment has come go on the website; plan rows a
 //        restart left behind are written (lib/contentPlan/scheduledPublisher.js)
+//   POST /internal/content-plan/site-publish-tick  the scheduled posts' pass (lib/sitePublish/scheduledPosts.js),
+//        which also runs every minute inside arion-api: a Website Studio site with Scheduled posts on publishes
+//        itself when a post's date comes
 //   POST /internal/content-plan/learning-tick  weekly (contentLearningReview):
 //        each role's results reviewed; a clear finding becomes a learnings
 //        proposal (lib/contentPlan/learningReview.js)
@@ -17,7 +20,7 @@ import { requireIngestKey } from './seoAiTick.js';
 /** @param {object} [deps] test seam: { getPool, runPlanTick(pool, opts), runLearningReview(pool, opts) } */
 export function createContentPlanTickRouter(deps = {}) {
   const router = Router();
-  const busy = { tick: false, learning: false };
+  const busy = { tick: false, learning: false, site: false };
   const pool = async () => (deps.getPool ? deps.getPool() : (await import('../../db/servicesPool.js')).getServicesPool());
 
   router.post('/tick', requireIngestKey, async (req, res) => {
@@ -32,6 +35,21 @@ export function createContentPlanTickRouter(deps = {}) {
       res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
     } finally {
       busy.tick = false;
+    }
+  });
+
+  router.post('/site-publish-tick', requireIngestKey, async (req, res) => {
+    if (busy.site) return res.json({ ok: true, summary: { busy: true, notes: ['A run is already going.'] } });
+    busy.site = true;
+    try {
+      const run = deps.runScheduledPosts || (await import('../../lib/sitePublish/scheduledPosts.js')).runScheduledPosts;
+      const summary = await run(await pool(), { log: (m) => console.log(`[scheduled-posts] ${m}`) });
+      res.json({ ok: true, summary });
+    } catch (err) {
+      console.error('[internal:content-plan/site-publish-tick]', err);
+      res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 } });
+    } finally {
+      busy.site = false;
     }
   });
 
