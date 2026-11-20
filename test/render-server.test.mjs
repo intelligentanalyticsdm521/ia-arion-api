@@ -513,6 +513,9 @@ test('the infrastructure can be made again from the repo: the script pins the im
   assert.match(sh, /minReplicas: 0/); assert.match(sh, /maxReplicas: 1/);
   assert.match(sh, /logs-destination none/);
   assert.match(sh, /budget-render/);
-  assert.match(sh, /ipSecurityRestrictions/);
+  // The caller rules sit INSIDE ingress (six spaces) and are read back after every deploy: on 20 Nov a block
+  // indented four spaces was silently ignored and the app answered any address (the secret still guarded it).
+  assert.ok(sh.includes('ipRules="      ipSecurityRestrictions:"'));
+  assert.ok(sh.includes('STOP: no caller address rule is on the app'));
   assert.doesNotMatch(sh, /echo[^\n]*\$secret|echo[^\n]*STKEY/);
 });

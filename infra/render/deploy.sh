@@ -67,14 +67,14 @@ app_yaml() {
   # $1 = the shared secret value, $2 = comma list of allowed caller IPs (may be empty)
   local ipRules=""
   if [ -n "${2:-}" ]; then
-    ipRules="    ipSecurityRestrictions:"
+    ipRules="      ipSecurityRestrictions:"
     local i=0
     for ip in ${2//,/ }; do
       i=$((i + 1))
       ipRules="$ipRules
-    - name: arion-$i
-      action: Allow
-      ipAddressRange: $ip/32"
+      - name: arion-$i
+        action: Allow
+        ipAddressRange: $ip/32"
     done
   fi
   cat <<YAML
@@ -150,6 +150,13 @@ deploy_app() {
   rm -f "$WORK/app.yaml"   # it held the secret
   FQDN="$(az containerapp show --subscription "$SUB" -g "$RG" -n "$APP" --query properties.configuration.ingress.fqdn -o tsv)"
   echo "render server: https://$FQDN"
+  # The callers allowed in must have been applied (20 Nov: a mis-indented block was silently ignored and the app was open to any address).
+  if [ "${OPEN_INGRESS:-0}" != "1" ]; then
+    local n
+    n="$(az containerapp show --subscription "$SUB" -g "$RG" -n "$APP" --query 'length(properties.configuration.ingress.ipSecurityRestrictions || `[]`)' -o tsv)"
+    if [ "${n:-0}" -lt 1 ]; then echo "STOP: no caller address rule is on the app; it is reachable from any address (the secret still guards it). Fix before use." >&2; exit 1; fi
+    echo "callers allowed: $n arion-api addresses only"
+  fi
 }
 
 if [ "$MODE" = "code" ]; then pack_and_upload; deploy_app; exit 0; fi
