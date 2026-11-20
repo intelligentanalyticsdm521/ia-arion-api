@@ -1,0 +1,10 @@
+{
+  "name": "ida-render-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "The render server's own small program. playwright-core must match the Playwright image tag in deploy.sh.",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
