@@ -80,6 +80,7 @@ test("his request: December, Blog Posts THEN Social Media, his words as the dire
   assert.equal(out.ok, true);
   assert.match(out.summary, /planning December 2026 for Blog Posts and Social Media/);
   assert.match(out.summary, /Nothing is written, scheduled or published until you do/);
+  assert.match(out.summary, /Each part shows here as it is done/);
   assert.deepEqual(out.links.map((l) => l.href), ['/app/services/argus_agent_arion?role=arion.blog&tab=plan', '/app/services/argus_agent_arion?role=arion.social&tab=plan']);
   await runningPlan(T, '2026-12');
   assert.deepEqual(calls.map((c) => c.roleKey), ['arion.blog', 'arion.social']);
@@ -90,7 +91,7 @@ test("his request: December, Blog Posts THEN Social Media, his words as the dire
   }
 });
 
-test('the same key plans once; a second ask while planning is told so; a past month is refused', async () => {
+test('the same key plans once; a second ask while planning joins it (D-IDA-CONTENT-PLAN-NOT-IN-CHAT); a past month is refused', async () => {
   const calls = [];
   let open;
   stubDeps(calls, { gate: new Promise((r) => { open = r; }) });
@@ -98,8 +99,8 @@ test('the same key plans once; a second ask while planning is told so; a past mo
   const again = await planMonth(doorBody({ direction: HIS }));
   assert.deepEqual(again, first, 'the repeat answers the first answer');
   const other = await planMonth(doorBody({ direction: HIS }, 'k2'));
-  assert.equal(other.ok, false);
-  assert.equal(other.error, 'already_planning');
+  assert.equal(other.ok, true);
+  assert.equal(other.data.joined, true, 'joined, never planned twice');
   open();
   await runningPlan(T, '2026-12');
   assert.equal(calls.length, 2, 'blog and social, once');

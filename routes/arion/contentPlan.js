@@ -2,9 +2,16 @@
 // (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2; the Portal's Agents & Automations > ARION).
 //
 //   POST  /arion/agent-setup/read        { text, filename?, answers? }  -> a PROPOSAL, nothing written
-//   POST  /arion/content-plan/propose    { roleKey, month?, direction? } -> the month planned, rows saved 'proposed'
-//                                         (direction: the owner's words for the month, kept on each row's brief)
-//   GET   /arion/content-plan?month=YYYY-MM&roleKey=                    -> the rows and the progress
+//   POST  /arion/content-plan/propose    { roleKey, month?, direction?, replace? } -> the month planned, rows saved 'proposed'
+//                                         (direction: the owner's words for the month, kept on each row's brief).
+//                                         A month planning now (Ask IDA's run) is JOINED, never planned twice; a month
+//                                         that already has proposed rows is replaced only with replace: true (Plan again).
+//   GET   /arion/content-plan?month=YYYY-MM&roleKey=&withDrafts=1       -> the rows, the progress and what is
+//                                         planning now (planning: planMonthDoor.planStatus, or null); withDrafts:
+//                                         each written row's draft title and words (Ask IDA's chat shows them)
+//   GET   /arion/content-plan/take-topics?month=                         -> the owner's Take topics offered and picked
+//   POST  /arion/content-plan/take-topics  { month }                     -> ARION offers 3 to 5 Take topics (kept; never twice)
+//   POST  /arion/content-plan/take-topics/pick  { month, picks: [n] }    -> the 2 or 3 he picked fill the month's Take rows
 //   PATCH /arion/content-plan/:id        { topic?, keyword?, planned_at?, label?, brief?, remove? }
 //   POST  /arion/content-plan/write      { itemIds }                    -> 202; drafted in the background, one at a time
 //   POST  /arion/content-plan/output/:outputId/image                    -> makes a planned blog draft's picture again
@@ -24,6 +31,8 @@ import { Router } from 'express';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { readSetup } from '../../lib/contentPlan/setupRead.js';
 import { proposePlan, nextMonth } from '../../lib/contentPlan/planner.js';
+import { startRun, planStatus } from '../../lib/contentPlan/planMonthDoor.js';
+import { offerTakeTopics, pickTakeTopics, unpickedTakes, readTakeTopics, takeTopicsReady, TAKE_WORDS } from '../../lib/contentPlan/takeTopics.js';
 import { PlanError } from '../../lib/contentPlan/modelCall.js';
 import {
   listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady, questionsOf, saveAnswers, resetForRewrite,
@@ -49,6 +58,7 @@ export const ROUTE_WORDS = Object.freeze({
   notReady: "The month plan isn't switched on for your account yet.",
   badMonth: 'Choose the month as YYYY-MM.',
   badRole: 'Choose Blog Posts or Social Media.',
+  planExists: (n, month) => `${month} already has a plan (${n} ${n === 1 ? 'row' : 'rows'}). It shows below; press Plan again to replace it.`,
   notFound: "That row isn't on your plan.",
   noIds: 'Choose the rows to write first.',
   tooMany: 'Choose 40 rows or fewer at a time.',
@@ -99,6 +109,10 @@ export function readNote(body, now = Date.now()) {
   }
   return out;
 }
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "2027-01" -> "January 2027". PURE. */
+export const monthLabel = (m) => (MONTH.test(String(m || '')) ? `${MONTH_NAMES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}` : String(m || ''));
 
 /** The plan month ("YYYY-MM") an instant falls in on the business's clock. PURE. */
 export const monthOn = (at, tz) => localParts(at, tz).month;
@@ -195,17 +209,35 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
   router.post('/content-plan/propose', async (req, res) => {
     const roleKey = String(req.body?.roleKey || '');
     if (!ROLE_TYPES[roleKey]) return fail(res, 400, 'BAD_ROLE', ROUTE_WORDS.badRole);
-    const month = req.body?.month ? String(req.body.month) : null;
+    let month = req.body?.month ? String(req.body.month) : null;
     if (month && !MONTH.test(month)) return fail(res, 400, 'BAD_MONTH', ROUTE_WORDS.badMonth);
     try {
       const pool = await getPool();
       if (!(await ready(res, pool))) return undefined;
+      const tenantId = req.tenant.tenantId;
+      if (!month) month = nextMonth(await zoneOf(tenantId, pool));
       const direction = typeof req.body?.direction === 'string' ? req.body.direction : null;
-      const plan = await (deps.proposePlan || proposePlan)({ pool, tenantId: req.tenant.tenantId, userId: userIdOf(req), roleKey, month, direction });
+      const list = deps.listPlan || listPlan;
+      // Never a second plan over one that is planning (Ask IDA's run, or this tab in another window): join it.
+      // Never over rows already proposed unless the owner pressed Plan again (replace: true).
+      const status = planStatus(tenantId, month);
+      if (!status?.running && req.body?.replace !== true) {
+        const have = (await list(pool, { tenantId, month, roleKey })).filter((i) => i.status === 'proposed');
+        if (have.length) return fail(res, 409, 'PLAN_EXISTS', ROUTE_WORDS.planExists(have.length, monthLabel(month)));
+      }
+      const { joined, promise } = startRun({
+        tenantId, month, roles: [roleKey], source: 'plan_tab',
+        planRole: (rk) => (deps.proposePlan || proposePlan)({ pool, tenantId, userId: userIdOf(req), roleKey: rk, month, direction }),
+      });
+      const results = await promise;
+      const mine = results.find((r) => r.roleKey === roleKey);
+      if (mine && !mine.ok) throw mine.error || new PlanError(mine.words, mine.code);
+      const plan = mine?.plan;
+      const items = plan && !joined ? plan.items : await list(pool, { tenantId, month, roleKey });
       return res.json({
         data: {
-          month: plan.month, roleKey: plan.roleKey, time_zone: plan.timeZone,
-          items: plan.items, dropped: plan.dropped, notes: plan.notes, progress: progressOf(plan.items),
+          month, roleKey, time_zone: plan?.timeZone || null, joined,
+          items, dropped: plan?.dropped || [], notes: joined ? ['ARION was already planning this month from Ask IDA, so this is that plan.'] : plan?.notes || [], progress: progressOf(items),
         },
       });
     } catch (err) { return planFail(res, err, 'propose'); }
@@ -222,8 +254,9 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       const read = await briefFor(req.tenant.tenantId).catch(() => null);
       const tz = await (deps.timeZoneFor || timeZoneFor)(pool, req.tenant.tenantId, read?.ok ? read.brief : null);
       if (!month) month = nextMonth(tz);
-      const items = await (deps.listPlan || listPlan)(pool, { tenantId: req.tenant.tenantId, month, roleKey });
-      return res.json({ data: { month, roleKey, time_zone: tz, items, progress: progressOf(items) } });
+      const withDrafts = req.query.withDrafts === '1';
+      const items = await (deps.listPlan || listPlan)(pool, { tenantId: req.tenant.tenantId, month, roleKey, ...(withDrafts ? { withDrafts } : {}) });
+      return res.json({ data: { month, roleKey, time_zone: tz, items, progress: progressOf(items), planning: planStatus(req.tenant.tenantId, month) } });
     } catch (err) { return planFail(res, err, 'list'); }
   });
 
@@ -263,6 +296,42 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
     } catch (err) { return planFail(res, err, 'patch'); }
   });
 
+  // ── The owner's Take topics: ARION offers 3 to 5, the owner picks 2 or 3 (takeTopics.js) ──
+  router.get('/content-plan/take-topics', async (req, res) => {
+    const month = String(req.query.month || '');
+    if (!MONTH.test(month)) return fail(res, 400, 'BAD_MONTH', ROUTE_WORDS.badMonth);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      if (!(await (deps.takeTopicsReady || takeTopicsReady)(pool))) return res.json({ data: { month, ready: false, options: [], picked: null } });
+      const kept = await (deps.readTakeTopics || readTakeTopics)(pool, { tenantId: req.tenant.tenantId, month });
+      return res.json({ data: { month, ready: true, options: kept?.options || [], picked: kept?.picked || null } });
+    } catch (err) { return planFail(res, err, 'take-topics'); }
+  });
+
+  router.post('/content-plan/take-topics', async (req, res) => {
+    const month = String(req.body?.month || '');
+    if (!MONTH.test(month)) return fail(res, 400, 'BAD_MONTH', ROUTE_WORDS.badMonth);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const offer = await (deps.offerTakeTopics || offerTakeTopics)({ pool, tenantId: req.tenant.tenantId, userId: userIdOf(req), month });
+      return res.json({ data: offer });
+    } catch (err) { return planFail(res, err, 'take-topics-offer'); }
+  });
+
+  router.post('/content-plan/take-topics/pick', async (req, res) => {
+    const month = String(req.body?.month || '');
+    if (!MONTH.test(month)) return fail(res, 400, 'BAD_MONTH', ROUTE_WORDS.badMonth);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const tz = await zoneOf(req.tenant.tenantId, pool);
+      const out = await (deps.pickTakeTopics || pickTakeTopics)({ pool, tenantId: req.tenant.tenantId, month, picks: req.body?.picks, tz });
+      return res.json({ data: { ...out, time_zone: tz, progress: progressOf(out.items) } });
+    } catch (err) { return planFail(res, err, 'take-topics-pick'); }
+  });
+
   router.post('/content-plan/write', async (req, res) => {
     const ids = Array.isArray(req.body?.itemIds) ? req.body.itemIds.map(String).filter((x) => GUID.test(x)) : [];
     if (!ids.length) return fail(res, 400, 'NO_ITEMS', ROUTE_WORDS.noIds);
@@ -270,7 +339,14 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
     try {
       const pool = await getPool();
       if (!(await ready(res, pool))) return undefined;
-      const out = await (deps.writeItems || writeItems)({ pool, tenantId: req.tenant.tenantId, itemIds: ids });
+      // A Take row waits for the owner's pick of the month's Take topics (takeTopics.js).
+      const rows = await Promise.all(ids.map((id) => (deps.getItem || getItem)(pool, req.tenant.tenantId, id)));
+      const held = await (deps.unpickedTakes || unpickedTakes)(pool, { tenantId: req.tenant.tenantId, rows: rows.filter(Boolean) });
+      const sendIds = ids.filter((id) => !held.includes(id.toLowerCase()));
+      const out = sendIds.length
+        ? await (deps.writeItems || writeItems)({ pool, tenantId: req.tenant.tenantId, itemIds: sendIds })
+        : { accepted: [], refused: [], done: Promise.resolve([]) };
+      out.refused = [...held.map((id) => ({ id, words: TAKE_WORDS.pickFirst })), ...(out.refused || [])];
       // The writing goes on after this answer; GET /arion/content-plan shows its progress.
       out.done?.catch?.((e) => console.error(`[arion/content-plan:write] ${e.message}`));
       return res.status(202).json({
