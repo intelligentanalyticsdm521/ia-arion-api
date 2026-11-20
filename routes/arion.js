@@ -3,6 +3,7 @@ import sql from 'mssql';
 import { queueLocationCoords } from '../lib/seoOwn/locationCoords.js';
 import { demoDataEnabled, demoShouldServe, demoAnalytics, demoSearchPerformance, demoGbp, demoGbpReviews } from '../lib/demoData.js';
 import { getArionMetrics } from '../lib/arionMetrics.js';
+import { insightsMetricsCache, insightsMetricsKey } from '../lib/insightsMetricsCache.js';
 import crypto from 'node:crypto';
 import { getServicesPool } from '../db/servicesPool.js';
 import { getPlatformPool } from '../db/platformPool.js';
@@ -8286,7 +8287,8 @@ router.get('/insights/metrics', async (req, res) => {
     const pool = await getServicesPool();
     const site = await getSiteForTenant(pool, tenantId, siteId);
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found' } });
-    const out = await getArionMetrics(pool, site, months);
+    // Kept a few minutes per business, site and window (D-ARION-INSIGHTS-TIMEOUT, lib/insightsMetricsCache.js).
+    const out = await insightsMetricsCache.get(insightsMetricsKey(tenantId, site.site_id, months), () => getArionMetrics(pool, site, months));
     res.json(out);
   } catch (err) {
     console.error('[arion/insights/metrics]', err);
