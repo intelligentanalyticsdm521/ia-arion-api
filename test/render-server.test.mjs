@@ -28,6 +28,7 @@ import { renderCarousel } from '../lib/contentAgent/carouselRenderer.js';
 import { meterAndAudit } from '../lib/argus/callWrapper.js';
 import { ACTION } from '../lib/contentAgent/drafting.js';
 import { usageWords } from '../lib/socialPlan/week.js';
+import { withInlineLogo, MAX_LOGO_BYTES } from '../lib/render/kitLogo.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -273,6 +274,35 @@ test('the owner reads that it counts (red on main: "No IDA usage")', () => {
   assert.doesNotMatch(visualWords('canvas', 'post'), /no IDA usage/i);
   assert.doesNotMatch(usageWords({ share: 1 }), /no IDA usage/i);
   assert.doesNotMatch(readFileSync(path.join(root, 'lib/socialPlan/argusSocial.js'), 'utf8'), /no IDA usage/i);
+});
+
+// ── D-RENDER-LOGO-BROKEN: the first production reel showed a broken-picture mark for the logo ──
+
+const logoFetch = (type, bytes, ok = true) => async () => ({ ok, headers: { get: () => type }, arrayBuffer: async () => bytes });
+
+test('D-RENDER-LOGO-BROKEN: the logo travels inside the job as data; one that cannot be read is left out, never a broken mark', async () => {
+  const kit = { colours: { primary: '#0C4A60' }, logo_url: 'https://files.example.test/logo.png' };
+  const inlined = await withInlineLogo(kit, { fetchImpl: logoFetch('image/png', Buffer.from('PNGDATA')) });
+  assert.equal(inlined.logo_url, 'data:image/png;base64,' + Buffer.from('PNGDATA').toString('base64'));
+  assert.equal(kit.logo_url, 'https://files.example.test/logo.png', 'the kit it was given is not changed');
+  assert.equal((await withInlineLogo(kit, { fetchImpl: logoFetch('image/png', Buffer.alloc(0), false) })).logo_url, null);
+  assert.equal((await withInlineLogo(kit, { fetchImpl: logoFetch('text/html', Buffer.from('<html>')) })).logo_url, null, 'a page is not a picture');
+  assert.equal((await withInlineLogo(kit, { fetchImpl: logoFetch('image/png', Buffer.alloc(MAX_LOGO_BYTES + 1)) })).logo_url, null);
+  assert.equal((await withInlineLogo(kit, { fetchImpl: async () => { throw new Error('ENOTFOUND'); } })).logo_url, null);
+  assert.equal((await withInlineLogo({ ...kit, logo_url: 'http://plain.example.test/l.png' }, { fetchImpl: async () => { throw new Error('must not be asked'); } })).logo_url, null);
+  assert.equal((await withInlineLogo({ ...kit, logo_url: '/relative/logo.png' }, { fetchImpl: async () => { throw new Error('must not be asked'); } })).logo_url, null);
+  const already = { ...kit, logo_url: 'data:image/png;base64,AAAA' };
+  assert.equal(await withInlineLogo(already), already);
+  assert.equal(await withInlineLogo(null), null);
+  assert.deepEqual(await withInlineLogo({ colours: {} }), { colours: {} });
+});
+
+test('D-RENDER-LOGO-BROKEN: the job the render server gets carries the inlined logo', async () => {
+  const f = fakes();
+  f.deps.getBrandKit = async () => ({ colours: { primary: '#0C4A60' }, logo_url: 'https://files.example.test/logo.png' });
+  f.deps.inlineLogo = (k) => withInlineLogo(k, { fetchImpl: logoFetch('image/png', Buffer.from('PNGDATA')) });
+  await makeSocialVisual({ pool: {}, tenantId: T, outputId: 'o-logo', contentType: 'social_reel', draft: { title: 't', screens: ['a'] }, layers: layersOf(''), env: ON, deps: f.deps });
+  assert.ok(f.calls.render[0].kit.logo_url.startsWith("data:image/png;base64,"));
 });
 
 // ── ordinary posts are never broken by the render server ───────────────────────────────────────
