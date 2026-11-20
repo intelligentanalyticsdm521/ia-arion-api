@@ -9,7 +9,7 @@
 
 import { Router } from 'express';
 import sql from 'mssql';
-import { imageSignatureOk, videoSignatureOk } from '../lib/contentPlan/imageLink.js';
+import { imageSignatureOk, videoSignatureOk, slideSignatureOk } from '../lib/contentPlan/imageLink.js';
 import { readAsset } from '../lib/contentAgent/assetStore.js';
 
 export const contentImageDeps = {
@@ -20,6 +20,7 @@ export const contentImageDeps = {
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FILE = /^([0-9a-f]{32})\.jpg$/;
 const VIDEO = /^([0-9a-f]{32})\.mp4$/;
+const SLIDE = /^slide-(\d{1,2})-([0-9a-f]{32})\.png$/;
 
 const router = Router();
 
@@ -46,6 +47,34 @@ router.get('/:outputId/:file', async (req, res, next) => {
     return res.send(clip.buffer);
   } catch (e) {
     console.error('[public/content-video]', e.message);
+    return res.status(404).end();
+  }
+});
+
+// A carousel's slide N (IDA made it on the render server; asset_uri lists the stored slides in order). Its own
+// signature per slide, so the Needs you card can draw the strip. Checked against the draft's own business.
+router.get('/:outputId/:file', async (req, res, next) => {
+  const { outputId, file } = req.params;
+  const s = SLIDE.exec(String(file || ''));
+  if (!s) return next();
+  const n = Number(s[1]);
+  if (!GUID.test(outputId) || !slideSignatureOk(outputId, n, s[2])) return res.status(404).end();
+  try {
+    const pool = await contentImageDeps.getPool();
+    const r = await pool.request()
+      .input('o', sql.UniqueIdentifier, outputId)
+      .query('SELECT tenant_id, asset_uri FROM arion.content_agent_output WHERE output_id = @o');
+    const row = r.recordset?.[0];
+    const path = String(row?.asset_uri || '').split(',').map((x) => x.trim()).filter(Boolean)[n - 1];
+    if (!path) return res.status(404).end();
+    const img = await contentImageDeps.readAsset({ tenantId: String(row.tenant_id), path });
+    res.set('Content-Type', /^image\/(jpeg|png|webp)$/.test(img.contentType) ? img.contentType : 'image/png');
+    res.set('Cache-Control', 'private, max-age=300');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    return res.send(img.buffer);
+  } catch (e) {
+    console.error('[public/content-slide]', e.message);
     return res.status(404).end();
   }
 });
