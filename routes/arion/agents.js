@@ -47,6 +47,7 @@ import { runTick } from '../../lib/contentAgent/tick.js';
 import { isContentAgentDisabled, KILL_SWITCH_ENV } from '../../lib/contentAgent/config.js';
 import { jobsOn as seamJobsOn } from '../../lib/teamSeam.js';
 import { CONTENT_JOBS, dayWords } from '../../lib/jobChecks.js';
+import { businessTimeZone } from '../../lib/businessTimeZone.js';
 import { MONTHLY_REPEATS, planNextMonth } from '../../lib/roles/contentRoles.js';
 
 const fail = (res, status, code, message) =>
@@ -376,7 +377,7 @@ export function makeRunHandler({ getPool = getServicesPool, jobsOn = seamJobsOn,
         .query('SELECT halted_at, halted_reason FROM arion.content_agent_tenant_config WHERE tenant_id = @t');
       const row = cfg.recordset[0];
       if (row?.halted_at) {
-        return fail(res, 409, 'HALTED', RUN_WORDS.halted(dayWords(row.halted_at), row.halted_reason));
+        return fail(res, 409, 'HALTED', RUN_WORDS.halted(dayWords(row.halted_at, await businessTimeZone(pool, tenantId)), row.halted_reason));
       }
 
       // A monthly role: next month, planned and written, as its scheduled run does.
