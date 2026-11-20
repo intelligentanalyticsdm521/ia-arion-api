@@ -305,6 +305,11 @@ test('D-RENDER-LOGO-BROKEN: the job the render server gets carries the inlined l
   assert.ok(f.calls.render[0].kit.logo_url.startsWith("data:image/png;base64,"));
 });
 
+test('D-REEL-CHANGE-LOSES-BUSINESS-NAME: a reel remade after "change this draft" is given the business details (its name is on the end screen)', () => {
+  const door = readFileSync(path.join(root, 'lib/socialPlan/argusSocial.js'), 'utf8');
+  assert.ok(door.includes("roleKey: 'arion.social', ...(read?.ok && read.brief ? { brief: read.brief } : {})"));
+});
+
 // ── ordinary posts are never broken by the render server ───────────────────────────────────────
 
 test('an ordinary post KEEPS its picture when the render server cannot make the card (the AI picture, as today)', async () => {
