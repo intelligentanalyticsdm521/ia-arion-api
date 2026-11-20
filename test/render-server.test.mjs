@@ -359,7 +359,7 @@ test('a planned carousel is rendered only with the switch on for the business AN
   assert.deepEqual({ kind: metered[0].kind, costUsd: metered[0].costUsd }, { kind: 'carousel', costUsd: 0.0042 });
   assert.equal(recorded[0].by, 'canvas');
   const writer = readFileSync(path.join(root, 'lib/contentPlan/writer.js'), 'utf8');
-  assert.match(writer, /render: item\.content_type === 'social_carousel' \? \(deps\.carouselRender \|\| defaultCarouselRender\)\(\{ pool, tenantId, env \}\) : null/);
+  assert.match(writer, /render: item\.content_type === 'social_carousel' \? \(deps\.carouselRender \|\| defaultCarouselRender\)\(\{ pool, tenantId, env, layers \}\) : null/);
 });
 
 // ── decision 1, second half: the owner's own reels and the monthly allowance ────────────────────

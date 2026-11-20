@@ -9,7 +9,8 @@
 
 import { Router } from 'express';
 import sql from 'mssql';
-import { imageSignatureOk, videoSignatureOk, slideSignatureOk } from '../lib/contentPlan/imageLink.js';
+import { imageSignatureOk, videoSignatureOk, slideSignatureOk, extraSignatureOk } from '../lib/contentPlan/imageLink.js';
+import { parseReel } from '../lib/socialPlan/reelStore.js';
 import { readAsset } from '../lib/contentAgent/assetStore.js';
 
 export const contentImageDeps = {
@@ -21,6 +22,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FILE = /^([0-9a-f]{32})\.jpg$/;
 const VIDEO = /^([0-9a-f]{32})\.mp4$/;
 const SLIDE = /^slide-(\d{1,2})-([0-9a-f]{32})\.png$/;
+const EXTRA = /^(reel|story|pdf)-([0-9a-f]{32})\.(mp4|pdf)$/;
 
 const router = Router();
 
@@ -75,6 +77,34 @@ router.get('/:outputId/:file', async (req, res, next) => {
     return res.send(img.buffer);
   } catch (e) {
     console.error('[public/content-slide]', e.message);
+    return res.status(404).end();
+  }
+});
+
+// An infographic draft's other files (its reel, its story, a carousel's PDF), each with its own signature, read from the
+// stored paths kept in reel_json.extras and checked against the draft's own business.
+router.get('/:outputId/:file', async (req, res, next) => {
+  const { outputId, file } = req.params;
+  const x = EXTRA.exec(String(file || ''));
+  if (!x) return next();
+  if (!GUID.test(outputId) || !extraSignatureOk(outputId, x[1], x[2])) return res.status(404).end();
+  try {
+    const pool = await contentImageDeps.getPool();
+    const r = await pool.request()
+      .input('o', sql.UniqueIdentifier, outputId)
+      .query("SELECT tenant_id, CASE WHEN COL_LENGTH('arion.content_agent_output','reel_json') IS NOT NULL THEN reel_json END AS reel_json FROM arion.content_agent_output WHERE output_id = @o");
+    const row = r.recordset?.[0];
+    const path = parseReel(row?.reel_json)?.extras?.[x[1]];
+    if (!path) return res.status(404).end();
+    const asset = await contentImageDeps.readAsset({ tenantId: String(row.tenant_id), path });
+    res.set('Content-Type', x[3] === 'pdf' ? 'application/pdf' : 'video/mp4');
+    res.set('Cache-Control', 'private, max-age=300');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="${x[1]}.${x[3]}"`);
+    return res.send(asset.buffer);
+  } catch (e) {
+    console.error('[public/content-extra]', e.message);
     return res.status(404).end();
   }
 });
