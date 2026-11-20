@@ -32,6 +32,7 @@ import { getServicesPool } from '../../db/servicesPool.js';
 import { readSetup } from '../../lib/contentPlan/setupRead.js';
 import { proposePlan, nextMonth } from '../../lib/contentPlan/planner.js';
 import { startRun, planStatus } from '../../lib/contentPlan/planMonthDoor.js';
+import { earlyMonthNote } from '../../lib/contentPlan/earlyMonth.js';
 import { offerTakeTopics, pickTakeTopics, unpickedTakes, readTakeTopics, takeTopicsReady, TAKE_WORDS } from '../../lib/contentPlan/takeTopics.js';
 import { PlanError } from '../../lib/contentPlan/modelCall.js';
 import {
@@ -256,7 +257,21 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       if (!month) month = nextMonth(tz);
       const withDrafts = req.query.withDrafts === '1';
       const items = await (deps.listPlan || listPlan)(pool, { tenantId: req.tenant.tenantId, month, roleKey, ...(withDrafts ? { withDrafts } : {}) });
-      return res.json({ data: { month, roleKey, time_zone: tz, items, progress: progressOf(items), planning: planStatus(req.tenant.tenantId, month) } });
+      // "You're doing December early": the role's automatic run will skip a month that has rows (D-EARLY-MONTH-RUN).
+      let early_note = null;
+      if (roleKey && items.length) {
+        try {
+          const js = await (deps.jobStateFor || (await import('../../lib/team/jobState.js')).jobStateFor)(req.tenant.tenantId, roleKey);
+          const st = js?.ok ? js.state : null;
+          if (st) {
+            early_note = earlyMonthNote({
+              month, hasRows: true, tz, now: deps.now ? deps.now() : new Date(),
+              schedule: { repeat: st.scheduleRepeat, nth: st.scheduleNth, monthDay: st.scheduleMonthDay, runDay: st.scheduleRunDay || st.vars?.run_day, runTime: st.scheduleRunTime || st.vars?.run_time },
+            });
+          }
+        } catch (err) { console.warn('[content-plan] early note not read:', err.message); }
+      }
+      return res.json({ data: { month, roleKey, time_zone: tz, items, progress: progressOf(items), planning: planStatus(req.tenant.tenantId, month), early_note } });
     } catch (err) { return planFail(res, err, 'list'); }
   });
 
