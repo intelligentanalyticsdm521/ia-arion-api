@@ -4,6 +4,7 @@
 //
 //   GET  /arion/sites/:siteId/publishing                    mode, tracking, hosts (never a credential), what is live
 //   PUT  /arion/sites/:siteId/publishing/mode               { mode: 'static' | 'wordpress' }
+//   PUT  /arion/sites/:siteId/publishing/scheduled          { on: true | false }  scheduled posts go live on their own
 //   PUT  /arion/sites/:siteId/publishing/tracking           { ga4, metaPixel, headHtml, bodyHtml }
 //   POST /arion/sites/:siteId/publish                       { env, files: { path: text | { base64 } }, note }
 //   GET  /arion/sites/:siteId/publish/history?env=          the releases, newest first
@@ -93,6 +94,8 @@ router.get('/publishing', async (req, res) => {
           switchMode: t.switch_mode, credential: describeRef(t.secret_ref),
         })),
         live,
+        // Scheduled posts: a post with a later date puts itself on the website at that time (migration 180/181).
+        scheduledPublish: ctx.site.scheduled_publish === true || ctx.site.scheduled_publish === 1,
       },
     });
   } catch (e) { sendPublishError(res, e, 'publishing'); }
@@ -107,6 +110,18 @@ router.put('/publishing/mode', async (req, res) => {
     await publishDeps.store.setPublishMode(ctx.pool, ctx.site.site_id, mode);
     res.json({ data: { mode } });
   } catch (e) { sendPublishError(res, e, 'publishing/mode'); }
+});
+
+router.put('/publishing/scheduled', async (req, res) => {
+  const on = req.body?.on;
+  if (typeof on !== 'boolean') return err(res, 400, 'VALIDATION_ERROR', 'Choose On or Off.');
+  try {
+    const ctx = await withSite(req, res);
+    if (!ctx) return;
+    if (modeOf(ctx.site) !== 'static') return err(res, 409, 'NOT_STUDIO', 'Scheduled posts go live on their own for a Website Studio website. This website is on WordPress, which publishes its own scheduled posts.');
+    await publishDeps.store.setScheduledPublish(ctx.pool, ctx.site.site_id, on);
+    res.json({ data: { scheduledPublish: on } });
+  } catch (e) { sendPublishError(res, e, 'publishing/scheduled'); }
 });
 
 router.put('/publishing/tracking', async (req, res) => {
