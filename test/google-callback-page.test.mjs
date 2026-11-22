@@ -10,6 +10,7 @@
 //   M1 escapeHtml returns its input                         -> "a hostile ?error= never reaches the page as markup" red
 //   M2 googleErrorReason ignores access_denied               -> "Cancel on Google's screen" red
 //   M3 routes/oauth.js puts ${oauthError} back in the HTML   -> "every refusal in the callback goes through callbackPage" red
+import "./helpers/closePools.mjs";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -93,7 +94,7 @@ test('the confirm page names both emails, the business and two buttons, and esca
   assert.match(page, />Confirm</);
   assert.match(page, />Use a different Google account</);
   assert.doesNotMatch(page, /href="javascript:/);
-  assert.doesNotMatch(page, /same email|[–—]/);
+  assert.doesNotMatch(page, /same email|[ï¿½ï¿½]/);
 });
 
 async function runCallback({ googleEmail, confirmedGoogleEmail, audit }) {

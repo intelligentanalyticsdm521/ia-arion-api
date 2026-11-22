@@ -3,6 +3,7 @@
 // 2026-10-08). Each test here goes red when its fix is taken out; the
 // mutations were run by hand (edit, run, restore) and are named in the commit.
 
+import "./helpers/closePools.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

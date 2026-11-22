@@ -19,6 +19,7 @@
 // Each test here goes red when its fix is taken out (mutations run by hand,
 // named in the commit).
 
+import "./helpers/closePools.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

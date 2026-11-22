@@ -10,6 +10,7 @@
 // All fakes: a pool that records every statement, stand-ins for the job-state
 // and Brief readers, a fake Google. No database, no network.
 
+import "./helpers/closePools.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
