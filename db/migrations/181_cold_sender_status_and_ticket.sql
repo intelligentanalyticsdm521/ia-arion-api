@@ -1,4 +1,4 @@
--- 177_cold_sender_status_and_ticket.sql
+-- 181_cold_sender_status_and_ticket.sql
 -- TARGET DB: iadm_services. Run AFTER 104_cold_sender, 105, 107 and
 -- 176_cold_sender_reply_watch.
 --
@@ -43,7 +43,7 @@
 -- Additive, guarded, re-run safe. Safe before the code: the old code neither
 -- reads nor writes these.
 
-PRINT '[177] arion.cold_sender_domain: step times, last check, ticket, names';
+PRINT '[181] arion.cold_sender_domain: step times, last check, ticket, names';
 GO
 
 IF COL_LENGTH('arion.cold_sender_domain', 'registered_at') IS NULL
@@ -89,18 +89,18 @@ IF COL_LENGTH('arion.cold_sender_domain', 'owner_reminded_at') IS NULL
   ALTER TABLE arion.cold_sender_domain ADD owner_reminded_at DATETIME2 NULL;
 GO
 
-PRINT '[177] arion.cold_sender_mailbox.forwarder_confirmed';
+PRINT '[181] arion.cold_sender_mailbox.forwarder_confirmed';
 GO
 IF COL_LENGTH('arion.cold_sender_mailbox', 'forwarder_confirmed') IS NULL
   ALTER TABLE arion.cold_sender_mailbox ADD forwarder_confirmed BIT NULL;
 GO
 
-PRINT '[177] UX_arion_csd_tenant_live: one live sending domain per business';
+PRINT '[181] UX_arion_csd_tenant_live: one live sending domain per business';
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_arion_csd_tenant_live' AND object_id = OBJECT_ID('arion.cold_sender_domain'))
 BEGIN
   IF EXISTS (SELECT tenant_id FROM arion.cold_sender_domain WHERE status <> 'retired' GROUP BY tenant_id HAVING COUNT(*) > 1)
-    PRINT '  ! NOT created: a business has two live sending-domain rows. Retire one, then run 177 again.';
+    PRINT '  ! NOT created: a business has two live sending-domain rows. Retire one, then run 181 again.';
   ELSE
   BEGIN
     EXEC('CREATE UNIQUE INDEX UX_arion_csd_tenant_live ON arion.cold_sender_domain (tenant_id) WHERE status <> ''retired''');
@@ -109,5 +109,5 @@ BEGIN
 END
 GO
 
-PRINT '[177] done';
+PRINT '[181] done';
 GO

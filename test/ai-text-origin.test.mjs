@@ -47,7 +47,7 @@ test('the helper names vendors the same way LUMEN does', () => {
   assert.equal(vendorOf('openai'), 'openai');
   assert.equal(vendorOf('google'), 'gemini');
   assert.equal(vendorOf('mistral'), null);
-  assert.deepEqual([...VENDORS], ['claude', 'openai', 'gemini', 'ida-basic', 'human', 'pasted']);
+  assert.deepEqual([...VENDORS], ['claude', 'openai', 'gemini', 'grok', 'ida-basic', 'human', 'pasted', 'unknown']);
 });
 
 test('the two repos keep the same helper (a change to one without the other goes red)', () => {
