@@ -528,7 +528,7 @@ test('on a development copy nothing is ever bought: the stand-in when it is on, 
 });
 
 test('migration 177: additive and guarded, the four status columns, the names columns and ONE live row per business', () => {
-  const sql = fs.readFileSync(path.join(here17, '..', 'db', 'migrations', '181_cold_sender_status_and_ticket.sql'), 'utf8');
+  const sql = fs.readFileSync(path.join(here17, '..', 'db', 'migrations', '182_cold_sender_status_and_ticket.sql'), 'utf8');
   for (const col of ['last_checked_at', 'step_since', 'stuck_ticket_ref', 'stuck_ticket_at', 'stuck_ticket_step', 'auto_setup', 'names_confirmed_at', 'registered_at', 'dns_set_at', 'mail_on_at', 'active_at', 'confirmation_sent_at', 'owner_reminded_at']) {
     assert.match(sql, new RegExp(`IF COL_LENGTH\\('arion\\.cold_sender_domain', '${col}'\\) IS NULL\\s+ALTER TABLE arion\\.cold_sender_domain ADD ${col} `), col);
   }
