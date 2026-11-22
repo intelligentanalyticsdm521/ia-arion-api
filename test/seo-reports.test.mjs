@@ -18,6 +18,7 @@
 //   M6 lib/seoReport/runner.js the refused schedule's advance removed -> "R6" RED
 //   M7 lib/seoReport/paint.js linkMoves back to `${n || 0} new` -> "L1" RED
 //   M8 lib/seoReport/read.js the earlier tracker's fallback put back -> "L1" RED
+import "./helpers/closePools.mjs";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';

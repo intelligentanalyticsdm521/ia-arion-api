@@ -11,6 +11,7 @@
 //   routes/arion/hosting.js buildHealth: `${teamName} has been told` -> 'IA has been told' -> "the Hosting page ..." RED
 //   routes/arion.js managedRecordWords: back to the literal                       -> "a managed DNS record ..." RED
 //   lib/agencyName.js consultantOrgFor: returns 'Intelligent Analytics'           -> "the consultant tag ..." RED
+import "./helpers/closePools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

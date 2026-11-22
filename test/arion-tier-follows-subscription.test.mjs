@@ -21,6 +21,7 @@
  *   subscription undecided / no tier      -> the site row, as before
  *   subscription at or above the tier     -> works as before
  */
+import "./helpers/closePools.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
