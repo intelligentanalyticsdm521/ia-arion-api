@@ -49,7 +49,9 @@ test('a draft is asked for in its exact JSON shape (no broken JSON thrown away)'
   assert.equal(seen[0].output_config.format.schema.additionalProperties, false);
   assert.ok(draftSchema('social_carousel').properties.slides, 'a carousel carries its slides');
   const src = (await import('node:fs')).readFileSync(new URL('../lib/contentAgent/drafting.js', import.meta.url), 'utf8');
-  assert.match(src, /runCall: \(\) => callImpl\(\{ systemPrefix, userTurn, jsonSchema: draftSchema\(contentType\) \}\)/);
+  // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the call still hands the model the draft's JSON schema. The TLDR social
+  // templates (4b5889c) added an options argument to draftSchema, so the pin now allows options after contentType.
+  assert.match(src, /runCall: \(\) => callImpl\(\{ systemPrefix, userTurn, jsonSchema: draftSchema\(contentType(, \{[^}]*\})?\) \}\)/);
 });
 
 test('a blog draft whose keyword will not sit everywhere is kept with the gap named, not thrown away', () => {
