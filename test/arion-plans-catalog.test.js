@@ -64,7 +64,8 @@ test('ARION copy follows the gates: Google profile view on Free, full from Stand
   assert.match(copy(a.business), /ARION agent included/);
 });
 
-const LUMEN_SPARK_CATALOG = ['ic-lumen', 'cB-lumen'].map((d) => path.join(ROOT, '..', d, 'src', 'lib', 'sparkCatalog.json')).find((p) => fs.existsSync(p)) || path.join(ROOT, '..', 'cB-lumen', 'src', 'lib', 'sparkCatalog.json');
+// 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the LUMEN beside this repo (named like this one, then LUMEN-API) is looked for first; the old fixed names stay as the last choices.
+const LUMEN_SPARK_CATALOG = [path.basename(ROOT).replace(/arion(-api)?$/i, (m) => (/-api$/i.test(m) ? 'LUMEN-API' : 'lumen')), 'LUMEN-API', 'ic-lumen', 'cB-lumen'].map((d) => path.join(ROOT, '..', d, 'src', 'lib', 'sparkCatalog.json')).find((p) => fs.existsSync(p)) || path.join(ROOT, '..', 'cB-lumen', 'src', 'lib', 'sparkCatalog.json');
 test('SPARK copy carries the catalog numbers: contacts, emails and texts included; the overage prices', () => {
   const s = plans('spark');
   const sc = JSON.parse(fs.readFileSync(LUMEN_SPARK_CATALOG, 'utf8').toString() || '{}');

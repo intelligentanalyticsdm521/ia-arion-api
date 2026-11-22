@@ -37,6 +37,7 @@
 //     run puts an approved blog post on the website) -> "the yes on a blog post set to Ask me first ..." RED
 //   lib/roles/holds.js: `if (row.node_id === CHAT_NODE) continue;` removed
 //     -> "MUTATION guard: the owner's decision on Needs you never wakes a chat run" RED
+import "./helpers/closePools.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

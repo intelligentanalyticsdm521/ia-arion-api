@@ -13,6 +13,7 @@
 //   3. The tick runs enabled tenants only, isolates their failures, and the F8
 //      halt is STICKY on the tenant's config row.
 
+import "./helpers/closePools.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

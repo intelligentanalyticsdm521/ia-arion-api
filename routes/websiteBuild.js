@@ -54,6 +54,7 @@ import { callEmitter } from '../lib/websiteBuilder/callEmitter.js';
 import { maybeDevEmitterModel } from '../lib/websiteBuilder/aiDevStub.js';
 import { putDesign, getDesign } from '../lib/siteDesign/store.js';
 import { getTarget } from '../lib/sitePublish/store.js';
+import { turnOnForNewStatic } from '../lib/sitePublish/scheduledDefault.js';
 import { runInterview, cleanInterviewBody, cleanStartInterview, cleanShopProducts, maybeDevInterviewModel, SUB_KIND as INTERVIEW_SUB_KIND } from '../lib/websiteBuilder/interview.js';
 import { pagesFor, shopAllowed } from '../lib/websiteBuilder/studioAdapter.js';
 import { buildCost, interviewCost, interviewSince } from '../lib/websiteBuilder/siteBuildMeter.js';
@@ -667,6 +668,8 @@ export function createWebsiteBuildRouter({ mode }) {
     // The type is saved on the site now, so Publish, Pages and Settings agree from the first screen.
     await c.pool.request().input('sid', sql.UniqueIdentifier, c.site.site_id).input('m', sql.NVarChar(20), inputs.siteType)
       .query('UPDATE arion.site SET publish_mode = @m, updated_at = SYSDATETIMEOFFSET() WHERE site_id = @sid');
+    // A site that becomes a Website Studio site starts with Scheduled posts on; one already static keeps the owner's choice.
+    if (inputs.siteType === 'static') await turnOnForNewStatic(c.pool, c.site.site_id, c.site.publish_mode).catch(() => {});
     buildDeps.background(() => buildDeps.runBuild({ pool: c.pool, build, site, inputs }, deps));
     res.status(202).json({ data: { build: Store.viewOf(build) } });
   }

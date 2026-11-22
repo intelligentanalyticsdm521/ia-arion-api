@@ -22,6 +22,7 @@
 //       -> "the content tick: Automatic on Pro waits"
 //   M-C decideReply skips the gate line
 //       -> "review replies: Automatic on Pro waits"
+import "./helpers/closePools.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -2,6 +2,7 @@
 // routes/arion/hosting.js; SCOPE_ARION_REDESIGN step 5): warning steps, DNS
 // verdicts, managed records, the runner's down/up, once-per-step alerts, the
 // kill switches, the owner's "renews by itself", and the health answer.
+import "./helpers/closePools.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../lib/hosting/checks.js';
