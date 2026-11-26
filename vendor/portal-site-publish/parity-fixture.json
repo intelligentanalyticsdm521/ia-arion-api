@@ -1,6 +1,6 @@
 {
- "portalCommit": "1307d677",
- "sourceHash": "5b9c7cf471c4cfacefff642df9c76f80fcb05a0ccf3d75b8004b3db8fe0a359b",
+ "portalCommit": "21b8e49d",
+ "sourceHash": "970ede48be22f3d6addb022bdcf141756bcb976d61a86fee2543732be393412d",
  "input": {
   "site": {
    "schema": "ia-design-site",
@@ -2424,7 +2424,7 @@
   "articles/post-2/index.html": "3ab80bdf795349aac5ea29f17f209c674239fcb64c8e69d7918e22cd6e4bad69",
   "articles/post-3/index.html": "78a482c4dc3ac614ec600f047cdbfe0eb0095823033a26776e9b6ad2d8787f93",
   "articles/post-4/index.html": "08ac71bfb687eed9be39b8a4bf15f7b721e049cf79eb7a5486b99a53fff31c50",
-  "assets/p-0a1a2409.css": "9669b2df89021564a463c11d898559dbf2f867a83faaf2044e21879745012102",
+  "assets/p-3249ef51.css": "fee73a97b120675d201654a9b8c179d389c3e9aafeb90d5c72ab77d758ab6891",
   "assets/p-48dd9297.css": "a87f800dc01984ac0c794cf826249ac45e82e4a841746d3db28cd42a28bb41c6",
   "assets/p-56065f79.js": "0a77ecd6b800d9dc5b047729ae8c0c98d21b2add1275502cbb2da0c24aa3cb2b",
   "assets/p-664d5ca7.css": "175d455527d055513fa60e4e6cadb57cc5242452e4abd406fe3184bac6b1df01",
@@ -2436,7 +2436,7 @@
   "favicon-32x32.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon-48x48.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon.ico": "c9cbff7dc453ff93de97d740ff4ee18b0b9aa86f39283706b568640914d80224",
-  "index.html": "69a806e6670c394dec95ce0742d2c1e8507d85a835a5f6dce907e3ca0b185db5",
+  "index.html": "a94334824cebcfcf2352d0067de98c0b0a2ced746ebddcf09fbf275d52ea1dd3",
   "intelligence-brief/index.html": "a25ce1eec49fcd7d5002d368d1ddf7e6f0e2df2c4ad11f3b7d6c8223c8f31365",
   "intelligence-brief/post-5/index.html": "3f42a6f59954606ba0cc38ce5569869ab8a2ddbce5ceb51ab9a45e69fa475cf6",
   "llms.txt": "ad6fa6eb2ff290800be516bba51c896f109693eac0361526870568cd67b94164",
