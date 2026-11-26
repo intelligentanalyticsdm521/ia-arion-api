@@ -112,6 +112,7 @@ test('the posts reach the compiler as the Portal receives them (through JSON: da
     deps: {
       store: { ...storeWith(), lastLive: async () => ({ ...REL, snapshot_sha256: 'x'.repeat(64) }), loadSnapshot: async () => snapshotOf(fixture.input) },
       forPublish: async () => ({ landings: [], posts: [{ postId: 'P', publishedAt: new Date('2026-11-26T14:00:00Z') }], terms: [] }),
+      shopFor: async () => null,
       compiler: { ...c, compileForPublish: (s, o) => { o.extraPages(s); return { 'index.html': 'x' }; }, withPostPages: (s, posts) => { seen = posts; return s; } },
       fetchImpl: async () => ({ ok: false }),
     },
