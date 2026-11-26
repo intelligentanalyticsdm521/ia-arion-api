@@ -45,6 +45,7 @@ export function fakeDb(state = {}) {
           if (/seoKeywordData:has/.test(q)) return { recordset: [{ ok: db.installed.cache }] };
           if (/seoKeywordData:sites/.test(q)) return { recordset: db.sites.filter((s) => Number(s.seo_feed_on) === 1) };
           if (/seoKeywordData:keywords/.test(q)) return { recordset: db.keywords };
+          if (/seoKeywordData:fill_sites/.test(q)) return { recordset: db.sites.map((s) => ({ site_id: s.site_id })) };
           if (/seoKeywordData:fill_positions/.test(q)) return { rowsAffected: [0] };
           if (/seoKeywordData:hold_write/.test(q)) { db.holds.push({ siteId: inputs.siteId, detail: inputs.detail, at: new Date() }); return { rowsAffected: [1] }; }
           if (/seoKeywordData:hold/.test(q)) {
