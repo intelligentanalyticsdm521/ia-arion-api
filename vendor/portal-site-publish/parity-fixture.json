@@ -1,6 +1,6 @@
 {
- "portalCommit": "4230e1f3",
- "sourceHash": "9b7bab6004b949e80d0bc49e0f94fce7861b51424fcec5507bab9f118cde600a",
+ "portalCommit": "5ac7ef4c",
+ "sourceHash": "1988b670e6fec1e1bf7d9450e9b6005a8f087c3db64e3826364afef102a4d0be",
  "input": {
   "site": {
    "schema": "ia-design-site",
@@ -1828,6 +1828,163 @@
          ]
         }
        ]
+      },
+      {
+       "id": "offered",
+       "columns": [
+        {
+         "id": "offered-c1",
+         "widgets": [
+          {
+           "id": "opc",
+           "type": "posts-carousel",
+           "content": {
+            "posts": [],
+            "source": "latest"
+           },
+           "options": {
+            "count": 4,
+            "arrows": true,
+            "dots": true
+           }
+          },
+          {
+           "id": "ooc",
+           "type": "off-canvas",
+           "content": {
+            "label": "Open hours",
+            "title": "Hours"
+           },
+           "children": [
+            {
+             "id": "ooc-p",
+             "type": "group",
+             "content": {},
+             "children": [
+              {
+               "id": "ooc-h",
+               "type": "heading",
+               "content": {
+                "text": "We are open"
+               },
+               "options": {
+                "level": "h3"
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "id": "ocar",
+           "type": "carousel",
+           "content": {
+            "slides": [
+             {
+              "title": "One",
+              "panel": "ocar-1"
+             },
+             {
+              "title": "Two",
+              "panel": "ocar-2"
+             }
+            ]
+           },
+           "options": {
+            "arrows": true
+           },
+           "children": [
+            {
+             "id": "ocar-1",
+             "type": "group",
+             "content": {},
+             "children": [
+              {
+               "id": "ocar-1-b",
+               "type": "button",
+               "content": {
+                "label": "Book",
+                "link": {
+                 "href": "/contact/"
+                }
+               }
+              }
+             ]
+            },
+            {
+             "id": "ocar-2",
+             "type": "group",
+             "content": {},
+             "children": [
+              {
+               "id": "ocar-2-t",
+               "type": "text",
+               "content": {
+                "body": "<p>Second slide</p>"
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "id": "opr",
+           "type": "product-cards",
+           "content": {
+            "items": [
+             {
+              "title": "Weekly mowing",
+              "price": "$45",
+              "text": "Mow, trim, blow.",
+              "tags": "Lawn, Weekly",
+              "button": "Book",
+              "link": {
+               "href": "/contact/"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "id": "oli",
+           "type": "product-line-items",
+           "content": {
+            "items": [
+             {
+              "name": "Weekly mowing",
+              "description": "April to October",
+              "qty": "28",
+              "price": "45"
+             },
+             {
+              "name": "Custom work",
+              "qty": "1",
+              "price": "Call us"
+             }
+            ]
+           }
+          },
+          {
+           "id": "ocf",
+           "type": "custom-field",
+           "content": {
+            "field": "business.phone",
+            "label": "Call",
+            "value": "(641) 555-0134"
+           }
+          },
+          {
+           "id": "olg",
+           "type": "login",
+           "content": {
+            "link": {
+             "href": "https://customer.example.org/sample/"
+            }
+           }
+          }
+         ]
+        }
+       ]
       }
      ]
     }
@@ -2075,11 +2232,11 @@
   "articles/post-2/index.html": "3ab80bdf795349aac5ea29f17f209c674239fcb64c8e69d7918e22cd6e4bad69",
   "articles/post-3/index.html": "78a482c4dc3ac614ec600f047cdbfe0eb0095823033a26776e9b6ad2d8787f93",
   "articles/post-4/index.html": "08ac71bfb687eed9be39b8a4bf15f7b721e049cf79eb7a5486b99a53fff31c50",
+  "assets/p-34256829.css": "9c0b8210ddbe711895ea4a33ad6a46f9877ca17731567edac4651f66ac718d47",
   "assets/p-48dd9297.css": "a87f800dc01984ac0c794cf826249ac45e82e4a841746d3db28cd42a28bb41c6",
   "assets/p-56065f79.js": "0a77ecd6b800d9dc5b047729ae8c0c98d21b2add1275502cbb2da0c24aa3cb2b",
   "assets/p-664d5ca7.css": "175d455527d055513fa60e4e6cadb57cc5242452e4abd406fe3184bac6b1df01",
-  "assets/p-6d0deb72.js": "e7f0e279658a2de54db91f5ebcb02435f12da79ff2b2f582da4254ac3758ea1d",
-  "assets/p-c6fe68bf.css": "abe41f3b9edb31920483ff194a86062d2016f4b33935d20a070055cbd34d7125",
+  "assets/p-6bd7f757.js": "45fccb4ff866731913fb76931ccd89876f3a9046d9ff21aaa510d98ae0d39ee8",
   "assets/p-dd86ad1b.css": "62a353920b4147386321dc539b6a257d8cad0c5ce488952bda65e7b2666d8284",
   "category/operations-admin/index.html": "47a5fae168182fe68fbfee29e8df247be3f66d9e387f11e699780ee085376b89",
   "category/the-intelligence-brief/index.html": "03be61ffe3bc2faa94dee29165b2a7f2873f07dc5091d166b31d424effbc8c2b",
@@ -2087,7 +2244,7 @@
   "favicon-32x32.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon-48x48.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon.ico": "c9cbff7dc453ff93de97d740ff4ee18b0b9aa86f39283706b568640914d80224",
-  "index.html": "436d3c25447680a0f5aebd8b2c15a900de03f272b863dd277027ba7ea4bfe215",
+  "index.html": "1df828cb8215cff8c99dc27742d2c6b3e805cc561c558f04111a6ed278bd505f",
   "intelligence-brief/index.html": "a25ce1eec49fcd7d5002d368d1ddf7e6f0e2df2c4ad11f3b7d6c8223c8f31365",
   "intelligence-brief/post-5/index.html": "3f42a6f59954606ba0cc38ce5569869ab8a2ddbce5ceb51ab9a45e69fa475cf6",
   "llms.txt": "ad6fa6eb2ff290800be516bba51c896f109693eac0361526870568cd67b94164",
