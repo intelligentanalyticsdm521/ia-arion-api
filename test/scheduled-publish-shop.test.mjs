@@ -16,7 +16,7 @@ import { compileSnapshot, compileForSchedule } from '../lib/sitePublish/serverCo
 import { shopFor } from '../lib/sitePublish/shopContext.js';
 
 const fixture = JSON.parse(fs.readFileSync(new URL('../vendor/portal-site-publish/parity-fixture.json', import.meta.url), 'utf8'));
-const KEY = 'shp_0123456789abcdef0123';
+const KEY = 'shp_fedcba9876543210fedc'; // not the sample Pay button's own key in the parity fixture (review line)
 const API = 'https://oliver.example.org';
 const SHOP = { shopKey: KEY, apiBase: API, orgName: 'Summit Lawn', products: [{ id: 'p1', name: 'Mulch bag', slug: 'mulch-bag', variants: [{ price_id: 'x', price_cents: 899, currency: 'USD', in_stock: true }] }] };
 
