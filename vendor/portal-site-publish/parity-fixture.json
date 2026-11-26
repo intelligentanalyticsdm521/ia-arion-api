@@ -1,6 +1,6 @@
 {
- "portalCommit": "21e5c71c",
- "sourceHash": "5f2b44251340d6a8921d6f3afc546a1c00c21153681eeb98cfde8ac77b322c08",
+ "portalCommit": "1307d677",
+ "sourceHash": "5b9c7cf471c4cfacefff642df9c76f80fcb05a0ccf3d75b8004b3db8fe0a359b",
  "input": {
   "site": {
    "schema": "ia-design-site",
@@ -1985,6 +1985,198 @@
          ]
         }
        ]
+      },
+      {
+       "id": "ported",
+       "columns": [
+        {
+         "id": "ported-c1",
+         "widgets": [
+          {
+           "id": "pbn",
+           "type": "book-now",
+           "content": {
+            "label": "Book now",
+            "link": {
+             "href": "https://book.example.org/sample/"
+            }
+           },
+           "options": {
+            "size": "l"
+           }
+          },
+          {
+           "id": "pinv",
+           "type": "oliver-invoice",
+           "content": {
+            "name": "Sample Co",
+            "phone": "(641) 555-0134",
+            "link": {
+             "href": "https://customer.example.org/sample/"
+            },
+            "bookAgainLink": {
+             "href": "https://book.example.org/sample/"
+            }
+           },
+           "options": {
+            "accent": "#B45309"
+           }
+          },
+          {
+           "id": "ppay",
+           "type": "pay-button",
+           "content": {
+            "price": "price_1SampleMulch",
+            "name": "Mulch, one yard",
+            "amount": "$45.00",
+            "shop": "shp_0123456789abcdef0123",
+            "api": "https://api.example.org",
+            "after": {
+             "href": "/contact/"
+            }
+           },
+           "options": {
+            "qty": 2
+           }
+          },
+          {
+           "id": "ptp",
+           "type": "text-path",
+           "content": {
+            "text": "Lawns done right"
+           },
+           "options": {
+            "path": "arc",
+            "showPath": true
+           }
+          },
+          {
+           "id": "ptoc",
+           "type": "table-of-contents",
+           "content": {},
+           "options": {
+            "deepest": "h3"
+           }
+          },
+          {
+           "id": "pfb",
+           "type": "facebook-page",
+           "content": {
+            "url": "https://www.facebook.com/example"
+           },
+           "options": {
+            "tabs": "events"
+           }
+          },
+          {
+           "id": "pfe",
+           "type": "facebook-embed",
+           "content": {
+            "url": "https://www.facebook.com/example/posts/1"
+           },
+           "options": {
+            "kind": "post"
+           }
+          },
+          {
+           "id": "phs",
+           "type": "hotspot",
+           "content": {
+            "image": {
+             "src": "/media/0123456789abcdef.jpg",
+             "alt": "The yard",
+             "width": 1200,
+             "height": 800
+            },
+            "spots": [
+             {
+              "label": "Patio",
+              "body": "Laid in May.",
+              "x": 25,
+              "y": 40
+             },
+             {
+              "label": "Beds",
+              "x": 70,
+              "y": 65,
+              "link": {
+               "href": "/contact/"
+              }
+             }
+            ]
+           },
+           "options": {
+            "trigger": "hover"
+           }
+          },
+          {
+           "id": "psm",
+           "type": "sitemap",
+           "content": {
+            "links": [
+             {
+              "label": "Reviews",
+              "link": {
+               "href": "https://example.org/reviews"
+              }
+             }
+            ]
+           },
+           "options": {
+            "columns": 3
+           }
+          },
+          {
+           "id": "pab",
+           "type": "author-box",
+           "content": {
+            "name": "Dana Reyes",
+            "bio": "Owner since 2017.",
+            "link": {
+             "href": "/articles/"
+            }
+           },
+           "options": {
+            "showLink": true
+           }
+          },
+          {
+           "id": "ppn",
+           "type": "post-navigation",
+           "content": {
+            "prevTitle": "Before",
+            "prevLink": {
+             "href": "/articles/post-1/"
+            },
+            "nextTitle": "After",
+            "nextLink": {
+             "href": "/articles/post-3/"
+            }
+           }
+          },
+          {
+           "id": "ppl",
+           "type": "price-list",
+           "content": {
+            "items": [
+             {
+              "title": "Weekly mowing",
+              "price": "$45",
+              "description": "Mow, trim, blow.",
+              "link": {
+               "href": "/contact/"
+              }
+             },
+             {
+              "title": "Aeration",
+              "price": "$120"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       ]
       }
      ]
     }
@@ -2232,19 +2424,19 @@
   "articles/post-2/index.html": "3ab80bdf795349aac5ea29f17f209c674239fcb64c8e69d7918e22cd6e4bad69",
   "articles/post-3/index.html": "78a482c4dc3ac614ec600f047cdbfe0eb0095823033a26776e9b6ad2d8787f93",
   "articles/post-4/index.html": "08ac71bfb687eed9be39b8a4bf15f7b721e049cf79eb7a5486b99a53fff31c50",
+  "assets/p-0a1a2409.css": "9669b2df89021564a463c11d898559dbf2f867a83faaf2044e21879745012102",
   "assets/p-48dd9297.css": "a87f800dc01984ac0c794cf826249ac45e82e4a841746d3db28cd42a28bb41c6",
   "assets/p-56065f79.js": "0a77ecd6b800d9dc5b047729ae8c0c98d21b2add1275502cbb2da0c24aa3cb2b",
-  "assets/p-5d812608.js": "b15e211351b1f73b53ac5d9faa2ac0ed6e59d2e8bdc5c3547be2556840432061",
   "assets/p-664d5ca7.css": "175d455527d055513fa60e4e6cadb57cc5242452e4abd406fe3184bac6b1df01",
+  "assets/p-c660d36a.js": "daf4c999710c482362ff6af0cb7999c1b5ffd44c96f3266f0ddabb37d54fa708",
   "assets/p-dd86ad1b.css": "62a353920b4147386321dc539b6a257d8cad0c5ce488952bda65e7b2666d8284",
-  "assets/p-fbb7834f.css": "03d356650e3e615c96c39b5be98fd985bf7a330454eacc5435665080e064d63d",
   "category/operations-admin/index.html": "47a5fae168182fe68fbfee29e8df247be3f66d9e387f11e699780ee085376b89",
   "category/the-intelligence-brief/index.html": "03be61ffe3bc2faa94dee29165b2a7f2873f07dc5091d166b31d424effbc8c2b",
   "favicon-16x16.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon-32x32.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon-48x48.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon.ico": "c9cbff7dc453ff93de97d740ff4ee18b0b9aa86f39283706b568640914d80224",
-  "index.html": "3ac127894bd19ee87fa20a6396cdfecfc9b66c0580c15e1717facb1c0a3834fe",
+  "index.html": "69a806e6670c394dec95ce0742d2c1e8507d85a835a5f6dce907e3ca0b185db5",
   "intelligence-brief/index.html": "a25ce1eec49fcd7d5002d368d1ddf7e6f0e2df2c4ad11f3b7d6c8223c8f31365",
   "intelligence-brief/post-5/index.html": "3f42a6f59954606ba0cc38ce5569869ab8a2ddbce5ceb51ab9a45e69fa475cf6",
   "llms.txt": "ad6fa6eb2ff290800be516bba51c896f109693eac0361526870568cd67b94164",
