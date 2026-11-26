@@ -25,7 +25,7 @@ function shopSite() {
   const site = JSON.parse(JSON.stringify(fixture.input.site));
   const w = (id, type, content = {}) => ({ id, type, content });
   site.pages[0].sections.push({ id: 'shop-s', columns: [{ id: 'shop-c', widgets: [
-    w('w-grid', 'shop-grid', { heading: 'Our shop' }), w('w-prod', 'shop-product'), w('w-cart', 'shop-cart'), w('w-gift', 'shop-donate'),
+    w('w-grid', 'shop-grid', { heading: 'Our shop' }), w('w-prod', 'shop-product'), w('w-cart', 'shop-cart'), w('w-gift', 'donate'),
   ] }] });
   return site;
 }
@@ -39,6 +39,9 @@ test('with the business shop handed to the compile, Shop / Product / Donate draw
   assert.ok(!/Online giving opens soon/i.test(html), 'no giving placeholder');
   assert.ok(html.includes(`data-shop="${KEY}"`), 'the shop key is in the page');
   assert.ok(html.includes(`data-api="${API}"`), 'the shop address is in the page');
+  assert.ok(/class="[^"]*ds-donate[^"]*"[^>]*data-shop=/.test(html), 'the Donate widget is a giving form for this shop');
+  assert.ok(/<div[^>]*ds-product[^>]*data-shop=/.test(html) || html.includes('ds-product'), 'the Product widget is drawn');
+  assert.ok(html.includes('ds-cart-btn'), 'the Cart button is drawn (it draws nothing without a shop)');
   assert.ok(html.includes('Mulch bag'), 'the products the shop had are on the page for visitors without scripts');
 });
 
