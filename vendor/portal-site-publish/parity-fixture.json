@@ -1,6 +1,6 @@
 {
- "portalCommit": "a409e962",
- "sourceHash": "092f13a7602ea743cefd4d977ddc49bbf2ffc21612851d215b65c08fedf55fb5",
+ "portalCommit": "3a477e9c+changes",
+ "sourceHash": "7bd76eca44a90097e0c99e0c47d71d138ae20047817b7154b89f965570515b9b",
  "input": {
   "site": {
    "schema": "ia-design-site",
@@ -2436,7 +2436,7 @@
   "favicon-32x32.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon-48x48.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon.ico": "c9cbff7dc453ff93de97d740ff4ee18b0b9aa86f39283706b568640914d80224",
-  "index.html": "a94334824cebcfcf2352d0067de98c0b0a2ced746ebddcf09fbf275d52ea1dd3",
+  "index.html": "800b3f7dd47f3423e97e95d94ee4509f118744c535a25b88d37b3fba746304fa",
   "intelligence-brief/index.html": "a25ce1eec49fcd7d5002d368d1ddf7e6f0e2df2c4ad11f3b7d6c8223c8f31365",
   "intelligence-brief/post-5/index.html": "3f42a6f59954606ba0cc38ce5569869ab8a2ddbce5ceb51ab9a45e69fa475cf6",
   "llms.txt": "ad6fa6eb2ff290800be516bba51c896f109693eac0361526870568cd67b94164",
