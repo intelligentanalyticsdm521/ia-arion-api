@@ -494,3 +494,17 @@ test('GUARD no control characters hide in the drafting rules (a backspace inside
   }
   assert.match(read('lib/contentAgent/drafting.js'), /holiday: holidayPost,/);
 });
+
+test('GUARD a row that turns a format DOWN ("no carousel") or only carries the direction of the month is still an infographic (IA 8 Dec row, 7 Dec 2026)', () => {
+  const direction = `
+
+The owner's direction for this month (Ask IDA): Every post is ONE idea; no carousels, no slide decks, no multi-step how-tos. Make a carousel never.`;
+  const row = { label: 'Tuesday Insight', topic: 'Lead follow-up speed', keyword: 'lead follow-up speed', content_type: 'social_post', brief: `Single infographic: one bold sentence on response speed, sourced, no carousel.${direction}` };
+  assert.equal(namesTldr(row), false);
+  assert.equal(tldrFor(row, ON, T), INFO_FAMILY);
+  for (const brief of ['Not a slide deck.', 'One picture instead of a carousel', 'never a checklist', 'A picture, without any step-by-step']) assert.equal(namesTldr({ label: 'Post', brief }), false, brief);
+  assert.equal(namesTldr({ label: 'Post', brief: `Make it a carousel of five tips.${direction}` }), true, 'a row that asks for one keeps it');
+  assert.equal(namesTldr({ label: 'Checklist', brief: 'no carousel' }), true);
+  const raw = [{ date: '2026-12-08', time: '08:30', label: 'Tuesday Insight', topic: 'Lead follow-up speed', keyword: 'lead follow-up speed', format: 'post', brief: 'Single infographic, sourced, no carousel.' }];
+  assert.equal(checkPlan(raw, { roleKey: 'arion.social', month: '2026-12', timeZone: 'America/Chicago', settings: {}, covered: [], now: NOW, connected: null, reels: true }).items[0].content_type, 'social_post');
+});
