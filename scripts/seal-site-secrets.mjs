@@ -14,6 +14,7 @@
  *   node scripts/seal-site-secrets.mjs --apply --site <id>    one site only
  *   node scripts/seal-site-secrets.mjs --unseal               ROLLBACK: write the clear values back (needs the key)
  *   ... --confirm-server <sql host>                           required for any server other than localhost
+ *   ... --skip-domain a.com,b.com                             leave these websites' rows exactly as they are (listed as skipped)
  *   ... --prod                                                also refuse unless the target proves to be production
  *                                                             (scripts/_diag_prod_guard.mjs assertProd)
  *
@@ -110,7 +111,8 @@ async function rewriteOne(pool, { table, siteId, column, width, env, mode }) {
  * The whole run against a pool. Prints through `out`; never a value.
  * mode: 'dry' | 'seal' | 'unseal'. Returns { rows, legacy, sealed, reference, empty, changed, failed, domains }.
  */
-export async function runSeal({ pool, env = process.env, mode = 'dry', siteId = null, table = 'arion.site', out = console.log }) {
+export async function runSeal({ pool, env = process.env, mode = 'dry', siteId = null, skipDomains = [], table = 'arion.site', out = console.log }) {
+  const skip = new Set(skipDomains.map((d) => String(d).trim().toLowerCase()).filter(Boolean));
   if (!TABLE_RE.test(table)) throw new Error('bad table name');
   if (!['dry', 'seal', 'unseal'].includes(mode)) throw new Error('bad mode');
   if (mode !== 'dry' && !siteSecretKey(env)) throw new Error('Refusing: SITE_SECRET_KEY is not set, so there is nothing to seal or open with.');
@@ -130,7 +132,13 @@ export async function runSeal({ pool, env = process.env, mode = 'dry', siteId = 
   for (const c of SECRET_COLUMNS) summary.byColumn[SHORT[c]] = { legacy: 0, sealed: 0, reference: 0, empty: 0 };
   const label = { dry: 'Dry run', seal: 'APPLY (seal)', unseal: 'ROLLBACK (unseal)' }[mode];
   out(`${label}: ${rows.length} site(s) with a stored website credential${siteId ? ' (one site asked for)' : ''}. Column widths: token ${widths.token ?? '?'}, app_password ${widths.app_password ?? '?'} characters.`);
+  summary.skipped = [];
   for (const row of rows) {
+    if (skip.has(String(row.domain || '').toLowerCase())) {
+      summary.skipped.push(row.domain);
+      out(`site_id=${row.site_id} tenant_id=${row.tenant_id} domain=${row.domain} SKIPPED (asked to leave it as it is)`);
+      continue;
+    }
     const shapes = SECRET_COLUMNS.map((c) => [c, shapeOf(row[c])]);
     for (const [c, s] of shapes) { summary[s] += 1; summary.byColumn[SHORT[c]][s] += 1; }
     if (shapeOf(row.wp_app_password_ref) !== 'empty') summary.appPasswordDomains.push(row.domain || '(no domain)');
@@ -188,7 +196,9 @@ async function main(argv) {
   } else {
     console.log(`target: db=${t.db} server=${t.srv} login=${t.login}`);
   }
-  const summary = await runSeal({ pool, env: process.env, mode, siteId });
+  const skipDomains = String(arg('skip-domain') || '').split(',').filter(Boolean);
+  if (argv.includes('--skip-domain') && !skipDomains.length) stop('Give --skip-domain one or more domains, comma separated.');
+  const summary = await runSeal({ pool, env: process.env, mode, siteId, skipDomains });
   process.exit(summary.failed ? 2 : 0);
 }
 

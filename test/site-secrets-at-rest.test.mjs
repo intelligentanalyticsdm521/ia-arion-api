@@ -187,6 +187,18 @@ test('the rewrite script: dry run changes nothing and prints no value; apply sea
   assert.equal(pool.table.get(SITE_A).wp_app_password_ref, APP_PW);
 });
 
+test('the rewrite script leaves a skipped website exactly as it is', async () => {
+  const env = { SITE_SECRET_KEY: KEY() };
+  const pool = fakePool([
+    { site_id: SITE_A, tenant_id: T, domain: 'Client.example', site_token_raw: TOKEN, wp_app_password_ref: null },
+    { site_id: SITE_B, tenant_id: T, domain: 'ours.example', site_token_raw: TOKEN, wp_app_password_ref: null },
+  ]);
+  const r = await runSeal({ pool, env, mode: 'seal', skipDomains: ['client.example'], out: () => {} });
+  assert.deepEqual(r.skipped, ['Client.example']);
+  assert.equal(pool.table.get(SITE_A).site_token_raw, TOKEN);
+  assert.ok(isSealed(pool.table.get(SITE_B).site_token_raw));
+});
+
 test('the rewrite script refuses a value that would not fit the column (migration 183 not applied)', async () => {
   const env = { SITE_SECRET_KEY: KEY() };
   const pool = fakePool([{ site_id: SITE_A, tenant_id: T, domain: 'a.example', site_token_raw: TOKEN, wp_app_password_ref: null }], { widths: { token: 200, app_password: 200 } });
