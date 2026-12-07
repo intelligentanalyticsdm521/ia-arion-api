@@ -487,3 +487,10 @@ test('a generated picture\'s cost is OpenAI\'s own token counts at the published
   assert.match(src, /\.\.\.\(quality \? \{ quality \} : \{\}\)/);
   assert.match(read('lib/contentPlan/featuredImage.js'), /costUsd: out\?\.costUsd \?\? COST_PER_IMAGE_USD\[genSize\]/);
 });
+
+test('GUARD no control characters hide in the drafting rules (a backspace inside the TLDR holiday check meant no holiday was ever seen, 20 Nov to 7 Dec 2026)', () => {
+  for (const f of ['lib/contentAgent/drafting.js', 'lib/socialPlan/infographic.js', 'lib/socialPlan/tldr.js', 'lib/socialPlan/visual.js', 'lib/socialPlan/background.js', 'lib/contentPlan/writer.js', 'lib/contentPlan/planner.js']) {
+    assert.doesNotMatch(read(f), /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/, f);
+  }
+  assert.match(read('lib/contentAgent/drafting.js'), /holiday: holidayPost,/);
+});
