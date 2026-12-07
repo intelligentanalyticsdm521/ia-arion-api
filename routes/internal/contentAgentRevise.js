@@ -116,6 +116,28 @@ export function makeContentAgentReviseRouter(deps = {}) {
       const { tldrVisual } = await import('../../lib/socialPlan/visual.js');
       const { cleanFields } = await import('../../lib/socialPlan/tldr.js');
       const layers = await (deps.loadLayers || loadLayers)({ pool, tenantId, roleKey: 'arion.social' });
+      // An INFOGRAPHIC look (7 Dec 2026): the picture and its 4:5 loop, drawn for this business as a preview. Nothing is
+      // stored and no draft is made. A picture look gets its background the way a real post does (the owner's own photo
+      // that fits, else a generated one, which is real IDA use and is metered as this business's), unless "background"
+      // is "none" (the brand's color).
+      const { isInfoId, cleanInfoFields } = await import('../../lib/socialPlan/infographic.js');
+      if (isInfoId(template)) {
+        const { infoVisual } = await import('../../lib/socialPlan/visual.js');
+        const keptInfo = cleanInfoFields(template, b.fields);
+        if (!keptInfo.fields) return res.status(400).json({ ok: false, error: 'unusable_fields', message: keptInfo.problems.at(-1) || 'The fields are not usable.' });
+        const files = [];
+        const made = await (deps.infoVisual || infoVisual)({
+          pool, tenantId, outputId: 'preview', tldr: { template, fields: keptInfo.fields }, draft: { title: String(b.title || '').slice(0, 200) }, layers, env,
+          deps: {
+            storeAsset: async (a) => { files.push({ name: a.name, mime: a.contentType, bytes: a.buffer.length, base64: a.buffer.toString('base64') }); return `preview/${a.name}`; },
+            saveExtras: async () => true,
+            ...(b.background === 'none' ? { makeBackground: async () => ({ ok: false, by: null, words: null }) } : {}),
+            ...(deps.previewDeps || {}),
+          },
+        });
+        if (!made.ok) return res.status(409).json({ ok: false, error: 'render_failed', message: made.words || 'The render server made nothing this time.' });
+        return res.json({ ok: true, files, background: made.background ?? null, backgroundNote: made.backgroundNote ?? null, seconds: made.seconds ?? null, costUsd: made.costUsd ?? null, wallMs: made.wallMs ?? null });
+      }
       const kept = cleanFields(template, b.fields, { ownerText: JSON.stringify(b.fields), demos: [], take: { owner: String(b.fields.owner || '') } });
       if (!kept.fields) return res.status(400).json({ ok: false, error: 'unusable_fields', message: kept.problems.at(-1) || 'The fields are not usable.' });
       const files = [];

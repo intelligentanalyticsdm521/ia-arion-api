@@ -265,10 +265,11 @@ test('reels in the month plan only with the switch: a row\'s format reel becomes
   const raw = [{ date: '2026-12-07', time: '08:00', topic: 'The right few tools', keyword: 'right few tools', format: 'reel', channels: ['instagram'] }];
   const now = Date.parse('2026-11-16T16:00:00Z');
   const off = checkPlan(raw, { roleKey: 'arion.social', month: '2026-12', timeZone: TZ, now });
-  const on = checkPlan(raw, { roleKey: 'arion.social', month: '2026-12', timeZone: TZ, now, reels: true });
+  // The TLDR style keeps a row's own format; with the infographic style (the default since 7 Dec 2026) every row is one post.
+  const on = checkPlan(raw, { roleKey: 'arion.social', month: '2026-12', timeZone: TZ, now, reels: true, style: 'tldr' });
   assert.equal(off.items[0].content_type, 'social_post');
   assert.equal(on.items[0].content_type, 'social_reel');
-  assert.match(planSystemPrefix({ roleKey: 'arion.social', layers: null, reels: true }), /"format": "reel"/);
+  assert.match(planSystemPrefix({ roleKey: 'arion.social', layers: null, reels: true, style: 'tldr' }), /"format": "reel"/);
   assert.doesNotMatch(planSystemPrefix({ roleKey: 'arion.social', layers: null }), /"format"/);
 });
 

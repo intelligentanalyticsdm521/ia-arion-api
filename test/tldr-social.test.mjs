@@ -269,8 +269,10 @@ test('a planned infographic carousel goes through carouselRender; the neutral sl
 // ── the plan ───────────────────────────────────────────────────────────────────────────────────
 
 const NOW = Date.parse('2026-11-30T12:00:00Z');
-const plan = (rows, reels) => checkPlan(rows, { roleKey: 'arion.social', month: '2026-12', timeZone: 'America/Chicago', settings: { channels: ['linkedin'] }, covered: [], now: NOW, connected: null, reels });
+const plan = (rows, reels) => checkPlan(rows, { roleKey: 'arion.social', month: '2026-12', timeZone: 'America/Chicago', settings: { channels: ['linkedin'] }, covered: [], now: NOW, connected: null, reels, style: 'tldr' });
 
+// 7 Dec 2026: a business's posts are infographics by default (test/infographic-social.test.mjs); these two are the TLDR
+// style, which stays reachable (a business whose style is "tldr", or a row that names a TLDR template).
 test('the planner picks the template per post type: Insight -> carousel, how-to -> reel, Take day -> post; none without the switch', () => {
   const rows = [
     { date: '2026-12-01', time: '10:00', label: 'Tuesday Insight', topic: 'Lead speed', keyword: 'lead speed', format: 'post' },
@@ -286,11 +288,11 @@ test('the planner picks the template per post type: Insight -> carousel, how-to 
 
 test('the writer picks the same template from the same row, only with the switch on for the business', () => {
   const row = { label: 'Tuesday Insight', topic: 't', keyword: 'k', brief: '', content_type: 'social_carousel' };
-  assert.equal(tldrFor(row, ON, T), 'ia-tldr-carousel');
-  assert.equal(tldrFor(row, {}, T), null);
-  assert.equal(tldrFor({ ...row, content_type: 'blog_post' }, ON, T), null);
-  assert.equal(tldrFor({ ...row, content_type: 'social_post' }, ON, T), null, 'a row planned as a post before this stays a post');
-  assert.equal(tldrFor(row, { SOCIAL_CANVAS_VISUALS_BUSINESSES: T }, T), 'ia-tldr-carousel');
+  assert.equal(tldrFor(row, ON, T, 'tldr'), 'ia-tldr-carousel');
+  assert.equal(tldrFor(row, {}, T, 'tldr'), null);
+  assert.equal(tldrFor({ ...row, content_type: 'blog_post' }, ON, T, 'tldr'), null);
+  assert.equal(tldrFor({ ...row, content_type: 'social_post' }, ON, T, 'tldr'), null, 'a row planned as a post before this stays a post');
+  assert.equal(tldrFor(row, { SOCIAL_CANVAS_VISUALS_BUSINESSES: T }, T, 'tldr'), 'ia-tldr-carousel');
 });
 
 // ── keeping it ─────────────────────────────────────────────────────────────────────────────────
