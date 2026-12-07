@@ -124,9 +124,9 @@ test('no answers at all: written without any owner story; a plain piece has no a
   assert.doesNotMatch(plain, /OWNER'S ANSWERS|DID NOT ANSWER/);
 });
 
-test('questions are cleaned: numbering off, repeats out, at most 8', () => {
+test('questions are cleaned: numbering off, repeats out, at most 10 (Brandon 7 Dec: "5-10 questions")', () => {
   assert.deepEqual(cleanQuestions(['1. One?', '- Two?', 'one?', '', ...Array.from({ length: 10 }, (_, i) => `Q${i}?`)]).slice(0, 2), ['One?', 'Two?']);
-  assert.equal(cleanQuestions(Array.from({ length: 12 }, (_, i) => `Q${i}?`)).length, 8);
+  assert.equal(cleanQuestions(Array.from({ length: 12 }, (_, i) => `Q${i}?`)).length, 10);
 });
 
 test('the question step reads the playbook and fails in plain words when it asks nothing', async () => {
