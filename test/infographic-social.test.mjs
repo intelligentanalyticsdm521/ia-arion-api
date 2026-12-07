@@ -493,6 +493,59 @@ test('the preview door draws an infographic look for a business and keeps nothin
   } finally { server.close(); }
 });
 
+test('GUARD a re-draw (keepBackground) uses the background the draft kept, never makes a new one, and leaves the draft alone when none was kept (7 Dec 2026)', async () => {
+  const kept = { screens: [], template: 'ia-info-photo-swap', fields: { first: 'A fast reply beats a polished one.', second: 'Speed closes more deals.', mark: 'Speed closes more' }, extras: { background: `content-agent/${T}/o8/background.jpg`, backgroundBy: 'ai' } };
+  const r = fakeRender();
+  let made = 0;
+  r.deps.makeBackground = async () => { made += 1; return { ok: true, by: 'ai', buffer: Buffer.from('NEW') }; };
+  r.deps.readAsset = async ({ tenantId, path }) => { r.seen.read = { tenantId, path }; return { buffer: Buffer.from('KEPT') }; };
+  const out = await makeSocialVisual({ pool: poolWith(kept), tenantId: T, outputId: 'o8', contentType: 'social_post', draft: { title: 'Speed' }, layers, env: ON, keepBackground: true, deps: r.deps });
+  assert.equal(out.ok, true);
+  assert.equal(made, 0, 'no new picture is generated');
+  assert.deepEqual(r.seen.read, { tenantId: T, path: `content-agent/${T}/o8/background.jpg` });
+  assert.equal(r.seen.jobs[0].fields.photo, `data:image/jpeg;base64,${Buffer.from('KEPT').toString('base64')}`);
+  assert.deepEqual(r.seen.jobs[0].fields.first, 'A fast reply beats a polished one.', 'the SAME words');
+  assert.ok(!r.seen.stored.includes('background.jpg'), 'the kept background is not stored again');
+  // none kept: the draft is left as it is, nothing rendered
+  const r2 = fakeRender();
+  r2.deps.readAsset = async () => { throw new Error('gone'); };
+  const left = await makeSocialVisual({ pool: poolWith({ ...kept, extras: undefined }), tenantId: T, outputId: 'o9', contentType: 'social_post', draft: {}, layers, env: ON, keepBackground: true, deps: r2.deps });
+  assert.equal(left.ok, false);
+  assert.match(left.words, /not kept/);
+  assert.equal(r2.seen.jobs.length, 0);
+});
+
+test('the redraw door draws a WAITING infographic post again with its kept words and picture; only the product token; anything else is refused', async () => {
+  const { makeContentAgentReviseRouter } = await import('../routes/internal/contentAgentRevise.js');
+  const express = (await import('express')).default;
+  const app = express();
+  app.use(express.json());
+  const asked = [];
+  let waiting = true;
+  const pool = { request: () => ({ input() { return this; }, query: async (q) => { asked.push(q); return { recordset: waiting ? [{ content_type: 'social_post', title: 'Speed' }] : [] }; } }) };
+  let seen = null;
+  app.use('/internal/content-agent', makeContentAgentReviseRouter({
+    env: { PLATFORM_INTERNAL_TOKEN: 'tok' }, getPool: async () => pool, loadLayers: async () => ({ profile: { businessName: 'Acme' } }),
+    makeSocialVisual: async (a) => { seen = a; return { ok: true, by: 'canvas', infographic: 'ia-info-photo-swap', uri: 'content-agent/x/post.png', videoUri: 'content-agent/x/loop.mp4' }; },
+  }));
+  const server = app.listen(0);
+  const url = `http://127.0.0.1:${server.address().port}/internal/content-agent/redraw`;
+  const headers = { 'content-type': 'application/json', 'x-internal-token': 'tok' };
+  const post = (b, h = headers) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(b) });
+  const O = '11111111-2222-4333-8444-555555555555';
+  try {
+    assert.equal((await post({ tenant_id: T, output_id: O }, { 'content-type': 'application/json' })).status, 401);
+    assert.equal((await post({ tenant_id: 'x', output_id: O })).status, 400);
+    const ok = await (await post({ tenant_id: T, output_id: O })).json();
+    assert.equal(ok.ok, true);
+    assert.equal(seen.keepBackground, true);
+    assert.equal(seen.outputId, O);
+    assert.match(asked[0], /review_status IN \('pending','escalated'\) AND o\.approved_at IS NULL AND o\.published_at IS NULL/, 'only a draft still waiting');
+    waiting = false;
+    assert.equal((await post({ tenant_id: T, output_id: O })).status, 404, 'approved, scheduled or posted: not touched');
+  } finally { server.close(); }
+});
+
 // ── what a picture costs ──────────────────────────────────────────────────────────────────────
 
 test('a generated picture\'s cost is OpenAI\'s own token counts at the published rates; the estimate only when there are none', () => {
