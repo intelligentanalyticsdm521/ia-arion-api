@@ -8,6 +8,7 @@ import { redeemProvisionCode } from '../lib/provisionCodes.js';
 import { triggerOnboardingPageSpeed, getSiteForTenant } from './arion.js';
 import { plugin as pluginApiFull } from '../lib/pluginClient.js';
 import { generateSiteToken, hashSiteToken } from '../lib/siteToken.js';
+import { forStore as sealSiteSecret } from '../lib/siteSecretsAtRest.js';
 import { upsertSparkContact } from '../lib/sparkContactSync.js';
 import { resolveBookingTarget } from '../lib/websiteBuilder/brandContext.js';
 import { getEntitlements } from '../lib/entitlements.js';
@@ -718,7 +719,7 @@ router.post('/public/provision-codes/redeem', async (req, res) => {
       .input('siteId', sql.UniqueIdentifier, site_id)
       .input('tenantId', sql.UniqueIdentifier, tenant_id)
       .input('tokenHash', sql.NVarChar(64), tokenHash)
-      .input('tokenRaw', sql.NVarChar(256), rawToken)
+      .input('tokenRaw', sql.NVarChar(512), sealSiteSecret(rawToken))
       .input('adminEmail', sql.NVarChar(254), admin_email || null)
       .query(`
         UPDATE arion.site

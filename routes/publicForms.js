@@ -22,6 +22,7 @@
 import express, { Router } from 'express';
 import sql from 'mssql';
 import { issueChallenge } from '../lib/formRobotCheck.js';
+import { siteToken, hasSiteToken } from '../lib/siteSecretsAtRest.js';
 import { signStamp, TRAP_FIELDS, STAMP_FIELD, ALTCHA_FIELD, ALTCHA_SHOWN_FIELD } from '../lib/formSpamRules.mjs';
 
 /** Test seam: production never changes these. */
@@ -202,8 +203,8 @@ router.get('/site/:siteId/stamp', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!site) return res.status(404).json({ error: 'not_found' });
     // No token on the site: no stamp, and the form is simply not judged on one.
-    if (!site.site_token_raw) return res.json({ stamp: '' });
-    res.json({ stamp: signStamp(site.site_token_raw, String(site.site_id).toLowerCase(), Math.floor(publicFormDeps.now() / 1000)) });
+    if (!hasSiteToken(site)) return res.json({ stamp: '' });
+    res.json({ stamp: signStamp(siteToken(site), String(site.site_id).toLowerCase(), Math.floor(publicFormDeps.now() / 1000)) });
   } catch (e) {
     console.error('[public/forms/stamp]', e);
     res.status(500).json({ error: 'stamp_failed' });
@@ -216,7 +217,7 @@ router.post('/site/:siteId', express.urlencoded({ extended: false, limit: '200kb
   if (!SITE_ID_RE.test(req.params.siteId)) return wantsJson ? res.status(404).json({ error: 'not_found' }) : sitePage(res, 404, 'Not found', 'This form is not connected to a website we know.', null);
   let site;
   try { site = await siteRow(req.params.siteId); } catch (e) { return next(e); }
-  if (!site || !site.site_token_raw) {
+  if (!site || !hasSiteToken(site)) {
     return wantsJson ? res.status(404).json({ error: 'not_found' }) : sitePage(res, 404, 'Not found', 'This form is not connected to a website we know.', null);
   }
 
@@ -234,7 +235,7 @@ router.post('/site/:siteId', express.urlencoded({ extended: false, limit: '200kb
   // plugin to email the owner (lib/formOwnerNotice.js, gap G6).
   req.staticSiteForm = { page: back };
   req.body = toSubmission(String(site.site_id), req.body);
-  req.headers['x-arion-site-token'] = site.site_token_raw;
+  try { req.headers['x-arion-site-token'] = siteToken(site); } catch (e) { return next(e); }
   req.headers['x-site-id'] = String(site.site_id);
   delete req.headers.authorization;
   req.url = '/forms/submit';

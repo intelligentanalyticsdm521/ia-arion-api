@@ -44,6 +44,7 @@ import { setUpDomainHost } from '../../lib/websiteBuilder/staticHost.js';
 import { hostingerStubActive } from '../../lib/hostingerStub.js';
 import { readPrefill } from '../../lib/websiteBuilder/buildPrefill.js';
 import { generateSiteToken, hashSiteToken } from '../../lib/siteToken.js';
+import { forStore as sealSiteSecret } from '../../lib/siteSecretsAtRest.js';
 import { firePlatformEvent } from '../../lib/platformEvents.js';
 import { actorOf } from '../../lib/actorOf.js';
 
@@ -320,7 +321,7 @@ async function makeSite(pool, { tenantId, clean, offer, billingRef, by, siteName
       .input('domain', sql.NVarChar(253), clean.domain.domain)
       .input('mode', sql.NVarChar(20), clean.domain.mode === 'new' ? 'purchase' : 'byod')
       .input('tier', sql.NVarChar(20), offer.tier && offer.tier !== 'enterprise' ? offer.tier : (offer.tier || 'lite'))
-      .input('tokenHash', sql.NVarChar(64), hashSiteToken(raw)).input('raw', sql.NVarChar(200), raw)
+      .input('tokenHash', sql.NVarChar(64), hashSiteToken(raw)).input('raw', sql.NVarChar(512), sealSiteSecret(raw))
       .query(`INSERT INTO arion.site
                 (site_id, tenant_id, domain, domain_mode, hosting_plan, arion_tier, site_token_hash, site_token_raw,
                  site_token_last_rotated, status, gbp_connected, gsc_connected, google_ads_linked, apple_claimed,

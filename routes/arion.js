@@ -101,6 +101,8 @@ import { signOAuthState } from '../lib/oauthState.js';
 import { attachAgencyContext, isAgencyCaller } from '../lib/agency.js';
 import { createSiteRequest, listSiteRequests, notifyFounderOfSiteRequest } from '../lib/siteRequests.js';
 import { hasSiteToken, siteRefreshToken, siteSearchToken, GbpTokenUnreadable, tokenColumnsSql, hasSiteTokenSql } from '../lib/gbpTokenAtRest.js';
+// The website's own credentials (site token, WordPress app password), sealed at rest; not the Google token above.
+import { hasWpAppPassword, wpBasicAuth } from '../lib/siteSecretsAtRest.js';
 import { reportSkip, usableValue } from '../lib/configHealth.js';
 import { googleConnectScopeLogged, googleRedirectUri } from '../lib/googleOAuthConfig.js';
 import { BRAND } from "../lib/brand.js";
@@ -5064,14 +5066,13 @@ router.post('/search/indexnow/generate-key', async (req, res) => {
     // 2. Auto-install via IA Plugin (if app password is configured)
     let installed = false;
     let installError = null;
-    const appPwRef = site.wp_app_password_ref;
-    if (appPwRef) {
+    if (hasWpAppPassword(site)) {
       try {
         const pluginRes = await fetch(`https://${site.domain}/wp-json/intelligent-analytics/v1/indexnow-key`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: 'Basic ' + Buffer.from(appPwRef).toString('base64'),
+            Authorization: wpBasicAuth(site),
           },
           body: JSON.stringify({ key }),
           signal: AbortSignal.timeout(15_000),
@@ -5197,11 +5198,12 @@ router.delete('/search/indexnow', async (req, res) => {
     const site = await getSiteForTenant(pool, tenantId, siteId);
     if (!site) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Site not found', status: 404 } });
     // Best-effort: ask the plugin to stop serving the key file too
-    const appPwRef = site.wp_app_password_ref;
-    if (appPwRef) {
+    let appPwBasic = null;
+    try { appPwBasic = wpBasicAuth(site); } catch (e) { console.warn('[arion/search/indexnow DELETE] plugin cleanup skipped:', e.message); }
+    if (appPwBasic) {
       fetch(`https://${site.domain}/wp-json/intelligent-analytics/v1/indexnow-key`, {
         method: 'DELETE',
-        headers: { Authorization: 'Basic ' + Buffer.from(appPwRef).toString('base64') },
+        headers: { Authorization: appPwBasic },
         signal: AbortSignal.timeout(10_000),
       }).catch(e => console.warn('[arion/search/indexnow DELETE] plugin cleanup failed:', e.message));
     }
@@ -6741,11 +6743,11 @@ router.get('/sites/:siteId/content-seo', async (req, res) => {
     if (!site.wp_admin_url) return res.status(409).json({ error: { code: 'NOT_READY', message: 'Site not provisioned', status: 409 } });
 
     const domain = site.domain || site.wp_admin_url.replace(/https?:\/\//, '').replace(/\/$/, '');
-    const appPwRef = site.wp_app_password_ref;
+    const appPwBasic = wpBasicAuth(site);
 
     const wpBase = `https://${domain}/wp-json/wp/v2`;
-    const headers = appPwRef
-      ? { Authorization: 'Basic ' + Buffer.from(appPwRef).toString('base64') }
+    const headers = appPwBasic
+      ? { Authorization: appPwBasic }
       : {};
 
     const [pagesRes, postsRes] = await Promise.all([

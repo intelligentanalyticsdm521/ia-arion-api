@@ -23,6 +23,7 @@ import { runMigration } from '../../lib/siteMigration/runner.js';
 import { checkAddress, getUrl, sameSite } from '../../lib/siteMigration/fetcher.js';
 import { fetchPicture, uploadToLibrary } from '../../lib/siteMigration/media.js';
 import { pluginGet, resolveSiteHost } from '../../lib/pluginClient.js';
+import { hasSiteToken } from '../../lib/siteSecretsAtRest.js';
 import { addAuto } from '../../lib/siteRedirects/store.js';
 import { who } from './siteDesign.js';
 import { bareHost } from '../../lib/siteMigration/fetcher.js';
@@ -55,7 +56,7 @@ async function refusePlan(req, res) {
 
 /** The plugin may be read only when it is this website's and connected. */
 export function pluginFor(site, origin) {
-  if (!site?.site_token_raw || (site.plugin_status && site.plugin_status !== 'connected')) return null;
+  if (!hasSiteToken(site) || (site.plugin_status && site.plugin_status !== 'connected')) return null;
   const host = resolveSiteHost(site);
   try { if (bareHost(new URL(origin).host) !== bareHost(host)) return null; } catch { return null; }
   return (path) => pluginGet(site, path, { timeoutMs: 30_000 });
