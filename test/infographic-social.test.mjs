@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 import {
-  INFO_FAMILY, INFO_IDS, INFO_LIMITS, STYLE_PLAYBOOK_LINE, STYLE_WORDS, DEFAULT_STYLE, styleOf, planStyle, namesTldr, infoPromptLines, numberGiven, markIn, tagOf,
+  INFO_FAMILY, INFO_IDS, INFO_LIMITS, SENTENCE_ASK, fitSentence, STYLE_PLAYBOOK_LINE, STYLE_WORDS, DEFAULT_STYLE, styleOf, planStyle, namesTldr, infoPromptLines, numberGiven, markIn, tagOf,
   resolveInfo, cleanInfoFields, wordsOf, isInfoFamily,
 } from '../lib/socialPlan/infographic.js';
 import { PICTURE_RULES, pickLibraryPhoto, backgroundPrompt, makeBackground, describeAsset, BACKGROUND_WORDS, GENERATE_SIZE, GENERATE_QUALITY } from '../lib/socialPlan/background.js';
@@ -92,7 +92,8 @@ test('the plan prompt tells IDA each post is one infographic (one idea), only fo
 test('the prompt: one or two sentences, a picture or a real chart, never an invented number, the caption separate', () => {
   const p = infoPromptLines().join('\n');
   assert.match(p, /ONE or TWO short sentences/);
-  assert.match(p, new RegExp(`${INFO_LIMITS.sentence} words or fewer each`));
+  assert.match(p, new RegExp(`${SENTENCE_ASK} words or fewer each`));
+  assert.ok(SENTENCE_ASK < INFO_LIMITS.sentence, 'IDA is asked for less than what still fits the frame whole');
   assert.match(p, /NOT a carousel, a slide deck or a list/);
   assert.match(p, /NEVER invent a number or a source/);
   assert.match(p, /REQUIRED: who the number comes from/);
@@ -124,13 +125,33 @@ test('two sentences -> the swap; one -> the marker; the tag is the plan\'s own n
   assert.equal(wordsOf(two.tldr), 'Gut calls feel fast. Three numbers, checked weekly, are faster.');
 });
 
-test('sentences are held to their limit; a third sentence is dropped; a marked word not in the sentence is dropped', () => {
+test('GUARD a sentence is never chopped mid-thought: whole within the limit, else cut at a clause break, else left off (IA 15 and 17 Dec, 7 Dec 2026)', () => {
+  assert.equal(fitSentence('Most job costs show up after the job is done.'), 'Most job costs show up after the job is done.', 'ten words fit whole');
+  assert.equal(fitSentence("Your field data lives in three apps that don't talk."), "Your field data lives in three apps that don't talk.");
+  assert.equal(fitSentence('Reply within the first five minutes, because after that the lead has already called the next name on the list.'), 'Reply within the first five minutes.', 'cut back to the comma, closed with a full stop');
   const long = Array.from({ length: 20 }, (_, i) => `w${i}`).join(' ');
-  const r = resolveInfo(j({ sentences: [long, 'Short one.', 'A third.'], mark: 'missing' }), { label: 'Post' });
-  assert.equal(r.tldr.fields.first.split(' ').length, INFO_LIMITS.sentence);
+  assert.equal(fitSentence(long), '', 'no clause break inside the limit: not usable');
+  const r = resolveInfo(j({ sentences: ['Most job costs show up after the job is done.', "By then, the margin's already gone."], mark: 'gone' }), { label: 'Tuesday Insight' });
+  assert.equal(r.tldr.fields.first, 'Most job costs show up after the job is done.');
+  assert.equal(r.over.length, 0);
+  // A sentence that cannot be kept is left off: the other one stands alone (the marker look), never half a sentence.
+  const one = resolveInfo(j({ sentences: [long, 'Short one.'] }), { label: 'Post' });
+  assert.equal(one.tldr.template, 'ia-info-photo-marker');
+  assert.equal(one.tldr.fields.line, 'Short one.');
+  assert.ok(one.over.includes('the first sentence'));
+  assert.match(one.note, /too long to put on the picture/);
+  // None can be kept: the post's own title is the one line.
+  const titled = resolveInfo(j({ sentences: [long] }), { label: 'Post', title: 'The fastest reply wins more jobs' });
+  assert.equal(titled.tldr.fields.line, 'The fastest reply wins more jobs');
+  assert.equal(resolveInfo(j({ sentences: [long] }), { label: 'Post' }).tldr, null);
+  for (const s of [r, one, titled]) for (const v of [s.tldr.fields.first, s.tldr.fields.second, s.tldr.fields.line].filter(Boolean)) assert.ok(v.split(' ').length <= INFO_LIMITS.sentence, v);
+});
+
+test('a third sentence is dropped; a marked word not in the sentence is dropped', () => {
+  const r = resolveInfo(j({ sentences: ['First one here.', 'Short one.', 'A third.'], mark: 'missing' }), { label: 'Post' });
+  assert.equal(r.tldr.fields.first, 'First one here.');
   assert.equal(r.tldr.fields.second, 'Short one.');
   assert.equal(r.tldr.fields.mark, undefined);
-  assert.ok(r.over.includes('the first sentence'));
   assert.equal(markIn('counting', 'Stop guessing. Start counting.'), 'counting');
   assert.equal(resolveInfo('not json', {}).tldr, null);
   assert.equal(resolveInfo(j({ sentences: [] }), {}).tldr, null);
