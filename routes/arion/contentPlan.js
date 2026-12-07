@@ -13,7 +13,8 @@
 //   POST  /arion/content-plan/take-topics  { month }                     -> ARION offers 3 to 5 Take topics (kept; never twice)
 //   POST  /arion/content-plan/take-topics/pick  { month, picks: [n] }    -> the 2 or 3 he picked fill the month's Take rows
 //   PATCH /arion/content-plan/:id        { topic?, keyword?, planned_at?, label?, brief?, remove? }
-//   POST  /arion/content-plan/write      { itemIds }                    -> 202; drafted in the background, one at a time
+//   POST  /arion/content-plan/write      { itemIds, asked? }            -> 202; drafted in the background, one at a time
+//                                        (asked: the owner asked in Ask IDA's words; a held Take row takes its offered topic)
 //   POST  /arion/content-plan/output/:outputId/image                    -> makes a planned blog draft's picture again
 //   POST  /arion/content-plan/:id/answers  { answers: [string|null] }     -> the owner's answers; written with them
 //   POST  /arion/content-plan/:id/rewrite  { topic?, keyword?, brief?, owner_input? } -> the draft set aside, written again
@@ -33,7 +34,7 @@ import { readSetup } from '../../lib/contentPlan/setupRead.js';
 import { proposePlan, nextMonth } from '../../lib/contentPlan/planner.js';
 import { startRun, planStatus } from '../../lib/contentPlan/planMonthDoor.js';
 import { earlyMonthNote } from '../../lib/contentPlan/earlyMonth.js';
-import { offerTakeTopics, pickTakeTopics, unpickedTakes, readTakeTopics, takeTopicsReady, TAKE_WORDS } from '../../lib/contentPlan/takeTopics.js';
+import { offerTakeTopics, pickTakeTopics, unpickedTakes, readTakeTopics, takeTopicsReady, takeTopicsForAskedWrite, TAKE_WORDS } from '../../lib/contentPlan/takeTopics.js';
 import { PlanError } from '../../lib/contentPlan/modelCall.js';
 import {
   listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady, questionsOf, saveAnswers, resetForRewrite,
@@ -356,12 +357,21 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       if (!(await ready(res, pool))) return undefined;
       // A Take row waits for the owner's pick of the month's Take topics (takeTopics.js).
       const rows = await Promise.all(ids.map((id) => (deps.getItem || getItem)(pool, req.tenant.tenantId, id)));
-      const held = await (deps.unpickedTakes || unpickedTakes)(pool, { tenantId: req.tenant.tenantId, rows: rows.filter(Boolean) });
+      let held = await (deps.unpickedTakes || unpickedTakes)(pool, { tenantId: req.tenant.tenantId, rows: rows.filter(Boolean) });
+      // The owner asked for it in words (Ask IDA, asked: true; D-IDA-WRITE-NEVER-STARTED 7 Dec 2026): a held Take row
+      // takes the offered topic it means and is written, never held silently. The Plan tab's button still holds.
+      let heldWords = TAKE_WORDS.pickFirst;
+      if (held.length && req.body?.asked === true) {
+        const heldRows = rows.filter((r) => r && held.includes(String(r.item_id || r.id).toLowerCase()));
+        const fill = await (deps.takeTopicsForAskedWrite || takeTopicsForAskedWrite)(pool, { tenantId: req.tenant.tenantId, rows: heldRows });
+        held = fill.held;
+        heldWords = TAKE_WORDS.noTopicYet;
+      }
       const sendIds = ids.filter((id) => !held.includes(id.toLowerCase()));
       const out = sendIds.length
         ? await (deps.writeItems || writeItems)({ pool, tenantId: req.tenant.tenantId, itemIds: sendIds })
         : { accepted: [], refused: [], done: Promise.resolve([]) };
-      out.refused = [...held.map((id) => ({ id, words: TAKE_WORDS.pickFirst })), ...(out.refused || [])];
+      out.refused = [...held.map((id) => ({ id, words: heldWords })), ...(out.refused || [])];
       // The writing goes on after this answer; GET /arion/content-plan shows its progress.
       out.done?.catch?.((e) => console.error(`[arion/content-plan:write] ${e.message}`));
       return res.status(202).json({
