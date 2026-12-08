@@ -46,15 +46,17 @@ test('ARION copy carries the catalog numbers: websites, pages, storage, mailboxe
   assert.equal(arionCapability('arion_custom_domain_addon').limit_by_tier.price_cents, 999);
 });
 
-test('ARION copy follows the gates: Google profile view on Free, full from Standard; shop add-on below Pro; social ladder', () => {
+// 8 Dec 2026 (Brandon's ARION Free decisions, platform-api 216): no Google Business Profile line on Free (F1);
+// Creative Studio (Social Hub, Canvas Studio, Media Studio) from Pro (F2). test/arion-free-decisions-1208.test.js.
+test('ARION copy follows the gates: Google profile from Standard; shop add-on below Pro; social and Creative Studio from Pro', () => {
   const a = plans('arion');
-  assert.match(copy(a.lite), /Google Business Profile: connect and view/);
+  assert.doesNotMatch(copy(a.lite), /Google Business Profile/);
   assert.match(copy(a.standard), /Google Business Profile: locations, posts, services and performance/);
   assert.match(copy(a.standard), /reviews/i);
-  assert.match(copy(a.lite), /1 social network, 10 posts a month/);
-  assert.equal(arionLimit('my_brand_social_posts_month', 'lite'), 10);
-  assert.equal(arionLimit('my_brand_social_networks', 'lite'), 1);
-  assert.match(copy(a.standard), /Facebook and Instagram, scheduled 30 days ahead/);
+  assert.doesNotMatch(copy(a.lite), /social|Design Studio/i);
+  assert.doesNotMatch(copy(a.standard), /Facebook|Instagram|Media Library/);
+  assert.match(copy(a.pro), /Creative Studio: Social Hub, Canvas Studio and Media Studio/);
+  assert.match(copy(a.pro), /Facebook, Instagram and LinkedIn/);
   assert.match(copy(a.pro), /scheduled 90 days ahead/);
   assert.match(copy(a.lite), /IDA Shop add-on available/);
   assert.match(copy(a.standard), /IDA Shop add-on available/);

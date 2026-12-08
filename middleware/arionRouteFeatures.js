@@ -50,7 +50,8 @@ export const ROUTE_FEATURES = Object.freeze([
   // Analytics Reports page (arion_analytics_reports), so the API locks it
   // where the menu does. First, so the Analytics overview row cannot catch it.
   { re: /\/analytics\/report\b/i, key: 'arion_analytics_reports' },
-  // IA Insights Reports, every tier (matrix §6).
+  // IA Insights Reports, ARION Standard and up since 8 Dec 2026 (Brandon, F3 "Lock Insights, keep
+  // Redirects"; platform-api 216). Redirects & 404s (below) stays every plan.
   { re: /\/analytics\/insights\b/i, key: 'arion_ia_insights_reports' },
 
   // Analytics (GA4)
