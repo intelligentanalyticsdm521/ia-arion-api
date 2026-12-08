@@ -3,6 +3,7 @@
 //
 //   POST  /arion/agent-setup/read        { text, filename?, answers? }  -> a PROPOSAL, nothing written
 //   POST  /arion/content-plan/propose    { roleKey, month?, direction?, replace? } -> the month planned, rows saved 'proposed'
+//   POST  /arion/content-plan/piece      { topic, keyword?, brief?, owner_input?, planned_at? } -> ONE blog row for that topic, written now (ask-ida-owner-words-1208)
 //                                         (direction: the owner's words for the month, kept on each row's brief).
 //                                         A month planning now (Ask IDA's run) is JOINED, never planned twice; a month
 //                                         that already has proposed rows is replaced only with replace: true (Plan again).
@@ -38,7 +39,7 @@ import { offerTakeTopics, pickTakeTopics, unpickedTakes, readTakeTopics, takeTop
 import { PlanError } from '../../lib/contentPlan/modelCall.js';
 import {
   listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady, questionsOf, saveAnswers, resetForRewrite,
-  itemForOutput, splitSlot, REWRITE_FROM_PLAN_REASON,
+  itemForOutput, splitSlot, REWRITE_FROM_PLAN_REASON, addPlanItems, recentPieceByTopic,
 } from '../../lib/contentPlan/store.js';
 import { reviseDraft } from '../../lib/contentAgent/revise.js';
 import { askTopic } from '../../lib/contentAgent/runner.js';
@@ -125,6 +126,29 @@ const sameMinute = (a, b) => Math.floor(new Date(a).getTime() / 60000) === Math.
 export const ANSWER_MAX = 4000;
 
 /** The answers sent for the stored questions, checked. PURE. @returns {{ questions } | { error }} */
+/**
+ * One piece asked for in the chat (Codex 8 Dec 2026: "Write the first draft of a blog post about getting your lawn
+ * ready for winter, then give me 5 to 8 questions ..." went to a MONTH plan's card and the chat showed an unrelated
+ * planned post as if it were the result). Checked: { topic, keyword, brief, ownerInput, plannedAt } or { error }. PURE.
+ */
+export function readPiece(body, now = Date.now()) {
+  const b = body && typeof body === 'object' ? body : {};
+  const topic = String(b.topic ?? '').replace(/\s+/g, ' ').trim();
+  if (!topic) return { error: ROUTE_WORDS.empty('topic') };
+  if (topic.length > 300) return { error: ROUTE_WORDS.tooLong('topic', 300) };
+  const keyword = (String(b.keyword ?? '').replace(/\s+/g, ' ').trim() || topic).slice(0, 200);
+  const brief = String(b.brief ?? '').trim().slice(0, 4000) || null;
+  // A piece the owner answers questions for (a first draft, then the questions, then the rewrite) unless they said no.
+  const ownerInput = b.owner_input !== false;
+  let plannedAt = b.planned_at ? Date.parse(String(b.planned_at)) : NaN;
+  if (!Number.isFinite(plannedAt)) {
+    const d = new Date(now + 7 * 24 * 3600 * 1000);
+    plannedAt = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15, 0, 0);
+  }
+  if (plannedAt <= now) return { error: ROUTE_WORDS.badTime };
+  return { topic, keyword, brief, ownerInput, plannedAt: new Date(plannedAt).toISOString() };
+}
+
 export function readAnswers(body, stored) {
   const answers = Array.isArray(body?.answers) ? body.answers : null;
   if (!answers || answers.length !== stored.length) return { error: ROUTE_WORDS.badAnswers(stored.length) };
@@ -386,6 +410,33 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
         },
       });
     } catch (err) { return planFail(res, err, 'write'); }
+  });
+
+  // One blog piece asked for in the chat: a plan row for THAT topic, written now (a first draft and its questions
+  // first when the owner gives their words). Asked twice within 30 minutes, the same row comes back (never two).
+  router.post('/content-plan/piece', async (req, res) => {
+    const read = readPiece(req.body);
+    if (read.error) return fail(res, 400, 'BAD_REQUEST', read.error);
+    try {
+      const pool = await getPool();
+      if (!(await ready(res, pool))) return undefined;
+      const tenantId = req.tenant.tenantId;
+      const tz = await zoneOf(tenantId, pool);
+      let item = await (deps.recentPieceByTopic || recentPieceByTopic)(pool, { tenantId, topic: read.topic, minutes: 30 });
+      const again = !!item;
+      if (!item) {
+        [item] = await (deps.addPlanItems || addPlanItems)(pool, {
+          tenantId, roleKey: 'arion.blog', month: monthOn(read.plannedAt, tz),
+          items: [{ planned_at: read.plannedAt, content_type: 'blog_post', label: null, topic: read.topic, keyword: read.keyword, brief: read.brief || `Asked for in Ask IDA: ${read.topic}`, channels: ['website'], owner_input: read.ownerInput }],
+        });
+      }
+      const id = String(item.id || item.item_id).toLowerCase();
+      const out = again && item.status !== 'proposed' && item.status !== 'failed'
+        ? { accepted: [], refused: [], done: Promise.resolve([]) }
+        : await (deps.writeItems || writeItems)({ pool, tenantId, itemIds: [id] });
+      out.done?.catch?.((e) => console.error(`[arion/content-plan:piece] ${e.message}`));
+      return res.status(202).json({ data: { item_id: id, month: item.month || monthOn(read.plannedAt, tz), again, started: out.accepted.length, refused: out.refused, time_zone: tz } });
+    } catch (err) { return planFail(res, err, 'piece'); }
   });
 
   // The owner's answers to ARION's questions (a piece the playbook says needs
