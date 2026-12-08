@@ -278,8 +278,15 @@ export async function handleCheckoutCompleted(pool, session) {
     // event and the un-guarded arion.site insert above would duplicate). Logged
     // loudly; submit.js re-runs this idempotently before the activation email.
     try {
-      const svc = await enableServiceForTenant(tenantId, 'arion');
-      console.log(`[webhook] ARION service enable for tenant=${tenantId}: ${svc.reason}`);
+      // The row carries the purchased base tier (8 Dec 2026): an ARION Free sign-up has no
+      // subscription to stamp it later, and a row with no tier reads as "tier not known",
+      // which opened every plan-gated page to a Free business. Free is 'manual' (no
+      // subscription behind it), so the entitlement sync never switches it off.
+      const svc = await enableServiceForTenant(tenantId, 'arion', {
+        tier: baseTierFromMeta,
+        free: String(meta.free_site || '') === '1',
+      });
+      console.log(`[webhook] ARION service enable for tenant=${tenantId}: ${svc.reason}${svc.tierStamped ? ` (tier ${baseTierFromMeta})` : ''}`);
     } catch (svcErr) {
       console.error('[webhook] enableServiceForTenant(arion) failed (buyer may 403 until submit.js re-enables):', svcErr?.message || svcErr);
     }
