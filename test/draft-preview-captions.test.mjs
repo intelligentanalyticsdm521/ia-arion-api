@@ -330,7 +330,7 @@ test('the approval writes the captions and the post-editor HTML, and the checks 
   const upd = pool.queries.find((q) => /UPDATE arion\.content_agent_output/.test(q.text));
   assert.match(upd.text, /body_html = @html, captions_json = @cap/);
   assert.deepEqual(JSON.parse(upd.params.cap), { facebook: 'New FB', instagram: 'IG #spring' });
-  assert.deepEqual(guarded.map((c) => c.body), ['Default', 'New FB', 'IG #spring'], 'the guardrails read the article and every caption, each on its own');
+  assert.deepEqual(guarded.map((c) => c.body), ['New FB', 'IG #spring', 'Default'], 'the guardrails read every caption, each on its own; the body only because LinkedIn has no caption of its own');
   assert.ok(signals.some((s) => s.fieldName === 'caption'), 'the caption change teaches');
 
   const blog = { ...social, content_type: 'blog_post', job_key: 'arion.blog', captions_json: null, body_markdown: '## Old', body_markdown_final: '## Saved edit' };
@@ -393,7 +393,7 @@ test('the hand-off sends per_platform_body for the channels the post goes to, on
   assert.equal(two.sent.body, 'Default', 'body stays the default caption');
   assert.deepEqual(two.sent.per_platform_body, { facebook: 'FB words', instagram: 'IG words #a' });
   assert.deepEqual(two.sent.channels, ['facebook', 'instagram']);
-  assert.deepEqual(two.guarded, ['Default', 'FB words', 'IG words #a'], 'the body and each caption are checked, each on its own, before they leave');
+  assert.deepEqual(two.guarded, ['FB words', 'IG words #a', 'LI words'], 'each caption is checked on its own before it leaves; the body is not published when every network has a caption');
   const all = await send(null);
   assert.deepEqual(all.sent.per_platform_body, { facebook: 'FB words', instagram: 'IG words #a', linkedin: 'LI words' });
   const x = await send(['x']);
