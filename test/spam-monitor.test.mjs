@@ -57,7 +57,9 @@ test('every site and overall; flagged sites first', async () => {
     ...Array.from({ length: 5 }, () => row({ site_id: 'B', spam_score: 1, spam_verdict: 'spam', spam_by: 'owner' })),
     row({ site_id: 'B', spam_score: 12, spam_verdict: 'spam', spam_reasons: R(['trap']) }),
   ];
-  const report = await allSites({}, { read: async (pool, { since }) => (since.getTime() > Date.now() - 8 * 86400000 ? month.slice(0, 3) : month), env: {} });
+  // a fixed mid-month day: in the first 8 days of a month the month start is also within the week (failed 1-8 Dec 2026)
+  const nowMs = Date.UTC(2026, 9, 20, 12);
+  const report = await allSites({}, { nowMs, read: async (pool, { since }) => (since.getTime() > nowMs - 8 * 86400000 ? month.slice(0, 3) : month), env: {} });
   assert.equal(report.sites[0].siteId, 'B');
   assert.equal(report.sites[0].flagged, true);
   assert.equal(report.sites[1].flagged, false);
