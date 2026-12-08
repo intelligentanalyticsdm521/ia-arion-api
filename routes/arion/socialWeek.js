@@ -8,6 +8,8 @@
 //   POST /arion/social-week/approve  { start?, outputIds? }   "Approve the week" (every waiting draft
 //        of that week) or one Approve; each goes out at its planned time on its planned accounts
 //   POST /arion/social-week/:outputId/skip                     "Skip" (Needs you's Skip)
+//   GET  /arion/social-style   this business's post style, in words (7 Dec 2026: infographics by default; Social Hub >
+//        Plan shows it): { style, words, from: plan | setting | default }
 //
 // Mounted under /arion (requireAuth -> tenantResolution -> requireArionAccess -> arionRouteFeatures);
 // the writes behind requireArionTenantAdmin (routes/arion.js). The business is req.tenant.tenantId.
@@ -21,6 +23,7 @@ import { knowledgeFor } from '../../lib/team/knowledge.js';
 import { weekOf, weekWords, weekCountWords, usageWords, overAskAbove, WEEK_WORDS } from '../../lib/socialPlan/week.js';
 import { readWeek, waitingOf, approveDrafts, skipDraft, averageDraftCredits, shareOfMonth } from '../../lib/socialPlan/weekStore.js';
 import { askAbovePercent } from '../../lib/socialPlan/plan.js';
+import { styleFor } from '../../lib/socialPlan/styleStore.js';
 import { personName } from './reviewReplies.js';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -81,6 +84,24 @@ export function makeSocialWeekRouter({ getPool = getServicesPool, briefFor = sea
       });
     } catch (err) {
       console.error('[arion/social-week:get]', err);
+      return fail(res, 500, 'INTERNAL_ERROR', SOCIAL_WEEK_WORDS.server);
+    }
+  });
+
+  // The post style this business's social posts get (its plan's own words, then its saved setting, then infographic).
+  router.get('/social-style', async (req, res) => {
+    try {
+      const pool = await getPool();
+      const tenantId = req.tenant.tenantId;
+      let md = '';
+      try {
+        const k = await (deps.knowledgeFor || knowledgeFor)(tenantId, 'arion.social');
+        md = k?.ok ? (k.knowledge?.playbook_md || '') : '';
+      } catch { md = ''; }
+      const s = await (deps.styleFor || styleFor)(pool, tenantId, md);
+      return res.json({ data: { style: s.style, words: s.words, from: s.from } });
+    } catch (err) {
+      console.error('[arion/social-style:get]', err);
       return fail(res, 500, 'INTERNAL_ERROR', SOCIAL_WEEK_WORDS.server);
     }
   });

@@ -22,6 +22,12 @@
 //        (an infographic template drawn with THIS business's brand kit and plan rules on the render server, files handed
 //        back and NOTHING kept: no draft, no blob, no usage line, nothing posted; SCOPE_TLDR_SOCIAL_TEMPLATES proof, 20 Nov 2026)
 //
+//   POST /internal/content-agent/redraw
+//        { tenant_id, output_id }
+//        200 { ok: true, output_id, infographic, uri, videoUri }   400/404/409/500 { ok: false, error, message }
+//        (a WAITING infographic post drawn again by code with its SAME words and SAME kept background picture, so a fixed
+//        logo or font reaches a draft already made; approved, scheduled or posted drafts are never touched; 7 Dec 2026)
+//
 //   POST /internal/content-agent/playbook-change
 //        { tenant_id, role_key: 'arion.blog'|'arion.social', instruction, turns?, project? }
 //        200 { ok: true, outcome: 'proposed', document_id, version, understood, changes: [{ was, now }],
@@ -36,10 +42,11 @@
 // door and token as /internal/flow-actions (x-internal-token =
 // PLATFORM_INTERNAL_TOKEN, fails closed). Mounted in index.js before /internal.
 import express from 'express';
+import sql from 'mssql';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { flowActionGuard } from './flowActions.js';
 import { reviseDraft } from '../../lib/contentAgent/revise.js';
-import { waitingDrafts, openDraft } from '../../lib/contentAgent/openDraft.js';
+import { waitingDrafts, openDraft, WAITING_WHERE } from '../../lib/contentAgent/openDraft.js';
 import { proposePlaybookChange } from '../../lib/contentAgent/playbookChange.js';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -116,6 +123,28 @@ export function makeContentAgentReviseRouter(deps = {}) {
       const { tldrVisual } = await import('../../lib/socialPlan/visual.js');
       const { cleanFields } = await import('../../lib/socialPlan/tldr.js');
       const layers = await (deps.loadLayers || loadLayers)({ pool, tenantId, roleKey: 'arion.social' });
+      // An INFOGRAPHIC look (7 Dec 2026): the picture and its 4:5 loop, drawn for this business as a preview. Nothing is
+      // stored and no draft is made. A picture look gets its background the way a real post does (the owner's own photo
+      // that fits, else a generated one, which is real IDA use and is metered as this business's), unless "background"
+      // is "none" (the brand's color).
+      const { isInfoId, cleanInfoFields } = await import('../../lib/socialPlan/infographic.js');
+      if (isInfoId(template)) {
+        const { infoVisual } = await import('../../lib/socialPlan/visual.js');
+        const keptInfo = cleanInfoFields(template, b.fields);
+        if (!keptInfo.fields) return res.status(400).json({ ok: false, error: 'unusable_fields', message: keptInfo.problems.at(-1) || 'The fields are not usable.' });
+        const files = [];
+        const made = await (deps.infoVisual || infoVisual)({
+          pool, tenantId, outputId: 'preview', tldr: { template, fields: keptInfo.fields }, draft: { title: String(b.title || '').slice(0, 200) }, layers, env,
+          deps: {
+            storeAsset: async (a) => { files.push({ name: a.name, mime: a.contentType, bytes: a.buffer.length, base64: a.buffer.toString('base64') }); return `preview/${a.name}`; },
+            saveExtras: async () => true,
+            ...(b.background === 'none' ? { makeBackground: async () => ({ ok: false, by: null, words: null }) } : {}),
+            ...(deps.previewDeps || {}),
+          },
+        });
+        if (!made.ok) return res.status(409).json({ ok: false, error: 'render_failed', message: made.words || 'The render server made nothing this time.' });
+        return res.json({ ok: true, files, background: made.background ?? null, backgroundNote: made.backgroundNote ?? null, seconds: made.seconds ?? null, costUsd: made.costUsd ?? null, wallMs: made.wallMs ?? null });
+      }
       const kept = cleanFields(template, b.fields, { ownerText: JSON.stringify(b.fields), demos: [], take: { owner: String(b.fields.owner || '') } });
       if (!kept.fields) return res.status(400).json({ ok: false, error: 'unusable_fields', message: kept.problems.at(-1) || 'The fields are not usable.' });
       const files = [];
@@ -128,6 +157,32 @@ export function makeContentAgentReviseRouter(deps = {}) {
     } catch (err) {
       console.error('[internal:content-agent/template-preview]', err);
       return res.status(500).json({ ok: false, error: 'preview_failed', message: "I couldn't draw that template this time." });
+    }
+  });
+  // Draw a waiting infographic draft again with the SAME words and the SAME background picture (7 Dec 2026: a fixed logo or
+  // font reaches drafts already made). The draft stays exactly as it was: pending, not approved, not scheduled, not posted.
+  router.post('/redraw', async (req, res) => {
+    const b = req.body || {};
+    const tenantId = String(b.tenant_id || '').trim();
+    const outputId = String(b.output_id || '').trim();
+    if (!GUID.test(tenantId) || !GUID.test(outputId)) {
+      return res.status(400).json({ ok: false, error: 'bad_request', message: 'The business and the draft must be named.' });
+    }
+    try {
+      const pool = await (deps.getPool || getServicesPool)();
+      const own = await pool.request().input('t', sql.UniqueIdentifier, tenantId).input('o', sql.UniqueIdentifier, outputId)
+        .query(`SELECT o.content_type, o.title FROM arion.content_agent_output o WHERE o.output_id = @o AND ${WAITING_WHERE}`);
+      const row = own.recordset?.[0];
+      if (!row || row.content_type !== 'social_post') return res.status(404).json({ ok: false, error: 'not_waiting', message: "That isn't one of this business's waiting post drafts." });
+      const { loadLayers } = await import('../../lib/contentPlan/layers.js');
+      const { makeSocialVisual } = await import('../../lib/socialPlan/visual.js');
+      const layers = await (deps.loadLayers || loadLayers)({ pool, tenantId, roleKey: 'arion.social' }).catch(() => null);
+      const made = await (deps.makeSocialVisual || makeSocialVisual)({ pool, tenantId, outputId, contentType: row.content_type, draft: { title: row.title }, layers, env, keepBackground: true, deps: deps.redrawDeps || {} });
+      if (!made?.ok || !made.infographic) return res.status(409).json({ ok: false, error: 'not_redrawn', message: made?.words || 'The picture was not drawn again; the draft is as it was.' });
+      return res.json({ ok: true, output_id: outputId, infographic: made.infographic, uri: made.uri, videoUri: made.videoUri || null });
+    } catch (err) {
+      console.error('[internal:content-agent/redraw]', err);
+      return res.status(500).json({ ok: false, error: 'redraw_failed', message: "I couldn't draw that picture again. The draft is as it was." });
     }
   });
   router.post('/playbook-change', async (req, res) => {
