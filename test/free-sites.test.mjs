@@ -42,7 +42,7 @@ test('labels: good names pass; shape, reserved words, swear words, other compani
   for (const l of ['fuckyeah', 'sh1t-happens', 'big-dick', 'xxx-videos']) assert.equal(code(l), 'not_allowed', l);
   for (const l of ['paypal-help', 'paypa1-help', 'my-microsoft', 'apple-support', 'chase-alerts', 'coinbasewallet', 'usps-tracking']) assert.equal(code(l), 'brand', l);
   for (const l of ['secure-login', 'verify-now', 'account-update-billing', 'mypasswordreset', 'wallet-support']) assert.equal(code(l), 'looks_like_sign_in', l);
-  assert.match(R.labelProblem('admin'), /kept/);
+  assert.match(R.labelProblem('admin'), /not available/);
   assert.match(R.labelProblem('ab'), /3 to 40/);
 });
 
