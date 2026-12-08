@@ -25,7 +25,8 @@ import { Router } from 'express';
 import express from 'express';
 import sql from 'mssql';
 import crypto from 'node:crypto';
-import { verifyWebhook } from '../../lib/stripe.js';
+import { verifyWebhook, getStripeClient } from '../../lib/stripe.js';
+import { paymentReceiptFor } from '../../lib/paymentReceipt.js';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { createProvisionCode } from '../../lib/provisionCodes.js';
 import { firePlatformEvent } from '../../lib/platformEvents.js';
@@ -353,7 +354,9 @@ export async function handleCheckoutCompleted(pool, session) {
     } catch (invErr) {
       console.error('[webhook] owner invitation at payment failed (the ready step makes it again):', invErr?.message || invErr);
     }
-    const welcome = paymentWelcome({ email: customerEmail, tenantId, sessionId: session.id, planName: planMeta?.name || 'ARION', billingCycle: meta.billing_cycle || 'monthly', brandKey: signupBrand });
+    // A paid sign-up carries its invoice; a free one says nothing about payment (8 Dec 2026).
+    const payment = await paymentReceiptFor(session, { stripe: getStripeClient() });
+    const welcome = paymentWelcome({ email: customerEmail, tenantId, sessionId: session.id, planName: planMeta?.name || 'ARION', billingCycle: meta.billing_cycle || 'monthly', brandKey: signupBrand, payment });
     sendOnboardingWelcomeEmail({
       toEmail: customerEmail,
       firstName,
