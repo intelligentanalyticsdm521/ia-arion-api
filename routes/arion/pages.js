@@ -137,6 +137,8 @@ import {
   ACTION_GENERATE_SECTION, ACTION_ASSEMBLE_PAGE, builderActionPrice,
 } from '../../lib/websiteBuilder/builderMeter.js';
 import { actorEmail } from '../../lib/actorOf.js';
+import { isStudioSite, listStudioMedia, uploadStudioMedia } from '../../lib/sitePublish/studioMedia.js';
+import { usableValue } from '../../lib/configHealth.js';
 
 const router = Router({ mergeParams: true });
 
@@ -154,6 +156,14 @@ const ALLOWED_MEDIA_TYPES = Object.freeze({
 
 function bad(res, code, message, extra = {}) {
   return res.status(400).json({ error: { code, message, status: 400 }, ...extra });
+}
+/** Website Studio media (tests hand in their own). */
+export const studioMediaDeps = { list: (o) => listStudioMedia(o), upload: (o) => uploadStudioMedia(o) };
+
+/** This service's public address (ARION_PUBLIC_BASE_URL), else the one this request came in on. */
+function publicBase(req) {
+  const env = usableValue(process.env.ARION_PUBLIC_BASE_URL).replace(/\/+$/, '');
+  return env || `${req.protocol}://${req.get('host')}`;
 }
 function notFound(res, message) {
   return res.status(404).json({ error: { code: 'NOT_FOUND', message, status: 404 } });
@@ -1060,6 +1070,14 @@ router.post('/media', async (req, res) => {
     const site = await loadSite(pool, tenantId, siteId);
     if (!site) return notFound(res, 'That website is not on your account.');
 
+    // A Website Studio site keeps its own pictures (8 Dec 2026, lib/sitePublish/studioMedia.js).
+    if (isStudioSite(site)) {
+      if (!dataBase64) return bad(res, 'NO_IMAGE', 'Upload the picture from your computer.');
+      const kept = await studioMediaDeps.upload({ pool, site, base: publicBase(req), dataBase64 });
+      if (!kept.ok) return res.status(kept.status).json({ error: { code: kept.code, message: kept.message, status: kept.status } });
+      return res.status(201).json({ data: kept.data, meta: { site_id: siteId } });
+    }
+
     const result = await sideloadMedia(site, {
       url: fromUrl || undefined,
       filename: body.filename ? String(body.filename).slice(0, 180) : undefined,
@@ -1115,6 +1133,12 @@ router.get('/media', async (req, res) => {
     const pool = await getServicesPool();
     const site = await loadSite(pool, tenantId, siteId);
     if (!site) return notFound(res, 'That website is not on your account.');
+
+    // A Website Studio site: the pictures it keeps, its design's library pictures copied in first.
+    if (isStudioSite(site)) {
+      const data = await studioMediaDeps.list({ pool, site, base: publicBase(req), page, perPage, search });
+      return res.json({ data, meta: { site_id: siteId, studio: true } });
+    }
 
     const result = await listMedia(site, { page, perPage, search });
     if (!result.ok) return pluginFailure(res, result, 'reading your pictures');
