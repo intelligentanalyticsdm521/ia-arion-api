@@ -2,13 +2,13 @@
 // picks"): arion-api's half. The step's 29 fonts (+ the fonts it had before) as fontChoices; the Brand kit is sent only
 // the fonts it carries (platform-api refuses the whole patch otherwise) and the website keeps the others in its own
 // settings; the voice, icon style, word logo capitals and "Not picked yet" ride in the build's answers; the Brand kit
-// card's offer and its one-time OLIVER checkout (for sale only with BRAND_KIT_PRICE_ID set).
+// card's offer and its one-time OLIVER checkout (for sale only with BRAND_KIT_SALE=on; was BRAND_KIT_PRICE_ID).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STEP_FONT_NAMES, KIT_FONT_NAMES, kitCarriesFont, stepFontChoices, brandFromKit, brandPatch } from "../lib/websiteBuilder/buildPrefill.js";
 import { cleanBrandChoices, cleanInputs } from "../routes/websiteBuild.js";
-import { offerFor, checkout, priceIdFrom, priceCentsFrom, DEFAULT_PRICE_CENTS } from "../lib/websiteBuilder/brandKitSale.js";
+import { offerFor, checkout, saleOn, priceCentsFrom, DEFAULT_PRICE_CENTS } from "../lib/websiteBuilder/brandKitSale.js";
 import { siteFontsFor, voiceFor, VOICE_WORDS, brandForEmitters } from "../lib/websiteBuilder/studioBuild.js";
 import { brandNotPickedYet } from "../lib/websiteBuilder/buildStore.js";
 
@@ -82,24 +82,26 @@ test("the build keeps the step's choices, cleaned: start, IDA's pick, voice, ico
   assert.equal(r.inputs.brand.colors.primary, "#112233");
 });
 
-test("decision 4/5/11: the Brand kit card's offer: included with ARION Standard and up, for sale only with the price set", () => {
-  assert.deepEqual(offerFor({ tier: "standard", env: {} }), { state: "included", priceCents: null });
-  assert.deepEqual(offerFor({ tier: "PRO", env: {} }), { state: "included", priceCents: null });
-  assert.deepEqual(offerFor({ tier: "lite", env: {} }), { state: "coming_soon", priceCents: DEFAULT_PRICE_CENTS });
+test("decision 4/5/11: the Brand kit card's offer: included with ARION Standard and up, for sale only with the sale on", () => {
+  assert.equal(offerFor({ tier: "standard", env: {} }).state, "included");
+  assert.equal(offerFor({ tier: "standard", env: {} }).priceCents, null);
+  assert.equal(offerFor({ tier: "PRO", env: {} }).state, "included");
+  assert.deepEqual(offerFor({ tier: "lite", env: {} }), { state: "coming_soon", priceCents: DEFAULT_PRICE_CENTS, kit: null });
   assert.equal(DEFAULT_PRICE_CENTS, 999);
-  assert.deepEqual(offerFor({ tier: "lite", env: { BRAND_KIT_PRICE_ID: "price_1Abcdefgh" } }), { state: "for_sale", priceCents: 999 });
-  assert.equal(offerFor({ tier: "lite", env: { BRAND_KIT_PRICE_ID: "prod_123456789" } }).state, "coming_soon", "a product id is not a price id");
-  assert.equal(priceIdFrom({ BRAND_KIT_PRICE_ID: "  price_ABCDEF12  " }), "price_ABCDEF12");
+  assert.deepEqual(offerFor({ tier: "lite", env: { BRAND_KIT_SALE: "on" } }), { state: "for_sale", priceCents: 999, kit: null });
+  assert.equal(offerFor({ tier: "lite", env: { BRAND_KIT_SALE: "off" } }).state, "coming_soon");
+  assert.equal(offerFor({ tier: "lite", env: { BRAND_KIT_PRICE_ID: "price_1Abcdefgh" } }).state, "coming_soon", "a Stripe price is no longer needed or read");
+  assert.equal(saleOn({ BRAND_KIT_SALE: "  ON " }), true);
   assert.equal(priceCentsFrom({ BRAND_KIT_PRICE_CENTS: "1299" }), 1299);
   assert.equal(priceCentsFrom({ BRAND_KIT_PRICE_CENTS: "abc" }), 999);
 });
 
-test("Add Brand kit: the one-time OLIVER checkout (IA's Stripe), never a call without the price", async () => {
+test("Add Brand kit: the one-time OLIVER checkout (IA's Stripe), never a call while the sale is off", async () => {
   let called = 0;
   const no = await checkout({ tenantId: "t", siteId: "s" }, {}, async () => { called++; return {}; });
   assert.equal(no.ok, false); assert.equal(called, 0); assert.match(no.error, /coming soon/i);
   let seen = null;
-  const env = { BRAND_KIT_PRICE_ID: "price_1Abcdefgh", OLIVER_API_BASE_URL: "https://oliver.example/", PLATFORM_INTERNAL_TOKEN: "tok1,tok2" };
+  const env = { BRAND_KIT_SALE: "on", OLIVER_API_BASE_URL: "https://oliver.example/", PLATFORM_INTERNAL_TOKEN: "tok1,tok2" };
   const ok = await checkout({ tenantId: "t1", siteId: "s1", returnUrl: "https://portal.example/pricing/onboarding?x=1" }, env, async (url, init) => {
     seen = { url, init };
     return { ok: true, json: async () => ({ data: { checkout_url: "https://checkout.stripe.com/c/pay/cs_test_1", session_id: "cs_test_1" } }) };
@@ -107,7 +109,7 @@ test("Add Brand kit: the one-time OLIVER checkout (IA's Stripe), never a call wi
   assert.deepEqual(ok, { ok: true, checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_1" });
   assert.equal(seen.url, "https://oliver.example/internal/brand-kit-checkout");
   assert.equal(seen.init.headers["x-internal-token"], "tok1");
-  assert.deepEqual(JSON.parse(seen.init.body), { tenantId: "t1", siteId: "s1", priceId: "price_1Abcdefgh", returnUrl: "https://portal.example/pricing/onboarding?x=1" });
+  assert.deepEqual(JSON.parse(seen.init.body), { tenantId: "t1", siteId: "s1", priceCents: 999, returnUrl: "https://portal.example/pricing/onboarding?x=1" });
   const bad = await checkout({ tenantId: "t1", siteId: "s1" }, env, async () => ({ ok: false, status: 404, json: async () => ({}) }));
   assert.equal(bad.ok, false); assert.match(bad.error, /nothing was charged/);
 });

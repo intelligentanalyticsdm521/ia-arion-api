@@ -35,9 +35,12 @@
  *                            as the business logo in the Brand kit (made: Creative Studio only)
  *   POST /logo/ask           { action: write | picture, prompt, current } -> Ask ARGUS in setup's
  *                            logo editor (Creative Studio only; each one a spend on its own key)
- *   GET  /brand-kit          step B's Brand kit card: { state: included | for_sale | coming_soon, priceCents }
- *                            (lib/websiteBuilder/brandKitSale.js; for sale only with BRAND_KIT_PRICE_ID set)
- *   POST /brand-kit/checkout { returnUrl } -> { checkoutUrl }: the one-time OLIVER checkout (IA's Stripe)
+ *   GET  /brand-kit          step B's Brand kit card: { state: included | purchased | for_sale | coming_soon,
+ *                            priceCents, kit: { status: making | ready, logos, pickedLogo } | null }
+ *                            (lib/websiteBuilder/brandKitSale.js; for sale only with BRAND_KIT_SALE=on)
+ *   POST /brand-kit/checkout { returnUrl } -> { checkoutUrl }: the one-time OLIVER checkout (IA's Stripe);
+ *                            OLIVER's webhook then POSTs /internal/website-build/brand-kit-paid
+ *   POST /logo { kitLogo }   one of the Brand kit's picture logos as the business logo (kit included or ready)
  *   GET  /brand-status       Brand kit's "Not picked yet": { notPickedYet, presetName } from the latest build
  *   POST /brand-status       { picked: true } "Keep this as my brand": the mark is cleared
  */
@@ -81,6 +84,7 @@ import { getAddChoice } from '../lib/addWebsite/store.js';
 import { settingFrom as templateSettingFrom, pictureCapFrom as templatePictureCapFrom, templatePathOn, interviewModelFor, nextSeed } from '../lib/templateLibrary/index.js';
 import { actorOf, actorEmail } from '../lib/actorOf.js';
 import * as BrandKitSale from '../lib/websiteBuilder/brandKitSale.js';
+import * as BrandKitStore from '../lib/websiteBuilder/brandKitStore.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -142,6 +146,8 @@ export const buildDeps = {
   templatePictureCap: () => templatePictureCapFrom(process.env),
   /** Step B's Brand kit card: the offer and the one-time checkout (lib/websiteBuilder/brandKitSale.js). */
   brandKit: BrandKitSale,
+  /** The website's Brand kit purchase and its delivery (lib/websiteBuilder/brandKitStore.js, arion.site_brand_kit). */
+  brandKitStore: BrandKitStore,
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -454,15 +460,21 @@ export function createWebsiteBuildRouter({ mode }) {
     res.json({ data: buildDeps.logo.logoAnswers(plan) });
   }));
 
-  // Step B's Brand kit card (decision 4): included with ARION Standard and up, for sale once the price is set, else coming soon.
+  // Step B's Brand kit card (decision 4): included with ARION Standard and up, bought (making / ready), for sale while
+  // BRAND_KIT_SALE=on, else coming soon.
+  const kitOffer = async (c) => buildDeps.brandKit.offerFor({
+    tier: c.site.arion_tier || 'lite',
+    purchase: await buildDeps.brandKitStore.readPurchase(c.pool, c.site.site_id, c.tenantId),
+  });
   router.get('/brand-kit', withCtx(async (req, res, c) => {
-    res.json({ data: buildDeps.brandKit.offerFor({ tier: c.site.arion_tier || 'lite' }) });
+    res.json({ data: await kitOffer(c) });
   }));
 
   // Add Brand kit: the one-time OLIVER checkout (IA's Stripe); the step comes back where it was.
   router.post('/brand-kit/checkout', withCtx(async (req, res, c) => {
-    const offer = buildDeps.brandKit.offerFor({ tier: c.site.arion_tier || 'lite' });
+    const offer = await kitOffer(c);
     if (offer.state === 'included') return err(res, 409, 'INCLUDED', 'The Brand kit is included with your plan. Nothing to buy.');
+    if (offer.state === 'purchased') return err(res, 409, 'ALREADY_BOUGHT', 'You have the Brand kit already. Nothing was charged.');
     if (offer.state !== 'for_sale') return err(res, 409, 'COMING_SOON', 'The Brand kit is coming soon. Nothing was charged.');
     const r = await buildDeps.brandKit.checkout({ tenantId: c.tenantId, siteId: c.site.site_id, returnUrl: safeReturnUrl(req.body?.returnUrl) });
     if (!r.ok) return err(res, 502, 'CHECKOUT_FAILED', r.error);
@@ -488,7 +500,12 @@ export function createWebsiteBuildRouter({ mode }) {
     const problem = buildDeps.logo.logoProblem(data);
     if (problem) return err(res, 400, 'VALIDATION_ERROR', problem);
     const made = req.body?.made === true;
-    if (made) {
+    // One of the Brand kit's picture logos (included, or bought and ready): no Creative Studio needed.
+    const kitLogo = typeof req.body?.kitLogo === 'string' ? req.body.kitLogo : null;
+    if (kitLogo) {
+      if (!buildDeps.brandKit.KIT_LOGO_IDS.includes(kitLogo)) return err(res, 400, 'VALIDATION_ERROR', 'That is not one of the Brand kit logos.');
+      if (!buildDeps.brandKit.kitOpen(await kitOffer(c))) return err(res, 402, 'BRAND_KIT_NOT_READY', 'Your Brand kit is not ready yet. Nothing was changed.');
+    } else if (made) {
       const cs = buildDeps.logo.creativeStudioAnswer(await buildDeps.entitlements(c.tenantId).catch(() => null));
       if (!buildDeps.logo.opens(cs)) {
         return err(res, cs.allowed === false ? 402 : 503, cs.allowed === false ? 'FEATURE_NOT_IN_PLAN' : 'PLAN_UNDECIDED',
@@ -499,7 +516,8 @@ export function createWebsiteBuildRouter({ mode }) {
     const kept = await buildDeps.logo.keepLogo(c.tenantId, { data, filename });
     if (!kept?.url) return err(res, 502, 'LOGO_NOT_KEPT', 'The logo could not be kept. Try again.');
     await buildDeps.prefill.saveBrand(c.tenantId, { logoUrl: kept.url });
-    res.json({ data: { logoUrl: kept.url, assetId: kept.assetId || null, previewUrl: kept.previewUrl || kept.url, made } });
+    if (kitLogo) await buildDeps.brandKitStore.pickLogo(c.pool, { siteId: c.site.site_id, tenantId: c.tenantId, logoId: kitLogo });
+    res.json({ data: { logoUrl: kept.url, assetId: kept.assetId || null, previewUrl: kept.previewUrl || kept.url, made, kitLogo } });
   }));
 
   // Ask ARGUS in setup's logo editor: Creative Studio, and each action a spend on its own key.
@@ -835,6 +853,28 @@ export function createWebsiteBuildInternalRouter() {
     } catch (e) {
       console.error('[websiteBuild/signup]', e);
       err(res, 500, 'INTERNAL_ERROR', 'The ARION signup could not be set up.');
+    }
+  });
+  /**
+   * POST /internal/website-build/brand-kit-paid { sessionId, siteId, tenantId, paidCents } (8 Dec 2026): OLIVER's
+   * webhook says the Brand kit Checkout is paid. The purchase is kept on the website and the kit is made, once
+   * (idempotent on the session id: Stripe's retry and a second hand-off answer what is there).
+   */
+  router.post('/brand-kit-paid', flowActionGuard(), async (req, res) => {
+    const b = req.body || {};
+    const sessionId = String(b.sessionId || '');
+    if (!/^cs_[A-Za-z0-9_]{6,190}$/.test(sessionId)) return err(res, 400, 'VALIDATION_ERROR', 'sessionId (a Stripe checkout session) required');
+    if (!GUID.test(String(b.siteId || '')) || !GUID.test(String(b.tenantId || ''))) return err(res, 400, 'VALIDATION_ERROR', 'siteId and tenantId required');
+    try {
+      const pool = await buildDeps.getPool();
+      const out = await buildDeps.brandKitStore.recordPaid(pool, {
+        siteId: b.siteId, tenantId: b.tenantId, sessionId, paidCents: Number.isInteger(b.paidCents) ? b.paidCents : null,
+      });
+      if (out.notFound) return err(res, 404, 'NOT_FOUND', 'No such website for that business.');
+      res.json({ data: out });
+    } catch (e) {
+      console.error('[websiteBuild/brand-kit-paid]', e);
+      err(res, 500, 'INTERNAL_ERROR', 'The Brand kit could not be recorded yet.');
     }
   });
   router.post('/domain-paid', flowActionGuard(), async (req, res) => {
