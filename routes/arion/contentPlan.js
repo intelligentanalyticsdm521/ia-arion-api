@@ -38,7 +38,7 @@ import { earlyMonthNote } from '../../lib/contentPlan/earlyMonth.js';
 import { offerTakeTopics, pickTakeTopics, unpickedTakes, readTakeTopics, takeTopicsReady, takeTopicsForAskedWrite, TAKE_WORDS } from '../../lib/contentPlan/takeTopics.js';
 import { PlanError } from '../../lib/contentPlan/modelCall.js';
 import {
-  listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady, questionsOf, saveAnswers, resetForRewrite,
+  listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady, questionsOf, saveAnswers, keepAnswers, notesOf, resetForRewrite,
   itemForOutput, splitSlot, REWRITE_FROM_PLAN_REASON, addPlanItems, recentPieceByTopic,
 } from '../../lib/contentPlan/store.js';
 import { reviseDraft } from '../../lib/contentAgent/revise.js';
@@ -82,6 +82,8 @@ export const ROUTE_WORDS = Object.freeze({
   badAnswers: (n) => `Send an answer (or a blank) for each of the ${n} questions.`,
   answerLong: 'Keep each answer under 4,000 characters.',
   answered: "Thanks. ARION is writing it with your answers now. It comes back to Needs you when it's done.",
+  // ask-ida-pass2-1208: an answer given in the chat one question at a time is saved, never sent for the rewrite.
+  kept: 'Saved. Nothing is rewritten until you press Send my notes and answers.',
   cantRewrite: "This one can't be written again: its draft is approved, scheduled or already out.",
   rewriting: "ARION is writing it again now. It comes back to Needs you when it's done.",
   rewritingAsk: "ARION is getting your questions ready. They show in Needs you in a minute or two.",
@@ -454,6 +456,14 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       if (row.status !== 'questions') return fail(res, 409, 'NOT_ASKING', ROUTE_WORDS.notAsking);
       const read = readAnswers(req.body, questionsOf(row.questions_json));
       if (read.error) return fail(res, 400, 'BAD_REQUEST', read.error);
+      // keep: true (ask-ida-pass2-1208): saved into the same answers, the row keeps waiting, nothing is written.
+      // Notes not sent with it stay as they were.
+      if (req.body?.keep === true) {
+        const notes = req.body?.notes == null ? notesOf(row.questions_json) : read.notes;
+        const kept = await (deps.keepAnswers || keepAnswers)(pool, { tenantId, itemId: id, questions: read.questions, notes });
+        if (!kept) return fail(res, 409, 'MOVED', ROUTE_WORDS.moved);
+        return res.status(200).json({ data: { words: ROUTE_WORDS.kept, kept: true } });
+      }
       const moved = await (deps.saveAnswers || saveAnswers)(pool, { tenantId, itemId: id, questions: read.questions, notes: read.notes });
       if (!moved) return fail(res, 409, 'MOVED', ROUTE_WORDS.moved);
       Promise.resolve((deps.enqueue || enqueue)(pool, tenantId, [String(id).toLowerCase()]))
