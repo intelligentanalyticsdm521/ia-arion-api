@@ -15,6 +15,8 @@ test('no getida.ai line names X as a social network', () => {
 
 test('ARION Pro still names LinkedIn, TikTok and YouTube', () => {
   const src = readFileSync(new URL(files[0], import.meta.url), 'utf8');
-  assert.match(src, /'Adds LinkedIn, TikTok, YouTube'/);
-  assert.match(src, /'LinkedIn, TikTok and YouTube'/);
+  // 8 Dec 2026 (Brandon's ARION Free decisions, F2): social is Creative Studio's Social Hub, ARION Pro and up,
+  // so Pro names every network it posts to (Free and Standard have none).
+  assert.match(src, /'Facebook, Instagram, LinkedIn, TikTok, YouTube'/);
+  assert.match(src, /'Facebook, Instagram, LinkedIn, TikTok and YouTube'/);
 });

@@ -47,3 +47,14 @@ test('F3: IA Insights Reports is Standard and up; Redirects & 404s every plan', 
   assert.equal(rowFor('/arion/analytics/insights'), 'arion_ia_insights_reports');
   assert.equal(rowFor('/arion/seo-redirects'), 'arion_seo_redirects');
 });
+
+// The getida.ai pricing (scripts/dev/getida-site/design.mjs, the site seed-getida-site.mjs publishes) says the same.
+test('getida.ai ARION pricing: no Free Google profile or social lines; Creative Studio Pro; Insights from Standard', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../scripts/dev/getida-site/design.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /Google profile: connect and view/);
+  assert.doesNotMatch(src, /Social: 1 network, 10 posts a month/);
+  assert.match(src, /\['Social Hub, Canvas Studio and Media Studio', null, '-', '-', 'Y', 'Y'\]/);
+  assert.match(src, /\['Overview, Trends and Reports', null, '-', 'Y', 'Y', 'Y'\]/);
+  assert.match(src, /'Creative Studio: Social Hub, Canvas Studio and Media Studio'/);
+});

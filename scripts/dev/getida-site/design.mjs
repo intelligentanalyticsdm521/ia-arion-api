@@ -935,9 +935,12 @@ const AI = (agent, agentTip, manager = 'Y') => ['AI', [
 export const PRODUCTS = [
   { k: 'ARION', c: P.ARION, tag: 'Websites and your whole digital presence',
     lim: ['1 website on a free IDA address', '1 website on your own domain', '1 website with staging', '3 websites'],
-    f: [['Website Studio builder, up to 5 pages', 'Forms that feed your customer list', 'Google profile: connect and view', 'Social: 1 network, 10 posts a month', 'Design Studio', AI_LINES[0]],
-      ['Your own domain and a business mailbox', 'Full Google Business Profile and reviews', 'Facebook and Instagram, 30 days ahead', 'Google Analytics and Search Console', 'Media Library and brand voice', AI_LINES[1]],
-      ['Change your site by asking IDA', 'LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', AI_LINES[2]],
+    // 8 Dec 2026 (Brandon's ARION Free decisions, platform-api 216): no Google profile line on Free (F1, Google
+    // Business Profile is Standard and up); Creative Studio (Social Hub, Canvas Studio, Media Studio) from Pro (F2);
+    // Insights Overview, Trends and Reports from Standard (F3). arion-api lib/pricing.js ARION_PLANS says the same.
+    f: [['Website Studio builder, up to 5 pages', 'Forms that feed your customer list', 'Hosting, SSL and basic backups', AI_LINES[0]],
+      ['Your own domain and a business mailbox', 'Full Google Business Profile and reviews', 'Google Analytics and Search Console', 'Insights: Overview, Trends and Reports', 'Brand voice', AI_LINES[1]],
+      ['Change your site by asking IDA', 'Creative Studio: Social Hub, Canvas Studio and Media Studio', 'Facebook, Instagram, LinkedIn, TikTok and YouTube', 'Image Studio and AI reels', 'IDA Shop included', AI_LINES[2]],
       ['Multiple locations', 'Several accounts per network, approvals', 'Analytics reports', 'ARION agent included: IDA runs your digital presence plan', AI_LINES[3]]],
     t: [['Website', [
       ['Website Studio builder: pages, posts, menus, brand and layout', null, 'Up to 5 pages', 'Y', 'Y', 'Y'],
@@ -959,26 +962,25 @@ export const PRODUCTS = [
       ['Analytics reports', null, '-', '-', '-', 'Y'],
       ['SEO tools: rank tracking, site audits, competitors', null, '-', SEOT, SEOT, SEOT]]],
     ['Google profile, listings and reviews', [
-      ['Google profile: connect and view', null, 'Y', 'Y', 'Y', 'Y'],
       ['Full Google Business Profile: locations, posts, services, performance', null, '-', 'Y', 'Y', 'Y'],
       ['Reviews in one place', null, '-', 'Y', 'Y', 'Y'],
       ['Bing Places and Apple listings', null, '-', '-', 'Y', 'Y'],
       ['Multiple locations', null, '-', '-', '-', 'Y']]],
     ['Social media', [
-      ['Networks', null, '1 network', 'Facebook and Instagram', 'Adds LinkedIn, TikTok, YouTube', 'Several accounts per network'],
-      ['Scheduling', null, '10 posts a month', '30 days ahead', '90 days ahead', 'Unlimited'],
+      ['Networks', null, '-', '-', 'Facebook, Instagram, LinkedIn, TikTok, YouTube', 'Several accounts per network'],
+      ['Scheduling', null, '-', '-', '90 days ahead', 'Unlimited'],
       ['Comments and messages', null, '-', '-', 'Y', 'Y'],
       ['Approvals and CSV export', null, '-', '-', '-', 'Y'],
-      ['Social analytics', null, '-', '30 days', '90 days', '90 days']]],
+      ['Social analytics', null, '-', '-', '90 days', '90 days']]],
     ['Creative Studio', [
-      ['Design Studio', null, 'Y', 'Y', 'Y', 'Y'],
-      ['Media Library and brand voice', null, '-', 'Y', 'Y', 'Y'],
+      ['Social Hub, Canvas Studio and Media Studio', null, '-', '-', 'Y', 'Y'],
+      ['Brand voice', null, '-', 'Y', 'Y', 'Y'],
       ['Image Studio, background remover, AI reels', null, '-', '-', 'Y', 'Y']]],
     ['Sell online', [
       ['IDA Shop', 'Sell products and take donations on your website. Payments run through OLIVER Payments.', SHOP, SHOP, 'Y', 'Y']]],
     AI('ARION agent: SEO, Social, Blog, Reviews', 'Add to Pro any time for $10/mo.'),
     ['Insights', [
-      ['Health, Trends and Reports', null, 'Y', 'Y', 'Y', 'Y'],
+      ['Overview, Trends and Reports', null, '-', 'Y', 'Y', 'Y'],
       ['Intelligence', null, '-', '-', 'Y', 'Y']]]],
     n: ['Free sites live on a free IDA address with a small "Built with IDA" badge, and sleep after 90 days with no visits and no logins.',
       'Buy and manage a domain through IDA: the registration cost plus $5 a year.'],
