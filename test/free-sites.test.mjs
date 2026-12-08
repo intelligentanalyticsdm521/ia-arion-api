@@ -534,3 +534,12 @@ test('the daily check door: needs the ingest key, answers the summary the arion-
     if (before === undefined) delete process.env.ARION_INGEST_KEY; else process.env.ARION_INGEST_KEY = before;
   }
 });
+
+test('free site CSP lets our Portal frame the site and drops X-Frame-Options (1208)', () => {
+  const csp = O.freeCsp({ env: { FREE_SITE_FRAME_ANCESTORS: 'https://uat.example.com http://bad.example.com https://x.example.com;evil' } });
+  const fa = csp.split('; ').find((d) => d.startsWith('frame-ancestors'));
+  assert.equal(fa, "frame-ancestors 'self' https://app.getida.ai https://portal.intelligentanalyticsdm.com https://uat.example.com");
+  const ht = O.htaccessBlock({ env: {} });
+  assert.ok(!/X-Frame-Options/i.test(ht));
+  assert.ok(/frame-ancestors 'self' https:\/\/app\.getida\.ai/.test(ht));
+});
