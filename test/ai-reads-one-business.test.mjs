@@ -95,6 +95,7 @@ const ALLOWED = Object.freeze({
   "lib/contentAgent/marginMonitor.js|arion.content_agent_run_log": "IA's margin report across businesses; no model reads it",
   "lib/contentAgent/openDraft.js|arion.content_agent_output": "WHERE ${WAITING_WHERE}, which starts o.tenant_id = @t (openDraft.js WAITING_WHERE)",
   "lib/contentAgent/openDraft.js|arion.content_plan_item": "joined p.tenant_id = o.tenant_id inside the WAITING_WHERE read (o.tenant_id = @t)",
+  "routes/internal/contentAgentRevise.js|arion.content_agent_output": "POST /redraw: WHERE output_id = @o AND ${WAITING_WHERE} (openDraft.js, starts o.tenant_id = @t)",
   "lib/contentAgent/postsPush.js|arion.content_agent_output": "WHERE ${WAITING_WHERE} (o.tenant_id = @t)",
   "lib/contentAgent/postsPush.js|arion.content_plan_item": "joined p.tenant_id = o.tenant_id inside the WAITING_WHERE read",
   "lib/contentAgent/tick.js|arion.content_agent_tenant_config": "tenant_id IN (@t0, @t1, ...): the tick reads the settings of the businesses whose role is on, each row then runs pinned",
