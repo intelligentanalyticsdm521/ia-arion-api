@@ -117,3 +117,13 @@ test('the same ask sent twice within 30 minutes gets the same row, never a secon
   assert.equal(h.calls.write.length, 0, 'a row already at its first draft is not written again');
   assert.equal(res.body.data.again, true);
 });
+
+test('B15: write false only adds the topic to the plan (nothing written)', async () => {
+  const h = pieceHarness();
+  const res = await h.call({ topic: 'Fall aeration: what it fixes', write: false });
+  assert.equal(res.code, 202);
+  assert.equal(h.calls.add.length, 1);
+  assert.equal(h.calls.add[0].items[0].topic, 'Fall aeration: what it fixes');
+  assert.equal(h.calls.write.length, 0);
+  assert.equal(res.body.data.started, 0);
+});

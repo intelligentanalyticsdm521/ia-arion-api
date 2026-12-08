@@ -3,7 +3,7 @@
 //
 //   POST  /arion/agent-setup/read        { text, filename?, answers? }  -> a PROPOSAL, nothing written
 //   POST  /arion/content-plan/propose    { roleKey, month?, direction?, replace? } -> the month planned, rows saved 'proposed'
-//   POST  /arion/content-plan/piece      { topic, keyword?, brief?, owner_input?, planned_at? } -> ONE blog row for that topic, written now (ask-ida-owner-words-1208)
+//   POST  /arion/content-plan/piece      { topic, keyword?, brief?, owner_input?, planned_at?, write? } -> ONE blog row for that topic, written now unless write: false (ask-ida-owner-words-1208)
 //                                         (direction: the owner's words for the month, kept on each row's brief).
 //                                         A month planning now (Ask IDA's run) is JOINED, never planned twice; a month
 //                                         that already has proposed rows is replaced only with replace: true (Plan again).
@@ -146,7 +146,8 @@ export function readPiece(body, now = Date.now()) {
     plannedAt = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15, 0, 0);
   }
   if (plannedAt <= now) return { error: ROUTE_WORDS.badTime };
-  return { topic, keyword, brief, ownerInput, plannedAt: new Date(plannedAt).toISOString() };
+  // write false: only ADD the topic to the plan (test bank B15, "Add the second one to my plan"); nothing written yet.
+  return { topic, keyword, brief, ownerInput, write: b.write !== false, plannedAt: new Date(plannedAt).toISOString() };
 }
 
 export function readAnswers(body, stored) {
@@ -431,7 +432,7 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
         });
       }
       const id = String(item.id || item.item_id).toLowerCase();
-      const out = again && item.status !== 'proposed' && item.status !== 'failed'
+      const out = !read.write || (again && item.status !== 'proposed' && item.status !== 'failed')
         ? { accepted: [], refused: [], done: Promise.resolve([]) }
         : await (deps.writeItems || writeItems)({ pool, tenantId, itemIds: [id] });
       out.done?.catch?.((e) => console.error(`[arion/content-plan:piece] ${e.message}`));
