@@ -1,6 +1,6 @@
 {
- "portalCommit": "72d0730e",
- "sourceHash": "625e5e2006c5b052565877d2d3f6457de37c85c55e3e24d5cc8aeb439319fcc9",
+ "portalCommit": "25ebfcf9",
+ "sourceHash": "1a2319ddb2724d6300a000a9fbfdec039500237bff66a7b8e33b719238043ff3",
  "input": {
   "site": {
    "schema": "ia-design-site",
@@ -2415,34 +2415,34 @@
   "now": "2026-11-26T14:01:00.000Z"
  },
  "expected": {
-  "404/index.html": "b980f91c251a72c3a66ba4311756ad6263880dee8c18dd3e0b8e35b6f9166708",
+  "404/index.html": "3313ffaa69a114f64a4bdd3cd5486c4b98fc045191736a7391173323d440a852",
   "android-chrome-192x192.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "android-chrome-512x512.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "apple-touch-icon.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
-  "articles/index.html": "03c2bd01550242bac5260ef324679c89011cee46ee8bd0b138bdd7a78615d7dd",
-  "articles/post-1/index.html": "3a4fe191004d72a2ba275db24f863c4e350799b206b5eb1865a57931ac7c8019",
-  "articles/post-2/index.html": "3ab80bdf795349aac5ea29f17f209c674239fcb64c8e69d7918e22cd6e4bad69",
-  "articles/post-3/index.html": "78a482c4dc3ac614ec600f047cdbfe0eb0095823033a26776e9b6ad2d8787f93",
-  "articles/post-4/index.html": "08ac71bfb687eed9be39b8a4bf15f7b721e049cf79eb7a5486b99a53fff31c50",
+  "articles/index.html": "35f4ee639fae65b6a1916ef3d6bb9e2726c9b85d5d1b2a2f08349382176dfac3",
+  "articles/post-1/index.html": "745e027561bb4303261c05926dfc2e0477ef578322172f04a455973f57b58288",
+  "articles/post-2/index.html": "c1fa6b69c56aa71294caec71e6fbde38f48eef8cbe395cd98bc8b3790268a822",
+  "articles/post-3/index.html": "df98619d34af34364aa83bcaf247ae84af485ad3d54959d982713cb01f932ff2",
+  "articles/post-4/index.html": "a20846c0a2a8f91bae535f040cdc062f895e4a933a8fa877688469ca7f933dcc",
   "assets/p-48dd9297.css": "a87f800dc01984ac0c794cf826249ac45e82e4a841746d3db28cd42a28bb41c6",
   "assets/p-56065f79.js": "0a77ecd6b800d9dc5b047729ae8c0c98d21b2add1275502cbb2da0c24aa3cb2b",
   "assets/p-664d5ca7.css": "175d455527d055513fa60e4e6cadb57cc5242452e4abd406fe3184bac6b1df01",
   "assets/p-c660d36a.js": "daf4c999710c482362ff6af0cb7999c1b5ffd44c96f3266f0ddabb37d54fa708",
   "assets/p-dd86ad1b.css": "62a353920b4147386321dc539b6a257d8cad0c5ce488952bda65e7b2666d8284",
   "assets/p-ffb6d561.css": "c17638b755bc143ae10edfdb5a9fe676e80922778ce0e5f11a474a030a5c1c30",
-  "category/operations-admin/index.html": "47a5fae168182fe68fbfee29e8df247be3f66d9e387f11e699780ee085376b89",
-  "category/the-intelligence-brief/index.html": "03be61ffe3bc2faa94dee29165b2a7f2873f07dc5091d166b31d424effbc8c2b",
+  "category/operations-admin/index.html": "34908002e23c926a0662a4bf2c6001f8d55b97a6cf9ac7c769185643d8df7eb3",
+  "category/the-intelligence-brief/index.html": "e85a462a51063127b1d53f419eadb8cd0fa15450fae28c92b59362e8940ac309",
   "favicon-16x16.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon-32x32.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon-48x48.png": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
   "favicon.ico": "c9cbff7dc453ff93de97d740ff4ee18b0b9aa86f39283706b568640914d80224",
-  "index.html": "68365ecf7eb504ab3b1fb41e9fde6f8260b1da5833c78128a04dae648626708a",
-  "intelligence-brief/index.html": "a25ce1eec49fcd7d5002d368d1ddf7e6f0e2df2c4ad11f3b7d6c8223c8f31365",
-  "intelligence-brief/post-5/index.html": "3f42a6f59954606ba0cc38ce5569869ab8a2ddbce5ceb51ab9a45e69fa475cf6",
+  "index.html": "426a67f300fcd93474f3bd82a6e70ff102c92bbb5daa2cfda94c23b8c6dc46e0",
+  "intelligence-brief/index.html": "97849e7c97801304ec323692366c294e234bcfde0addfe8050c0c24ed63e00a5",
+  "intelligence-brief/post-5/index.html": "333f6b881ff85fbd1b0cf3b67bc7b9262b3a03d2893e0d4966fc22ce630b6697",
   "llms.txt": "ad6fa6eb2ff290800be516bba51c896f109693eac0361526870568cd67b94164",
   "robots.txt": "5b3d5e108d520c63c970e8e5ecaf82c3d6f89f425fcc5184d7a4e45a859a6e0b",
   "site.webmanifest": "3a8e3a045b4e2f8f49002e2fde4b91d49833ef4c884e547cf30d72ca9a6affe6",
   "sitemap.xml": "efda70f228a32f3ad36351428f14775f6fc5e0e41b2f0be1eae3be91c4c3453b",
-  "tag/oliver/index.html": "204d9139aff479d6a0f52acd44efa506d4e511c9c14f8354f8f26bf52dcd8986"
+  "tag/oliver/index.html": "04ad420ff3c8a93ed4d090e38a115a86ecdf6520d6d0cad3bff4657c9e17b13c"
  }
 }
