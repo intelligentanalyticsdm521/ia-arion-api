@@ -54,3 +54,20 @@ test('cleanInputs keeps the ticks; old inputs without them mean shown', () => {
   const off = cleanInputs(body({ showPhone: false, showEmail: false }), site).inputs.business;
   assert.deepEqual([off.showPhone, off.showEmail], [false, false]);
 });
+
+test('D-FREESITE-CTA-CALL-WRONG-NUMBER: a writer\'s tel:/mailto: target is replaced by the business\'s own', async () => {
+  const { ownContactHref } = await import('../lib/websiteBuilder/studioAdapter.js');
+  const c = { phone: '(712) 249-7509', email: EMAIL };
+  assert.equal(ownContactHref('tel:+17124497509', c), 'tel:+17122497509');
+  assert.equal(ownContactHref('mailto:wrong@example.com', c), `mailto:${EMAIL}`);
+  assert.equal(ownContactHref('/contact/', c), '/contact/');
+  assert.equal(ownContactHref('tel:+17124497509', { ...c, showPhone: false }), null);
+  assert.equal(ownContactHref('tel:+17124497509', { email: EMAIL }), null);
+  assert.equal(ownContactHref('mailto:x@example.com', { ...c, showEmail: false }), null);
+  const plan = pagePlan({ services: [] });
+  const cta = { headline: 'Ready?', primary_cta_text: 'Get a quote', primary_cta_href: '#contact', secondary_cta_text: 'Call us', secondary_cta_href: 'tel:+17124497509' };
+  const site = (contact) => JSON.stringify(buildStudioSite({ name: 'Your Business', lookId: 'classic', colors: COLORS, plan, blocksByPage: { home: [{ kind: 'cta', block: cta }] }, contact }));
+  assert.ok(site(c).includes('tel:+17122497509') && !site(c).includes('7124497509'));
+  const off = site({ ...c, showPhone: false });
+  assert.ok(!off.includes('Call us') && off.includes('Get a quote'));
+});
