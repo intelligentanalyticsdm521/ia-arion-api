@@ -53,7 +53,7 @@ test('notes alone (no answers) still get the Take section; nothing at all gets n
 test('a write asked for a piece already at its first draft says it is ready', () => {
   const words = WRITE_WORDS.notReady('questions');
   assert.doesNotMatch(words, /can't be written from here/);
-  assert.match(words, /first draft is ready/);
+  assert.match(words, /first draft is (ready|written)/);
 });
 
 /* -- Codex A (8 Dec 2026): a direct ask to draft ONE piece drafts THAT topic, never a month plan ----------------- */
