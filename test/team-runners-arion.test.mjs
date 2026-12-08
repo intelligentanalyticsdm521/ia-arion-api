@@ -330,11 +330,20 @@ test('the status move is guarded on the status it read and must move exactly one
   assert.equal(upd.inputs.expected, 'pending');
 });
 
-test('an escalated draft without edits is refused: change the words first', async () => {
-  const flags = JSON.stringify([{ rule: 'check:no_price', detail: 'x' }]);
+test('an escalated draft without edits is refused when a flag cannot be re-run: change the words first', async () => {
+  // A founder's governance rule is not re-run on approve, so it still needs a change (AC2).
+  const flags = JSON.stringify([{ rule: 'governance:no_politics', detail: 'x' }]);
   await assert.rejects(
     () => approveOutput(decisionPool(row({ review_status: 'escalated', decision_rule_flags_json: flags })), { tenantId: T1, outputId: 'o1', actor: 'a', signal: async () => {}, loadCheckCtx: async () => ({}) }),
-    (e) => e.status === 409 && e.message === `Change the words first: ${HELD_WORDS.no_price}`,
+    (e) => e.status === 409 && e.message === `Change the words first: ${HELD_WORDS.held_subject}`,
+  );
+});
+
+test('an escalated draft whose saved words still fire the check is refused with the check sentence', async () => {
+  const flags = JSON.stringify([{ rule: 'check:no_price', detail: 'x' }]);
+  await assert.rejects(
+    () => approveOutput(decisionPool(row({ review_status: 'escalated', body_markdown: 'Now only $49 a visit.', decision_rule_flags_json: flags })), { tenantId: T1, outputId: 'o1', actor: 'a', signal: async () => {}, loadCheckCtx: async () => ({}) }),
+    (e) => e.status === 409 && e.message === HELD_WORDS.no_price,
   );
 });
 

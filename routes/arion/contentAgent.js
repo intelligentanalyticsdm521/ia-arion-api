@@ -199,6 +199,8 @@ router.post('/queue/:id/approve', async (req, res) => {
     try {
       decided = await approveOutput(pool, {
         tenantId, outputId: id, edits, note, actor,
+        // "Approve anyway": the owner read the held wording and approves it as written (wording rules only).
+        approveAnyway: req.body?.approve_anyway === true,
         loadCheckCtx: async () => {
           const read = await briefFor(tenantId);
           return read && read.ok === true && read.brief
@@ -207,7 +209,11 @@ router.post('/queue/:id/approve', async (req, res) => {
         },
       });
     } catch (err) {
-      if (err instanceof DecisionRefused) return fail(res, err.status, err.code, err.message);
+      if (err instanceof DecisionRefused) {
+        // wording_only tells the card it may offer "Approve anyway" (a factual or safety rule never does).
+        if (err.code === 'GUARDRAIL') return res.status(err.status).json({ error: { code: err.code, message: err.message, status: err.status, wording_only: err.wording_only === true } });
+        return fail(res, err.status, err.code, err.message);
+      }
       throw err;
     }
 
