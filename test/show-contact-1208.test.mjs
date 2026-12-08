@@ -24,24 +24,23 @@ test('default (no flags) shows phone and email everywhere, as before', () => {
   assert.ok(s.includes('Call us'));
 });
 
-test('showPhone false: no phone, no tel: link, no Call us button anywhere', () => {
+test('showPhone false: the number is never printed (no top bar, no contact line); the Call us button keeps the own tel:', () => {
   const s = build({ phone: PHONE, email: EMAIL, showPhone: false });
-  assert.ok(!s.includes('tel:'));
-  assert.ok(!s.includes('555-0142'));
-  assert.ok(!s.includes('Call us'));
+  assert.ok(!s.includes('555-0142'), 'no printed number');
+  assert.ok(!s.includes('Top bar'));
+  assert.ok(s.includes('Call us') && s.includes('tel:+15155550142'));
   assert.ok(s.includes(EMAIL));
 });
 
-test('showEmail false: no email, no mailto: anywhere; the phone stays', () => {
+test('showEmail false: the email is never printed; the phone stays', () => {
   const s = build({ phone: PHONE, email: EMAIL, showEmail: false });
-  assert.ok(!s.includes('mailto:'));
   assert.ok(!s.includes(EMAIL));
-  assert.ok(s.includes('tel:'));
+  assert.ok(s.includes('555-0142'));
 });
 
-test('both off: neither is on the site and the top bar is not drawn', () => {
+test('both off: neither is printed anywhere, the form is still there, and no top bar', () => {
   const s = build({ phone: PHONE, email: EMAIL, showPhone: false, showEmail: false });
-  assert.ok(!s.includes('tel:') && !s.includes('mailto:') && !s.includes(EMAIL) && !s.includes('555-0142'));
+  assert.ok(!s.includes(EMAIL) && !s.includes('555-0142'));
   assert.ok(!s.includes('Top bar'));
   assert.ok(s.includes('"form"'), 'the contact form is still there');
   assert.equal(headerSections({ menu: [], contact: {} }).some((x) => x.label === 'Top bar'), false);
@@ -61,13 +60,15 @@ test('D-FREESITE-CTA-CALL-WRONG-NUMBER: a writer\'s tel:/mailto: target is repla
   assert.equal(ownContactHref('tel:+17124497509', c), 'tel:+17122497509');
   assert.equal(ownContactHref('mailto:wrong@example.com', c), `mailto:${EMAIL}`);
   assert.equal(ownContactHref('/contact/', c), '/contact/');
-  assert.equal(ownContactHref('tel:+17124497509', { ...c, showPhone: false }), null);
+  assert.equal(ownContactHref('tel:+17124497509', { ...c, phoneRaw: '712-249-7509', phone: '', showPhone: false }), 'tel:+17122497509');
   assert.equal(ownContactHref('tel:+17124497509', { email: EMAIL }), null);
-  assert.equal(ownContactHref('mailto:x@example.com', { ...c, showEmail: false }), null);
+  assert.equal(ownContactHref('mailto:x@example.com', { emailRaw: EMAIL, email: '', showEmail: false }), `mailto:${EMAIL}`);
   const plan = pagePlan({ services: [] });
   const cta = { headline: 'Ready?', primary_cta_text: 'Get a quote', primary_cta_href: '#contact', secondary_cta_text: 'Call us', secondary_cta_href: 'tel:+17124497509' };
   const site = (contact) => JSON.stringify(buildStudioSite({ name: 'Your Business', lookId: 'classic', colors: COLORS, plan, blocksByPage: { home: [{ kind: 'cta', block: cta }] }, contact }));
   assert.ok(site(c).includes('tel:+17122497509') && !site(c).includes('7124497509'));
   const off = site({ ...c, showPhone: false });
-  assert.ok(!off.includes('Call us') && off.includes('Get a quote'));
+  assert.ok(off.includes('Call us') && off.includes('tel:+17122497509') && !off.includes('(712) 249-7509'));
+  const none = site({ email: EMAIL });
+  assert.ok(!none.includes('Call us') && none.includes('Get a quote'));
 });
