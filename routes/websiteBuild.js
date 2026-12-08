@@ -35,6 +35,11 @@
  *                            as the business logo in the Brand kit (made: Creative Studio only)
  *   POST /logo/ask           { action: write | picture, prompt, current } -> Ask ARGUS in setup's
  *                            logo editor (Creative Studio only; each one a spend on its own key)
+ *   GET  /brand-kit          step B's Brand kit card: { state: included | for_sale | coming_soon, priceCents }
+ *                            (lib/websiteBuilder/brandKitSale.js; for sale only with BRAND_KIT_PRICE_ID set)
+ *   POST /brand-kit/checkout { returnUrl } -> { checkoutUrl }: the one-time OLIVER checkout (IA's Stripe)
+ *   GET  /brand-status       Brand kit's "Not picked yet": { notPickedYet, presetName } from the latest build
+ *   POST /brand-status       { picked: true } "Keep this as my brand": the mark is cleared
  */
 
 import { Router } from 'express';
@@ -75,6 +80,7 @@ import { optOutFrom, stampSignupModelLearning } from '../lib/modelLearning.js';
 import { getAddChoice } from '../lib/addWebsite/store.js';
 import { settingFrom as templateSettingFrom, pictureCapFrom as templatePictureCapFrom, templatePathOn, interviewModelFor, nextSeed } from '../lib/templateLibrary/index.js';
 import { actorOf, actorEmail } from '../lib/actorOf.js';
+import * as BrandKitSale from '../lib/websiteBuilder/brandKitSale.js';
 
 /** Test seam: production never changes these. */
 export const buildDeps = {
@@ -134,6 +140,8 @@ export const buildDeps = {
   /** The template path's setting (ARION_TEMPLATE_CONTENT, default off) and its AI picture cap (ARION_TEMPLATE_PICTURE_CAP, default 0). */
   templateSetting: () => templateSettingFrom(process.env),
   templatePictureCap: () => templatePictureCapFrom(process.env),
+  /** Step B's Brand kit card: the offer and the one-time checkout (lib/websiteBuilder/brandKitSale.js). */
+  brandKit: BrandKitSale,
   /** Start the build without holding the request (a test awaits it). */
   background: (fn) => setImmediate(() => { fn().catch((e) => console.error('[websiteBuild] build crashed', e)); }),
 };
@@ -241,6 +249,36 @@ export function domainRuleWords(tier, settings = settingsFrom()) {
   return `Your plan pays for its domain: the domain's yearly price plus ${money(settings.upkeepYearlyCents)} a year upkeep, added to your bill. We set it all up.`;
 }
 
+const BRAND_STARTS = ['have', 'decide', 'skip'];
+const BRAND_VOICES = ['friendly', 'expert', 'bold'];
+const ICON_STYLES = ['none', 'line', 'filled', 'hand'];
+const FONT_NAME = /^[A-Za-z0-9 ]{1,60}$/;
+
+/**
+ * The Brand step's choices (MOCKUP_BRAND_STEP_2026-12-08, approved 8 Dec 2026) as the build keeps them: where the
+ * owner started, IDA's pick, the voice, the icon style, the word logo in capitals, "Not picked yet", and the two
+ * font names (letters, digits and spaces only). Anything else is dropped. Pure.
+ */
+export function cleanBrandChoices(brand) {
+  const b = brand && typeof brand === 'object' ? brand : {};
+  const out = {};
+  if (BRAND_STARTS.includes(b.start)) out.start = b.start;
+  if (typeof b.presetId === 'string' && /^[a-z0-9-]{1,40}$/.test(b.presetId)) out.presetId = b.presetId;
+  else out.presetId = null;
+  if (BRAND_VOICES.includes(b.voice)) out.voice = b.voice;
+  if (ICON_STYLES.includes(b.iconStyle)) out.iconStyle = b.iconStyle;
+  out.wordLogoUpper = b.wordLogoUpper === true;
+  // Skip for now (or IDA's first option never picked): Brand kit says "Not picked yet".
+  out.notPickedYet = b.notPickedYet === true || out.start === 'skip' || (out.start === 'decide' && !out.presetId);
+  // The fonts as names only (a font the step did not send is left out, so the Brand kit keeps its own).
+  if (b.fonts && typeof b.fonts === 'object') {
+    const fonts = {};
+    for (const k of ['heading', 'body']) { const v = String(b.fonts[k] || '').trim(); if (FONT_NAME.test(v)) fonts[k] = v; }
+    out.fonts = fonts;
+  }
+  return out;
+}
+
 /** Steps A-E as the build takes them. Pure; the first problem or the clean inputs. */
 export function cleanInputs(body, site) {
   const b = body && typeof body === 'object' ? body : {};
@@ -276,7 +314,7 @@ export function cleanInputs(body, site) {
         address: typeof business.address === 'string' ? business.address : Prefill.addressLine(business.address),
         addressParts: typeof business.address === 'object' ? business.address : null,
       },
-      brand: { ...brand, colors: { primary, secondary: normHex(brand.colors?.secondary), accent: normHex(brand.colors?.accent) } },
+      brand: { ...brand, colors: { primary, secondary: normHex(brand.colors?.secondary), accent: normHex(brand.colors?.accent) }, ...cleanBrandChoices(brand) },
       look, accents, pages, siteType,
       address: { kind, label: String(b.address?.label || '').toLowerCase().trim(), domain: String(b.address?.domain || '').toLowerCase().trim() },
       tier,
@@ -414,6 +452,33 @@ export function createWebsiteBuildRouter({ mode }) {
     buildDeps.clearEntitlements(c.tenantId);
     const plan = await buildDeps.entitlements(c.tenantId, { force: true }).catch(() => null);
     res.json({ data: buildDeps.logo.logoAnswers(plan) });
+  }));
+
+  // Step B's Brand kit card (decision 4): included with ARION Standard and up, for sale once the price is set, else coming soon.
+  router.get('/brand-kit', withCtx(async (req, res, c) => {
+    res.json({ data: buildDeps.brandKit.offerFor({ tier: c.site.arion_tier || 'lite' }) });
+  }));
+
+  // Add Brand kit: the one-time OLIVER checkout (IA's Stripe); the step comes back where it was.
+  router.post('/brand-kit/checkout', withCtx(async (req, res, c) => {
+    const offer = buildDeps.brandKit.offerFor({ tier: c.site.arion_tier || 'lite' });
+    if (offer.state === 'included') return err(res, 409, 'INCLUDED', 'The Brand kit is included with your plan. Nothing to buy.');
+    if (offer.state !== 'for_sale') return err(res, 409, 'COMING_SOON', 'The Brand kit is coming soon. Nothing was charged.');
+    const r = await buildDeps.brandKit.checkout({ tenantId: c.tenantId, siteId: c.site.site_id, returnUrl: safeReturnUrl(req.body?.returnUrl) });
+    if (!r.ok) return err(res, 502, 'CHECKOUT_FAILED', r.error);
+    res.json({ data: { checkoutUrl: r.checkoutUrl } });
+  }));
+
+  // Brand kit's "Not picked yet" (decision 8): from the latest build's own answers; Keep this as my brand clears it.
+  router.get('/brand-status', withCtx(async (req, res, c) => {
+    const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    res.json({ data: latest && latest.status === 'ready' ? Store.brandNotPickedYet(latest) : { notPickedYet: false, presetName: null } });
+  }));
+  router.post('/brand-status', withCtx(async (req, res, c) => {
+    if (req.body?.picked !== true) return err(res, 400, 'VALIDATION_ERROR', 'Say picked: true to keep this brand.');
+    const latest = await buildDeps.store.latestBuild(c.pool, c.site.site_id, c.tenantId);
+    if (latest) await (buildDeps.store.markBrandPicked || Store.markBrandPicked)(c.pool, latest.build_id, c.tenantId);
+    res.json({ data: { notPickedYet: false } });
   }));
 
   // Upload my logo (every plan) | Use this logo (made here: Creative Studio only).
