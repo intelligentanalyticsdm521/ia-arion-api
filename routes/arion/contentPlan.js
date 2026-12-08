@@ -134,8 +134,13 @@ export function readAnswers(body, stored) {
     if (a.length > ANSWER_MAX) return { error: ROUTE_WORDS.answerLong };
     questions.push({ q: stored[i].q, a: a || null });
   }
-  return { questions };
+  // The owner's notes on the first draft (ask-ida-owner-words-1208): optional, the rewrite follows them.
+  const notes = body?.notes == null ? '' : String(body.notes).trim();
+  if (notes.length > NOTES_MAX) return { error: ROUTE_WORDS.answerLong };
+  return { questions, notes: notes || null };
 }
+
+export const NOTES_MAX = 8000;
 
 const fail = (res, status, code, message) => res.status(status).json({ error: { code, message, status } });
 
@@ -397,7 +402,7 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       if (row.status !== 'questions') return fail(res, 409, 'NOT_ASKING', ROUTE_WORDS.notAsking);
       const read = readAnswers(req.body, questionsOf(row.questions_json));
       if (read.error) return fail(res, 400, 'BAD_REQUEST', read.error);
-      const moved = await (deps.saveAnswers || saveAnswers)(pool, { tenantId, itemId: id, questions: read.questions });
+      const moved = await (deps.saveAnswers || saveAnswers)(pool, { tenantId, itemId: id, questions: read.questions, notes: read.notes });
       if (!moved) return fail(res, 409, 'MOVED', ROUTE_WORDS.moved);
       Promise.resolve((deps.enqueue || enqueue)(pool, tenantId, [String(id).toLowerCase()]))
         .catch((e) => console.error(`[arion/content-plan:answers] ${e.message}`));
