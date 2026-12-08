@@ -170,7 +170,7 @@ test('the free address: a label from the name, IA\'s own labels kept, dev publis
   assert.equal(freeLabelFor('IA'), 'siteia');
   assert.equal(freeLabelFor('Book'), 'booksite');
   assert.match(labelProblem('ab'), /3 to 40/);
-  assert.match(labelProblem('admin'), /kept/);
+  assert.match(labelProblem('admin'), /not available/);
   assert.equal(labelProblem('summitlawn'), null);
   const dev = freeTargetFor('summitlawn', { SQL_SERVER: 'localhost,1433' });
   assert.deepEqual([dev.kind, dev.rootPath, dev.publicUrl, dev.address], ['folder', 'ai-summitlawn', 'http://127.0.0.1:5190/__site/ai-summitlawn', 'summitlawn.idasites.com']);
