@@ -11,3 +11,10 @@ test('fatebound stays a reserved label', () => {
 test('lifeiq is no longer reserved', () => {
   assert.notEqual(labelIssue('lifeiq')?.code, 'reserved');
 });
+
+test("a reserved address says plainly that the name is not available (Brandon 8 Dec: business-friendly words)", async () => {
+  const { labelIssue } = await import('../lib/freeSites/rules.js');
+  const r = labelIssue('fatebound');
+  assert.equal(r?.reason, 'That name is not available. Try another.');
+  assert.equal(labelIssue('lifeiq'), null);
+});

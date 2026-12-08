@@ -269,6 +269,8 @@ export function cleanInputs(body, site) {
     inputs: {
       business: {
         ...business, name,
+        // Step A's "Show my phone / email on my website" ticks: true unless the owner unticked (old inputs = shown).
+        showPhone: business.showPhone !== false, showEmail: business.showEmail !== false,
         // Year you started: a real year (1800 to this year) or nothing, never the typed text.
         foundedYear: Prefill.foundedYearOf(business.foundedYear) ?? undefined,
         services: (Array.isArray(business.services) ? business.services : []).map((s) => String(s).trim()).filter(Boolean).slice(0, 12),

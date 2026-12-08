@@ -1,3 +1,4 @@
+import { freeSitesDomain } from '../lib/freeSites/rules.js';
 import { Router } from 'express';
 import sql from 'mssql';
 import { queueLocationCoords } from '../lib/seoOwn/locationCoords.js';
@@ -446,6 +447,10 @@ function toSiteSummary(row) {
     wpUrl: row.wp_admin_url || null,
     status: row.status,
     primaryDomain: row.domain || null,
+    // The address the website answers on: its own domain, else its free address (<label>.idasites.com). The
+    // Portal's site card links it as the quick way to view the site (Brandon, 8 Dec 2026: "is there no view
+    // website button anymore"; a free site showed a dash with no link). primaryDomain stays the owned domain only.
+    liveAddress: row.domain || (row.free_address ? `${row.free_address}.${freeSitesDomain()}` : null),
     sslStatus: row.ssl_expiry ? (new Date(row.ssl_expiry) > new Date() ? 'valid' : 'expired') : null,
     packageCode: row.hosting_plan || null,
     isEcommerceEnabled: false,
