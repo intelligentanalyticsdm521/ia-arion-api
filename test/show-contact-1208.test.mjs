@@ -1,0 +1,56 @@
+// test/show-contact-1208.test.mjs: step A's "Show my phone / email on my website" ticks (Brandon 8 Dec 2026).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildStudioSite, pagePlan, headerSections, blockToStudioSections, idMaker } from '../lib/websiteBuilder/studioAdapter.js';
+import { cleanInputs } from '../routes/websiteBuild.js';
+
+const COLORS = { primary: '#14532D' };
+const PHONE = '515-555-0142';
+const EMAIL = 'hello@yourbusiness.example';
+const blocks = {
+  contact: { headline: 'Contact us', contact_methods: [{ kind: 'phone', value: PHONE, href: `tel:${PHONE}` }, { kind: 'email', value: EMAIL, href: `mailto:${EMAIL}` }], form_config: { fields: ['Name', 'Email'], submit_text: 'Send' } },
+  cta: { headline: 'Ready?', primary_cta_text: 'Get a quote', primary_cta_href: '#contact', secondary_cta_text: 'Call us', secondary_cta_href: `tel:5155550142` },
+};
+const build = (contact) => {
+  const plan = pagePlan({ services: [] });
+  const byPage = { contact: [{ kind: 'contact', block: blocks.contact }], home: [{ kind: 'cta', block: blocks.cta }] };
+  return JSON.stringify(buildStudioSite({ name: 'Your Business', lookId: 'classic', colors: COLORS, plan, blocksByPage: byPage, contact }));
+};
+
+test('default (no flags) shows phone and email everywhere, as before', () => {
+  const s = build({ phone: PHONE, email: EMAIL });
+  assert.ok(s.includes('tel:'));
+  assert.ok(s.includes(`mailto:${EMAIL}`));
+  assert.ok(s.includes('Call us'));
+});
+
+test('showPhone false: no phone, no tel: link, no Call us button anywhere', () => {
+  const s = build({ phone: PHONE, email: EMAIL, showPhone: false });
+  assert.ok(!s.includes('tel:'));
+  assert.ok(!s.includes('555-0142'));
+  assert.ok(!s.includes('Call us'));
+  assert.ok(s.includes(EMAIL));
+});
+
+test('showEmail false: no email, no mailto: anywhere; the phone stays', () => {
+  const s = build({ phone: PHONE, email: EMAIL, showEmail: false });
+  assert.ok(!s.includes('mailto:'));
+  assert.ok(!s.includes(EMAIL));
+  assert.ok(s.includes('tel:'));
+});
+
+test('both off: neither is on the site and the top bar is not drawn', () => {
+  const s = build({ phone: PHONE, email: EMAIL, showPhone: false, showEmail: false });
+  assert.ok(!s.includes('tel:') && !s.includes('mailto:') && !s.includes(EMAIL) && !s.includes('555-0142'));
+  assert.ok(!s.includes('Top bar'));
+  assert.ok(s.includes('"form"'), 'the contact form is still there');
+  assert.equal(headerSections({ menu: [], contact: {} }).some((x) => x.label === 'Top bar'), false);
+});
+
+test('cleanInputs keeps the ticks; old inputs without them mean shown', () => {
+  const body = (b) => ({ business: { name: 'Your Business', ...b }, brand: { colors: { primary: '#14532d' } }, look: 'classic' });
+  const site = { arion_tier: 'pro' };
+  assert.deepEqual([cleanInputs(body({}), site).inputs.business.showPhone, cleanInputs(body({}), site).inputs.business.showEmail], [true, true]);
+  const off = cleanInputs(body({ showPhone: false, showEmail: false }), site).inputs.business;
+  assert.deepEqual([off.showPhone, off.showEmail], [false, false]);
+});
