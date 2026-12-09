@@ -190,7 +190,7 @@ router.post('/queue/:id/approve', async (req, res) => {
     // channels (SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.2); no time is picked.
     const planItem = contentType ? await itemForOutput(pool, tenantId, id) : null;
     let when = req.body?.scheduled_for ? new Date(req.body.scheduled_for) : null;
-    if (planItem && isSocial) when = new Date(plannedSocialTime(planItem.planned_at));
+    if (planItem && planItem.planned_at && isSocial) when = new Date(plannedSocialTime(planItem.planned_at));
     if (isSocial && (!when || Number.isNaN(when.getTime()))) {
       return fail(res, 400, 'SCHEDULE_REQUIRED', 'Pick when it should go out.');
     }
@@ -225,7 +225,11 @@ router.post('/queue/:id/approve', async (req, res) => {
       });
     }
     tellFlows(pool, tenantId, id);
-    const plannedWords = planItem && !isSocial
+    // A piece asked for in the chat and not put on the plan yet (planned_at empty): approved, but it has no day to go out.
+    const unplaced = !!planItem && !planItem.planned_at;
+    const plannedWords = unplaced && !isSocial
+      ? 'Approved. It is not on your plan yet, so it will not go out until you put it on a day.'
+      : planItem && !isSocial
       ? `Approved. It goes on your website on ${whenWords(planItem.planned_at, await timeZoneFor(pool, tenantId, await briefFor(tenantId).then((r) => (r?.ok ? r.brief : null)).catch(() => null))) || 'its planned date'}.`
       : null;
 
@@ -238,7 +242,7 @@ router.post('/queue/:id/approve', async (req, res) => {
         ...(isSocial
           ? { scheduled: !!handoff?.ok, scheduled_social_post_id: handoff?.post_id || null, words: handoff?.words || null }
           : { words: plannedWords || 'Approved. It goes on your website when you press "Put it on your website".' }),
-        ...(planItem ? { planned_at: new Date(planItem.planned_at).toISOString() } : {}),
+        ...(planItem && planItem.planned_at ? { planned_at: new Date(planItem.planned_at).toISOString() } : {}),
       },
     });
   } catch (err) {

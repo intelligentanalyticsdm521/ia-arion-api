@@ -131,7 +131,7 @@ export const ANSWER_MAX = 4000;
 /**
  * One piece asked for in the chat (Codex 8 Dec 2026: "Write the first draft of a blog post about getting your lawn
  * ready for winter, then give me 5 to 8 questions ..." went to a MONTH plan's card and the chat showed an unrelated
- * planned post as if it were the result). Checked: { topic, keyword, brief, ownerInput, plannedAt } or { error }. PURE.
+ * planned post as if it were the result). Checked: { topic, keyword, brief, ownerInput, plannedAt (null: place false, not on the plan) } or { error }. PURE.
  */
 export function readPiece(body, now = Date.now()) {
   const b = body && typeof body === 'object' ? body : {};
@@ -142,6 +142,11 @@ export function readPiece(body, now = Date.now()) {
   const brief = String(b.brief ?? '').trim().slice(0, 4000) || null;
   // A piece the owner answers questions for (a first draft, then the questions, then the rewrite) unless they said no.
   const ownerInput = b.owner_input !== false;
+  // Ask IDA J4 (owner, 9 Dec 2026, "Leave it off, ask"): a piece asked for in the chat with place: false is NOT put on the plan
+  // (planned_at stays empty); the chat's card offers "Put it on <day>" and presses PATCH /content-plan/:id { planned_at }.
+  if (b.place === false) {
+    return { topic, keyword, brief, ownerInput, write: b.write !== false, plannedAt: null, unplaced: true };
+  }
   let plannedAt = b.planned_at ? Date.parse(String(b.planned_at)) : NaN;
   if (!Number.isFinite(plannedAt)) {
     const d = new Date(now + 7 * 24 * 3600 * 1000);
@@ -429,7 +434,7 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       const again = !!item;
       if (!item) {
         [item] = await (deps.addPlanItems || addPlanItems)(pool, {
-          tenantId, roleKey: 'arion.blog', month: monthOn(read.plannedAt, tz),
+          tenantId, roleKey: 'arion.blog', month: monthOn(read.plannedAt || new Date().toISOString(), tz),
           items: [{ planned_at: read.plannedAt, content_type: 'blog_post', label: null, topic: read.topic, keyword: read.keyword, brief: read.brief || `Asked for in Ask IDA: ${read.topic}`, channels: ['website'], owner_input: read.ownerInput }],
         });
       }
@@ -438,7 +443,7 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
         ? { accepted: [], refused: [], done: Promise.resolve([]) }
         : await (deps.writeItems || writeItems)({ pool, tenantId, itemIds: [id] });
       out.done?.catch?.((e) => console.error(`[arion/content-plan:piece] ${e.message}`));
-      return res.status(202).json({ data: { item_id: id, month: item.month || monthOn(read.plannedAt, tz), again, started: out.accepted.length, refused: out.refused, time_zone: tz } });
+      return res.status(202).json({ data: { item_id: id, month: item.month || monthOn(read.plannedAt || new Date().toISOString(), tz), again, started: out.accepted.length, refused: out.refused, time_zone: tz } });
     } catch (err) { return planFail(res, err, 'piece'); }
   });
 
