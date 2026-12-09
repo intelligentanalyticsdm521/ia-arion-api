@@ -8,6 +8,7 @@
 //   PUT  /arion/sites/:siteId/publishing/tracking           { ga4, metaPixel, headHtml, bodyHtml }
 //   POST /arion/sites/:siteId/publish                       { env, files: { path: text | { base64 } }, note }
 //   GET  /arion/sites/:siteId/publish/history?env=          the releases, newest first
+//   GET  /arion/sites/:siteId/publish/live-design?env=      what is live now: the design it was made from, when each page went live
 //   POST /arion/sites/:siteId/publish/:releaseId/restore    put that release back
 //
 // Writes need a business admin (requireArionTenantAdmin). A staging publish
@@ -177,10 +178,68 @@ export function checkSnapshot(raw, env) {
     brandIcon: raw.brandIcon && typeof raw.brandIcon === 'object' ? raw.brandIcon : null,
     origin: typeof raw.origin === 'string' && /^https?:\/\//i.test(raw.origin) ? raw.origin.slice(0, 300) : null,
     formAction: typeof raw.formAction === 'string' ? raw.formAction.slice(0, 500) : null,
+    // When each page (its id) and each header or footer ("part:<id>") last went live (Pages draft + Publish, 9 Dec 2026).
+    published: cleanPublished(raw.published),
   };
   const json = JSON.stringify(clean);
   return Buffer.byteLength(json, 'utf8') > SNAPSHOT_MAX_BYTES ? null : json;
 }
+
+/** The page-id -> ISO time map a snapshot keeps (at most 2000 rows, short keys, real times). PURE. */
+export function cleanPublished(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  let n = 0;
+  for (const [k, v] of Object.entries(raw)) {
+    if (n >= 2000) break;
+    if (typeof k !== 'string' || !k || k.length > 120 || typeof v !== 'string' || Number.isNaN(Date.parse(v))) continue;
+    out[k] = new Date(v).toISOString();
+    n += 1;
+  }
+  return out;
+}
+
+/** The pages a release's files hold ("index.html" -> "/", "services/index.html" -> "/services/"). PURE. */
+export function pagePathsOf(manifestJson) {
+  let m = manifestJson;
+  if (typeof m === 'string') { try { m = JSON.parse(m); } catch { m = null; } }
+  if (!m || typeof m !== 'object') return [];
+  return Object.keys(m).filter((p) => p === 'index.html' || p.endsWith('/index.html'))
+    .map((p) => (p === 'index.html' ? '/' : `/${p.slice(0, -'index.html'.length)}`)).sort();
+}
+
+/*
+ * What is live (Pages draft + Publish, approved 9 Dec 2026, decision M4): the last live release, the design it
+ * was compiled from (its snapshot; a put-back release reads the snapshot of the release it put back, the same
+ * bytes) and when each page last went live. Website > Pages and Website Studio compare the design on the account
+ * with this one: a page that is not here is a Draft, a page that differs has Unpublished changes.
+ */
+router.get('/publish/live-design', async (req, res) => {
+  const env = req.query.env || 'production';
+  if (!ENVS.includes(env)) return err(res, 400, 'BAD_ENV', 'production or staging');
+  try {
+    const ctx = await withSite(req, res);
+    if (!ctx) return;
+    const rel = await publishDeps.store.lastLive(ctx.pool, ctx.site.site_id, env);
+    if (!rel) return res.json({ data: { live: null, site: null, published: {}, paths: [] } });
+    let snap = null;
+    if (publishDeps.store.loadSnapshot) {
+      snap = await publishDeps.store.loadSnapshot(ctx.pool, rel.snapshot_sha256 || null).catch(() => null);
+      if (!snap && rel.restored_from) {
+        const from = await publishDeps.store.getRelease(ctx.pool, ctx.site.site_id, rel.restored_from).catch(() => null);
+        snap = from ? await publishDeps.store.loadSnapshot(ctx.pool, from.snapshot_sha256 || null).catch(() => null) : null;
+      }
+    }
+    res.json({
+      data: {
+        live: { releaseId: rel.release_id, version: rel.version, at: rel.finished_at || rel.started_at },
+        site: snap?.site && Array.isArray(snap.site.pages) ? snap.site : null,
+        published: cleanPublished(snap?.published),
+        paths: pagePathsOf(rel.manifest_json),
+      },
+    });
+  } catch (e) { sendPublishError(res, e, 'publish/live-design'); }
+});
 
 router.get('/publish/history', async (req, res) => {
   const env = req.query.env || 'production';

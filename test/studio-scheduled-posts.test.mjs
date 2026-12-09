@@ -367,7 +367,7 @@ test('the newsletter post says when it reaches the live website', () => {
 test('Publish now\'s snapshot: production only, a Website Studio design, no more than 8 MB', () => {
   const site = { schema: 'ia-design-site', pages: [{ id: 'home' }] };
   const ok = JSON.parse(checkSnapshot({ v: 1, site, kit: { colours: {} }, brandIcon: null, origin: 'https://x.org', formAction: null, extra: 'dropped' }, 'production'));
-  assert.deepEqual(Object.keys(ok), ['v', 'site', 'kit', 'brandIcon', 'origin', 'formAction']);
+  assert.deepEqual(Object.keys(ok), ['v', 'site', 'kit', 'brandIcon', 'origin', 'formAction', 'published']); // published: Pages draft + Publish, 9 Dec 2026
   assert.equal(checkSnapshot({ v: 1, site }, 'staging'), null);
   assert.equal(checkSnapshot({ v: 1, site: { schema: 'other', pages: [] } }, 'production'), null);
   assert.equal(checkSnapshot({ v: 1, site, origin: 'javascript:alert(1)' }, 'production') && JSON.parse(checkSnapshot({ v: 1, site, origin: 'javascript:alert(1)' }, 'production')).origin, null);
