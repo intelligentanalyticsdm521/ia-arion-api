@@ -40,3 +40,9 @@ test('the confidentiality rule (LUMEN twin): a sign-off "Thanks for being a cust
   assert.equal(confidentialHit('Thanks for being a customer, The crew'), null);
   assert.equal(confidentialHit('our client Dana Ruiz loved it').kind, 'name');
 });
+
+test('team guardrails (LUMEN and OLIVER copies the same): a sign-off across a line break is no customer; a named one still holds', async () => {
+  const g = await import('../lib/team/guardrails.js');
+  assert.equal(g.checkContent('Book a time.\n\nThanks for being a customer,\n The Team').ok, true);
+  assert.equal(g.checkContent('our client Dana Ruiz said hi').hits[0].rule, 'confidentiality');
+});
