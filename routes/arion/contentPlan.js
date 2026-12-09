@@ -141,11 +141,16 @@ export function readPiece(body, now = Date.now()) {
   const keyword = (String(b.keyword ?? '').replace(/\s+/g, ' ').trim() || topic).slice(0, 200);
   const brief = String(b.brief ?? '').trim().slice(0, 4000) || null;
   // A piece the owner answers questions for (a first draft, then the questions, then the rewrite) unless they said no.
-  const ownerInput = b.owner_input !== false;
+  // J4 social (9 Dec 2026): a social post asked for in the chat is one social_post row on the Social plan. It never asks the
+  // owner questions (its playbook writes it from the business's own facts); its networks are the ones the owner named.
+  const social = b.role === 'arion.social';
+  const channels = social ? (Array.isArray(b.channels) ? b.channels.map((c) => String(c).toLowerCase().replace(/[^a-z0-9_]/g, '')).filter(Boolean).slice(0, 8) : []) : ['website'];
+  const roleKey = social ? 'arion.social' : 'arion.blog';
+  const ownerInput = social ? false : b.owner_input !== false;
   // Ask IDA J4 (owner, 9 Dec 2026, "Leave it off, ask"): a piece asked for in the chat with place: false is NOT put on the plan
   // (planned_at stays empty); the chat's card offers "Put it on <day>" and presses PATCH /content-plan/:id { planned_at }.
   if (b.place === false) {
-    return { topic, keyword, brief, ownerInput, write: b.write !== false, plannedAt: null, unplaced: true };
+    return { topic, keyword, brief, ownerInput, write: b.write !== false, plannedAt: null, unplaced: true, roleKey, channels };
   }
   let plannedAt = b.planned_at ? Date.parse(String(b.planned_at)) : NaN;
   if (!Number.isFinite(plannedAt)) {
@@ -154,7 +159,7 @@ export function readPiece(body, now = Date.now()) {
   }
   if (plannedAt <= now) return { error: ROUTE_WORDS.badTime };
   // write false: only ADD the topic to the plan (test bank B15, "Add the second one to my plan"); nothing written yet.
-  return { topic, keyword, brief, ownerInput, write: b.write !== false, plannedAt: new Date(plannedAt).toISOString() };
+  return { topic, keyword, brief, ownerInput, write: b.write !== false, plannedAt: new Date(plannedAt).toISOString(), roleKey, channels };
 }
 
 export function readAnswers(body, stored) {
@@ -434,8 +439,8 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       const again = !!item;
       if (!item) {
         [item] = await (deps.addPlanItems || addPlanItems)(pool, {
-          tenantId, roleKey: 'arion.blog', month: monthOn(read.plannedAt || new Date().toISOString(), tz),
-          items: [{ planned_at: read.plannedAt, content_type: 'blog_post', label: null, topic: read.topic, keyword: read.keyword, brief: read.brief || `Asked for in Ask IDA: ${read.topic}`, channels: ['website'], owner_input: read.ownerInput }],
+          tenantId, roleKey: read.roleKey, month: monthOn(read.plannedAt || new Date().toISOString(), tz),
+          items: [{ planned_at: read.plannedAt, content_type: read.roleKey === 'arion.social' ? 'social_post' : 'blog_post', label: null, topic: read.topic, keyword: read.keyword, brief: read.brief || `Asked for in Ask IDA: ${read.topic}`, channels: read.channels, owner_input: read.ownerInput }],
         });
       }
       const id = String(item.id || item.item_id).toLowerCase();
