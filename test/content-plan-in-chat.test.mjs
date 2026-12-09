@@ -37,6 +37,7 @@ function stubDoor(calls, { gate = null, fail = null } = {}) {
     briefFor: async () => ({ ok: true, brief: {} }),
     timeZoneFor: async () => TZ,
     planSchemaReady: async () => true,
+    rolesWithoutPlaybook: async () => [], // 9 Dec 2026: hermetic; the real check reads the database named in .env
     now: () => NOW,
     proposePlan: async (a) => {
       calls.push(a);
