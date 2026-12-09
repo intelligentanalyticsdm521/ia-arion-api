@@ -81,7 +81,7 @@ test("his request: December, Blog Posts THEN Social Media, his words as the dire
   assert.match(out.summary, /planning December 2026 for Blog Posts and Social Media/);
   assert.match(out.summary, /Nothing is written, scheduled or published until you do/);
   assert.match(out.summary, /Each part shows here as it is done/);
-  assert.deepEqual(out.links.map((l) => l.href), ['/app/services/argus_agent_arion?role=arion.blog&tab=plan', '/app/services/argus_agent_arion?role=arion.social&tab=plan']);
+  assert.deepEqual(out.links.map((l) => l.href), ['/app/services/argus_agent_arion?role=arion.blog&tab=plan&month=2026-12', '/app/services/argus_agent_arion?role=arion.social&tab=plan&month=2026-12']); // 9 Dec 2026: the link opens the month it says
   await runningPlan(T, '2026-12');
   assert.deepEqual(calls.map((c) => c.roleKey), ['arion.blog', 'arion.social']);
   for (const c of calls) {

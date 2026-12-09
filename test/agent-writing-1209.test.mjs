@@ -88,3 +88,10 @@ test("the writer's own rewrite takes an unallowed offer out before the draft is 
   assert.equal(out.remaining.filter((p) => /free spring/i.test(p.matched)).length, 0, JSON.stringify(out.remaining));
   assert.ok(!/free spring/i.test(out.draft.caption_facebook));
 });
+
+test('the plan links name the month they plan, so the Plan tab opens on it (content-plan-pieces: December planned, January opened)', async () => {
+  const { PLAN_LINKS } = await import('../lib/contentPlan/planMonthDoor.js');
+  const src = fs.readFileSync(new URL('../lib/contentPlan/planMonthDoor.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('&month=${month}'));
+  assert.ok(PLAN_LINKS['arion.blog'].href.endsWith('tab=plan'));
+});
