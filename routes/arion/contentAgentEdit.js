@@ -33,6 +33,18 @@ export const EDIT_ROUTE_WORDS = Object.freeze({
   server: 'Something went wrong on our side. Nothing was changed. Try again in a minute.',
 });
 
+/**
+ * What the check on the words as saved found (9 Dec 2026, Codex r8 edit-clears-hold: the editor said nothing about the hold).
+ * The row is read through the Agents list's own re-check (lib/agents/activity.js fetchContent: heldRecheck.js), so a hold the
+ * owner has fixed is already cleared here and one that still fails already names its sentence. PURE.
+ * -> { held: boolean, words: string|null }  words = why it is still held (the exact words), or null when nothing trips.
+ */
+export function recheckOf(row) {
+  if (!row) return { held: false, words: null };
+  const held = !!row.decide?.approve?.edits_required;
+  return { held, words: held ? (row.held_words || null) : null };
+}
+
 export function makeContentAgentEditRouter({ getPool = getServicesPool, save = saveOwnerEdit, rowOf = fetchContent, noteEntry = recordTextEntry } = {}) {
   const router = Router({ mergeParams: true });
   router.patch('/output/:id', async (req, res) => {
@@ -51,7 +63,7 @@ export function makeContentAgentEditRouter({ getPool = getServicesPool, save = s
       }
       const rows = await rowOf(pool, tenantId, { limit: 1, outputId: id });
       const row = rows?.[0] || null;
-      return res.json({ data: { output_id: out.output_id, changed: out.changed, detail: row?.detail || null, row } });
+      return res.json({ data: { output_id: out.output_id, changed: out.changed, detail: row?.detail || null, row, recheck: recheckOf(row) } });
     } catch (err) {
       console.error('[contentAgent:edit]', err);
       return fail(res, 500, 'INTERNAL_ERROR', EDIT_ROUTE_WORDS.server);
