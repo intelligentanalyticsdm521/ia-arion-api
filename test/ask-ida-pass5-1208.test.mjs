@@ -46,3 +46,11 @@ test('team guardrails (LUMEN and OLIVER copies the same): a sign-off across a li
   assert.equal(g.checkContent('Book a time.\n\nThanks for being a customer,\n The Team').ok, true);
   assert.equal(g.checkContent('our client Dana Ruiz said hi').hits[0].rule, 'confidentiality');
 });
+
+test('a rewrite with the owner\'s notes and answers is never written twice for keyword placement (the gap is named instead)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lib/contentAgent/drafting.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(attempts <= DRAFT\.MAX_VALIDATION_RETRIES && !plan\?\.ownerInput\) continue;/);
+  // After it, the draft is kept with the gap named (the existing path).
+  assert.match(src, /placementNote = \{ rule: 'keyword_placement', detail: `The keyword "\$\{topic\.keyword\}" is not in:/);
+});
