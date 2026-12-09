@@ -83,3 +83,10 @@ test('an edit on a held draft answers with the re-check: still held names the wo
   const src = fs.readFileSync(new URL('../routes/arion/contentAgentEdit.js', import.meta.url), 'utf8');
   assert.match(src, /recheck: recheckOf\(row\)/);
 });
+
+test("'sneaking up on us' is a season, not an offer; 'your first mow is on us' still is (the Codex r8 SPARK hold, same pattern here)", async () => {
+  const { runChecks } = await import('../lib/jobChecks.js');
+  const fired = (t) => runChecks(t, ['offers_from_brief_only'], { approvedOffers: [] }).fired.length;
+  assert.equal(fired('Fall is sneaking up on us again, so book your cleanup.'), 0);
+  assert.equal(fired('Your first mow is on us.'), 1);
+});
