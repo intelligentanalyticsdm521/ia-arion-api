@@ -21,10 +21,18 @@ test('the owner\'s note wins over the playbook\'s length; it never overrides the
   assert.match(turn, /Make it shorter and mention our fall aeration special\./);
 });
 
-test('the first draft\'s sources are kept only when the business may cite them', () => {
+// Superseded 9 Dec 2026 (D-ARION-TAKE-FINAL-STRIPS-SOURCES, Brandon's spec: Part 1 cites only sources the research opened):
+// the first draft's sources ARE the sources the writer was given, kept exactly, none added, and the business's own
+// check allows a sentence that cites one, so the r5 hold on "NDSU Extension" does not come back. A first draft that
+// names none keeps the old line.
+test('the first draft\'s sources are the sources given: kept exactly, none added, and the check allows them', async () => {
   const turn = buildUserTurn({ topic: { keyword: 'winter lawn' }, styleContext: null, plan });
-  assert.match(turn, /keep a source only when it is in SOURCES YOU MAY CITE, else write that point as general advice that names no university, agency or study/);
-  assert.doesNotMatch(turn, /keep its facts and sources, finish the piece/);
+  assert.match(turn, /THE SOURCES YOU WERE GIVEN[^\n]*Add no other source[^\n]*\n- NDSU Extension\n/);
+  const { withGivenSources } = await import('../lib/contentPlan/writer.js');
+  const { inventedFact } = await import('../lib/jobChecks.js');
+  assert.equal(inventedFact('NDSU Extension says fertilize late.', withGivenSources({ sources: [] }, plan.firstDraft)), null);
+  const none = buildUserTurn({ topic: { keyword: 'winter lawn' }, styleContext: null, plan: { ...plan, firstDraft: '# Draft\n\nFertilize late.' } });
+  assert.match(none, /keep a source only when it is in SOURCES YOU MAY CITE, else write that point as general advice that names no university, agency or study/);
 });
 
 test('a plan row carries what the writer left out from the notes (only that sentence); any other confidence note stays out', () => {
