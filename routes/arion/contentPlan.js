@@ -134,11 +134,26 @@ export const ANSWER_MAX = 4000;
  * ready for winter, then give me 5 to 8 questions ..." went to a MONTH plan's card and the chat showed an unrelated
  * planned post as if it were the result). Checked: { topic, keyword, brief, ownerInput, plannedAt } or { error }. PURE.
  */
+/** The series a piece asked for in the chat is written in ("Brandon's Take"), as the row's label, and its topic without it. PURE. */
+export function seriesLabelOf(asked, given = null) {
+  const own = seriesOf(String(given || '').trim().slice(0, 100));
+  const m = String(asked || '').replace(/’/g, "'").match(/\b([A-Z][a-z]{1,20})'s take\b/i);
+  if (!own && !m) return { label: null, topic: asked };
+  const label = own || `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()}'s Take`;
+  // "Brandon's Take: why music gives us chills" -> the topic is what comes after the series name.
+  const rest = m && m.index === 0 ? asked.slice(m[0].length).replace(/^\s*(?:[:\-–—|]|on|about)\s*/i, '').trim() : '';
+  return { label, topic: rest || asked };
+}
+
 export function readPiece(body, now = Date.now()) {
   const b = body && typeof body === 'object' ? body : {};
-  const topic = String(b.topic ?? '').replace(/\s+/g, ' ').trim();
-  if (!topic) return { error: ROUTE_WORDS.empty('topic') };
-  if (topic.length > 300) return { error: ROUTE_WORDS.tooLong('topic', 300) };
+  const asked = String(b.topic ?? '').replace(/\s+/g, ' ').trim();
+  if (!asked) return { error: ROUTE_WORDS.empty('topic') };
+  if (asked.length > 300) return { error: ROUTE_WORDS.tooLong('topic', 300) };
+  // A piece the owner writes with us ("Brandon's Take: why music gives us chills") keeps its series as the row's label,
+  // so it reads the owner's past posts in that series and his section waits for his words (D-ARION-CHAT-TAKE-NO-LABEL,
+  // e2e 9 Dec 2026: a Take asked for in Ask IDA got label null and was written as a plain post).
+  const { label, topic } = b.role === 'arion.social' ? { label: null, topic: asked } : seriesLabelOf(asked, b.label);
   const keyword = (String(b.keyword ?? '').replace(/\s+/g, ' ').trim() || topic).slice(0, 200);
   const brief = String(b.brief ?? '').trim().slice(0, 4000) || null;
   // A piece the owner answers questions for (a first draft, then the questions, then the rewrite) unless they said no.
@@ -150,7 +165,7 @@ export function readPiece(body, now = Date.now()) {
   }
   if (plannedAt <= now) return { error: ROUTE_WORDS.badTime };
   // write false: only ADD the topic to the plan (test bank B15, "Add the second one to my plan"); nothing written yet.
-  return { topic, keyword, brief, ownerInput, write: b.write !== false, plannedAt: new Date(plannedAt).toISOString() };
+  return { topic, label, keyword, brief, ownerInput, write: b.write !== false, plannedAt: new Date(plannedAt).toISOString() };
 }
 
 export function readAnswers(body, stored) {
@@ -431,7 +446,7 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       if (!item) {
         [item] = await (deps.addPlanItems || addPlanItems)(pool, {
           tenantId, roleKey: 'arion.blog', month: monthOn(read.plannedAt, tz),
-          items: [{ planned_at: read.plannedAt, content_type: 'blog_post', label: null, topic: read.topic, keyword: read.keyword, brief: read.brief || `Asked for in Ask IDA: ${read.topic}`, channels: ['website'], owner_input: read.ownerInput }],
+          items: [{ planned_at: read.plannedAt, content_type: 'blog_post', label: read.label || null, topic: read.topic, keyword: read.keyword, brief: read.brief || `Asked for in Ask IDA: ${read.topic}`, channels: ['website'], owner_input: read.ownerInput }],
         });
       }
       const id = String(item.id || item.item_id).toLowerCase();
