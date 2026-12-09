@@ -1,0 +1,35 @@
+// Ask IDA pass 5 (8 Dec 2026, Codex r5 notes-then-answers): the owner's note "make it shorter and mention our fall
+// aeration special" came back neither shorter (the playbook's length won: notes were "inside every rule above") nor
+// saying why the special was missing (it is not an approved offer), and the rewrite kept "NDSU Extension" from the first
+// draft, so the business's own guardrail held its own writing. What this file holds ARION to:
+//   - a note wins over the playbook's length and structure ("shorter" = clearly shorter than the first draft)
+//   - a note never overrides the offers / proof / sources rules; what it left out is said in confidence_note, starting
+//     "Left out from your notes:", and the plan rows carry it (draft_left_out) for the chat
+//   - the first draft's sources are kept only when the business may cite them
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildUserTurn } from '../lib/contentAgent/drafting.js';
+import { publicItem } from '../lib/contentPlan/store.js';
+
+const plan = { label: 'Seasonal tips', topic: 'Getting your lawn ready for winter', ownerInput: true, firstDraft: '# Draft\n\nNDSU Extension says fertilize late.', questions: [{ q: 'Q1', a: 'A1' }], notes: 'Make it shorter and mention our fall aeration special.' };
+
+test('the owner\'s note wins over the playbook\'s length; it never overrides the offers, proof and sources rules', () => {
+  const turn = buildUserTurn({ topic: { keyword: 'winter lawn' }, styleContext: null, plan });
+  assert.match(turn, /where a note differs from the first draft or from the playbook's length or structure, the note wins: 'shorter' means clearly shorter than the first draft/);
+  assert.match(turn, /A note never overrides the facts, APPROVED OFFERS, PROOF YOU MAY QUOTE and SOURCES YOU MAY CITE rules/);
+  assert.match(turn, /make confidence_note one plain sentence that starts 'Left out from your notes:'/);
+  assert.match(turn, /Make it shorter and mention our fall aeration special\./);
+});
+
+test('the first draft\'s sources are kept only when the business may cite them', () => {
+  const turn = buildUserTurn({ topic: { keyword: 'winter lawn' }, styleContext: null, plan });
+  assert.match(turn, /keep a source only when it is in SOURCES YOU MAY CITE, else write that point as general advice that names no university, agency or study/);
+  assert.doesNotMatch(turn, /keep its facts and sources, finish the piece/);
+});
+
+test('a plan row carries what the writer left out from the notes (only that sentence); any other confidence note stays out', () => {
+  const base = { item_id: 'A0000000-0000-4000-8000-000000000001', tenant_id: 'T', role_key: 'arion.blog', status: 'drafted', topic: 't', planned_at: new Date('2026-12-15T15:00:00Z'), questions_json: null, draft_title: 'x', draft_body: 'y' };
+  assert.equal(publicItem({ ...base, draft_note: 'Left out from your notes: the fall aeration special, because it is not in your approved offers.' }).draft_left_out, 'Left out from your notes: the fall aeration special, because it is not in your approved offers.');
+  assert.equal(publicItem({ ...base, draft_note: 'Unsure about the frost date.' }).draft_left_out, undefined);
+  assert.equal(publicItem({ ...base }).draft_left_out, undefined);
+});
