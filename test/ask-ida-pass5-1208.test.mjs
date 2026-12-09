@@ -33,3 +33,10 @@ test('a plan row carries what the writer left out from the notes (only that sent
   assert.equal(publicItem({ ...base, draft_note: 'Unsure about the frost date.' }).draft_left_out, undefined);
   assert.equal(publicItem({ ...base }).draft_left_out, undefined);
 });
+
+test('the confidentiality rule (LUMEN twin): a sign-off "Thanks for being a customer, / The Team" is no name; a name on the line still is', async () => {
+  const { confidentialHit } = await import('../lib/jobChecks.js');
+  assert.equal(confidentialHit('Book a time.\n\nThanks for being a customer,\nThe Team'), null);
+  assert.equal(confidentialHit('Thanks for being a customer, The crew'), null);
+  assert.equal(confidentialHit('our client Dana Ruiz loved it').kind, 'name');
+});
