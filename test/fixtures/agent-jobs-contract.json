@@ -667,7 +667,7 @@
       "flags": "i"
     },
     {
-      "source": "(?<!\\b(?:count|counting|counted|rely|relying|relied|depend|depending|depended|call|calling|called|lean|leaning|bet|trust|trusting|eye|eyes)\\s+)\\bon\\s+us\\b(?!\\s+to\\b)",
+      "source": "(?<!\\b(?:count|counting|counted|rely|relying|relied|depend|depending|depended|call|calling|called|lean|leaning|bet|trust|trusting|eye|eyes|up|in|down|over|back|closing|creeping|sneaking)\\s+)\\bon\\s+us\\b(?!\\s+to\\b)",
       "flags": "i"
     },
     {
