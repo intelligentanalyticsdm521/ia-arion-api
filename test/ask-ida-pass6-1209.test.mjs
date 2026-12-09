@@ -40,3 +40,13 @@ test('ask-ida-pass6-1209 set up: the plan starts as before', async () => {
   assert.equal(out.ok, true);
   assert.match(out.summary, /ARION is planning December 2026/);
 });
+
+import { heldOf } from '../lib/contentPlan/store.js';
+test('ask-ida-pass6-1209 held: a held draft carries the words the check quoted and its own instruction', () => {
+  const flags = JSON.stringify([
+    { rule: 'check:no_invented_proof', evidence: 'NDSU', where: 'the post', detail: 'Held before it went out. In the post, "NDSU says": it states a fact the business cannot back. Write it as general advice that names no institution.' },
+    { rule: 'check:no_invented_proof', evidence: 'ndsu', detail: 'same words again. Fix it.' },
+  ]);
+  assert.deepEqual(heldOf(flags), [{ words: 'NDSU', where: 'the post', fix: 'Write it as general advice that names no institution.' }]);
+  assert.deepEqual(heldOf('not json'), []);
+});
