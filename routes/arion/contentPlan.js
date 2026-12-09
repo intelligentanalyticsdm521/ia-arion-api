@@ -44,7 +44,8 @@ import {
 import { reviseDraft } from '../../lib/contentAgent/revise.js';
 import { askTopic } from '../../lib/contentAgent/runner.js';
 import { localParts } from '../../lib/businessTimeZone.js';
-import { writeItems, enqueue } from '../../lib/contentPlan/writer.js';
+import { writeItems, enqueue, WRITE_WORDS } from '../../lib/contentPlan/writer.js';
+import { seriesOf } from '../../lib/contentAgent/voicePrompt.js';
 import { ROLE_TYPES, timeZoneFor } from '../../lib/contentPlan/layers.js';
 import { briefFor as seamBriefFor } from '../../lib/teamSeam.js';
 import { makeFeaturedImage } from '../../lib/contentPlan/featuredImage.js';
@@ -464,6 +465,10 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
         if (!kept) return fail(res, 409, 'MOVED', ROUTE_WORDS.moved);
         return res.status(200).json({ data: { words: ROUTE_WORDS.kept, kept: true } });
       }
+      // A piece written as the owner (their Take) is never sent to be written with none of their words (9 Dec 2026):
+      // its section comes only from them. Refused here, the row keeps waiting, nothing is written.
+      const series = row.content_type === 'blog_post' ? seriesOf(row.label) : null;
+      if (series && !read.questions.some((x) => x.a) && !read.notes) return fail(res, 409, 'NO_ANSWERS', WRITE_WORDS.blockedOnAnswers(series));
       const moved = await (deps.saveAnswers || saveAnswers)(pool, { tenantId, itemId: id, questions: read.questions, notes: read.notes });
       if (!moved) return fail(res, 409, 'MOVED', ROUTE_WORDS.moved);
       Promise.resolve((deps.enqueue || enqueue)(pool, tenantId, [String(id).toLowerCase()]))
