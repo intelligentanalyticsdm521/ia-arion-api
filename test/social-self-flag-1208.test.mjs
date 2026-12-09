@@ -169,7 +169,8 @@ test('A: negative wording in a caption is rewritten once, with the rule named, a
 
 test('A: a blog sentence with an offer that is not allowed is rewritten, only that sentence, and the allowed offers are in the rewrite prompt', async () => {
   const calls = [];
-  const body = '## Plan first\n\nSegment your list. Reply with a question, no discount language needed to be useful. Then send.';
+  // 9 Dec: the offending sentence is a real offer; "no discount language needed" is a negation and stays (next test).
+  const body = '## Plan first\n\nSegment your list. Reply this week for a discount on your first send. Then send.';
   const draft = { title: 'Launch an email campaign', meta_description: 'How to launch.', body_markdown: body };
   const out = await fixDraft(draft, {
     contentType: 'blog_post', brief: BRIEF, checkNames: ['offers_from_brief_only', 'no_price'], checkCtx: { ...CTX, approvedOffers: ['Free 15-minute consult'] },
@@ -181,6 +182,17 @@ test('A: a blog sentence with an offer that is not allowed is rewritten, only th
   assert.match(calls[0].userTurn, /allowed offers/);
   assert.equal(out.remaining.length, 0);
   assert.equal(out.draft.body_markdown, '## Plan first\n\nSegment your list. Reply with a question. Then send.');
+});
+
+test('A: a sentence that only says no discount is needed is not an offer and is not rewritten', async () => {
+  const calls = [];
+  const body = '## Plan first\n\nSegment your list. Reply with a question, no discount language needed to be useful. Then send.';
+  const out = await fixDraft({ title: 'Launch an email campaign', meta_description: 'How to launch.', body_markdown: body }, {
+    contentType: 'blog_post', brief: BRIEF, checkNames: ['offers_from_brief_only', 'no_price'], checkCtx: { ...CTX, approvedOffers: ['Free 15-minute consult'] },
+    escalationCtx: {}, callModel: fakeModel(() => [{ id: 1, text: 'x' }], calls),
+  });
+  assert.equal(calls.length, 0);
+  assert.equal(out.draft.body_markdown, body);
 });
 
 test('A: the disclaimer "This isn\'t legal advice" is not regulated advice', () => {
