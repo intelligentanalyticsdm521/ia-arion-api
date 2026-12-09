@@ -681,7 +681,9 @@ test('a kept draft\'s keyword gap reaches the Needs you card in words', async ()
   const row = { output_id: 'o1', review_status: 'pending', content_type: 'blog_post', title: 'T', primary_keyword: 'k',
     decision_rule_flags_json: JSON.stringify([{ rule: 'keyword_placement', detail: 'The keyword "k" is not in: a subheading.' }, { rule: 'other', detail: 'x' }]) };
   const out = normaliseContentRow(row);
-  assert.deepEqual(out.detail.check_notes, ['The keyword "k" is not in: a subheading.']);
+  // Said in plain words with what to do and why (agent output r4, 9 Dec 2026).
+  assert.equal(out.detail.check_notes.length, 1);
+  assert.match(out.detail.check_notes[0], /The search phrase "k" is missing from a subheading\. Search engines and readers use it/);
 });
 
 test("the featured image's address is absolute on ARION's public address (the Portal shows it from its own domain)", async () => {

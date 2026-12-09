@@ -601,7 +601,8 @@ test('why a pending draft waited is stored, and the card says THAT, not "Send me
   });
   assert.equal(row({ held_reason: 'quality' }).held_words, HELD_WORDS.quality);
   assert.equal(row({ held_reason: 'automatic_failed' }).held_words, HELD_WORDS.automatic_failed);
-  assert.equal(row({ held_reason: null, decision_rule_flags_json: JSON.stringify([{ rule: 'auto_fail_phrase' }]) }).held_words, HELD_WORDS.quality);
+  // An older row names the failed check in its flags; the words then say what it found too (agent output r4).
+  assert.ok(row({ held_reason: null, decision_rule_flags_json: JSON.stringify([{ rule: 'auto_fail_phrase' }]) }).held_words.startsWith(HELD_WORDS.quality));
   assert.equal(row({ held_reason: 'send_me_first' }).held_words, HELD_WORDS.send_me_first);
   const auto = row({ review_status: 'approved', approved_in_advance: 1, published_at: null });
   assert.equal(auto.held_words, HELD_WORDS.automatic_publish_failed);

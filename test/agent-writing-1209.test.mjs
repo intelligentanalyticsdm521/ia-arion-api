@@ -72,7 +72,7 @@ test('a clean waiting draft stays as it is, and a database that fails never thro
 
 test('the Agents list reads every waiting draft through recheckPending before it shows it', () => {
   const src = fs.readFileSync(new URL('../lib/agents/activity.js', import.meta.url), 'utf8');
-  assert.match(src, /import \{ recheckHeld, recheckPending \}/);
+  assert.match(src, /import \{ recheckHeld, recheckPending, recheckQuality \}/);
   assert.match(src, /rows\.filter\(\(x\) => x\.review_status === 'pending'\)/);
 });
 

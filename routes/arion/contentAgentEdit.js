@@ -41,7 +41,7 @@ export const EDIT_ROUTE_WORDS = Object.freeze({
  */
 export function recheckOf(row) {
   if (!row) return { held: false, words: null };
-  const held = !!row.decide?.approve?.edits_required;
+  const held = !!(row.held || row.decide?.approve?.edits_required);
   return { held, words: held ? (row.held_words || null) : null };
 }
 
