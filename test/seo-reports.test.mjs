@@ -79,9 +79,11 @@ test('B0 the periods: last full month, last full week (Monday to Sunday), the 30
   assert.equal(h.end, '2026-10-15');
   assert.equal(h.start, '2026-09-16');
   assert.equal(periodWords('2026-12-28', '2027-01-03'), '28 December 2026 to 3 January 2027');
-  assert.equal(nextDueAfter('monthly', '2026-09-30'), '2026-11-01');
+  // D-SEO-REPORT-CADENCE-NOT-BY-TIER: reports go out on Mondays; monthly is the
+  // first Monday of the month (1 Nov 2026 is a Sunday).
+  assert.equal(nextDueAfter('monthly', '2026-09-30'), '2026-11-02');
   assert.equal(nextDueAfter('weekly', '2026-10-11'), '2026-10-19');
-  assert.equal(firstDueOn('monthly', new Date('2026-10-16T00:00:00Z')), '2026-11-01');
+  assert.equal(firstDueOn('monthly', new Date('2026-10-16T00:00:00Z')), '2026-11-02');
   assert.equal(firstDueOn('weekly', new Date('2026-10-16T00:00:00Z')), '2026-10-19');
   assert.equal(firstDueOn('weekly', new Date('2026-10-19T00:00:00Z')), '2026-10-26', 'a schedule made on a Monday starts next Monday');
 });
@@ -243,7 +245,10 @@ function fakeStore() {
 }
 const DUE = [{ schedule_id: 9, tenant_id: TENANT, site_id: SITE_ID, cadence: 'monthly', recipients_json: null, next_due_on: '2026-10-01', domain: 'client.example', seo_addon_tier: 'growth' }];
 const runDeps = (store, extra = {}) => ({
-  env: {}, now: () => new Date('2026-10-16T06:00:00Z'), store, dueSchedules: async () => DUE,
+  // startOn null: these runs are in October 2026, before the first send day
+  // (REPORTS_START_ON), which seo-report-cadence-by-tier.test.mjs pins.
+  env: {}, now: () => new Date('2026-10-16T06:00:00Z'), startOn: null, store, dueSchedules: async () => DUE,
+  ensureDefaultSchedules: async () => 0, alignDefaultSchedules: async () => 0,
   featureDecision: async () => ({ action: 'run' }),
   readReportInputs: async () => inputs(),
   readBranding: async () => ({ businessName: 'Client Plumbing', businessEmail: 'owner@client.example', agency: AGENCY }),
@@ -262,7 +267,7 @@ test('R1 a due schedule: the report is claimed, made from our rows, sent through
   assert.deepEqual(store.s.emailed[0].to, ['owner@client.example']);
   assert.equal(sent[0].fromName, 'Northfield Marketing');
   assert.equal(sent[0].correlationId, `seo-report-${SITE_ID}-2026-09-01`);
-  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-01', reportId: '1' }]);
+  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-02', reportId: '1' }]);
 });
 
 test('R2 a report already claimed for the period is never made or sent twice; the schedule just moves on', async () => {
@@ -274,7 +279,7 @@ test('R2 a report already claimed for the period is never made or sent twice; th
   assert.equal(sum.made, 0);
   assert.equal(sent.length, 0);
   assert.equal(store.s.reports.length, 0);
-  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-01', reportId: null }]);
+  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-02', reportId: null }]);
 });
 
 test('R3 a plan without SEO reports makes nothing; an unreadable plan holds; a report that cannot be made keeps the schedule where it is', async () => {
@@ -312,7 +317,7 @@ test('R5 (skeptic) a report that could not be made is made by the next run, sent
   assert.equal(sent.length, 1);
   assert.equal(store.s.reports.length, 1, 'the same history row is made again, not a second one');
   assert.equal(store.s.reports[0].state, 'built');
-  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-01', reportId: '1' }]);
+  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-02', reportId: '1' }]);
   const third = await runSeoReportTick({}, runDeps(store, { send: async (m) => { sent.push(m); } }));
   assert.equal(third.already, 1);
   assert.equal(sent.length, 1, 'never sent twice');
@@ -323,7 +328,7 @@ test('R6 (skeptic) a schedule whose plan no longer includes reports moves on to 
   const sum = await runSeoReportTick({}, runDeps(store, { featureDecision: async () => ({ action: 'refuse' }), send: async () => { throw new Error('must not send'); } }));
   assert.equal(sum.refused, 1);
   assert.equal(store.s.reports.length, 0);
-  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-01', reportId: null }]);
+  assert.deepEqual(store.s.advanced, [{ scheduleId: 9, nextDueOn: '2026-11-02', reportId: null }]);
 });
 
 test('L1 (skeptic) a link count the check could not know is said in words, never printed as 0; the report reads only our link check', async () => {
@@ -426,7 +431,7 @@ test('H1 the page\'s list, the live report, a report made now, and the schedule 
     const weekly = await s.call('PUT', '/seo/reports/schedule', { siteId: SITE_ID, cadence: 'weekly', recipients: ['Owner@Client.example'] });
     assert.equal(weekly.status, 200);
     assert.equal(weekly.json.schedule.cadence, 'weekly');
-    assert.equal(weekly.json.schedule.nextDueOn, '2026-10-19');
+    assert.equal(weekly.json.schedule.nextDueOn, '2026-12-21', 'next Monday, but never before the first send day (REPORTS_START_ON)');
     assert.deepEqual(weekly.json.schedule.recipients, ['owner@client.example']);
     assert.equal(weekly.json.schedule.setBy, 'Pat Doe');
     assert.equal(weekly.json.scheduleWords, SCHEDULE_WORDS.weekly);

@@ -11,7 +11,8 @@
 //   POST /seo/reports                      { siteId } make a report now (the last
 //                                          30 days) and keep it in the history
 //   PUT  /seo/reports/schedule             { siteId, cadence: 'weekly' |
-//                                          'monthly' | 'off', recipients?: [] }
+//                                          'biweekly' | 'monthly' | 'off',
+//                                          recipients?: [] }
 //   GET  /seo/reports/:reportId/pdf?siteId= the white-label PDF of a kept report,
 //                                          painted from the model kept with it
 //                                          (the person presses Download; the
@@ -30,7 +31,7 @@ import sql from 'mssql';
 import { getServicesPool } from '../../db/servicesPool.js';
 import { attachAgencyContext } from '../../lib/agency.js';
 import { flippedByLabel } from './seoFeed.js';
-import { buildSeoReport, periodFor, firstDueOn } from '../../lib/seoReport/build.js';
+import { buildSeoReport, periodFor, firstDueOn, REPORT_CADENCES, REPORTS_START_ON } from '../../lib/seoReport/build.js';
 import { readReportInputs, readBranding } from '../../lib/seoReport/read.js';
 import { renderSeoReportPdf, reportRows } from '../../lib/seoReport/paint.js';
 import { cleanRecipients, MAX_RECIPIENTS } from '../../lib/seoReport/send.js';
@@ -45,7 +46,8 @@ const bad = (res, status, code, message) => res.status(status).json({ error: { c
 export const SCHEDULE_WORDS = Object.freeze({
   off: 'No report is scheduled for this website.',
   weekly: 'A report for the week before goes out every Monday.',
-  monthly: 'A report for the month before goes out on the 1st of each month.',
+  biweekly: 'A report for the two weeks before goes out every other Monday.',
+  monthly: 'A report for the month before goes out on the first Monday of each month.',
   whoDefault: "It goes to the business's own email address.",
   tooMany: `A report can go to at most ${MAX_RECIPIENTS} addresses.`,
   badAddress: 'One of the addresses is not an email address.',
@@ -163,7 +165,7 @@ export function createSeoReportsRouter(deps = {}) {
   router.put('/schedule', async (req, res) => {
     try {
       const { siteId, cadence, recipients } = req.body || {};
-      if (!['weekly', 'monthly', 'off'].includes(cadence)) return bad(res, 400, 'VALIDATION_ERROR', 'cadence must be weekly, monthly or off');
+      if (![...REPORT_CADENCES, 'off'].includes(cadence)) return bad(res, 400, 'VALIDATION_ERROR', 'cadence must be weekly, biweekly, monthly or off');
       const raw = Array.isArray(recipients) ? recipients.filter((x) => String(x || '').trim()) : [];
       if (raw.length > MAX_RECIPIENTS) return bad(res, 400, 'VALIDATION_ERROR', SCHEDULE_WORDS.tooMany);
       const list = cleanRecipients(raw);
@@ -182,7 +184,7 @@ export function createSeoReportsRouter(deps = {}) {
         }
       } else {
         await ctx.store.saveSchedule(ctx.site.tenant_id, ctx.site.site_id, {
-          cadence, enabled: true, recipients: list, nextDueOn: firstDueOn(cadence, now()), byUserId: userId, byLabel,
+          cadence, enabled: true, recipients: list, nextDueOn: firstDueOn(cadence, now(), REPORTS_START_ON), byUserId: userId, byLabel,
         });
       }
       return res.json(await listing(ctx));
