@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { applyWpMailSmtpConfig } from "../lib/pluginStack.js";
 import { alertTo, runConfigWatch } from "../lib/configWatch.js";
-import { wpAdminEmailFor } from "../lib/wpAdminEmail.js";
 
 const kvWith = (pw, user) => () => ({
   async getSecret(name) {
@@ -62,12 +61,25 @@ test("configWatch: with no recipient nothing is queued to a made-up address", as
   for (const m of sent) assert.ok(m.to, "never queued without a recipient");
 });
 
-test("WordPress admin email: owner's email or explicit setting, never an IA contact default", () => {
-  assert.equal(wpAdminEmailFor("owner@client.example", {}), "owner@client.example");
-  assert.equal(wpAdminEmailFor("owner@client.example", { IA_STAFF_ADMIN_EMAIL: "staff@example.com" }), "staff@example.com");
-  assert.throws(() => wpAdminEmailFor("", {}), /administrator/);
+test("WordPress admin email is HELD (Brandon has not decided): today's IA_STAFF_ADMIN_EMAIL || BRAND.contactEmail stays", () => {
   for (const f of ["../lib/websiteBuilder/wordpressHost.js", "../routes/onboarding/submit.js"]) {
     const src = fs.readFileSync(new URL(f, import.meta.url), "utf8");
-    assert.ok(!/adminEmail\s*=[^;\n]*BRAND\.contactEmail/.test(src), f);
+    assert.match(src, /adminEmail\s*=\s*(env|process\.env)\.IA_STAFF_ADMIN_EMAIL\s*\|\|\s*BRAND\.contactEmail/, f);
   }
+  assert.ok(!fs.existsSync(new URL("../lib/wpAdminEmail.js", import.meta.url)), "the owner's-email switch is not shipped");
+});
+
+test("unset settings are said at error level: config watch recipient and the client-site sender", async () => {
+  const lines = [];
+  assert.equal(alertTo({}, (l) => lines.push(l)), null);
+  assert.ok(lines.some((l) => /CONFIG_WATCH_ALERT_TO/.test(l) && /cannot email/.test(l)), lines.join("\n"));
+  const errs = [];
+  const orig = console.error;
+  console.error = (m) => errs.push(String(m));
+  try {
+    await applyWpMailSmtpConfig("client.example", [], [], {}, { kv: kvWith("pw", ""), runWpCli: async () => ({ stdout: "" }), smtpUserFallback: null });
+  } finally {
+    console.error = orig;
+  }
+  assert.ok(errs.some((l) => /ARION_SMTP_USER/.test(l)), "the missing sender setting is logged at error level");
 });
