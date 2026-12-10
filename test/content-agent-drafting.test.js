@@ -279,7 +279,9 @@ test('social copy is saved as plain text (heading hashes and bold marks come off
   const marked = 'Irrigation Tune-Up Season\n\n## Why now\n\nWarm days need **even water**.\n\n- Heads checked\n- Timers reset\n\n### Book this week';
   assert.equal(bodyToSave('social_post', marked), 'Irrigation Tune-Up Season\n\nWhy now\n\nWarm days need even water.\n\n- Heads checked\n- Timers reset\n\nBook this week');
   assert.equal(bodyToSave('social_carousel', '## Caption\n\nSee *this*.'), 'Caption\n\nSee this.');
-  assert.equal(bodyToSave('blog_post', marked), marked);
+  // A blog body is saved as written, less a heading with nothing under it (agent output r10, 9 Dec 2026: no empty blocks).
+  assert.equal(bodyToSave('blog_post', marked), marked.replace(/\n\n### Book this week$/, ''));
+  assert.equal(bodyToSave('blog_post', `${marked}\n\nCall us.`), `${marked}\n\nCall us.`);
   assert.equal(socialPlainText('5 * 3 = 15 and snake_case stays; #hashtag stays'), '5 * 3 = 15 and snake_case stays; #hashtag stays');
   assert.equal(isSocialType('social_post'), true);
   assert.equal(isSocialType('blog_post'), false);
