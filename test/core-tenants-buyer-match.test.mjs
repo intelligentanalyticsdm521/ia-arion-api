@@ -21,7 +21,13 @@ function fakePool({ emailMatches = [], known = [] } = {}) {
         async query(text) {
           seen.push({ text, inputs: { ...inputs } });
           if (/primary_contact_email\) = @email/.test(text)) {
-            return { recordset: emailMatches.slice(0, /TOP 2/.test(text) ? 2 : 1).map((tenant_id) => ({ tenant_id })) };
+            // A match is a tenant id, or { tenant_id, status } for a membership; an inactive membership is
+            // dropped only when the statement itself carries the active-membership predicate.
+            const activeOnly = /tu\.status IS NULL OR tu\.status = 'active'/.test(text);
+            const rows = emailMatches
+              .map((m) => (typeof m === 'string' ? { tenant_id: m, status: 'active' } : m))
+              .filter((m) => !activeOnly || m.status == null || m.status === 'active');
+            return { recordset: rows.slice(0, /TOP 2/.test(text) ? 2 : 1).map(({ tenant_id }) => ({ tenant_id })) };
           }
           if (/FROM core\.tenants WHERE tenant_id = @tid/.test(text)) {
             return { recordset: known.includes(inputs.tid) ? [{ tenant_id: inputs.tid }] : [] };
@@ -73,12 +79,13 @@ test('a named business that does not exist is ignored, and the email rule applie
   assert.deepEqual(r, { tenantId: OLD, source: 'existing' });
 });
 
-test('only active memberships count in the email match', async () => {
-  const pool = fakePool({ emailMatches: [] });
+test('only active memberships count: a removed membership never receives the purchase', async () => {
+  const pool = fakePool({ emailMatches: [{ tenant_id: OLD, status: 'removed' }] });
   withPool(pool);
-  await mod.resolveTenantForBuyer({ email: 'owner@example.com' });
+  const r = await mod.resolveTenantForBuyer({ email: 'owner@example.com' });
+  assert.equal(r.source, 'created');
+  assert.notEqual(r.tenantId, OLD);
   const q = pool.seen.find((x) => /primary_contact_email\) = @email/.test(x.text));
-  assert.match(q.text, /tu\.status IS NULL OR tu\.status = 'active'/);
   assert.doesNotMatch(q.text, /ORDER BY t\.created_at/);
 });
 
