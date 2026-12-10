@@ -17,6 +17,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import sql from 'mssql';
@@ -25,25 +26,30 @@ import * as store from '../lib/seoReport/store.js';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
-test('the report tick makes the default schedules first, due on the 1st of next month', async () => {
+// D-SEO-REPORT-CADENCE-NOT-BY-TIER (10 Dec 2026): the first due day is now one
+// per cadence (each a Monday, never before 21 Dec 2026) and the cadence
+// follows the rung; seo-report-cadence-by-tier.test.mjs pins those.
+test('the report tick makes the default schedules first, each cadence due on its first Monday', async () => {
   const calls = [];
   const s = await runSeoReportTick({}, {
-    now: () => new Date('2026-12-10T13:27:00Z'),
+    now: () => new Date('2026-12-21T13:27:00Z'),
     featureDecision: async () => ({ action: 'run' }),
     ensureDefaultSchedules: async (_pool, firstDue) => { calls.push(['defaults', firstDue]); return 4; },
+    alignDefaultSchedules: async () => 0,
     dueSchedules: async () => { calls.push(['due']); return []; },
     log: () => {},
   });
-  assert.deepEqual(calls, [['defaults', '2027-01-01'], ['due']], 'defaults are made before the due list is read');
+  assert.deepEqual(calls, [['defaults', { weekly: '2026-12-28', biweekly: '2026-12-28', monthly: '2027-01-04' }], ['due']], 'defaults are made before the due list is read');
   assert.equal(s.defaultsCreated, 4);
 });
 
 test('a failure making the defaults is noted and the due schedules still run', async () => {
   let dueRead = false;
   const s = await runSeoReportTick({}, {
-    now: () => new Date('2026-12-10T13:27:00Z'),
+    now: () => new Date('2026-12-21T13:27:00Z'),
     featureDecision: async () => ({ action: 'run' }),
     ensureDefaultSchedules: async () => { throw new Error('boom'); },
+    alignDefaultSchedules: async () => 0,
     dueSchedules: async () => { dueRead = true; return []; },
     log: () => {},
   });
@@ -82,10 +88,14 @@ test('dev database: one default monthly schedule per active SEO site without one
   const tx = new sql.Transaction(pool);
   await tx.begin();
   try {
+    // Migration 190's CHECK (biweekly) inside the transaction: the dev database's
+    // own SEO sites at Growth get a biweekly default in the same INSERT.
+    const m189 = readFileSync(fileURLToPath(new URL('../db/migrations/190_seo_report_cadence_by_tier.sql', import.meta.url)), 'utf8');
+    for (const b of m189.split(/^\s*GO\s*$/m).filter((x) => /CK_seo_report_schedule_cadence/.test(x))) await tx.request().batch(b);
     const site = (id, tier, status) => tx.request().input('sid', sql.UniqueIdentifier, id).input('tid', sql.UniqueIdentifier, tenant)
       .input('tier', sql.NVarChar(20), tier).input('st', sql.NVarChar(30), status)
       .query(`INSERT INTO arion.site (site_id, tenant_id, domain, seo_addon_tier, status) VALUES (@sid, @tid, CONCAT(LOWER(CONVERT(varchar(36), @sid)), N'.invalid'), @tier, @st)`);
-    await site(ids.seo, 'growth', 'active');
+    await site(ids.seo, 'essentials', 'active'); // Essentials: monthly (Growth is every 2 weeks since migration 190)
     await site(ids.off, 'growth', 'active');
     await site(ids.noAddon, null, 'active');
     await site(ids.notActive, 'essentials', 'provisioning');
