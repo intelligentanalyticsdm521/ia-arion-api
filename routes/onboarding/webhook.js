@@ -219,6 +219,8 @@ export async function handleCheckoutCompleted(pool, session) {
       stripeCustomerId: session.customer || null,
       stripeSubscriptionId: session.subscription || null,
       signupBrand,
+      // The business the checkout was made for, when our server named it (S3).
+      tenantId: meta.tenant_id || null,
     });
     tenantId = resolvedTenantId;
     siteId = crypto.randomUUID();
