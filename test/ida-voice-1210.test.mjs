@@ -365,3 +365,18 @@ test('round 3: a pattern flag no longer hides an invented line: the rewrite is j
   assert.match(judged[0], /Neighbors have asked us all season/);
   assert.deepEqual(res.voiceFlags.map((f) => `${f.rule}:${f.key}`), ['voice_judge:judge_invented_claim']);
 });
+
+test('round 4: the ARION social draft with a LinkedIn caption gets the keep-the-length rewrite; the trade fact passes, the blame fails', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const seen = [];
+  const long = `No pressure to decide.\n\n${'The owner climbs every roof. '.repeat(55)}`;
+  await draftContentUnit({
+    pool: recordingPool(), tenantId: T, topic: { keyword: 'roofs' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
+    contentType: 'social_post', layers: LAYERS,
+    callImpl: replying([post('One roof at a time.', { caption_linkedin: long }), post('One roof at a time.', { caption_linkedin: long })], seen),
+  });
+  assert.equal(seen.length, 2);
+  assert.match(seen[1], /The LinkedIn post must stay 1,300-2,500 characters: replace removed sentences with substance from the profile/);
+  assert.deepEqual(voiceCheck('Hail damage is not always obvious from the driveway.').flags, []);
+  assert.deepEqual(voiceCheck('Most homeowners make the mistake of ignoring their roof.').flags.map((f) => f.key), ['doing_it_wrong']);
+});
