@@ -17,7 +17,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { runSeoAiTick, AI_NOT_CONFIGURED_MESSAGE, AI_FEATURE_KEY } from '../lib/seoAi/runner.js';
-import { askLive, AI_OVERVIEW_USD, LIVE_ESTIMATE_USD } from '../lib/seoAi/aiFeed.js';
+import { askLive, modelFor, AI_OVERVIEW_USD, LIVE_ESTIMATE_USD } from '../lib/seoAi/aiFeed.js';
 import { fakeDb, fakeFeed, site, prompt, FEED_ENV, SITE, TENANT, fixture } from './helpers/seo-ai-fakes.mjs';
 import { planSaying, entry } from './helpers/feature-fakes.mjs';
 
@@ -139,7 +139,7 @@ test('Authority: ChatGPT, Gemini and Claude are asked live with web search on; e
   const live = feed.calls.filter((c) => /llm_responses\/live$/.test(c.url));
   assert.equal(live.length, 3);
   assert.ok(live.every((c) => c.body[0].web_search === true && c.body[0].user_prompt === 'best plumber in springfield 1'));
-  assert.deepEqual(live.map((c) => c.body[0].model_name).sort(), ['claude-haiku-4-5', 'gemini-2.5-flash', 'gpt-4o-mini']);
+  assert.deepEqual(live.map((c) => c.body[0].model_name).sort(), ['claude-haiku-4-5', 'gemini-3.1-flash-lite', 'gpt-4o-mini']);
   assert.equal(s.answersStored, 3);
   const gpt = pool.db.answers.find((a) => a.engine === 'chatgpt');
   assert.equal(gpt.brand_mentioned, 1);
@@ -322,4 +322,10 @@ test('Gemini is asked without the country field it refuses; ChatGPT and Claude k
     const sent = feed.calls.find((c) => /llm_responses\/live$/.test(c.url)).body[0];
     assert.equal('web_search_country_iso_code' in sent, wantsCountry, `${engine} country field`);
   }
+});
+
+test('gemini default model is not gemini-2.5-flash, which the feed dropped on 5 Dec 2026 (D-SEO-GEMINI-MODEL-NAME-1210)', () => {
+  assert.equal(modelFor('gemini', {}), 'gemini-3.1-flash-lite');
+  assert.notEqual(modelFor('gemini', {}), 'gemini-2.5-flash');
+  assert.equal(modelFor('gemini', { SEO_AI_MODEL_GEMINI: 'gemini-3.6-flash' }), 'gemini-3.6-flash');
 });
