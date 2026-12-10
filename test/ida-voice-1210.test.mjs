@@ -15,6 +15,7 @@ import { RunCostBreaker } from '../lib/contentAgent/costBreaker.js';
 import { profileOf, loadLayers, readVoiceRow } from '../lib/contentPlan/layers.js';
 import { endScreenCta } from '../lib/socialPlan/visual.js';
 import { voiceCheck, socialLengthFlags, askForWorkOf, socialShapeLines, socialFormatOf } from '../lib/voice/voiceBlock.js';
+import { MODELS } from '../lib/contentAgent/config.js';
 
 const T = 'b2222222-2222-4222-8222-222222222222';
 const brief = (fields) => ({ fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, { set: true, value: v }])), borrowed: { businessName: 'Your Business' } });
@@ -59,7 +60,7 @@ for (const contentType of ['blog_post', 'social_post', 'social_carousel', 'socia
       'What it brings (its proof points; claim nothing beyond them): Same crew every visit', 'We edged the walk and hauled the leaves away.',
       'Never mention prices on social.', 'How this business asks for work: QUIETLY']) at(s);
     // The guardrails, word for word in spirit.
-    for (const s of ["No urgency, fear or loss framing", 'Never tell the reader\nwhat they are doing wrong'.replace('\n', ' '), "Never invent the owner's experiences, numbers, reviews", 'The avoid list is absolute']) at(s);
+    for (const s of ["No urgency, fear or loss framing", 'Never tell the reader\nwhat they are doing wrong'.replace('\n', ' '), 'Claims about the business (what it does, how it works', 'The avoid list is absolute']) at(s);
     // Merged, never appended twice; the old one-line VOICE section is gone.
     assert.equal(sys.split('HOW THIS BUSINESS SOUNDS').length - 1, 1, 'one voice block');
     assert.doesNotMatch(sys, /\nVOICE:\n/);
@@ -99,7 +100,7 @@ test('a planned social post (no platform set) is written as the pair: the Meta c
   assert.match(sys, /caption_facebook and caption_instagram: under 20 words, one sentence, the point first/);
   assert.match(sys, /No body paragraph, no list, no second caption sentence, no link/);
   assert.match(sys, /LINKEDIN: a carousel\/document post, or a longer text post, always with a visual/);
-  assert.match(sys, /caption_linkedin: a one-line hook that says the point, then the post in short paragraphs, about 1,300-2,500 characters/);
+  assert.match(sys, /caption_linkedin: a one-line hook of its own \(not the Meta caption again\) that says the point, then the post in short paragraphs\. It MUST be 1,300-2,500 characters/);
   assert.match(sys, /No external link anywhere in a post.*first_comment/);
   assert.match(sys, /"first_comment": string/);
 });
@@ -111,7 +112,7 @@ test('by platform: Meta gets only the card rule, LinkedIn only the longer-post r
   assert.doesNotMatch(meta, /LINKEDIN:|1,300-2,500|write BOTH/);
   const li = socialShapeLines({}, { platform: 'linkedin' }).join('\n');
   assert.match(li, /LINKEDIN: a carousel\/document post, or a longer text post, always with a visual/);
-  assert.match(li, /about 1,300-2,500 characters/);
+  assert.match(li, /It MUST be 1,300-2,500 characters \(about 220-420 words\): a post under 1,300 characters is wrong/);
   assert.doesNotMatch(li, /META|under 20 words|write BOTH/);
   assert.equal(socialFormatOf('tiktok'), 'meta');
   assert.equal(socialFormatOf('facebook'), 'meta');
@@ -159,7 +160,15 @@ const post = (body, extra = {}) => ({
   confidence_note: '', questions_for_owner: [], publish_at_local: '', owner_review: false, website_category: '', website_tags: [],
   caption_facebook: '', caption_instagram: '', caption_linkedin: '', first_comment: '', ...extra,
 });
-const replying = (drafts, seen) => async ({ userTurn }) => {
+// The fake model: draft calls get the drafts in order; judge calls (the Haiku-class model, round 2) get the judge's
+// answers in order (default: a pass) and are counted apart.
+const PASS = { pass: true, reasons: [] };
+const replying = (drafts, seen, judgeAnswers = [], judged = []) => async ({ systemPrefix, userTurn, model }) => {
+  if (model === MODELS.SCAN) {
+    judged.push(userTurn);
+    const j = judgeAnswers[judged.length - 1] || PASS;
+    return { inputTokens: 5, outputTokens: 5, imageCount: 0, data: { text: JSON.stringify(j) } };
+  }
   seen.push(userTurn);
   const d = drafts[Math.min(seen.length - 1, drafts.length - 1)];
   return { inputTokens: 10, outputTokens: 10, imageCount: 0, data: { text: JSON.stringify(d) } };
@@ -193,7 +202,7 @@ test('still flagged after its rewrite: kept, never dropped, with voiceFlags, the
   assert.ok(keys.includes('payday') && keys.includes('limited_time') && keys.includes('social_too_long'), keys.join(','));
   assert.ok(res.draft.body_markdown.startsWith('Payday'), 'the draft is kept');
   const note = res.guardrails.failures.find((f) => f.rule === 'voice_check');
-  assert.ok(note && /^Voice check: this may sound pushier than you want/.test(note.detail));
+  assert.ok(note && /^Voice check: this may sound pushier, or claim more, than you want/.test(note.detail));
   assert.match(res.draft.confidence_note, /Voice check: .*"payday" is hype/);
   assert.match(res.draft.confidence_note, /Link for the first comment: https:\/\/example\.com\/spring/);
 });
@@ -236,4 +245,106 @@ test('profileOf reads the voice answers from the Brief; loadLayers reads the voi
   const throwing = { request() { throw new Error('no table'); } };
   const warn = console.warn; console.warn = () => {};
   try { assert.equal(await readVoiceRow(throwing, T), null); } finally { console.warn = warn; }
+});
+
+/* ── round 2 (10 Dec 2026 real-output test): wider patterns, the judge, copied text, LinkedIn length ── */
+
+test('round 2: soft deadlines, need framing, guilt and pressure-by-denial are flagged; calm words are not', () => {
+  const k = (t) => voiceCheck(t).flags.map((f) => f.key);
+  assert.deepEqual(k('Fall cleanup means getting beds ready before the freeze.'), ['soft_deadline']);
+  assert.deepEqual(k('Mulch beds before the ground freezes.'), ['soft_deadline']);
+  assert.deepEqual(k('{{first name|there}}, your yard needs us'), ['needs_us']);
+  assert.deepEqual(k('We miss you, {{first name|there}}'), ['guilt']);
+  assert.deepEqual(k('No pressure, just reply if interested.'), ['pressure_denial']);
+  assert.deepEqual(k('A free spring yard check, no strings attached.'), ['pressure_denial']);
+  assert.deepEqual(k('Book your fall cleanup today.'), ['now_today']);
+  assert.deepEqual(k('This week only.'), ['now_today']);
+  assert.deepEqual(k('Everything you need for a tidy yard, in one visit. We edge, we clear, we haul.'), []);
+});
+
+test('round 2: the social guard flags a seasonal deadline in a caption ("before the freeze")', () => {
+  const draft = post('Beds cleared.\nEdges cut.', { caption_facebook: 'Fall cleanup means getting beds ready before the freeze.' });
+  const flags = voiceCheck(textOf2(draft), { social: socialPartsOf('social_post', draft) }).flags.map((f) => f.key);
+  assert.deepEqual(flags, ['soft_deadline']);
+});
+const textOf2 = (d) => [d.title, d.body_markdown, d.caption_facebook, d.caption_instagram, d.caption_linkedin].join('\n');
+
+test('round 2: a LinkedIn post under 1,100 characters is flagged too short; 1,100 and up is not; short when the owner asked is not', () => {
+  const keys = (text, o) => socialLengthFlags({ lines: 'One.', captions: [{ text, platform: 'linkedin' }] }, o).map((f) => f.key);
+  assert.deepEqual(keys('x'.repeat(896)), ['linkedin_too_short']);
+  assert.deepEqual(keys('x'.repeat(1100)), []);
+  assert.deepEqual(keys('x'.repeat(400), { linkedinShortOk: true }), []);
+  assert.deepEqual(keys(''), [], 'no LinkedIn version: nothing to measure');
+});
+
+test('round 2: the prompt quotes no sample closing line, says examples are not facts, and names where claims come from', () => {
+  const sys = buildSystemPrefix({ contentType: 'social_post', layers: LAYERS });
+  assert.doesNotMatch(sys, /we're easy to find/i);
+  assert.match(sys, /How this business asks for work: QUIETLY\. At most one soft invitation, as a plain closing line written fresh/);
+  assert.match(sys, /They are NOT a source of facts: never take a claim, a method, a detail, a season or a phrase from them/);
+  assert.match(sys, /Claims about the business \(what it does, how it works, its methods, timing, results, customers, people\) come ONLY from/);
+  assert.match(sys, /No pressure by denial: never write "no pressure", "no strings attached" or "no obligation"/);
+});
+
+test('round 2: a sentence copied from the instructions or from an approved example is flagged', () => {
+  const k = (t, o) => voiceCheck(t, o).flags.map((f) => f.key + ':' + f.phrase);
+  assert.deepEqual(k('We are around. It says the business is around if the reader wants it.'), ['copied_instruction:it says the business is around if the reader wants it']);
+  assert.deepEqual(k('We edged the walk and hauled the leaves away this week.', { echo: { examples: ['We edged the walk and hauled the leaves away.'] } }),
+    ['copied_example:we edged the walk and hauled the leaves away']);
+});
+
+test('round 2: patterns pass, the judge fails it (an invented claim): one rewrite with the judge\'s reason, then kept clean', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const seen = []; const judged = [];
+  const fail = { pass: false, reasons: [{ kind: 'invented_claim', quote: 'We time our work to the soil', why: 'not in the profile' }] };
+  const res = await draftContentUnit({
+    pool: recordingPool(), tenantId: T, topic: { keyword: 'spring yards' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
+    contentType: 'social_post', layers: LAYERS, brief: { whatWeSell: ['Mowing', 'Edging'], whereWeWork: ['Town'], approvedOffers: [], approvedProof: [] },
+    callImpl: replying([post('We time our work to the soil.\nSame crew.'), post('Same crew every visit.\nEdges cut clean.')], seen, [fail], judged),
+  });
+  assert.equal(judged.length, 1, 'the judge runs once per draft');
+  assert.match(judged[0], /THE DRAFT:/);
+  assert.equal(seen.length, 2, 'one rewrite');
+  assert.match(seen[1], /THE VOICE CHECK FLAGGED YOUR DRAFT: "We time our work to the soil" \(not in the profile\)/);
+  assert.deepEqual(res.voiceFlags, [], 'the judged quote is gone from the rewrite');
+  assert.equal(res.voiceRewrote, true);
+  assert.deepEqual(res.voiceJudged, { pass: false, reasons: fail.reasons });
+});
+
+test('round 2: the judge\'s quote still in the rewrite stays flagged (voice_judge), and the judge is not called twice', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const seen = []; const judged = [];
+  const fail = { pass: false, reasons: [{ kind: 'invented_claim', quote: 'We time our work to the soil', why: 'not in the profile' }] };
+  const same = post('We time our work to the soil.\nSame crew.');
+  const res = await draftContentUnit({
+    pool: recordingPool(), tenantId: T, topic: { keyword: 'spring yards' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
+    contentType: 'social_post', layers: LAYERS, callImpl: replying([same, same], seen, [fail], judged),
+  });
+  assert.equal(judged.length, 1);
+  assert.deepEqual(res.voiceFlags.map((f) => `${f.rule}:${f.key}`), ['voice_judge:judge_invented_claim']);
+  assert.ok(res.guardrails.failures.some((f) => f.rule === 'voice_check'), 'the reason is on the draft');
+});
+
+test('round 2: the judge reads the business\'s own facts and the ask rule; an owner-answer piece is never judged', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const seen = []; const judged = [];
+  await draftContentUnit({
+    pool: recordingPool(), tenantId: T, topic: { keyword: 'spring yards' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
+    contentType: 'social_post', layers: LAYERS, brief: { whatWeSell: ['Mowing'], whereWeWork: ['Town'], approvedOffers: ['Free edge check'], approvedProof: [] },
+    callImpl: async (a) => { if (a.model === MODELS.SCAN) judged.push(a); return replying([post('Same crew.')], seen)(a); },
+  });
+  assert.equal(judged.length, 1);
+  assert.match(judged[0].systemPrefix, /What it brings \(proof points\): Same crew every visit/);
+  assert.match(judged[0].systemPrefix, /Services: Mowing/);
+  assert.match(judged[0].systemPrefix, /Offers: Free edge check/);
+  assert.match(judged[0].systemPrefix, /How this business asks for work: QUIETLY/);
+  assert.match(judged[0].systemPrefix, /avoid_list: any of these words or phrases: .*cheap/);
+  assert.equal(judged[0].effort, null, 'no effort setting on the small model');
+  const owner = []; const ownerJudged = [];
+  await draftContentUnit({
+    pool: recordingPool(), tenantId: T, topic: { keyword: 'spring yards' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
+    contentType: 'social_post', layers: LAYERS, plan: { ownerInput: true, questions: [{ q: 'Why?', a: 'Same crew.' }] },
+    callImpl: replying([post('Same crew.')], owner, [], ownerJudged),
+  });
+  assert.equal(ownerJudged.length, 0);
 });

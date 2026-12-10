@@ -185,7 +185,10 @@ test('B3 the final draft: under the target it is rewritten once; the review note
   let n = 0;
   const res = await draftContentUnit({
     pool, tenantId: T, topic: { keyword: kw }, breaker: new RunCostBreaker(), contentType: 'blog_post', layers: LAYERS(),
-    callImpl: async () => ({ inputTokens: 10, outputTokens: 10, imageCount: 0, data: { text: draftOf(bodies[Math.min(n++, 1)]) } }),
+    // IDA voice round 2: the voice judge (the small model) answers a pass and is not a draft call.
+    callImpl: async (args) => (args && args.model === 'claude-haiku-4-5'
+      ? { inputTokens: 1, outputTokens: 1, imageCount: 0, data: { text: '{"pass":true,"reasons":[]}' } }
+      : { inputTokens: 10, outputTokens: 10, imageCount: 0, data: { text: draftOf(bodies[Math.min(n++, 1)]) } }),
   });
   assert.equal(n, 2, 'one reading rewrite');
   assert.match(res.draft.body_markdown, /A qubit is a tiny switch/);

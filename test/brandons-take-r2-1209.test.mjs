@@ -136,7 +136,8 @@ test('R1 changing a waiting Take from the chat writes with the owner\'s past Tak
     deps: {
       ...DEPS,
       readVoiceExamples: async (_p, _t, label) => { readFor = label; return [{ title: 'Spaced Practice', date: '2026-10-20', text: EXAMPLE }]; },
-      callImpl: async (args) => { calls.push(args); return { inputTokens: 10, outputTokens: 10, imageCount: 0, data: { text: draftOf(bodies[Math.min(calls.length - 1, 1)]) } }; },
+      // IDA voice round 2: the voice judge (the small model) answers a pass and is not a draft call.
+      callImpl: async (args) => { if (args.model === 'claude-haiku-4-5') return { inputTokens: 1, outputTokens: 1, imageCount: 0, data: { text: '{"pass":true,"reasons":[]}' } }; calls.push(args); return { inputTokens: 10, outputTokens: 10, imageCount: 0, data: { text: draftOf(bodies[Math.min(calls.length - 1, 1)]) } }; },
     },
   });
   assert.equal(out.ok, true, out.message);
