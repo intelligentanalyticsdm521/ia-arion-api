@@ -10,7 +10,11 @@
 //   1. the nightly reads and the move see only the last NIGHTLY_WINDOW_DAYS
 //      (recorded_for >= @since, @since = today - 14 days);
 //   2. the hand run (no since) still reads the whole history;
-//   3. a run where a site failed answers 500 ok:false, never 200 ok.
+//   3. a run where a site failed answers 500 ok:false, never 200 ok;
+//   4. (in 1) a fresh plan per site, "already moved" from the filtered index
+//      UX_seo_position_history_row alone, and moves in batches of 2,000.
+//      Timed read-only on production 10 Dec: groups 0.9-8.1 s, competitors
+//      0.1-1.5 s, the move's select 0.1-3.2 s per site (was 30 s+ aborted).
 //
 // RED on origin/main 8aaf89d (tests 1 and 3), GREEN with the fix.
 import { test } from 'node:test';
@@ -64,7 +68,11 @@ test('the nightly copy reads and moves only the last 14 days of readings', async
     assert.ok(q, `${tag} ran`);
     assert.match(q.text, /h\.recorded_for >= @since/, `${tag} is limited to the nightly window`);
     assert.equal(ymd(q.inputs.since), SINCE, `${tag} window starts 14 days back`);
+    assert.match(q.text, /OPTION \(RECOMPILE\)/, `${tag} gets a plan for this site, not one sniffed on another`);
+    assert.doesNotMatch(q.text.replace(/--.*$/gm, ''), /p\.source = N'se_ranking_history'/, `${tag} answers "already moved" from the filtered index alone`);
   }
+  const move = pool.asked.find((a) => a.tag === 'map:move_positions');
+  assert.equal(move.inputs.n, 2000, 'readings move in batches of 2,000 at night');
 });
 
 test('the hand run (no since) still reads the whole history', async () => {
