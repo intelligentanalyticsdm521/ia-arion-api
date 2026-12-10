@@ -94,3 +94,14 @@ test('G5 the owner\'s own Playbook is planned from as before, with no standard-s
   assert.doesNotMatch(asked[0].systemPrefix, /the standard set/);
   assert.ok(!out.notes.some((n) => /standard set/.test(n)));
 });
+
+// D-ARION-PLAN-AUDIT-USER-ID-1210 (the same DEV click, 10 Dec 2026): Plan next month made its model call, then the audit
+// row's insert threw "Validation failed for parameter 'user_id'. Invalid GUID." (the DEV sign-in's id is "dev-<tenant>")
+// and the paid plan was thrown away: "ARION couldn't plan the month. Something went wrong on our side."
+import { auditUserId } from '../lib/argus/callWrapper.js';
+test('G6 the audit row keeps a GUID user id and writes null for anything else, never a failed insert', () => {
+  assert.equal(auditUserId('A0000001-0000-0000-0000-000000000001'), 'A0000001-0000-0000-0000-000000000001');
+  assert.equal(auditUserId('dev-a0000001-0000-0000-0000-000000000001'), null);
+  assert.equal(auditUserId(null), null);
+  assert.equal(auditUserId(''), null);
+});
