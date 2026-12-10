@@ -63,7 +63,8 @@ test('a blog row and a plain post carry no reel and no slides', () => {
 test('the read asks for the reel columns once migration 175 is on', async () => {
   _setPlanSchemaReady(true); _setDraftPreviewReady(true); _setReelReady(true);
   const seen = [];
-  const pool = { request() { const r = { input: () => r, query: async (q) => { seen.push(q); return { recordset: [] }; } }; return r; } };
+  // The read itself (10 Dec 2026: a column probe for voice_pick_json, ARION migration 187, may come first).
+  const pool = { request() { const r = { input: () => r, query: async (q) => { if (!/COL_LENGTH/.test(q)) seen.push(q); return { recordset: [] }; } }; return r; } };
   await fetchContent(pool, T, { waiting: true, deps: { planSchemaReady: async () => true, draftPreviewReady: async () => true } });
   assert.match(seen[0], /o\.reel_json/);
   assert.match(seen[0], /o\.video_uri/);
