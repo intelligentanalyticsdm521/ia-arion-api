@@ -143,4 +143,5 @@ test('the voice profile from the calibration alone', () => {
   const p = voiceProfileOf({ calibration: STATE });
   assert.equal(pickStyle(p, 'social', { random: () => 0.5 }).key, 'B', '0.5 x 100 = 50: past A\'s 40, inside B\'s 25');
   assert.match(visualPreferenceLine(p, 'social'), /1 Branded tip \(Clear type on your brand colour, one simple icon\.\); 2 Person at work/);
+  assert.match(visualPreferenceLine(p, 'social'), /Sleek modern infographic style[^\n]*Never clip art/, 'Brandon 10 Dec 2026: sleek modern infographic style');
 });

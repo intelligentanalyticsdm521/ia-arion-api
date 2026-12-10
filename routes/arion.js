@@ -66,6 +66,8 @@ import contentAgentEditRouter from './arion/contentAgentEdit.js';
 import contentPlanRouter from './arion/contentPlan.js';
 import socialWeekRouter from './arion/socialWeek.js';
 import canvasReelsRouter from './arion/canvasReels.js';
+// IDA voice phase 2 (10 Dec 2026): the look rounds' pictures, made by the real picture maker, cached per business.
+import voiceLooksRouter from './arion/voiceLooks.js';
 import arionAgentsRouter from './arion/agents.js';
 import reviewRepliesRouter from './arion/reviewReplies.js';
 import siteAuditsRouter from './arion/siteAudits.js';
@@ -308,6 +310,9 @@ router.use('/social-week/:outputId/skip', requireArionTenantAdmin);
 router.use(socialWeekRouter);
 // The monthly reel allowance for reels an owner makes himself in Canvas Studio (20 Nov 2026).
 router.use(canvasReelsRouter);
+// Making the pictures spends image calls: an owner's or admin's, like the content plan's writes.
+router.use('/voice-looks', requireArionTenantAdmin);
+router.use(voiceLooksRouter);
 
 // ARGUS pack 1 — Settings -> ARION -> Agents. The activity/runs/settings read
 // models and, crucially, the PUT that can switch the agent on for a business:
