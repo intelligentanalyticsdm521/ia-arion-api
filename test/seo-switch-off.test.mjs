@@ -43,6 +43,20 @@ test('C1 the checks: keywords, readings (side by side a month first), audit, lin
   assert.equal(stale.passed, false);
 });
 
+test('C2 links on Essentials (D-SEO-RII-NO-LINK-CHECK): a Bing check passes; none fails and says Bing is the only route on that plan', () => {
+  const okEss = evaluateChecks({ ...GOOD, recentAiAnswers: 0 }, { seo_addon_tier: 'essentials' }, NOW);
+  assert.ok(okEss.every((c) => c.passed), 'an Essentials site with a link check of ours passes every check');
+  const noneEss = evaluateChecks({ ...GOOD, lastLinkDay: null }, { seo_addon_tier: 'essentials' }, NOW).find((c) => c.key === 'links');
+  assert.equal(noneEss.passed, false, 'still a fail: the Portal links card would have nothing of ours');
+  assert.match(noneEss.detail, /^No link check of ours for the site's own domain\./);
+  assert.match(noneEss.detail, /essentials plan it comes only from Bing Webmaster Tools/);
+  assert.match(noneEss.detail, /Growth and Authority only/);
+  const noneGrowth = evaluateChecks({ ...GOOD, lastLinkDay: null }, { seo_addon_tier: 'growth' }, NOW).find((c) => c.key === 'links');
+  assert.match(noneGrowth.detail, /data feed \(quarterly on Growth, monthly on Authority\) or from Bing/);
+  const old = evaluateChecks({ ...GOOD, lastLinkDay: ago(121) }, { seo_addon_tier: 'essentials' }, NOW).find((c) => c.key === 'links');
+  assert.equal(old.passed, false, 'older than 120 days does not count');
+});
+
 /** A pool that fails the test the moment anything touches it. */
 const untouchable = new Proxy({}, { get(_t, k) { throw new Error(`the dry run touched the database (${String(k)})`); } });
 
