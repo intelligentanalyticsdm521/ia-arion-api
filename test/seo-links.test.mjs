@@ -25,7 +25,7 @@ import { feedIntervalDays, isLinkCheckDue, nextCheckDay, websiteCheckMaxUsd, bac
 import { parseSummary, parseReferringDomains, buyWebsiteLinks } from '../lib/seoLinks/linkFeed.js';
 import { readBingOwnLinks } from '../lib/seoLinks/bingLinks.js';
 import { buyLive } from '../lib/seoFeedLive.js';
-import { runSeoLinkTick, LINK_FEATURE_KEY, LINK_NOT_CONFIGURED_MESSAGE } from '../lib/seoLinks/runner.js';
+import { runSeoLinkTick, bingFailedLine, LINK_FEATURE_KEY, LINK_NOT_CONFIGURED_MESSAGE } from '../lib/seoLinks/runner.js';
 import { createSeoLinksRouter } from '../routes/arion/seoLinks.js';
 import { readOwnLinks } from '../lib/seoLinks/read.js';
 import { createSeoLinksTickRouter } from '../routes/internal/seoLinksTick.js';
@@ -206,6 +206,33 @@ test('runner, without the account: Bing is still read, nothing is bought or clai
   assert.equal(s.bingRead, 1);
   assert.deepEqual(store.rows.map((r) => [r.source, r.domain, r.referringDomains, r.links]), [['bing', 'exampleplumbing.com', 1, 4]]);
   assert.equal(store.strengthRuns, 1, 'link strength scored again after a check');
+});
+
+test('runner, Essentials with Bing connected: Bing is its link check; a Bing read that does not come back is logged and put on the History (D-SEO-RII-NO-LINK-CHECK)', async () => {
+  const ess = () => site({ seo_addon_tier: 'essentials', bing_api_key: null, bing_site_url: 'https://exampleplumbing.com/' });
+  const ok = { getLinkCounts: async () => ({ links: [{ url: 'https://exampleplumbing.com/', count: 2 }], totalPages: 1 }), getUrlLinks: async () => ({ details: [{ url: 'https://news.org/a' }], totalPages: 1 }) };
+  const read = fakeStore();
+  const s = await runSeoLinkTick(fakeDb({ sites: [ess()] }), deps(okFeed(), read, { env: { BING_WMT_API_KEY: 'master' }, bing: ok }));
+  assert.equal(s.bingRead, 1, 'Essentials gets the free Bing link check with the master key');
+  assert.deepEqual(read.rows.map((r) => [r.source, r.domain, r.is_own]), [['bing', 'exampleplumbing.com', true]]);
+  assert.equal(s.websitesChecked, 0, 'never a paid check on Essentials');
+
+  const logs = [];
+  const failed = fakeStore();
+  const f = await runSeoLinkTick(fakeDb({ sites: [ess()] }), deps(okFeed(), failed, { env: { BING_WMT_API_KEY: 'master' }, bing: NO_BING, log: (m) => logs.push(m) }));
+  assert.equal(f.bingRead, 0);
+  assert.equal(f.bingSkipped, 1);
+  assert.equal(failed.rows.length, 0, 'nothing claimed for a read that did not come back');
+  assert.ok(logs.some((m) => m.includes(SITE) && /Bing links/.test(m)), `logged: ${JSON.stringify(logs)}`);
+  assert.equal(failed.history.length, 1, 'one History line');
+  const h = failed.history[0];
+  assert.equal(h.kind, 'checks_failed');
+  assert.equal(h.siteId, SITE);
+  assert.equal(h.oncePerDay, true, 'held to one a day');
+  assert.match(h.detail, /^Link check/, 'the once-a-day guard matches lines that start "Link check"');
+  assert.match(h.detail, /https:\/\/exampleplumbing\.com\//);
+  assert.match(h.detail, /added and verified in Bing Webmaster Tools/);
+  assert.equal(bingFailedLine('https://x.com/', { ok: false, code: 'other', message: 'Bing said no.' }), 'Link check from Bing did not run: Bing said no. It is tried again tomorrow.');
 });
 
 test('runner, Authority switched on: the site and its competitors bought, each claimed first, cost rows before the check is written', async () => {
