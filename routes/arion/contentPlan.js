@@ -451,7 +451,7 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
       if (!(await ready(res, pool))) return undefined;
       const tenantId = req.tenant.tenantId;
       const tz = await zoneOf(tenantId, pool);
-      let item = await (deps.recentPieceByTopic || recentPieceByTopic)(pool, { tenantId, topic: read.topic, minutes: 30 });
+      let item = await (deps.recentPieceByTopic || recentPieceByTopic)(pool, { tenantId, topic: read.topic, minutes: 30, roleKey: read.roleKey });
       const again = !!item;
       if (!item) {
         [item] = await (deps.addPlanItems || addPlanItems)(pool, {

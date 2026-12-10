@@ -75,3 +75,36 @@ test('W4 a draft the model returns with a leading space and em dashes comes back
   assert.equal(res.draft.title, "Gutter cleaning: Here's What Our Crew Covers");
   for (const f of ['title', 'body_markdown', 'meta_description']) assert.doesNotMatch(res.draft[f], /[—–]/, f);
 });
+
+// The re-click (DEV 10 Dec 2026, 21:03Z): the same ask, now a social card, got the blog row asked for 20 minutes before
+// back ("again", nothing started): the 30-minute same-topic check only ever looked at Blog rows.
+import { recentPieceByTopic } from '../lib/contentPlan/store.js';
+import { makeContentPlanRouter } from '../routes/arion/contentPlan.js';
+
+test('W5 the 30-minute same-topic check is per role: a social ask never gets the blog row back', async () => {
+  const seen = [];
+  const pool = { request() { const q = { input(n, _t, v) { seen.push([n, v]); return q; }, async query(text) { seen.push(['sql', text]); return { recordset: [] }; } }; return q; } };
+  await recentPieceByTopic(pool, { tenantId: T, topic: 'gutter cleaning', roleKey: 'arion.social' });
+  assert.deepEqual(seen.find(([n]) => n === 'role'), ['role', 'arion.social']);
+  assert.match(seen.find(([n]) => n === 'sql')[1], /i\.role_key = @role/);
+  seen.length = 0;
+  await recentPieceByTopic(pool, { tenantId: T, topic: 'gutter cleaning' });
+  assert.deepEqual(seen.find(([n]) => n === 'role'), ['role', 'arion.blog'], 'a blog ask, as before');
+
+  const asked = [];
+  const router = makeContentPlanRouter({
+    getPool: async () => ({}), briefFor: async () => ({ ok: true, brief: {} }),
+    deps: {
+      planSchemaReady: async () => true, timeZoneFor: async () => 'America/Chicago',
+      recentPieceByTopic: async (_p, a) => { asked.push(a.roleKey); return null; },
+      addPlanItems: async (_p, a) => [{ id: 'c5555555-5555-4555-8555-555555555555', month: a.month, status: 'proposed' }],
+      writeItems: async (a) => ({ accepted: a.itemIds, refused: [], done: Promise.resolve([]) }),
+    },
+  });
+  const layer = router.stack.find((l) => l.route?.path === '/content-plan/piece' && l.route.methods.post);
+  const res = { code: 200, body: null, status(c) { res.code = c; return res; }, json(b) { res.body = b; return res; } };
+  await layer.route.stack[0].handle({ params: {}, body: { topic: 'our gutter cleaning visits this month', role: 'arion.social', place: false }, tenant: { tenantId: T }, query: {} }, res);
+  assert.equal(res.code, 202);
+  assert.deepEqual(asked, ['arion.social']);
+  assert.equal(res.body.data.started, 1);
+});
