@@ -262,17 +262,20 @@ test('keyword placement is blog semantics — social copy is not F4-skipped for 
 // Mutations (each made once, the named test red, restored): buildSystemPrefix `const social = isSocialType(contentType);`
 //   -> `const social = false;` -> "a social post is told its own shape ..." RED; bodyToSave `isSocialType(contentType) ?`
 //   -> `false ?` -> "social copy is saved as plain text ..." RED.
-test('a social post is told its own shape: no headings, no marks, 60 to 180 words; a blog post keeps the keyword-first rules', () => {
+// IDA voice phase 1 (10 Dec 2026, design section 11): a social post is a visual with 1-2 lines, never 60 to 180 words.
+test('a social post is told its own shape: a visual with 1-2 lines, no headings, no marks; a blog post keeps the keyword-first rules', () => {
   const social = buildSystemPrefix({ brandVoice: 'direct', contentType: 'social_post' });
-  assert.ok(social.includes('A social post has NO'), 'rule 1 for social copy');
-  assert.ok(social.includes('SHAPE OF A SOCIAL POST: 60 to 180 words of plain text'));
+  assert.ok(social.includes('1. A social post is a VISUAL with one or two short on-screen lines'), 'rule 1 for social copy');
+  assert.ok(social.includes('NO headings, no subheadings and no markdown marks'));
+  assert.ok(social.includes('META (Facebook, Instagram, TikTok): mostly reels and visual cards, NEVER PARAGRAPHS'));
+  assert.ok(!social.includes('60 to 180 words'));
   assert.ok(!social.includes('at least one\n   subheading'), 'the blog rule is not given to a social post');
   const carousel = buildSystemPrefix({ brandVoice: 'direct', contentType: 'social_carousel' });
-  assert.ok(carousel.includes('The post CAPTION (body_markdown) is plain text'));
+  assert.ok(carousel.includes('The post CAPTION (body_markdown) is plain text, at most one sentence'));
   assert.ok(carousel.includes('"slides"'), 'the carousel keeps its slides contract');
   const blog = buildSystemPrefix({ brandVoice: 'direct', contentType: 'blog_post' });
   assert.ok(blog.includes('at least one\n   subheading'), 'a blog post keeps the keyword-first rule');
-  assert.ok(!blog.includes('SHAPE OF A SOCIAL POST'));
+  assert.ok(!blog.includes('NEVER PARAGRAPHS'));
 });
 
 test('social copy is saved as plain text (heading hashes and bold marks come off, line breaks stay); a blog body is saved as written', () => {

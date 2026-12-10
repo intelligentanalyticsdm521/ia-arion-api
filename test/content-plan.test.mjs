@@ -87,24 +87,29 @@ test('the drafting prompt carries the playbook, the learnings, the profile and t
   assert.ok(sys.includes('WHAT HAS BEEN LEARNED FROM RESULTS') && sys.includes('Tuesday posts get twice the clicks.'));
   assert.ok(sys.includes('What it does: Lawn care for homeowners.'));
   assert.ok(sys.includes('Who it is for: Homeowners in the north suburbs'));
-  assert.ok(sys.includes('What makes it different: Same crew every visit'));
+  // IDA voice phase 1: the differentiators are the business's proof points in the voice profile.
+  assert.ok(sys.includes('What it brings (its proof points; claim nothing beyond them): Same crew every visit'));
   assert.ok(sys.includes("THE OWNER'S RULES") && sys.includes('Never mention prices on social.'));
   assert.ok(sys.includes('NON-NEGOTIABLE RULES'), 'the fixed safety rules stay');
   // Stable per business: the same layers give the same prefix (it is the cached half).
   assert.equal(sys, buildSystemPrefix({ brandVoice: 'Plain.', contentType: 'blog_post', layers: LAYERS }));
-  // No layers: the prefix the weekly run always had.
-  assert.ok(!buildSystemPrefix({ brandVoice: 'Plain.', contentType: 'blog_post' }).includes('PLAYBOOK'));
+  // No layers: no playbook (the voice guardrails still stand).
+  const bare = buildSystemPrefix({ brandVoice: 'Plain.', contentType: 'blog_post' });
+  assert.ok(!bare.includes('PLAYBOOK'));
+  assert.ok(bare.includes('1. VOICE GUARDRAILS') && bare.includes('How it sounds: Plain.'));
 });
 
-test('a playbook that sets a length wins over the built-in social 60 to 180 words; silence keeps the default', () => {
+// IDA voice phase 1 (Brandon 10 Dec 2026, design section 11): never paragraphs on social, whatever length a playbook names.
+test('a social post is one or two lines whatever length the playbook names', () => {
   assert.equal(playbookSetsLength('Keep each post 40-80 words.'), true);
   assert.equal(playbookSetsLength('Under 150 words.'), true);
   assert.equal(playbookSetsLength('Friendly and short.'), false);
   const long = buildSystemPrefix({ brandVoice: 'x', contentType: 'social_post', layers: { ...LAYERS, knowledge: undefined, playbookMd: 'Each post is 200 to 260 words.' } });
-  assert.ok(!long.includes('60 to 180 words'), 'the playbook\'s own length is obeyed');
-  assert.ok(long.includes('as long as the playbook below says'));
+  assert.ok(!long.includes('60 to 180 words') && !long.includes('as long as the playbook below says'));
+  assert.ok(long.includes('META (Facebook, Instagram, TikTok): mostly reels and visual cards, NEVER PARAGRAPHS'));
+  assert.ok(long.includes("The playbook's word counts are for its other pieces: a social post stays one or two lines."));
   const silent = buildSystemPrefix({ brandVoice: 'x', contentType: 'social_post', layers: { profile: {}, playbookMd: 'Friendly and short.' } });
-  assert.ok(silent.includes('60 to 180 words'));
+  assert.ok(silent.includes('NEVER PARAGRAPHS') && !silent.includes('60 to 180 words'));
 });
 
 test('the user turn carries ALREADY COVERED (ARION\'s drafts and the website\'s posts) and the plan row', () => {

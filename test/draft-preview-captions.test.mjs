@@ -71,11 +71,15 @@ test('a social draft is asked for a caption per channel, with the defaults when 
   assert.ok(!Object.keys(draftSchema('blog_post').properties).some((k) => k.startsWith('caption_')), 'a blog post has no captions');
   const prompt = buildSystemPrefix({ contentType: 'social_post' });
   assert.match(prompt, /"caption_facebook": string, "caption_instagram": string, "caption_linkedin": string/);
-  assert.match(prompt, /Follow the playbook first/);
-  assert.match(prompt, /Facebook is 1-2 short lines plus the idea of the\s+link, no hashtags/);
-  assert.match(prompt, /Instagram is a hook line, a short body, then up to 5 hashtags at the end/);
-  assert.match(prompt, /LinkedIn is professional, 1-3 short paragraphs, at most 3 hashtags/);
-  assert.match(prompt, /body_markdown stays the\s+default caption/);
+  // IDA voice phase 1 (10 Dec 2026, design sections 11-13): Facebook and Instagram captions are one sentence under 20
+  // words; LinkedIn is the longer post (1,300-2,500 characters); never a link (it goes in first_comment).
+  assert.match(prompt, /Facebook and Instagram captions are one sentence under 20\s+words, the point first/);
+  assert.match(prompt, /LinkedIn is the\s+longer post: a one-line hook, then short paragraphs, about 1,300-2,500 characters/);
+  assert.match(prompt, /No link in any\s+caption/);
+  assert.match(prompt, /"first_comment": string/);
+  assert.doesNotMatch(prompt, /Instagram is a hook line, a short body/);
+  assert.doesNotMatch(prompt, /1-3 short paragraphs/);
+  assert.match(prompt, /body_markdown stays\s+the default lines/);
   assert.doesNotMatch(buildSystemPrefix({ contentType: 'blog_post' }), /caption_/);
 });
 
