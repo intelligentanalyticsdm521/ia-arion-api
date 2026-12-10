@@ -16,6 +16,7 @@
  */
 
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import sql from 'mssql';
 import { getServicesPool } from '../db/servicesPool.js';
 import { hashSiteToken } from '../lib/siteToken.js';
@@ -218,12 +219,23 @@ router.post('/site-ready', async (req, res) => {
 //
 // Auth: shared secret in `x-worker-secret` header. Both arion-api and the
 // worker container have PROVISIONER_SHARED_SECRET set to the same value.
+// FAILS CLOSED (code sweep 1210 S4): with the secret unset the door answers
+// 503 and changes nothing. It used to skip the check, so anyone could move a
+// site's provisioning state by job id.
 // ---------------------------------------------------------------------------
-router.post('/worker-progress', async (req, res) => {
-  const expected = process.env.PROVISIONER_SHARED_SECRET || '';
-  if (expected && req.headers['x-worker-secret'] !== expected) {
-    return res.status(401).json({ error: 'unauthorized' });
+export function workerSecretCheck(header, expected = process.env.PROVISIONER_SHARED_SECRET || '') {
+  if (!expected) return { ok: false, status: 503, error: 'worker_secret_not_configured' };
+  const got = Buffer.from(typeof header === 'string' ? header : '', 'utf8');
+  const want = Buffer.from(expected, 'utf8');
+  if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) {
+    return { ok: false, status: 401, error: 'unauthorized' };
   }
+  return { ok: true };
+}
+
+router.post('/worker-progress', async (req, res) => {
+  const auth = workerSecretCheck(req.headers['x-worker-secret']);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
 
   const { jobId, state, details = {} } = req.body || {};
   if (!jobId || !state) {
