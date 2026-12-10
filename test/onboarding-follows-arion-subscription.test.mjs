@@ -111,7 +111,7 @@ test('index.js puts the gate in front of all three setup routers', () => {
     ['/onboarding/google-oauth', 'onboardingGoogleOauthRouter'],
     ['/onboarding/bing-oauth', 'onboardingBingOauthRouter'],
   ]) {
-    const re = new RegExp(`app\\.use\\(\\s*'${mount.replace(/\//g, '\\/')}',[^;]*?tenantResolution,\\s*requireArionSubscription\\(\\),\\s*${router},\\s*\\);`);
+    const re = new RegExp(`app\\.use\\(\\s*'${mount.replace(/\//g, '\\/')}',[^;]*?tenantResolution,\\s*requireTenantMember,\\s*requireArionSubscription\\(\\),\\s*${router},\\s*\\);`);
     assert.match(src, re, `${mount} is mounted behind requireArionSubscription()`);
   }
 });

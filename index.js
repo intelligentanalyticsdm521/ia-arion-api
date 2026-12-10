@@ -8,6 +8,7 @@ import express from 'express';
 import { requireAuth } from './middleware/requireAuth.js';
 import { tenantResolution } from './middleware/tenantResolution.js';
 import { requireArionAccess } from './middleware/requireArionAccess.js';
+import { requireTenantMember } from './middleware/requireTenantMember.js';
 // ARION feature gate — "is this feature in your plan?" (11 Oct 2026). Each
 // tiered path names a catalog feature key (middleware/arionRouteFeatures.js
 // ROUTE_FEATURES); platform-api's payload.features[key] answers it. Replaces
@@ -245,6 +246,7 @@ app.use(
   enforceEmergencyReadOnly(),
   enforceViewAsReadOnly(),
   tenantResolution,
+  requireTenantMember,
   requireArionSubscription(),
   onboardingRunnerRouter,
 );
@@ -259,6 +261,7 @@ app.use(
   enforceEmergencyReadOnly(),
   enforceViewAsReadOnly(),
   tenantResolution,
+  requireTenantMember,
   requireArionSubscription(),
   onboardingGoogleOauthRouter,
 );
@@ -268,6 +271,7 @@ app.use(
   enforceEmergencyReadOnly(),
   enforceViewAsReadOnly(),
   tenantResolution,
+  requireTenantMember,
   requireArionSubscription(),
   onboardingBingOauthRouter,
 );
@@ -311,7 +315,7 @@ app.use('/arion/sso', express.json(), ssoRouter);
 app.use('/arion', requireAuth, enforceEmergencyReadOnly(), enforceViewAsReadOnly(), tenantResolution, requireArionAccess, arionRouteFeatures(), freeSiteOwnerSeen(), arionRouter);
 // ARGUS AI credit endpoints — gated by standard tenant resolution, not
 // product-access (every tenant can see their balance even without ARION).
-app.use('/argus', requireAuth, enforceEmergencyReadOnly(), enforceViewAsReadOnly(), tenantResolution, argusRouter);
+app.use('/argus', requireAuth, enforceEmergencyReadOnly(), enforceViewAsReadOnly(), tenantResolution, requireTenantMember, argusRouter);
 
 // Brandon 2026-06-21 — ARION Platform Pulse (Trend+Intel)/2 per the canonical
 // equal-weight architecture. Read by platform-api to compose Business Pulse.
