@@ -269,10 +269,11 @@ test('round 2: the social guard flags a seasonal deadline in a caption ("before 
 });
 const textOf2 = (d) => [d.title, d.body_markdown, d.caption_facebook, d.caption_instagram, d.caption_linkedin].join('\n');
 
-test('round 2: a LinkedIn post under 1,100 characters is flagged too short; 1,100 and up is not; short when the owner asked is not', () => {
+test('round 3: a LinkedIn post under 1,300 characters is flagged too short (the real 1,160); 1,300 and up is not; short when the owner asked is not', () => {
   const keys = (text, o) => socialLengthFlags({ lines: 'One.', captions: [{ text, platform: 'linkedin' }] }, o).map((f) => f.key);
   assert.deepEqual(keys('x'.repeat(896)), ['linkedin_too_short']);
-  assert.deepEqual(keys('x'.repeat(1100)), []);
+  assert.deepEqual(keys('x'.repeat(1160)), ['linkedin_too_short'], 'the roofer post of round 2');
+  assert.deepEqual(keys('x'.repeat(1300)), []);
   assert.deepEqual(keys('x'.repeat(400), { linkedinShortOk: true }), []);
   assert.deepEqual(keys(''), [], 'no LinkedIn version: nothing to measure');
 });
@@ -302,25 +303,26 @@ test('round 2: patterns pass, the judge fails it (an invented claim): one rewrit
     contentType: 'social_post', layers: LAYERS, brief: { whatWeSell: ['Mowing', 'Edging'], whereWeWork: ['Town'], approvedOffers: [], approvedProof: [] },
     callImpl: replying([post('We time our work to the soil.\nSame crew.'), post('Same crew every visit.\nEdges cut clean.')], seen, [fail], judged),
   });
-  assert.equal(judged.length, 1, 'the judge runs once per draft');
+  assert.equal(judged.length, 2, 'the first draft, then the final draft (at most 2)');
   assert.match(judged[0], /THE DRAFT:/);
   assert.equal(seen.length, 2, 'one rewrite');
   assert.match(seen[1], /THE VOICE CHECK FLAGGED YOUR DRAFT: "We time our work to the soil" \(not in the profile\)/);
   assert.deepEqual(res.voiceFlags, [], 'the judged quote is gone from the rewrite');
   assert.equal(res.voiceRewrote, true);
-  assert.deepEqual(res.voiceJudged, { pass: false, reasons: fail.reasons });
+  assert.deepEqual(res.voiceJudged, { pass: true, reasons: [] }, 'the verdict on the FINAL draft');
 });
 
-test('round 2: the judge\'s quote still in the rewrite stays flagged (voice_judge), and the judge is not called twice', async (t) => {
+test('round 3: the final draft is judged again; a claim still in the rewrite stays flagged (voice_judge); 2 judge calls at most', async (t) => {
   t.mock.method(console, 'warn', () => {});
   const seen = []; const judged = [];
   const fail = { pass: false, reasons: [{ kind: 'invented_claim', quote: 'We time our work to the soil', why: 'not in the profile' }] };
   const same = post('We time our work to the soil.\nSame crew.');
   const res = await draftContentUnit({
     pool: recordingPool(), tenantId: T, topic: { keyword: 'spring yards' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
-    contentType: 'social_post', layers: LAYERS, callImpl: replying([same, same], seen, [fail], judged),
+    contentType: 'social_post', layers: LAYERS, callImpl: replying([same, same], seen, [fail, fail], judged),
   });
-  assert.equal(judged.length, 1);
+  assert.equal(judged.length, 2);
+  assert.equal(seen.length, 2, 'still one rewrite');
   assert.deepEqual(res.voiceFlags.map((f) => `${f.rule}:${f.key}`), ['voice_judge:judge_invented_claim']);
   assert.ok(res.guardrails.failures.some((f) => f.rule === 'voice_check'), 'the reason is on the draft');
 });
@@ -347,4 +349,19 @@ test('round 2: the judge reads the business\'s own facts and the ask rule; an ow
     callImpl: replying([post('Same crew.')], owner, [], ownerJudged),
   });
   assert.equal(ownerJudged.length, 0);
+});
+
+test('round 3: a pattern flag no longer hides an invented line: the rewrite is judged, and its claim is flagged (the roofer case)', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const seen = []; const judged = [];
+  const fail = { pass: false, reasons: [{ kind: 'invented_claim', quote: 'Neighbors have asked us all season', why: 'not in the profile' }] };
+  const res = await draftContentUnit({
+    pool: recordingPool(), tenantId: T, topic: { keyword: 'spring yards' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
+    contentType: 'social_post', layers: LAYERS,
+    callImpl: replying([post('Book before winter.\nSame crew.'), post('Neighbors have asked us all season.\nSame crew.')], seen, [fail], judged),
+  });
+  assert.equal(seen.length, 2, 'the deadline is rewritten once');
+  assert.equal(judged.length, 1, 'the first draft was pattern-flagged, so only the final is judged');
+  assert.match(judged[0], /Neighbors have asked us all season/);
+  assert.deepEqual(res.voiceFlags.map((f) => `${f.rule}:${f.key}`), ['voice_judge:judge_invented_claim']);
 });
