@@ -51,7 +51,11 @@ test("a site that ALREADY has a project must not create another (the money bug)"
     se_ranking_project_id: "2671555", // ← the column loadSiteRow used to omit
   };
 
-  const result = await configureForTier(site, "growth");
+  // The project path itself (SE Ranking is retired by default, lib/seRankingRetired.js).
+  const prevEnabled = process.env.SERANKING_ENABLED;
+  process.env.SERANKING_ENABLED = "1";
+  let result;
+  try { result = await configureForTier(site, "growth"); } finally { if (prevEnabled === undefined) delete process.env.SERANKING_ENABLED; else process.env.SERANKING_ENABLED = prevEnabled; }
 
   // configureForTier reuses the id rather than creating. If this comes back as
   // anything else, we just bought a second subscription for a site we already pay

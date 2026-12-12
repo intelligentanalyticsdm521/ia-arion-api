@@ -29,6 +29,9 @@
  *   node scripts/_map_seranking_history.mjs --engine-list   (read each project's
  *        engine list from SE Ranking, read-only, to map every engine; without
  *        it only the site's main engine is mapped, as Google desktop)
+ *        SE Ranking is retired (lib/seRankingRetired.js, 12 Dec 2026): a run
+ *        with --engine-list also needs SERANKING_ENABLED=1 for that run, or
+ *        no engine list is read.
  *   node scripts/_map_seranking_history.mjs --batch 20000   (rows per insert)
  *
  * Re-runs insert nothing twice: each map is keyed by (site, SE Ranking id),
