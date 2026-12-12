@@ -25,6 +25,18 @@ export function createSeoHistorySyncRouter(deps = {}) {
       const pool = deps.getPool ? await deps.getPool() : await (await import('../../db/servicesPool.js')).getServicesPool();
       const run = deps.run || (await import('../../lib/seoHistorySync.js')).runNightlyHistorySync;
       const summary = await run(pool, { log: (m) => console.log(`[seo-history-sync] ${m}`) });
+      // A site whose copy failed is never a quiet success: the run answers 500
+      // (core.error_log keeps it, and arion-func fails the timer run), with the
+      // summary saying which sites failed and why. Before 10 Dec 2026 every
+      // site could fail and the door still said ok (D-SEO-DAILY-RANK-READINGS-STOPPED).
+      if (Number(summary?.failed || 0) > 0) {
+        const first = (summary.perSite || []).find((p) => p.error);
+        return res.status(500).json({
+          ok: false,
+          summary,
+          error: { code: 'HISTORY_SYNC_SITE_FAILED', message: `${summary.failed} of ${summary.sites} site copies failed${first ? `: ${first.error}` : ''}`.slice(0, 400), status: 500 },
+        });
+      }
       res.json({ ok: true, summary });
     } catch (err) {
       console.error('[internal:seo-history-sync/tick]', err);

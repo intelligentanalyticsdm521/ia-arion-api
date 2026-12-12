@@ -51,6 +51,9 @@ const MOVED = randomUUID().toUpperCase();
 const NEVER = randomUUID().toUpperCase();
 const BYHAND = randomUUID().toUpperCase();
 const TENANT = randomUUID().toUpperCase();
+// The night these October readings are copied on: the nightly copy reads only
+// its window (NIGHTLY_WINDOW_DAYS before the run), D-SEO-DAILY-RANK-READINGS-STOPPED.
+const NIGHT = new Date('2026-10-05T03:40:00Z');
 
 before(async () => {
   if (skipReason) return;
@@ -142,7 +145,7 @@ test('the nightly copy: moved sites only, never a first mapping or an engine map
   ]);
   await seed(NEVER, [['21', '777', 'roof repair', null, 2, '2026-10-02']]);
 
-  const first = await runNightlyHistorySync(pool, { siteIds: [MOVED, NEVER] });
+  const first = await runNightlyHistorySync(pool, { siteIds: [MOVED, NEVER], now: NIGHT });
   assert.equal(first.sites, 1, 'only the moved site is copied for');
   assert.equal(first.failed, 0);
   assert.equal(first.copied, 4, 'the next day\'s readings on the mapped engine: 2 old keywords + the new keyword and its competitor');
@@ -168,7 +171,7 @@ test('the nightly copy: moved sites only, never a first mapping or an engine map
   assert.doesNotMatch(hist[0].detail_plain, /SE Ranking|seranking|tenant/i);
 
   // idempotent: a second run the same night copies nothing, and says so
-  const second = await runNightlyHistorySync(pool, { siteIds: [MOVED, NEVER] });
+  const second = await runNightlyHistorySync(pool, { siteIds: [MOVED, NEVER], now: NIGHT });
   assert.equal(second.failed, 0);
   assert.equal(second.copied, 0, 'a second run copies nothing');
   assert.equal(second.keywordsAdded, 0);
@@ -202,7 +205,7 @@ test('never an engine map, even when the main-engine rule would make one: a site
     // a keyword read only on the engine the hand run left unmapped
     ['11', '503', 'gutter repair', null, 20, '2026-10-02'],
   ]);
-  const night = await runNightlyHistorySync(pool, { siteIds: [BYHAND] });
+  const night = await runNightlyHistorySync(pool, { siteIds: [BYHAND], now: NIGHT });
   assert.equal(night.failed, 0);
   assert.equal(night.copied, 1, 'only the new reading on the hand-mapped engine');
   assert.equal(await count(BYHAND, `SELECT COUNT(*) n FROM arion.seo_se_ranking_engine WHERE site_id = @sid`), 1, 'never an engine map');

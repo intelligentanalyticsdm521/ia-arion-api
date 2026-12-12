@@ -20,7 +20,7 @@ async function getIdentityProviderId(platformPool, providerKey) {
   return result.recordset[0]?.identity_provider_id || null;
 }
 
-async function resolvePlatformUser(platformPool, claims) {
+export async function resolvePlatformUser(platformPool, claims) {
   const providerKey = (process.env.AUTH_PROVIDER_KEY || "external_entra").trim();
   const identityProviderId = await getIdentityProviderId(platformPool, providerKey);
   if (!identityProviderId) {

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  runConfigWatch, resolveTargets, alertTo, configOf, DEFAULT_TARGETS, DEFAULT_ALERT_TO, NO_ANSWER_AFTER,
+  runConfigWatch, resolveTargets, alertTo, configOf, DEFAULT_TARGETS, NO_ANSWER_AFTER,
 } from "../lib/configWatch.js";
 import { SETTINGS } from "../lib/configHealth.js";
 
@@ -11,6 +11,7 @@ const KV = "@Microsoft.KeyVault(SecretUri=https://kv-iadm-prod.vault.azure.net/s
 
 /** arion-api's own block reads process-style env: give it every required setting. */
 function okEnv(extra = {}) {
+  extra = { CONFIG_WATCH_ALERT_TO: "ops@example.com", ...extra };
   const env = { CONFIG_WATCH_TARGETS: "func=https://func.example/api/health,lumen=https://lumen.example/health" };
   for (const s of SETTINGS) if (!s.optional) env[s.names[0]] = "x";
   return { ...env, ...extra };
@@ -72,7 +73,7 @@ test("a new problem: ONE email naming the app, the setting, the state and the fi
   await h.run(okEnv(), { [FUNC]: bad, [LUMEN]: fine });
   assert.equal(h.sent.length, 1);
   const m = h.sent[0];
-  assert.equal(m.to, DEFAULT_ALERT_TO);
+  assert.equal(m.to, "ops@example.com");
   assert.equal(m.categoryKey, "owner_alerts");
   assert.match(m.subject, /func/);
   assert.match(m.bodyText, /func: ARION_INGEST_KEY is an unresolved Key Vault reference/);
@@ -146,9 +147,9 @@ test("the watcher's own settings never stop it alerting: unusable ones fall back
   assert.equal(resolveTargets({}, log), DEFAULT_TARGETS);
   assert.equal(resolveTargets({ CONFIG_WATCH_TARGETS: KV }, log), DEFAULT_TARGETS);
   assert.equal(resolveTargets({ CONFIG_WATCH_TARGETS: "nonsense" }, log), DEFAULT_TARGETS);
-  assert.equal(alertTo({ CONFIG_WATCH_ALERT_TO: KV }, log), DEFAULT_ALERT_TO);
+  assert.equal(alertTo({ CONFIG_WATCH_ALERT_TO: KV }, log), null);
   assert.equal(alertTo({ CONFIG_WATCH_ALERT_TO: "ops@example.com" }, log), "ops@example.com");
-  assert.equal(lines.length, 3);
+  assert.equal(lines.length, 4);
   for (const l of lines) assert.ok(l.startsWith("[config-health] arion-api: CONFIG_WATCH_"), l);
   assert.ok(DEFAULT_TARGETS.every((t) => t.self || /^https:\/\/.+\/(api\/)?health$/.test(t.url)));
   assert.deepEqual(DEFAULT_TARGETS.map((t) => t.name).sort(), ["arion-api", "arion-func", "forge-api", "iadm-webhooks", "lumen-api", "oliver-api", "platform-api"]);
