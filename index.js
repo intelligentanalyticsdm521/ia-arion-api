@@ -82,6 +82,7 @@ import auditRouter, { startAuditSweep } from './routes/audit.js';
 import { startColdSenderCarryOn } from './lib/coldSenderCarryOn.js';
 import { startScheduledPostsPublisher } from './lib/sitePublish/scheduledPosts.js';
 import { makeBrandPortalOriginTest } from './lib/brandCors.js';
+import { seRankingRetired } from './lib/seRankingRetired.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -183,7 +184,8 @@ app.get('/__meta', (req, res) => {
       hasAllowedClients: Boolean((process.env.AUTH_ALLOWED_CLIENT_IDS || '').trim()),
       arionServiceKey: (process.env.ARION_SERVICE_KEY || 'arion').trim(),
       hasGoogleOAuth: Boolean((process.env.GOOGLE_OAUTH_CLIENT_ID || '').trim()),
-      hasSeRanking: Boolean((process.env.SERANKING_API_SYSTEM_KEY || process.env.SE_RANKING_API_SYSTEM_KEY || '').trim()),
+      // SE Ranking is retired (lib/seRankingRetired.js): a key alone is not "has SE Ranking".
+      hasSeRanking: !seRankingRetired() && Boolean((process.env.SERANKING_API_SYSTEM_KEY || process.env.SE_RANKING_API_SYSTEM_KEY || '').trim()),
       hasIngestKey: Boolean((process.env.ARION_INGEST_KEY || '').trim())
     }
   });
