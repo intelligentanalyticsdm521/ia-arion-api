@@ -163,7 +163,7 @@ async function main() {
     database: DATABASE,
     options: { encrypt: true },
     connectionTimeout: 15000,
-    requestTimeout: 120000,
+    requestTimeout: Number(process.env.MIGRATION_REQUEST_TIMEOUT_MS) || 120000,
     authentication: {
       type: "azure-active-directory-access-token",
       options: { token: token.token },
