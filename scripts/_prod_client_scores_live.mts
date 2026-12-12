@@ -32,11 +32,11 @@ async function getKey(): Promise<string> {
       try { const s = await kv.getSecret(n); if (s?.value) { console.log(`[key] from KV secret ${n}`); return s.value.trim(); } } catch {}
     }
   } catch {}
-  const src = fs.readFileSync(new URL('./_verify_seranking_rii.mjs', import.meta.url), 'utf8');
-  const m = src.match(/SR_KEY = '([0-9a-f]{20,})'/);
-  if (!m) throw new Error('No SE Ranking key found');
-  console.log('[key] from existing verify script');
-  return m[1];
+  // The key is never kept in a tracked file (12 Dec 2026: the old verify script held it).
+  const envKey = String(process.env.SERANKING_API_SYSTEM_KEY || '').trim();
+  if (!envKey) throw new Error('No SE Ranking key found (set SERANKING_API_SYSTEM_KEY)');
+  console.log('[key] from SERANKING_API_SYSTEM_KEY');
+  return envKey;
 }
 
 const KEY = await getKey();
