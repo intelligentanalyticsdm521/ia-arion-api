@@ -5,7 +5,8 @@
  * domain paths described in the onboarding spec:
  *
  *   1. /check        — search availability across common TLDs (no auth)
- *   2. /purchase     — buy domain via Hostinger (auth: signup session token)
+ *   2. /purchase     — CLOSED: refuses every request (403). Domains are bought
+ *                      by the paid signup in submit.js (registerPurchasedDomain).
  *   3. /byod         — register a Bring-Your-Own-Domain entry, get nameserver instructions
  *   4. /byod/status  — poll DNS to see if client has updated their nameservers
  *
@@ -19,10 +20,6 @@
 import { Router } from 'express';
 import {
   getDomainAvailability,
-  purchaseDomain,
-  enableDomainLock,
-  enablePrivacyProtection,
-  createWhoisProfile,
   listDomains,
   domainItemFor,
 } from '../../lib/hostinger.js';
@@ -30,10 +27,15 @@ import {
   verifyHostingerNameservers,
   getByodInstructions,
 } from '../../lib/dnsVerifier.js';
+import { requireFounder } from '../../middleware/requireFounder.js';
 
 const router = Router();
 
 const DEFAULT_TLDS = ['com', 'net', 'co', 'io', 'online', 'shop', 'org'];
+// /check is public: one call may ask about at most this many TLDs, each a
+// plain TLD, so an anonymous caller cannot fan out unbounded Hostinger calls.
+const MAX_CHECK_TLDS = 10;
+const TLD_RE = /^[a-z]{2,24}$/;
 const MARKUP_FLAT_USD = 4;
 const MARKUP_PCT = 0.30;
 
@@ -90,6 +92,11 @@ router.post('/check', async (req, res) => {
       error: { code: 'VALIDATION_ERROR', message: 'Invalid domain label', status: 400 },
     });
   }
+  if (tlds.length > MAX_CHECK_TLDS || !tlds.every((t) => TLD_RE.test(t))) {
+    return res.status(400).json({
+      error: { code: 'VALIDATION_ERROR', message: `Up to ${MAX_CHECK_TLDS} plain TLDs (letters only)`, status: 400 },
+    });
+  }
 
   const candidates = tlds.map((tld) => `${label}.${tld}`);
 
@@ -141,9 +148,12 @@ router.post('/check', async (req, res) => {
 // GET /hostinger-existing  — list domains already on the IA master Hostinger
 // account. Used by the founder wizard when `domain_choice = 'hostinger_existing'`
 // so the operator can pick from a real dropdown instead of typing an FQDN.
-// Public (signup context); returns just {domain, status, expires_at}, no PII.
+// FOUNDER ONLY (12 Dec 2026, found with D-ARION-DOMAIN-PURCHASE-NOAUTH): it
+// was public and listed the whole master account (every domain, status and
+// expiry) to anyone. The wizard already falls back to a typed domain when
+// this call fails.
 // ---------------------------------------------------------------------------
-router.get('/hostinger-existing', async (req, res) => {
+router.get('/hostinger-existing', requireFounder, async (req, res) => {
   try {
     const raw = await listDomains();
     // Upstream returns either an array or {data:[...]} or {domains:[...]}.
@@ -168,93 +178,20 @@ router.get('/hostinger-existing', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// POST /purchase  — buy a domain on the client's behalf
-// Requires: signup session token OR authenticated tenant.
-// Body: { domain, whois: {...}, period: 1, signupSessionId? | tenantId? }
+// /purchase  — CLOSED (D-ARION-DOMAIN-PURCHASE-NOAUTH, 12 Dec 2026).
+// This door bought a domain on the platform's Hostinger account for anyone on
+// the internet: its comment said "signup session token OR authenticated
+// tenant" but nothing checked either. No screen calls it. The paid signup buys
+// its domain in submit.js (registerPurchasedDomain) only after the signup
+// session is read. Every method is refused here and Hostinger is never called.
 // ---------------------------------------------------------------------------
-router.post('/purchase', async (req, res) => {
-  const { domain, whois } = req.body || {};
-
-  if (!isValidDomain(domain)) {
-    return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'Invalid domain', status: 400 },
-    });
-  }
-  if (!whois || !whois.email || !whois.first_name || !whois.last_name) {
-    return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'whois profile is required (first_name, last_name, email)', status: 400 },
-    });
-  }
-
-  try {
-    // 1. A WHOIS profile for the owner (the shape registerPurchasedDomain in
-    //    submit.js sends: the contact under whois_details).
-    const tld = domain.split('.').pop().toLowerCase();
-    const whoisRes = await createWhoisProfile({
-      tld,
-      country: whois.country || 'US',
-      entity_type: whois.entity_type || 'individual',
-      whois_details: {
-        first_name: whois.first_name,
-        last_name: whois.last_name,
-        email: whois.email,
-        phone: whois.phone || '',
-        address1: whois.address1 || '',
-        city: whois.city || '',
-        state: whois.state || '',
-        zip: whois.zip || '',
-        country: whois.country || 'US',
-      },
-    });
-    if (!whoisRes.ok) {
-      return res.status(502).json({
-        error: { code: 'UPSTREAM_ERROR', message: 'WHOIS profile creation failed: ' + whoisRes.error, status: 502 },
-      });
-    }
-    const whoisOwnerId = whoisRes.data?.id || whoisRes.data?.profile_id;
-
-    // 2. Purchase the domain. Hostinger needs the catalog price item (item_id)
-    //    and the owner profile (owner_id). This route used to send neither
-    //    (whoisProfileId/period are not Hostinger fields), so it could never
-    //    buy (D-HOSTINGER-CLIENT-PATHS, 27 Oct 2026). One year; the period
-    //    item for longer terms is in the catalog when it is wanted.
-    const item = process.env[`HOSTINGER_DOMAIN_ITEM_${tld.toUpperCase()}`]
-      ? { itemId: process.env[`HOSTINGER_DOMAIN_ITEM_${tld.toUpperCase()}`] }
-      : await domainItemFor(tld);
-    if (!item?.itemId) {
-      return res.status(502).json({
-        error: { code: 'UPSTREAM_ERROR', message: `Hostinger has no 1-year price for .${tld}`, status: 502 },
-      });
-    }
-    const purchase = await purchaseDomain({ domain, itemId: item.itemId, whoisOwnerId });
-    if (!purchase.ok) {
-      return res.status(502).json({
-        error: { code: 'UPSTREAM_ERROR', message: 'Domain purchase failed: ' + purchase.error, status: 502 },
-      });
-    }
-
-    // 3. Lock the domain (defense against unauthorized transfer)
-    enableDomainLock(domain).catch((e) => console.warn('[onboarding/domains] enableDomainLock failed:', e.message));
-    enablePrivacyProtection(domain).catch((e) => console.warn('[onboarding/domains] enablePrivacyProtection failed:', e.message));
-
-    return res.json({
-      data: {
-        domain,
-        status: 'registered',
-        whois_profile_id: whoisOwnerId,
-        order_id: purchase.data?.id ?? purchase.data?.order_id ?? null,
-        order_status: purchase.data?.status || null,
-        period_years: 1,
-      },
-      meta: { timestamp: new Date().toISOString() },
-    });
-  } catch (err) {
-    console.error('[onboarding/domains:purchase]', err);
-    return res.status(500).json({
-      error: { code: 'INTERNAL_ERROR', message: err.message, status: 500 },
-    });
-  }
-});
+router.all('/purchase', (req, res) => res.status(403).json({
+  error: {
+    code: 'FORBIDDEN',
+    message: 'Domains are not bought here. A domain is bought as part of a paid signup.',
+    status: 403,
+  },
+}));
 
 // ---------------------------------------------------------------------------
 // POST /byod  — client wants to use a domain they already own

@@ -49,18 +49,58 @@ test('/check asks Hostinger with POST {domain, tlds} and prices from the catalog
   assert.equal(av.body.domain, 'acmeplumbing');
 });
 
-test('/purchase sends item_id and domain_contacts.owner_id, then lock and privacy on the real paths', async () => {
+// D-ARION-DOMAIN-PURCHASE-NOAUTH (12 Dec 2026): /purchase bought a domain on the
+// platform's Hostinger account for any caller. It is closed: every method is
+// refused with 403 and Hostinger is never called, whatever the body says.
+const goodBody = { domain: 'acmeplumbing.com', whois: { first_name: 'Pat', last_name: 'Lee', email: 'pat@acme.com' } };
+for (const [label, init] of [
+  ['POST with a valid body', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(goodBody) }],
+  ['POST claiming a signup session and a tenant', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer abc', 'x-tenant-key': 't1' }, body: JSON.stringify({ ...goodBody, signupSessionId: 'cs_test_1', tenantId: 1 }) }],
+  ['POST with no body', { method: 'POST' }],
+  ['GET', { method: 'GET' }],
+  ['PUT with a valid body', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(goodBody) }],
+]) {
+  test(`/purchase refuses (${label}) with 403 and never reaches Hostinger`, async () => {
+    calls.length = 0;
+    const r = await realFetch(`${base}/purchase`, init);
+    assert.equal(r.status, 403);
+    const j = await r.json();
+    assert.equal(j.error.code, 'FORBIDDEN');
+    await new Promise((res) => setTimeout(res, 30));
+    assert.equal(calls.length, 0, JSON.stringify(calls));
+  });
+}
+
+test('/purchase variants (trailing slash, case) are refused too', async () => {
   calls.length = 0;
-  const r = await realFetch(`${base}/purchase`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ domain: 'acmeplumbing.com', whois: { first_name: 'Pat', last_name: 'Lee', email: 'pat@acme.com' } }) });
-  const j = await r.json();
-  assert.equal(r.status, 200, JSON.stringify(j));
-  const buy = calls.find((c) => c.path === '/api/domains/v1/portfolio' && c.method === 'POST');
-  assert.equal(buy.body.item_id, 'hostingercom-domain-com-usd-1y');
-  assert.equal(buy.body.domain_contacts.owner_id, 4242);
-  // Hostinger refuses without the other three when the account has no default WHOIS profile (2 Nov 2026).
-  assert.deepEqual(buy.body.domain_contacts, { owner_id: 4242, admin_id: 4242, billing_id: 4242, tech_id: 4242 });
-  assert.equal(j.data.order_id, 777);
-  await new Promise((r) => setTimeout(r, 30));
-  assert.ok(calls.some((c) => c.method === 'PUT' && c.path === '/api/domains/v1/portfolio/acmeplumbing.com/domain-lock'));
-  assert.ok(calls.some((c) => c.method === 'PUT' && c.path === '/api/domains/v1/portfolio/acmeplumbing.com/privacy-protection'));
+  for (const p of ['/purchase/', '/PURCHASE', '/Purchase']) {
+    const r = await realFetch(`${base}${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(goodBody) });
+    assert.ok(r.status === 403 || r.status === 404, `${p} -> ${r.status}`);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('the signup domain routes no longer import the Hostinger buy, WHOIS or lock calls', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../routes/onboarding/domains.js', import.meta.url), 'utf8');
+  for (const name of ['purchaseDomain', 'createWhoisProfile', 'enableDomainLock', 'enablePrivacyProtection']) {
+    assert.ok(!new RegExp(`\\b${name}\\b`).test(src), `${name} must not be used in routes/onboarding/domains.js`);
+  }
+});
+
+test('/check refuses more than 10 TLDs or a TLD that is not plain letters, before calling Hostinger', async () => {
+  calls.length = 0;
+  const many = ['com', 'net', 'org', 'io', 'co', 'shop', 'online', 'info', 'biz', 'us', 'app'];
+  for (const tlds of [many, ['com', '../x'], ['c0m'], ['com/../../billing']]) {
+    const r = await realFetch(`${base}/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'acmeplumbing', tlds }) });
+    assert.equal(r.status, 400, JSON.stringify(tlds));
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('/hostinger-existing needs a sign-in (no anonymous list of the master account)', async () => {
+  calls.length = 0;
+  const r = await realFetch(`${base}/hostinger-existing`);
+  assert.equal(r.status, 401);
+  assert.equal(calls.length, 0);
 });
