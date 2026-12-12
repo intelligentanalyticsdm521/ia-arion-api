@@ -79,6 +79,8 @@ test('onboarding writes nothing to SE Ranking for a site still holding a project
   assert.equal(r.skipped, 'se_ranking_retired');
   assert.equal(r.projectId, null);
   assert.equal(seRankingCalls().length, before);
+  const unknown = await configureForTier(site, 'platinum');
+  assert.equal(unknown.ok, false, 'an unknown tier is still refused');
 });
 
 test('Market Monitor suggestions never ask the old tracker for a site not switched off', async () => {
@@ -98,7 +100,7 @@ test('a hand run with SERANKING_ENABLED=1 does reach SE Ranking (the gate is wha
     await sr.rawRequest('GET', '/sites');
     assert.equal(seRankingCalls().length, before + 1);
   } finally {
-    delete process.env.SERANKING_ENABLED;
+    delete process.env.SERANKING_ENABLED; // unset at the top of this file
   }
 });
 
