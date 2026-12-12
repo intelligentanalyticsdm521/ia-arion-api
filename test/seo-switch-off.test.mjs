@@ -20,6 +20,7 @@ import express from 'express';
 import { evaluateChecks, recordSwitchOff, isSwitchedOff, SIDE_BY_SIDE_DAYS } from '../lib/seoOwn/switchOff.js';
 import { parseArgs, formatResult } from '../scripts/_seo_switch_off_site.mjs';
 import { buildSeoRankRouter } from '../routes/arion/seoRank.js';
+import { createRankRowsCache } from '../lib/seoOwn/rankRead.js';
 
 const NOW = new Date('2026-12-01T12:00:00Z');
 const ago = (n) => new Date(NOW.getTime() - n * 86400000);
@@ -99,6 +100,7 @@ async function serve(site) {
   app.use((req, _res, next) => { req.tenant = { tenantId: TENANT }; next(); });
   const seo = express.Router();
   seo.use(buildSeoRankRouter({
+    rowsCache: createRankRowsCache({ ttlMs: 0 }),
     getPool: async () => emptyPool,
     loadSite: async (_p, t, s) => (t === TENANT && s === SITE ? site : null),
     readAiCards: async () => [], readOwnLinks: async () => null,

@@ -15,6 +15,7 @@ import dotenv from 'dotenv';
 import sql from 'mssql';
 import express from 'express';
 import { buildSeoRankRouter } from '../routes/arion/seoRank.js';
+import { createRankRowsCache } from '../lib/seoOwn/rankRead.js';
 import { readCompetitorMoves } from '../lib/seoOwn/rankRead.js';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
@@ -98,6 +99,7 @@ test('the rank routes and Market Monitor moves run their SQL on the dev database
   const app = express();
   app.use((req, _res, next) => { req.tenant = { tenantId: TENANT }; next(); });
   app.use('/arion', buildSeoRankRouter({
+    rowsCache: createRankRowsCache({ ttlMs: 0 }),
     getPool: async () => pool,
     loadSite: async (_p, tid, sid) => (tid === TENANT && sid === SITE ? { site_id: SITE, tenant_id: TENANT, domain: 'example.test', seo_addon_tier: 'growth', se_ranking_project_id: null } : null),
     readAiCards: async () => [],
@@ -173,6 +175,7 @@ test('a site with only the moved history (no check of ours yet) stays on the SE 
   const app = express();
   app.use((req, _res, next) => { req.tenant = { tenantId: TENANT }; next(); });
   app.use('/arion', buildSeoRankRouter({
+    rowsCache: createRankRowsCache({ ttlMs: 0 }),
     getPool: async () => pool,
     loadSite: async (_p, tid, sid) => (tid === TENANT && sid === SITE2 ? { site_id: SITE2, tenant_id: TENANT, domain: 'example2.test', seo_addon_tier: 'growth', se_ranking_project_id: 99 } : null),
     readAiCards: async () => [],

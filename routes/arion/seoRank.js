@@ -45,7 +45,7 @@ import { getServicesPool } from '../../db/servicesPool.js';
 import { parsePositions, computeAggregateStats, resolveRange, computeDecayingKeywords } from '../../lib/serankingParse.js';
 import {
   hasOwnRankRows, hasOwnCompetitors, readActiveKeywords, readOwnBlocks,
-  readCompetitorList, readRankRowsSince, analyseCompetitors, competitorUrl,
+  readCompetitorList, readRankRowsShared, sharedRankRowsCache, analyseCompetitors, competitorUrl,
 } from '../../lib/seoOwn/rankRead.js';
 import { buildDistributionSeries, toMoverRow } from '../../lib/seoOwn/rankShape.js';
 import { aiEnginesForRung } from '../../lib/seoOwn/engines.js';
@@ -122,6 +122,8 @@ export function buildSeoRankRouter({
   readLinkStrength = defaultReadLinkStrength,
   now = () => new Date(),
   env = process.env,
+  // Competitors shares its 30-day read with Market Monitor (lib/seoOwn/rankRead.js createRankRowsCache).
+  rowsCache = sharedRankRowsCache,
   // routes/arion.js passes its toSiteSummary, the site summary GET /seo has always carried.
   toSiteSummary = (row) => ({ siteId: row.site_id, tenantId: row.tenant_id, primaryDomain: row.domain || null, seoAddonTier: row.seo_addon_tier || null }),
 } = {}) {
@@ -432,7 +434,7 @@ export function buildSeoRankRouter({
       const [competitors, keywords, rows] = await Promise.all([
         readCompetitorList(ctx.pool, ctx),
         readActiveKeywords(ctx.pool, ctx),
-        readRankRowsSince(ctx.pool, { tenantId: ctx.tenantId, siteId: ctx.siteId, start }),
+        readRankRowsShared(ctx.pool, { tenantId: ctx.tenantId, siteId: ctx.siteId, start }, rowsCache),
       ]);
       const a = analyseCompetitors({ rows, competitors, keywords });
       // Link strength is ours (lib/seoLinks: the link checks); a dash until a check reads the website.

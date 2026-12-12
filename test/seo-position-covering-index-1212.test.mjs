@@ -43,7 +43,7 @@ test('SEO position covering index covers rankRead query columns', async () => {
   );
   const covered = new Set([...keys, ...included]);
 
-  for (const name of ['readOwnBlocks', 'readRankRowsSince', 'readCompetitorMoves']) {
+  for (const name of ['readOwnBlocks', 'readRankRowsSince']) {
     const source = extractFunction(rankRead, name);
     const references = new Set(
       [...source.matchAll(/\bp\.([a-z_][a-z0-9_]*)\b/gi)]

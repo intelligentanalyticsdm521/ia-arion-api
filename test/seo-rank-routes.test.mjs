@@ -25,6 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { buildSeoRankRouter } from '../routes/arion/seoRank.js';
+import { createRankRowsCache } from '../lib/seoOwn/rankRead.js';
 import { positionsToBlocks, analyseCompetitors, readCompetitorMoves, ourEngineMeta } from '../lib/seoOwn/rankRead.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -124,6 +125,7 @@ async function serve(pool, { site = SITE_ROW } = {}) {
   app.use((req, _res, next) => { req.tenant = { tenantId: TENANT }; next(); });
   const seo = express.Router();
   seo.use(buildSeoRankRouter({
+    rowsCache: createRankRowsCache({ ttlMs: 0 }),
     getPool: async () => pool,
     loadSite: async (_p, t, s) => (t === TENANT && s === SITE ? site : null),
     readAiCards: async () => [{ engineId: 'google_ai_overview', checked: false, source: 'ours' }],
@@ -383,16 +385,21 @@ test('Market Monitor moves: our readings when our checks have read the competito
           assert.match(q, /competitor_domain IS NOT NULL\s+AND source = N'feed'/, 'only our checks move Market Monitor, never the copied history alone');
           return { recordset: hasOurs ? [{ has_rows: 1 }] : [] };
         }
+        if (/FROM arion\.seo_position p/.test(q)) {
+          assert.match(q, /p\.checked_for >= @start/, 'one plain read of the window, no window functions on the throttled database');
+          assert.doesNotMatch(q, /ROW_NUMBER/);
+          return { recordset: [comp('rival.test', '101', 'google_desktop', '2026-10-01', 12), comp('rival.test', '101', 'google_desktop', '2026-10-08', 9), comp('rival.test', '101', 'google_desktop', '2026-10-15', 4), comp('other.test', '101', 'google_desktop', '2026-10-01', 5), comp('other.test', '101', 'google_desktop', '2026-10-15', 3), own('101', 'google_desktop', '2026-10-15', 3, 'feed')] };
+        }
         return { recordset: [{ keyword_id: '101', keyword: 'emergency plumber', competitor_domain: 'rival.test', site_engine_id: 'google_desktop', first_position: 12, last_position: 4, position_change: 8, first_date: at('2026-10-01'), last_date: at('2026-10-15') }] };
       } };
       return r;
     },
   });
-  const ours = await readCompetitorMoves(pool(true), { tenantId: TENANT, siteId: SITE, windowDays: 30 });
+  const ours = await readCompetitorMoves(pool(true), { tenantId: TENANT, siteId: SITE, windowDays: 30, rowsCache: createRankRowsCache({ ttlMs: 0 }), now: () => NOW });
   assert.equal(ours.source, 'ours');
   assert.match(sent[1], /FROM arion\.seo_position p/);
   assert.doesNotMatch(sent[1], /se_ranking_position_history/);
-  assert.deepEqual(ours.moves[0], { keywordId: '101', keyword: 'emergency plumber', competitorDomain: 'rival.test', engineId: 'google_desktop', firstPosition: 12, lastPosition: 4, positionChange: 8, direction: 'up', firstDate: at('2026-10-01'), lastDate: at('2026-10-15') });
+  assert.deepEqual(ours.moves, [{ keywordId: '101', keyword: 'emergency plumber', competitorDomain: 'rival.test', engineId: 'google_desktop', firstPosition: 12, lastPosition: 4, positionChange: 8, direction: 'up', firstDate: new Date('2026-10-01T00:00:00Z'), lastDate: new Date('2026-10-15T00:00:00Z') }], 'rival moved 8 up; other.test moved 2: under five places, not listed');
   sent.length = 0;
   const old = await readCompetitorMoves(pool(false), { tenantId: TENANT, siteId: SITE, windowDays: 30 });
   assert.equal(old.source, 'se_ranking_history');
