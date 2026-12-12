@@ -132,3 +132,12 @@ test('words first, interview first; the path is an admin\'s and mounted', async 
   const src = readFileSync(new URL('../routes/arion.js', import.meta.url), 'utf8');
   assert.match(src, /router\.use\('\/voice-looks', requireArionTenantAdmin\);\s*router\.use\(voiceLooksRouter\);/);
 });
+
+test('Gate E 12 Dec: three picture requests for one business run one at a time; no round\'s pictures are lost', async () => {
+  const h = harness({ made: () => ({ ok: true, by: 'ai', buffer: Buffer.from('x') }) });
+  const all = await Promise.all([0, 1, 2].map((round) => call(h.router, 'POST', '/voice-looks/pictures', { set: 'social', round })));
+  assert.ok(all.every((r) => r.status === 200));
+  const rounds = new Set(h.stored.made.map((m) => m.round));
+  assert.deepEqual([...rounds].sort(), [0, 1, 2], 'every round\'s pictures are kept (a later write never drops an earlier one)');
+  assert.equal(h.calls.length, 9, 'three looks a round, each made once');
+});

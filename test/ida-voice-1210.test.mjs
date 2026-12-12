@@ -380,3 +380,66 @@ test('round 4: the ARION social draft with a LinkedIn caption gets the keep-the-
   assert.deepEqual(voiceCheck('Hail damage is not always obvious from the driveway.').flags, []);
   assert.deepEqual(voiceCheck('Most homeowners make the mistake of ignoring their roof.').flags.map((f) => f.key), ['doing_it_wrong']);
 });
+
+test('Gate E 12 Dec: a judge or rewrite that fails at the provider never fails a written draft; only no credits stops it', async () => {
+  const { withVoiceCheck } = await import('../lib/voice/voiceBlock.js');
+  const providerError = () => { const e = new Error('provider'); e.metered = { code: 'provider_error' }; throw e; };
+  const kept = await withVoiceCheck({ value: 'We cut lawns.', judge: async () => providerError() });
+  assert.equal(kept.value, 'We cut lawns.');
+  assert.deepEqual(kept.voiceFlags, []);
+  const flagged = await withVoiceCheck({ value: "Don't miss out, act now.", rewrite: async () => providerError(), judge: async () => providerError() });
+  assert.equal(flagged.value, "Don't miss out, act now.");
+  assert.ok(flagged.voiceFlags.length > 0);
+  const noCredits = () => { const e = new Error('credits'); e.metered = { code: 'insufficient_credits' }; throw e; };
+  await assert.rejects(withVoiceCheck({ value: 'We cut lawns.', judge: async () => noCredits() }), /credits/);
+});
+
+test('Gate E 12 Dec: a blog voice rewrite that drops the keyword is named on the draft (the checks run again on the rewrite)', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const seen = [];
+  const first = post("## Spring yards\n\nSpring yards start in April. Don't miss out, act now.", { title: 'Spring yards', meta_description: 'Spring yards in April.' });
+  const calm = post('## April work\n\nWe start lawns in April. Same crew every visit.', { title: 'Lawns in April', meta_description: 'Lawns in April.' });
+  const res = await draftContentUnit({
+    pool: recordingPool(), tenantId: T, topic: { keyword: 'spring yards' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
+    contentType: 'blog_post', layers: LAYERS,
+    callImpl: replying([first, calm], seen),
+  });
+  assert.equal(res.voiceRewrote, true);
+  assert.equal(res.draft.title, 'Lawns in April');
+  const fails = (res.guardrails.failures || []).map((f) => f.rule);
+  assert.ok(fails.includes('keyword_placement'), `keyword gap named: ${JSON.stringify(fails)}`);
+});
+
+test('Gate E 12 Dec: a carousel with a short LinkedIn caption is not flagged short or rewritten', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const seen = [];
+  const res = await draftContentUnit({
+    pool: recordingPool(), tenantId: T, topic: { keyword: 'spring yards' }, breaker: new RunCostBreaker({ maxUsdPerRun: 5 }),
+    contentType: 'social_carousel', layers: LAYERS,
+    callImpl: replying([post('We start spring yards in April.', { caption_linkedin: 'Same crew every visit, start to finish.', slides: [{ heading: 'April', body: 'We start.' }] })], seen),
+  });
+  assert.equal(seen.length, 1, 'no rewrite');
+  assert.ok(!res.voiceFlags.some((f) => f.key === 'linkedin_too_short'), JSON.stringify(res.voiceFlags));
+});
+
+test('Gate E 12 Dec: withoutDashes keeps a spaced range as "to"; a dash between words is still a comma', async () => {
+  const { withoutDashes } = await import('../lib/contentAgent/drafting.js');
+  assert.equal(withoutDashes('Open Mon - Fri, 8 am - 5 pm'), 'Open Mon to Fri, 8 am to 5 pm');
+  assert.equal(withoutDashes('Prices $20 - $40 a visit'), 'Prices $20 to $40 a visit');
+  assert.equal(withoutDashes('Monday - Friday'), 'Monday to Friday');
+  assert.equal(withoutDashes('We mow - and we edge'), 'We mow, and we edge');
+  assert.equal(withoutDashes('3–5 days'), '3-5 days');
+});
+
+test('Gate E 12 Dec: the reel end screen reads the IDA interview "not at all" when the Brief has no answer; images use the draft\'s own pick', async () => {
+  const cal = { runId: 'r1', interview: { across: [], avoid: [], bring: [], ask: 'none' }, rounds: {} };
+  assert.equal(endScreenCta({ cta: 'Book a visit' }, { profile: {}, calibration: cal }), null);
+  assert.equal(endScreenCta({ cta: 'Book a visit' }, { profile: { askForWork: 'quiet' }, calibration: cal }), 'Book a visit', 'the Brief answer wins');
+  const { draftPictureOf } = await import('../lib/contentPlan/featuredImage.js');
+  const { lookArgs } = await import('../lib/socialPlan/visual.js');
+  assert.deepEqual(draftPictureOf({ voice_pick_json: JSON.stringify({ picture: { key: 'D', name: 'Person at work', what: 'x', exploring: true } }) }), { key: 'D', name: 'Person at work', what: 'x' });
+  assert.equal(draftPictureOf({ voice_pick_json: JSON.stringify({ picture: { key: 'C', name: 'Diagram' } }) }), null, 'a diagram is not a picture');
+  assert.equal(draftPictureOf({}), null);
+  assert.equal(lookArgs({ name: 'Abstract' }).kind, 'abstract');
+  assert.equal(lookArgs({ name: 'Your work' }).kind, undefined);
+});

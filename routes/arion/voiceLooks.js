@@ -167,9 +167,14 @@ export function makeVoiceLooksRouter({ getPool = getServicesPool, deps = {} } = 
     }
     const looks = Array.isArray(body.looks) ? body.looks.map(String).filter((k) => /^[A-E]$/.test(k)) : null;
     const key = String(tenantId).toLowerCase();
-    if (inflight.has(key)) { try { await inflight.get(key); } catch { /* the first caller reports it */ } }
+    // One at a time per business, in arrival order (Gate E 12 Dec 2026: with three waiting, two ran together and both
+    // paid): each request waits for the one before it and is the next one's wait.
+    const prev = inflight.get(key) || Promise.resolve();
     let release;
-    inflight.set(key, new Promise((r) => { release = r; }));
+    const mine = new Promise((r) => { release = r; });
+    const tail = prev.then(() => mine, () => mine);
+    inflight.set(key, tail);
+    await prev.catch(() => {});
     try {
       const pool = await getPool();
       const row = await (deps.readRow || readRow)(pool, tenantId);
@@ -222,8 +227,8 @@ export function makeVoiceLooksRouter({ getPool = getServicesPool, deps = {} } = 
       console.error('[voice-looks POST]', err?.message);
       return res.status(502).json({ error: { code: 'voice_looks_failed', message: 'The look pictures could not be made just now. Try again in a minute.' } });
     } finally {
-      inflight.delete(key);
       release();
+      if (inflight.get(key) === tail) inflight.delete(key);
     }
   });
 
