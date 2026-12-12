@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.SERANKING_DATA_API_KEY = 'test-key-not-real';
+process.env.SERANKING_ENABLED = '1'; // the client's own behaviour; SE Ranking is retired by default (lib/seRankingRetired.js)
 const ACCOUNT = [
   { id: 1, site_id: 111, status: 'finished', last_update: '2026-12-01' },
   { id: 2, site_id: 222, status: 'finished', last_update: '2026-12-09' },

@@ -120,12 +120,14 @@ test('a throwing research call is classified as a provider failure, not E1', asy
 test('probe names the dual-key cause on 401 rather than just reporting a status', async () => {
   const prev = process.env.SERANKING_DATA_API_KEY;
   process.env.SERANKING_DATA_API_KEY = 'test-key';
+  process.env.SERANKING_ENABLED = '1'; // the probe's own behaviour; SE Ranking is retired by default
   try {
     const r = await probeDataApi({ fetchImpl: async () => ({ status: 401, ok: false }) });
     assert.equal(r.verdict, HEALTH.AUTH_FAILED);
     assert.match(r.detail, /dual-key/i, 'the detail must point at the actual cause');
     assert.match(r.detail, /api4\.seranking\.com/, 'and name the two hosts involved');
   } finally {
+    delete process.env.SERANKING_ENABLED;
     if (prev === undefined) delete process.env.SERANKING_DATA_API_KEY;
     else process.env.SERANKING_DATA_API_KEY = prev;
   }
@@ -153,11 +155,13 @@ test('a missing key is NOT_CONFIGURED, distinct from an outage', async () => {
 test('200 with a non-array body is unhealthy, not healthy-and-empty', async () => {
   const prev = process.env.SERANKING_DATA_API_KEY;
   process.env.SERANKING_DATA_API_KEY = 'test-key';
+  process.env.SERANKING_ENABLED = '1'; // the probe's own behaviour; SE Ranking is retired by default
   try {
     // A captive portal or proxy returning an HTML 200 must not read as "up".
     const r = await probeDataApi({ fetchImpl: async () => ({ status: 200, ok: true, json: async () => ({ message: 'hi' }) }) });
     assert.equal(r.verdict, HEALTH.UNAVAILABLE, 'health requires a POSITIVE signal, not merely a 200');
   } finally {
+    delete process.env.SERANKING_ENABLED;
     if (prev === undefined) delete process.env.SERANKING_DATA_API_KEY;
     else process.env.SERANKING_DATA_API_KEY = prev;
   }

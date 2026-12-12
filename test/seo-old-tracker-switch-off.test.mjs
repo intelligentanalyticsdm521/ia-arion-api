@@ -334,7 +334,7 @@ test('Market Monitor suggestions: a site not switched off still gets the old tra
     return { ok: false };
   };
   const oldRaw = async (m, p) => (p.endsWith('/positions') ? { ok: true, data: [{ site_engine_id: 3 }] } : { ok: true, data: [{ url: 'rival.test' }] });
-  const out = await competitorPageSuggestions({ pool: {}, site: site(), tenantId: TENANT, siteId: SITE, deps: { readOurs: { hasOwnCompetitors: async () => false }, oldRaw, fetchImpl, env: { SERANKING_DATA_API_KEY: 'k' }, log: { warn: () => {} } } });
+  const out = await competitorPageSuggestions({ pool: {}, site: site(), tenantId: TENANT, siteId: SITE, deps: { readOurs: { hasOwnCompetitors: async () => false }, oldRaw, fetchImpl, env: { SERANKING_DATA_API_KEY: 'k', SERANKING_ENABLED: '1' }, log: { warn: () => {} } } });
   assert.deepEqual(out.map((s) => s.pageUrl), ['https://rival.test/', 'https://rival.test/pricing']);
   assert.ok(fetched.some((u) => /domain\/overview/.test(u)));
 });
