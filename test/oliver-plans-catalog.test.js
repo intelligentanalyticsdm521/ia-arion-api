@@ -19,9 +19,9 @@ test('OLIVER prices: Free / $49.99 / $99.99 / $279.99 (Business since pricing v1
 test('OLIVER users 1 / 1 / 5 / 10, $15 each extra on Standard, Pro and Business; none extra on Free', () => {
   assert.equal(plans.lite.features[1], '1 user');
   assert.doesNotMatch(copy(plans.lite), /extra user/);
-  assert.equal(plans.standard.features[0], '1 user ($15 each extra user)');
-  assert.equal(plans.pro.features[0], '5 users ($15 each extra user)');
-  assert.equal(plans.business.features[0], '10 users ($15 each extra user)');
+  assert.equal(plans.standard.features[0], '1 user ($15 each extra user, $4.99 each crew-only member)');
+  assert.equal(plans.pro.features[0], '5 users ($15 each extra user, $4.99 each crew-only member)');
+  assert.equal(plans.business.features[0], '10 users ($15 each extra user, $4.99 each crew-only member)');
 });
 
 test('OLIVER caps in the copy: price book, document designs, storage, booking pages', () => {
