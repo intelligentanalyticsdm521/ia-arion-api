@@ -34,3 +34,19 @@ test("demo search performance CTR is a percentage number, like the live payload"
   assert.equal(out.breakdowns.queries[0].ctr, 3.33);
   assert.ok(Number.isInteger(out.summary.avgPosition * 100), "position rounded to 2 places");
 });
+
+// UAT 13 Dec: GBP Overview's profile card read "--" on every line and Directions was blank: demo answered
+// { profile, metrics.directions }; the screen reads the live { business, metrics.directionsRequests, dailyBreakdown }.
+test("demo GBP answers in the live /arion/business shape", async () => {
+  const { demoGbp } = await import("../lib/demoData.js");
+  const row = { business_name: "Example Roofing", phone: "(555) 555-0101", address: "1 Main St, Fargo, ND", website: "https://example.com", categories: "Roofing contractor, Gutter service", description: "Roofing for homes." };
+  const pool = { request: () => ({ input() { return this; }, query: async () => ({ recordset: [row] }) }) };
+  const out = await demoGbp(pool, { site_id: "S1", domain: "example.com" });
+  assert.equal(out.connected, true);
+  for (const k of ["name", "phone", "address", "website", "primaryCategory", "description"]) assert.ok(out.business[k], `business.${k}`);
+  assert.equal(out.business.primaryCategory, "Roofing contractor");
+  for (const k of ["impressions", "calls", "websiteClicks", "directionsRequests"]) assert.ok(Number.isInteger(out.metrics[k]) && out.metrics[k] > 0, `metrics.${k}`);
+  assert.equal(out.dailyBreakdown.length, 30);
+  assert.equal(out.dailyBreakdown.reduce((a, d) => a + d.impressions, 0), out.metrics.impressions, "days add up to the total");
+  assert.equal(out.dailyBreakdown.reduce((a, d) => a + d.directions, 0), out.metrics.directionsRequests);
+});
