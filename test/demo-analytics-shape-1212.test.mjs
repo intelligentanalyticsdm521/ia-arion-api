@@ -50,3 +50,18 @@ test("demo GBP answers in the live /arion/business shape", async () => {
   assert.equal(out.dailyBreakdown.reduce((a, d) => a + d.impressions, 0), out.metrics.impressions, "days add up to the total");
   assert.equal(out.dailyBreakdown.reduce((a, d) => a + d.directions, 0), out.metrics.directionsRequests);
 });
+
+test("demo GBP: impression parts add up to the total, 30 straight days, listing name from the site (Codex 13 Dec)", async () => {
+  const { demoGbp } = await import("../lib/demoData.js");
+  const row = { business_name: "Example Roofing", categories: "Roofing contractor" };
+  const pool = { request: () => ({ input() { return this; }, query: async () => ({ recordset: [row] }) }) };
+  for (let n = 0; n < 40; n++) {
+    const out = await demoGbp(pool, { site_id: "S1", domain: `example${n}.com`, gbp_location_name: "locations/123" });
+    const m = out.metrics;
+    assert.equal(m.impressionsDesktopMaps + m.impressionsDesktopSearch + m.impressionsMobileMaps + m.impressionsMobileSearch, m.impressions, `example${n}.com`);
+    assert.ok(m.impressionsMobileSearch >= 0);
+    assert.equal(out.business.locationName, "locations/123");
+    const days = out.dailyBreakdown.map((d) => Date.parse(`${d.date}T00:00:00Z`));
+    for (let i = 1; i < days.length; i++) assert.equal(days[i] - days[i - 1], 86400000, "consecutive days");
+  }
+});
