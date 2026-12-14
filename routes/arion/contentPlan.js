@@ -8,7 +8,8 @@
 //                                         A month planning now (Ask IDA's run) is JOINED, never planned twice; a month
 //                                         that already has proposed rows is replaced only with replace: true (Plan again).
 //   GET   /arion/content-plan?month=YYYY-MM&roleKey=&withDrafts=1       -> the rows, the progress and what is
-//                                         planning now (planning: planMonthDoor.planStatus, or null); withDrafts:
+//                                         planning now (planning: planMonthDoor.planStatus, or null); notes: what ARION
+//                                         said when it planned the month (a role's, kept by the planner); withDrafts:
 //                                         each written row's draft title and words (Ask IDA's chat shows them)
 //   GET   /arion/content-plan/take-topics?month=                         -> the owner's Take topics offered and picked
 //   POST  /arion/content-plan/take-topics  { month }                     -> ARION offers 3 to 5 Take topics (kept; never twice)
@@ -39,7 +40,7 @@ import { offerTakeTopics, pickTakeTopics, unpickedTakes, readTakeTopics, takeTop
 import { PlanError } from '../../lib/contentPlan/modelCall.js';
 import {
   listPlan, progressOf, getItem, updateItem, publicItem, planSchemaReady, questionsOf, saveAnswers, keepAnswers, notesOf, resetForRewrite,
-  itemForOutput, splitSlot, REWRITE_FROM_PLAN_REASON, addPlanItems, recentPieceByTopic,
+  itemForOutput, splitSlot, REWRITE_FROM_PLAN_REASON, addPlanItems, recentPieceByTopic, readMonthNotes,
 } from '../../lib/contentPlan/store.js';
 import { reviseDraft } from '../../lib/contentAgent/revise.js';
 import { askTopic } from '../../lib/contentAgent/runner.js';
@@ -330,7 +331,13 @@ export function makeContentPlanRouter({ getPool = getServicesPool, briefFor = se
           }
         } catch (err) { console.warn('[content-plan] early note not read:', err.message); }
       }
-      return res.json({ data: { month, roleKey, time_zone: tz, items, progress: progressOf(items), planning: planStatus(req.tenant.tenantId, month), early_note } });
+      // D-ARION-PLAN-NOTES-HIDDEN: what ARION said when it planned this month (kept by the planner), shown on the Plan tab.
+      let notes = [];
+      if (roleKey && items.length) {
+        notes = await (deps.readMonthNotes || readMonthNotes)(pool, { tenantId: req.tenant.tenantId, roleKey, month })
+          .catch((err) => { console.warn('[content-plan] plan notes not read:', err.message); return []; });
+      }
+      return res.json({ data: { month, roleKey, time_zone: tz, items, progress: progressOf(items), planning: planStatus(req.tenant.tenantId, month), early_note, notes } });
     } catch (err) { return planFail(res, err, 'list'); }
   });
 
