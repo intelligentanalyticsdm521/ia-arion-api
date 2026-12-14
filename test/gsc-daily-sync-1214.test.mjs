@@ -105,6 +105,22 @@ test('G4 two runs for one site at once never interleave: the second deletes only
   assert.deepEqual(order, ['delete', 'insert', 'delete', 'insert']);
 });
 
+test('G6 review 14 Dec: a run that never answers frees the timer after its deadline; each Google call carries a timeout', async () => {
+  const now = new Date('2026-12-15T09:00:00Z');
+  const errors = [];
+  const t = startSearchConsoleDailySync({
+    env: {}, everyMs: 1e9, firstMs: 1e9, log: { log() {}, warn() {}, error: (m) => errors.push(m) },
+    deps: { now: () => now, getPool: async () => ({}), lastFetch: async () => null, run: () => new Promise(() => {}), deadlineMs: 30 },
+  });
+  try {
+    const r = await t.tick();
+    assert.equal(r.why, 'error');
+    assert.match(errors.join(' '), /no answer after/);
+    assert.notEqual((await t.tick()).why, 'running', 'the timer is free again');
+  } finally { t.stop(); }
+  assert.match(read('lib/searchConsoleSync.js'), /signal: AbortSignal\.timeout\(GSC_CALL_TIMEOUT_MS\)/);
+});
+
 // ── the changed SQL, for real, on the dev database (never production) ──
 const [host, port] = String(process.env.SQL_SERVER || '').split(',').map((x) => x.trim());
 const LOOPBACK = ['localhost', '127.0.0.1', '::1'].includes((host || '').toLowerCase());
