@@ -81,6 +81,7 @@ import intelligenceRouter from './routes/intelligence.js';
 import auditRouter, { startAuditSweep } from './routes/audit.js';
 import { startColdSenderCarryOn } from './lib/coldSenderCarryOn.js';
 import { startScheduledPostsPublisher } from './lib/sitePublish/scheduledPosts.js';
+import { startSearchConsoleDailySync } from './lib/searchConsoleSync.js';
 import { makeBrandPortalOriginTest } from './lib/brandCors.js';
 import { seRankingRetired } from './lib/seRankingRetired.js';
 
@@ -368,6 +369,9 @@ app.listen(port, () => {
   // A Website Studio site publishes itself when a scheduled post's date comes (20 Nov 2026,
   // lib/sitePublish/scheduledPosts.js): every minute, only sites with Scheduled posts on; claims make a second instance harmless.
   startScheduledPostsPublisher();
+  // Search Console data every day, not only on the 1st (14 Dec 2026, D-PROD-1120-INSIGHTS-SYNC-MONTHLY-ONLY,
+  // lib/searchConsoleSync.js): hourly check, one run after 06:00 UTC when nothing was fetched since.
+  startSearchConsoleDailySync();
   // Once: every feature key this app gates on must be in the catalog.
   checkFeatureKeysAtStartup().catch((e) => console.warn('[featureKeys] startup check failed:', e.message));
 });
